@@ -182,7 +182,7 @@ body{height:100dvh;min-height:0;overflow:hidden}
 .settings-open{width:38px;height:38px}
 .map-card{position:absolute;z-index:0;inset:0;width:100%;height:100%;min-height:0;overflow:hidden;border:0;border-radius:0;background:#1b7281;box-shadow:none;isolation:isolate;touch-action:none}
 .map-card:before,.map-card:after{display:none}
-.map-art{position:absolute;z-index:0;inset:0;width:100%;height:100%;display:block;object-fit:fill;pointer-events:none;user-select:none;-webkit-user-drag:none}.world-discovery{opacity:0;visibility:hidden;transform:translate(-50%,-50%) scale(.55);transition:opacity .22s ease,transform .3s cubic-bezier(.2,.85,.25,1),visibility .22s;pointer-events:none}.map-world.is-detailed-zoom .world-discovery{opacity:1;visibility:visible;transform:translate(-50%,-50%) scale(1);pointer-events:auto}.world-collectible{width:42px;height:42px}.world-collectible .collectible-core{width:24px;height:24px;font-size:1rem}.world-landmark{width:52px;height:52px}.world-landmark .landmark-core{width:27px;height:27px;font-size:1rem}.world-landmark .landmark-tag{display:none}.district-detail{position:absolute;z-index:1;width:12.8%;aspect-ratio:1;overflow:hidden;border:3px solid #fff9ef;border-radius:19%;background:#a6e2c1;box-shadow:0 8px 26px #153d3c65,0 0 0 2px #59edc7aa;opacity:0;visibility:hidden;transform:scale(.72);transform-origin:center;transition:opacity .26s ease,transform .38s cubic-bezier(.2,.85,.25,1),visibility .26s;pointer-events:none;user-select:none}.district-detail img{display:block;width:100%;height:100%;object-fit:cover;filter:saturate(1.06)}.map-world.is-detailed-zoom .district-detail{opacity:1;visibility:visible;transform:scale(1)}.map-card{touch-action:none;overscroll-behavior:contain}.map-world{position:absolute;z-index:1;left:0;top:0;overflow:hidden;touch-action:none;background-image:url("/rebuild/assets/maple-harbor-world-4096.webp?v=world-4096-webp-20261128");background-size:100% 100%;background-repeat:no-repeat;transform:translate3d(0,0,0) scale(1);transform-origin:0 0;will-change:transform;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.map-art{position:absolute;z-index:0;inset:0;width:100%;height:100%;display:block;object-fit:fill;pointer-events:none;user-select:none;-webkit-user-drag:none}.world-discovery{opacity:0;visibility:hidden;transform:translate(-50%,-50%) scale(.55);transition:opacity .22s ease,transform .3s cubic-bezier(.2,.85,.25,1),visibility .22s;pointer-events:none}.map-world.is-detailed-zoom .world-discovery{opacity:1;visibility:visible;transform:translate(-50%,-50%) scale(1);pointer-events:auto}.world-collectible{width:42px;height:42px}.world-collectible .collectible-core{width:24px;height:24px;font-size:1rem}.world-landmark{width:52px;height:52px}.world-landmark .landmark-core{width:27px;height:27px;font-size:1rem}.world-landmark .landmark-tag{display:none}.district-detail{position:absolute;z-index:1;width:12.8%;aspect-ratio:1;overflow:hidden;border:3px solid #fff9ef;border-radius:19%;background:#a6e2c1;box-shadow:0 8px 26px #153d3c65,0 0 0 2px #59edc7aa;opacity:0;visibility:hidden;transform:scale(.72);transform-origin:center;transition:opacity .26s ease,transform .38s cubic-bezier(.2,.85,.25,1),visibility .26s;pointer-events:none;user-select:none}.district-detail img{display:block;width:100%;height:100%;object-fit:cover;filter:saturate(1.06)}.map-world.is-detailed-zoom .district-detail{opacity:1;visibility:visible;transform:scale(1)}.map-card{touch-action:none;overscroll-behavior:contain}.map-world{position:absolute;z-index:1;left:0;top:0;overflow:hidden;touch-action:none;background-image:url("/rebuild/assets/maple-harbor-world-8192.svg?v=map-svg-8192-r1");background-size:100% 100%;background-repeat:no-repeat;transform:translate3d(0,0,0) scale(1);transform-origin:0 0;will-change:transform;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 .map-world:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#154b6655 0%,transparent 25%,transparent 62%,#143a4b36 100%)}
 .map-world.is-dragging{cursor:grabbing}.map-card.is-map-gesturing .map-world{cursor:grabbing}
 .map-sky,.road{display:none}
@@ -306,6 +306,19 @@ html[data-portfolio-color-mode=dark] .finance-toggle,html[data-portfolio-color-m
 @media(max-height:680px){.landing-card{padding:11px}.landing-art{width:230px;max-height:20vh}.landing-lead{margin:2px auto 7px}.tutorial-step{padding:4px 0}}
 
 #settings-overlay{z-index:40}
+
+/* Compact coach pair: copy opens only on request, leaving the map clear. */
+#guide{position:absolute!important;z-index:22!important;top:calc(env(safe-area-inset-top) + 7px)!important;left:9px!important;right:auto!important;width:auto!important;min-height:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important}
+#guide .guide-pups{gap:5px}
+#guide .guide-avatar{display:grid;place-items:center;width:44px;height:44px;padding:3px;border:1px solid #ffffffed;border-radius:50%;background:linear-gradient(145deg,#fffef0f5,#effff5f0);box-shadow:0 4px 14px #173b4850;cursor:pointer;touch-action:manipulation}
+#guide .guide-avatar[aria-expanded="true"]{outline:3px solid #ffd75e;outline-offset:1px}
+#guide .guide-pups img{width:36px;height:36px;pointer-events:none}
+#guide .guide-copy{position:absolute;top:51px;left:0;width:min(320px,calc(100vw - 20px));padding:10px 12px;border:1px solid #ffffffed;border-radius:16px;background:linear-gradient(130deg,#fffef4f5,#f0fff7f4);box-shadow:0 9px 24px #143e4c48;backdrop-filter:blur(15px)}
+#guide .guide-copy[hidden]{display:none!important}
+#guide .guide-copy-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#guide .guide-copy-head #guide-dismiss{flex:none;width:28px;height:28px;border:0;border-radius:50%;background:#eaf4ef;font-size:1.1rem;font-weight:900;cursor:pointer}
+#guide .guide-copy p{margin:4px 0 0;font-size:.78rem;line-height:1.3;display:block;overflow:visible}
+.map-caption,.atlas-status{display:none!important}
 </style>
 </head>
 <body>
@@ -314,9 +327,15 @@ html[data-portfolio-color-mode=dark] .finance-toggle,html[data-portfolio-color-m
     <div class="brand"><p class="eyebrow" id="challenge-kicker" hidden></p><div class="brand-line"><h1>Network Tycoon</h1><span class="company-name" id="company-name">🌱 Maple Harbor Networks</span></div></div>
     <div class="header-tools"><button class="home-open" id="home-open" type="button" aria-label="Open game home">Home</button><button class="settings-open" id="settings-open" type="button" aria-label="Game settings">⚙︎</button></div>
   </header>
-    <aside class="guide" id="guide" aria-live="polite">
-    <div class="guide-pups"><img id="mack-avatar" src="/images/dog-dark.webp" alt="Mack"><img id="pooch-avatar" src="/images/dog-tan.webp" alt="Pooch"></div>
-    <div class="guide-copy"><span class="guide-name" id="guide-name">Mack & Pooch</span><p id="guide-line">Pick a network for Pinebrook. Watch the deadline and your cash.</p></div>
+    <aside class="guide" id="guide" aria-label="Mack and Pooch coaches">
+    <div class="guide-pups">
+      <button class="guide-avatar" id="mack-coach" type="button" aria-label="Mack: show current guidance" aria-controls="guide-copy" aria-expanded="false"><img id="mack-avatar" src="/images/dog-dark.webp" alt=""></button>
+      <button class="guide-avatar" id="pooch-coach" type="button" aria-label="Pooch: show current guidance" aria-controls="guide-copy" aria-expanded="false"><img id="pooch-avatar" src="/images/dog-tan.webp" alt=""></button>
+    </div>
+    <div class="guide-copy" id="guide-copy" hidden role="dialog" aria-label="Coach guidance">
+      <div class="guide-copy-head"><span class="guide-name" id="guide-name">Mack &amp; Pooch</span><button id="guide-dismiss" type="button" aria-label="Dismiss coach guidance">×</button></div>
+      <p id="guide-line">Pick a network for Pinebrook. Watch the deadline and your cash.</p>
+    </div>
   </aside>
 
 
@@ -345,10 +364,10 @@ html[data-portfolio-color-mode=dark] .finance-toggle,html[data-portfolio-color-m
     <div class="metric"><span>Time left</span><strong id="time-left">3 months</strong></div>
   </section>
     <div class="map-world" id="map-world" role="group" aria-label="Expanded city map with four times the area. Drag or swipe to explore districts, pinch to zoom, and focus the map to use plus, minus, and zero keys." tabindex="0" aria-keyshortcuts="+ - 0">
-    <div class="district-detail" style="left:35.38%;top:35.88%" aria-hidden="true"><img data-src="/rebuild/assets/detail-pinebrook.webp?v=district-detail-r1" alt="" draggable="false"></div>
-    <div class="district-detail" style="left:46.22%;top:43.41%" aria-hidden="true"><img data-src="/rebuild/assets/detail-market-square.webp?v=district-detail-r1" alt="" draggable="false"></div>
-    <div class="district-detail" style="left:51.15%;top:54.36%" aria-hidden="true"><img data-src="/rebuild/assets/detail-bayview.webp?v=district-detail-r1" alt="" draggable="false"></div>
-    <div class="district-detail" style="left:36.90%;top:49.91%" aria-hidden="true"><img data-src="/rebuild/assets/detail-willow-gardens.webp?v=district-detail-r1" alt="" draggable="false"></div>
+
+
+
+
     <svg class="route-layer" viewBox="0 0 4096 4096" preserveAspectRatio="none" aria-hidden="true"><path class="detour-closure hidden" id="detour-closure" d="M1756 1725 Q2050 1980 2351 2483"/><path class="route-glow hidden" id="route-glow" d="M195 130 C150 110 110 80 90 65"/><path class="route hidden" id="route" d="M195 130 C150 110 110 80 90 65"/><path class="route-pulse hidden" id="route-pulse" d="M195 130 C150 110 110 80 90 65"/></svg>
     <div class="neighborhoods" id="neighborhoods"></div>
     <button class="map-cat map-cat-one" type="button" aria-label="Tap Kitty for a reaction"><img src="/paws/images/cat-black-sleek.webp" alt=""></button><button class="map-cat map-cat-two" type="button" aria-label="Tap Westley for a reaction"><img src="/paws/images/cat-gray.webp" alt=""></button>
@@ -564,7 +583,7 @@ function openActionTray(){if(state.phase==="active"&&!state.project){actionTrayO
 function selectedTech(){return state.selectedTech?TECHS[state.selectedTech]:null}
 function chooseTech(kind){if(state.phase!=="active"||state.project)return;monthBeat=null;state.selectedTech=kind;render();save()}
 function chooseRival(choice){const current=level();if(state.phase!=="active"||!["rival","service","storm"].includes(current.type)||state.project)return;monthBeat=null;if(current.type==="storm"){const option=STORM_CHOICES[choice==="match"?"prepare":"risk"];if(!option||state.rivalChoice||state.cash<option.cost)return;state.cash-=option.cost;state.stormPrepared=choice==="match";state.rivalChoice=choice;guide("mack",state.stormPrepared?"Prepared! The month 2 storm will cost $5,000.":"You kept your cash. The forecast says the storm will cost $24,000.");}else if(current.type==="service"){if(state.rivalChoice)return;const serviceChoice=choice==="match"?"listen":"repair",response=SERVICE_CHOICES[serviceChoice];if(!response||state.cash<response.cost)return;state.cash-=response.cost;state.satisfaction=Math.min(100,state.satisfaction+response.trust);state.rivalChoice=serviceChoice;guide("pooch",serviceChoice==="listen"?"The listening circle is a gentle, affordable start. Trust slips 4 points each month until Willow Gardens is connected.":"The repair crew costs more, but gives trust room to recover during a longer build.");}else{state.rivalChoice=choice;guide("mack",choice==="match"?"Matching costs $12,000, but it will pull more neighbors toward your network.":"Holding price keeps cash available. Build early so the rival has less time to win customers.");}render();save()}
-const MAP_WIDTH=4096,MAP_HEIGHT=4096,MAP_OVERSCAN=1.16,MAP_MAX_ZOOM=2.45,MAP_WORLD_SCALE=2;
+const MAP_WIDTH=8192,MAP_HEIGHT=8192,MAP_OVERSCAN=1.16,MAP_MAX_ZOOM=2.45,MAP_WORLD_SCALE=2;
 const mapCamera={x:0,y:0,scale:1,minScale:.86,width:0,height:0,viewWidth:0,viewHeight:0,focusDistrict:null,raf:0,pointers:new Map(),gesture:null,velocity:{x:0,y:0},inertiaRaf:0,animRaf:0,dragging:false,suppressClickUntil:0};
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 function mapBounds(){const card=$("map-card"),r=card.getBoundingClientRect(),aspect=MAP_WIDTH/MAP_HEIGHT;let width,height;if(r.width/r.height<aspect){height=r.height*MAP_OVERSCAN;width=height*aspect}else{width=r.width*MAP_OVERSCAN;height=width/aspect}return{card,r,viewWidth:r.width,viewHeight:r.height,width:width*MAP_WORLD_SCALE,height:height*MAP_WORLD_SCALE}}
@@ -644,6 +663,12 @@ document.querySelectorAll(".tech-choice").forEach(button=>button.addEventListene
 document.querySelectorAll(".rival-choice").forEach(button=>button.addEventListener("click",()=>chooseRival(button.dataset.rival)));
 document.querySelectorAll(".map-cat").forEach((button,index)=>button.addEventListener("click",()=>{button.classList.remove("pounce");void button.offsetWidth;button.classList.add("pounce");setTimeout(()=>button.classList.remove("pounce"),560);guide(index===0?"pooch":"mack",index===0?"Kitty is checking whether your crews can keep up. Tap the glowing district to plan your next move.":"Westley is watching from the rooftops. Tap the glowing district to see what the city needs.");}));
 document.addEventListener("visibilitychange",()=>{if(document.hidden){cancelAnimationFrame(mapCamera.inertiaRaf);mapCamera.inertiaRaf=0;}});
+
+const guideCopy=$("guide-copy"),guideButtons=[$("mack-coach"),$("pooch-coach")];
+function setGuidePopover(open,actor=state.guide){guideCopy.hidden=!open;guideButtons.forEach((button,index)=>button.setAttribute("aria-expanded",String(open&&((index===0?"mack":"pooch")===actor)));if(open)$("guide-name").textContent=actor==="mack"?"Mack says":"Pooch says";}
+guideButtons[0].addEventListener("click",()=>setGuidePopover(true,"mack"));
+guideButtons[1].addEventListener("click",()=>setGuidePopover(true,"pooch"));
+$("guide-dismiss").addEventListener("click",()=>setGuidePopover(false));
 setupMapNavigation();
 const motionWatcher=window.matchMedia?.("(prefers-reduced-motion: reduce)");
 const syncMotion=()=>{const settings=shell?.getSettings();const reduce=settings?.accessibility?.motion==="reduce"||(settings?.accessibility?.motion==="system"&&motionWatcher?.matches);document.documentElement.dataset.portfolioMotion=reduce?"reduce":"full"};
