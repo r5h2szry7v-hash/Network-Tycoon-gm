@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="8192" height="8192" viewBox="0 0 8192 8192" role="img" aria-label="Maple Harbor city map">
+<defs>
+ <linearGradient id="land" x2="0" y2="1"><stop stop-color="#9dd981"/><stop offset=".48" stop-color="#83ce78"/><stop offset="1" stop-color="#b0dc83"/></linearGradient>
+ <linearGradient id="sea" x2=".8" y2="1"><stop stop-color="#69d8e7"/><stop offset=".55" stop-color="#38b8d5"/><stop offset="1" stop-color="#238eaf"/></linearGradient>
+ <linearGradient id="road" x2="0" y2="1"><stop stop-color="#fff4d0"/><stop offset="1" stop-color="#e6c98a"/></linearGradient>
+ <pattern id="grass" width="180" height="180" patternUnits="userSpaceOnUse"><path d="M20 42q8-20 15 0m72 86q8-19 15 0m28-92q7-17 13 0M50 156q7-18 13 0" fill="none" stroke="#5eaf64" stroke-width="7" opacity=".34"/><circle cx="78" cy="34" r="5" fill="#d0e99a" opacity=".6"/></pattern>
+ <pattern id="water" width="260" height="170" patternUnits="userSpaceOnUse"><path d="M24 48q42-22 84 0t84 0m-142 78q36-18 72 0t72 0" fill="none" stroke="#b5f4ee" stroke-width="8" opacity=".28"/></pattern>
+ <pattern id="blocks" width="460" height="380" patternUnits="userSpaceOnUse"><rect x="35" y="35" width="145" height="120" rx="17" fill="#f5e3bd" stroke="#fff5db" stroke-width="16"/><rect x="240" y="42" width="175" height="110" rx="16" fill="#f9e8c9" stroke="#fff5db" stroke-width="16"/><rect x="66" y="220" width="156" height="122" rx="16" fill="#f2dcb2" stroke="#fff5db" stroke-width="16"/><rect x="280" y="214" width="135" height="130" rx="16" fill="#f8e7c7" stroke="#fff5db" stroke-width="16"/><path d="M72 73h45v36H72zm201 0h46v32h-46zM101 260h48v36h-48zm209-12h40v42h-40z" fill="#79cfe0"/></pattern>
+ <pattern id="park" width="240" height="230" patternUnits="userSpaceOnUse"><circle cx="55" cy="75" r="36" fill="#4eaa60"/><circle cx="55" cy="64" r="23" fill="#81cf68"/><circle cx="174" cy="154" r="40" fill="#53b265"/><circle cx="174" cy="142" r="24" fill="#91d475"/><path d="M55 99v31m119 5v32" stroke="#8b6947" stroke-width="10"/></pattern>
+ <pattern id="roof" width="130" height="100" patternUnits="userSpaceOnUse"><path d="M12 44 64 15l53 29v43H12z" fill="#e97555" stroke="#fff0cf" stroke-width="7"/><rect x="48" y="59" width="25" height="28" fill="#81d2df"/><path d="M22 45h84" stroke="#f6b768" stroke-width="6"/></pattern>
+ <symbol id="tree" viewBox="0 0 100 120"><ellipse cx="52" cy="104" rx="36" ry="10" fill="#397f4a" opacity=".28"/><path d="M50 66v44" stroke="#815b3e" stroke-width="13"/><circle cx="50" cy="43" r="34" fill="#4ba65c"/><circle cx="31" cy="47" r="22" fill="#62bd63"/><circle cx="65" cy="39" r="22" fill="#81cf68"/><circle cx="48" cy="25" r="18" fill="#9cda73"/></symbol>
+ <symbol id="house" viewBox="0 0 200 150"><ellipse cx="104" cy="137" rx="84" ry="10" fill="#397f4a" opacity=".25"/><path d="M26 62 104 15l76 47v72H26z" fill="#fff1d2" stroke="#d2ad79" stroke-width="6"/><path d="m17 64 87-52 87 52-12 15-75-44-75 44z" fill="#ef8259"/><rect x="79" y="86" width="35" height="48" rx="6" fill="#70c6d4"/><rect x="39" y="78" width="25" height="24" fill="#73cbd8"/><rect x="141" y="78" width="23" height="24" fill="#73cbd8"/></symbol>
+ <symbol id="tower" viewBox="0 0 180 240"><path d="M47 80h86l-11 137H58z" fill="#f8e8bd" stroke="#d4ac73" stroke-width="8"/><path d="M38 81h105l-17-34H55z" fill="#e97a58"/><rect x="64" y="97" width="52" height="36" rx="5" fill="#63bfd1"/><rect x="64" y="148" width="52" height="34" rx="5" fill="#63bfd1"/><path d="M90 5v40m-25 0h50" stroke="#fff4d1" stroke-width="10"/></symbol>
+ <symbol id="boat" viewBox="0 0 220 140"><path d="M20 86h178l-28 37H54z" fill="#fff1d0" stroke="#ab9067" stroke-width="7"/><path d="M85 83V22l58 61z" fill="#fff8df" stroke="#7fb9c0" stroke-width="6"/><path d="M62 83V39l-42 44z" fill="#ffdf91"/></symbol>
+</defs>
+<rect width="8192" height="8192" fill="url(#land)"/><rect width="8192" height="8192" fill="url(#grass)" opacity=".78"/>
+<!-- One continuous harbor inlet and its connected shoreline -->
+<path d="M5580-120C6250 360 5940 880 6570 1260S7550 1850 7110 2510 6520 3370 7100 3910 7990 4770 7440 5470 6770 6470 7470 8320H8400V-120Z" fill="url(#sea)"/>
+<path d="M5580-120C6250 360 5940 880 6570 1260S7550 1850 7110 2510 6520 3370 7100 3910 7990 4770 7440 5470 6770 6470 7470 8320H8400V-120Z" fill="url(#water)"/>
+<path d="M5580-120C6250 360 5940 880 6570 1260S7550 1850 7110 2510 6520 3370 7100 3910 7990 4770 7440 5470 6770 6470 7470 8320" fill="none" stroke="#b6df9a" stroke-width="110" opacity=".9"/>
+<path d="M5620-30C6280 430 6000 920 6625 1310S7460 1910 7035 2520 6470 3410 7040 3960 7910 4800 7365 5510 6700 6490 7400 8250" fill="none" stroke="#fff0bd" stroke-width="26" opacity=".8"/>
+<!-- continuous connected arterial roads -->
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M-100 4200C1200 3700 1850 4490 2900 4240S4500 3520 5660 4140 7260 4750 8300 4300" stroke="#d3ae71" stroke-width="230"/><path d="M-100 4200C1200 3700 1850 4490 2900 4240S4500 3520 5660 4140 7260 4750 8300 4300" stroke="url(#road)" stroke-width="176"/>
+ <path d="M3700-100C3400 1500 4600 2120 4140 3300S3290 5050 3880 6070 4300 7330 3900 8300" stroke="#d3ae71" stroke-width="190"/><path d="M3700-100C3400 1500 4600 2120 4140 3300S3290 5050 3880 6070 4300 7330 3900 8300" stroke="url(#road)" stroke-width="142"/>
+ <path d="M1900 5900C2670 5400 3420 5450 4270 5740S5760 6450 6820 6200" stroke="#d3ae71" stroke-width="150"/><path d="M1900 5900C2670 5400 3420 5450 4270 5740S5760 6450 6820 6200" stroke="#fff1cc" stroke-width="106"/>
+</g>
+<!-- residential districts laid into the same land plane -->
+<path d="M600 1500h2370v1960H600z" fill="url(#park)" opacity=".55"/><path d="M720 1640h2160v1690H720z" fill="url(#blocks)" opacity=".96"/>
+<path d="M4370 2000h1380v1460H4370z" fill="#82cb77"/><path d="M4450 2110h1270v1220H4450z" fill="url(#blocks)"/>
+<path d="M1210 4910h2090v1620H1210z" fill="url(#park)" opacity=".9"/><path d="M1510 5130h1590v1240H1510z" fill="url(#blocks)" opacity=".88"/>
+<!-- named district parks and landmarks -->
+<ellipse cx="1780" cy="2120" rx="530" ry="380" fill="#77cf71"/><ellipse cx="1780" cy="2120" rx="450" ry="300" fill="url(#park)"/><path d="M1320 2120h920m-460-300v600" stroke="#fff1c6" stroke-width="34" fill="none"/>
+<circle cx="5030" cy="2770" r="390" fill="#79cf70"/><circle cx="5030" cy="2770" r="300" fill="#ffe49a"/><circle cx="5030" cy="2770" r="205" fill="#f8ce86"/>
+<path d="M4640 4780q420-360 820 0t830 0" fill="none" stroke="#fff2c8" stroke-width="48"/>
+<!-- coastal boardwalks, piers and lighthouse -->
+<path d="M6650 4320q-490 180-850 530t-270 730" fill="none" stroke="#e6c48b" stroke-width="115"/><path d="M6650 4320q-490 180-850 530t-270 730" fill="none" stroke="#fff0cb" stroke-width="72"/>
+<path d="M6120 4970v-540m270 760v-610m250 850v-640" stroke="#8f6746" stroke-width="52"/><path d="M5950 4430h340m-340 80h340m-70-80h340m-340 80h340" stroke="#f5deb1" stroke-width="56"/>
+<circle cx="6740" cy="4700" r="170" fill="#f9e5b7" stroke="#d5b67d" stroke-width="24"/><use href="#tower" x="6640" y="4460" width="200" height="280"/>
+<use href="#boat" x="7050" y="3340" width="280" height="180"/><use href="#boat" x="6770" y="5660" width="220" height="140"/>
+<!-- pine grove in the northwest and orchard groves in the south -->
+<g opacity=".92"><use href="#tree" x="380" y="660" width="150" height="180"/><use href="#tree" x="720" y="820" width="120" height="145"/><use href="#tree" x="1180" y="570" width="160" height="192"/><use href="#tree" x="2200" y="590" width="160" height="192"/><use href="#tree" x="2900" y="800" width="140" height="168"/><use href="#tree" x="5100" y="760" width="150" height="180"/><use href="#tree" x="5400" y="1100" width="140" height="168"/><use href="#tree" x="760" y="3650" width="150" height="180"/><use href="#tree" x="2020" y="3700" width="160" height="192"/><use href="#tree" x="5320" y="3550" width="160" height="192"/><use href="#tree" x="7800" y="3650" width="155" height="186"/><use href="#tree" x="900" y="7000" width="160" height="192"/><use href="#tree" x="3000" y="6980" width="180" height="216"/><use href="#tree" x="5410" y="7250" width="160" height="192"/><use href="#tree" x="7900" y="6990" width="160" height="192"/></g>
+<!-- homes and civic buildings distributed consistently -->
+<g><use href="#house" x="840" y="1740" width="250" height="188"/><use href="#house" x="1220" y="1750" width="240" height="180"/><use href="#house" x="2020" y="1700" width="250" height="188"/><use href="#house" x="2390" y="2150" width="250" height="188"/><use href="#house" x="900" y="2810" width="250" height="188"/><use href="#house" x="2000" y="2870" width="250" height="188"/><use href="#tower" x="4710" y="2200" width="200" height="266"/><use href="#tower" x="5100" y="2200" width="200" height="266"/><use href="#tower" x="4710" y="2730" width="200" height="266"/><use href="#tower" x="5100" y="2730" width="200" height="266"/><use href="#house" x="1650" y="5360" width="250" height="188"/><use href="#house" x="2050" y="5360" width="250" height="188"/><use href="#house" x="2530" y="5750" width="250" height="188"/></g>
+<!-- gentle field texture and continuous garden paths -->
+<path d="M0 7600C1200 7300 2400 7910 3700 7540s2800-490 4492-10v662H0z" fill="#a5d976" opacity=".7"/>
+<path d="M200 6900q920-630 1860-90t1800 20 1820 100" fill="none" stroke="#f3e1ae" stroke-width="38" stroke-dasharray="4 58" stroke-linecap="round"/>
+</svg>
