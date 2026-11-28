@@ -665,7 +665,7 @@ document.querySelectorAll(".map-cat").forEach((button,index)=>button.addEventLis
 document.addEventListener("visibilitychange",()=>{if(document.hidden){cancelAnimationFrame(mapCamera.inertiaRaf);mapCamera.inertiaRaf=0;}});
 
 const guideCopy=$("guide-copy"),guideButtons=[$("mack-coach"),$("pooch-coach")];
-function setGuidePopover(open,actor=state.guide){guideCopy.hidden=!open;guideButtons.forEach((button,index)=>button.setAttribute("aria-expanded",String(open&&((index===0?"mack":"pooch")===actor)));if(open)$("guide-name").textContent=actor==="mack"?"Mack says":"Pooch says";}
+function setGuidePopover(open,actor=state.guide){guideCopy.hidden=!open;guideButtons.forEach((button,index)=>button.setAttribute("aria-expanded",String(open&&((index===0?"mack":"pooch")===actor))));if(open)$("guide-name").textContent=actor==="mack"?"Mack says":"Pooch says";}
 guideButtons[0].addEventListener("click",()=>setGuidePopover(true,"mack"));
 guideButtons[1].addEventListener("click",()=>setGuidePopover(true,"pooch"));
 $("guide-dismiss").addEventListener("click",()=>setGuidePopover(false));
