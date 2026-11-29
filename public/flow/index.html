@@ -305,17 +305,30 @@ html[data-portfolio-motion=reduce] .tile.hint-lit,html[data-portfolio-motion=red
 .hint-actions{display:flex;align-items:center;gap:5px;min-width:0}
 .timer-bottom{justify-self:end}
 @media(max-width:380px){.board-actions{gap:4px}.hint-actions{gap:3px}}
+
+/* One compact location-and-wallet banner replaces the duplicate chapter banner. */
+#flow-app{grid-template-rows:auto minmax(0,1fr) auto}
+.flow-header{min-height:44px;padding:5px 10px;border:1px solid #b9e5db;border-radius:16px;background:linear-gradient(100deg,#ccf3e5,#e1f7ff 55%,#fff0bd);box-shadow:0 4px 12px #235f5020}
+.brand{gap:8px}.brand-mark{width:34px;height:34px;border-radius:12px;color:#fff}
+.brand-location strong{display:block;color:#285b58;font:700 1.08rem/1 Georgia,"Times New Roman",serif;letter-spacing:-.025em}
+.visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.board-top{align-items:center;justify-content:space-between}
+@media(max-width:760px){
+ #flow-app{grid-template-rows:auto minmax(0,1fr) auto;gap:6px}
+ .flow-header{min-height:39px;padding:4px 8px}
+ .brand{gap:6px}.brand-mark{width:30px;height:30px;font-size:1.1rem}
+ .brand-location strong{font-size:.94rem}
+}
+@media(max-height:660px){#flow-app{grid-template-rows:auto minmax(0,1fr) auto}}
+@media(max-height:460px) and (orientation:landscape){#flow-app{grid-template-rows:auto minmax(0,1fr) auto}.flow-header{min-height:33px}}
 </style>
 </head>
 <body>
 <main id="flow-app">
-<header class="flow-header">
- <div class="brand"><span class="brand-mark" aria-hidden="true">✿</span><div><small>Pet Repair Crew · Chapter 1</small><strong>Great Flow Expedition</strong></div></div>
+<header class="flow-header" aria-label="Bramblewick Gardens and cookie balance">
+ <div class="brand"><span class="brand-mark" aria-hidden="true">✿</span><div class="brand-location"><strong>Bramblewick Gardens</strong></div></div>
  <div class="coin-pill" id="cookie-wallet" aria-label="Cookies earned"><span class="coin cookie-icon" aria-hidden="true">🍪</span><span id="coin-count">0</span><span>cookies</span></div>
 </header>
-<section class="chapter-bar" aria-label="Current chapter">
- <div><b>Bramblewick Gardens</b><small>Level 1 · The Thirsty Fountain</small></div><span class="chapter-number">Chapter 1 of 6</span>
-</section>
 <section class="game-grid">
  <section class="panel board-panel" aria-labelledby="level-title">
   <section class="hero-scene" id="hero-scene" aria-label="Illustrated Bramblewick garden">
@@ -383,7 +396,7 @@ html[data-portfolio-motion=reduce] .tile.hint-lit,html[data-portfolio-motion=red
  <button class="floating-pet mack-float" type="button" data-avatar="mack" aria-label="Mack"><img src="/images/dog-dark.webp" alt=""></button>
  <button class="floating-pet pooch-float" type="button" data-avatar="pooch" aria-label="Pooch"><img src="/images/dog-tan.webp" alt=""></button>
 </div>
-  <div class="board-top"><div class="move-counter" id="move-counter" aria-label="0 moves"><span class="move-label">MOVES</span><span class="move-glyph" aria-hidden="true">↻</span><span class="move-count" id="move-count">00</span></div><div class="board-title"><h1 id="level-title">The Thirsty Fountain</h1></div><div class="level-counter" aria-label="Level 1 of 6"><span class="level-current">01</span><span class="level-progress" aria-hidden="true"><i></i></span><span class="level-total">06</span></div></div>
+  <div class="board-top"><div class="move-counter" id="move-counter" aria-label="0 moves"><span class="move-label">MOVES</span><span class="move-glyph" aria-hidden="true">↻</span><span class="move-count" id="move-count">00</span></div><h1 class="visually-hidden" id="level-title">The Thirsty Fountain</h1><div class="level-counter" aria-label="Level 1 of 6"><span class="level-current">01</span><span class="level-progress" aria-hidden="true"><i></i></span><span class="level-total">06</span></div></div>
   <div class="board-wrap"><div class="pipe-grid" id="pipe-grid" role="group" aria-label="Pipe puzzle board"></div><div class="confetti-burst" id="confetti-burst" aria-hidden="true"></div></div>
   <div class="board-actions"><div class="lives" id="lives" aria-label="3 lives remaining"><span class="heart">♥</span><span class="heart">♥</span><span class="heart">♥</span></div><div class="hint-actions" aria-label="Hints"><button class="hint-tile bulb-hint" id="bulb-hint" type="button" aria-label="Lightbulb hint, 3 remaining" title="Lightbulb hint"><span aria-hidden="true">💡</span><b class="hint-badge" id="bulb-count">3</b></button><button class="hint-tile life-hint" id="life-hint" type="button" aria-label="Extra life hint, 3 remaining" title="Extra life"><span aria-hidden="true">♥+</span><b class="hint-badge" id="life-hint-count">3</b></button></div><div class="timer-bottom" id="timer-bottom" role="timer" aria-label="90 seconds remaining"><span class="timer-icon" aria-hidden="true">◷</span><span id="timer-count">01:30</span></div><button class="button primary" type="button" id="test-button">Flow!</button></div>
  </section>
