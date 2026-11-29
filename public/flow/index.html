@@ -640,7 +640,17 @@ function updateHud(){
  document.getElementById("test-button").disabled=state.ended||state.awaitingRetry;
 }
 function save(){
-  try{localStorage.setItem(SAVE_KEY,JSON.stringify({coins:state.coins,firstClear:state.firstClear,bulbHints:state.bulbHints,extraLifeHints:state.extraLifeHints,levelIndex,unlockedLevel}))}catch{}
+ try{localStorage.setItem(SAVE_KEY,JSON.stringify({coins:state.coins,firstClear:state.firstClear,bulbHints:state.bulbHints,extraLifeHints:state.extraLifeHints,levelIndex,unlockedLevel}))}catch{}
+}
+function animateCookieReward(amount){
+ const wallet=document.getElementById("cookie-wallet"),source=document.querySelector(".board-wrap");
+ if(!wallet||!source||root.dataset.portfolioMotion==="reduce"){updateHud();return Promise.resolve()}
+ const from=source.getBoundingClientRect(),to=wallet.getBoundingClientRect(),dx=to.left+to.width/2-(from.left+from.width/2),dy=to.top+to.height/2-(from.top+from.height/2);
+ const flights=[];
+ for(let i=0;i<4;i++){
+  const cookie=document.createElement("span");cookie.className="cookie-flight";cookie.textContent="🍪";cookie.style.left=(from.left+from.width/2-14)+"px";cookie.style.top=(from.top+from.height/2-14)+"px";document.body.appendChild(cookie);
+  const animation=cookie.animate([{transform:"translate(0,0) scale(.35) rotate(-20deg)",opacity:0},{transform:"translate(0,0) scale(1.12) rotate(16deg)",opacity:1,offset:.2},{transform:"translate("+(dx*.72)+"px,"+(dy*.72)+"px) scale(.86) rotate(390deg)",opacity:1,offset:.76},{transform:"translate("+dx+"px,"+dy+"px) scale(.2) rotate(720deg)",opacity:0}],{duration:780,delay:i*100,easing:"cubic-bezier(.18,.82,.24,1)"});
+  flights.push(animation.finished.catch(()=>{}).then(()=>cookie.remove()));
  }
  return Promise.all(flights).then(()=>{updateHud();wallet.classList.remove("cookie-burst");void wallet.offsetWidth;wallet.classList.add("cookie-burst");window.setTimeout(()=>wallet.classList.remove("cookie-burst"),500)});
 }
