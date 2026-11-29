@@ -521,7 +521,10 @@ function testFlow(){
  if(state.ended||state.awaitingRetry)return;startTimer();
  const path=connectedPath();
  if(path.length){animateWin(path);return}
- loseLife("The pipes do not connect yet. One heart is gone.");
+ const hero=document.getElementById("hero-scene"),button=document.getElementById("test-button");
+ hero.classList.remove("oops");void hero.offsetWidth;hero.classList.add("oops");
+ if(button&&root.dataset.portfolioMotion!=="reduce")button.animate([{transform:"translateX(0) rotate(0)"},{transform:"translateX(-5px) rotate(-2deg)"},{transform:"translateX(5px) rotate(2deg)"},{transform:"translateX(0) rotate(0)"}],{duration:380,easing:"ease-out"});
+ say("pooch");
 }
 
 function spawnConfetti(){
