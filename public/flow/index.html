@@ -283,7 +283,7 @@ html[data-portfolio-motion=reduce] .move-counter.bump{animation:none!important}
 .hint-badge{position:absolute;right:-4px;top:-5px;display:grid;place-items:center;min-width:17px;height:17px;padding:0 3px;border:1px solid #fff;border-radius:99px;background:#6546a9;color:#fff;font-size:.58rem;line-height:1;font-weight:1000;box-shadow:0 1px 3px #27334d55}
 .life-hint .hint-badge{background:#c44860}
 .tile.hint-lit{z-index:2;outline:3px solid #9a69ec;outline-offset:1px;animation:hint-glow .8s ease-in-out infinite alternate}
-.cookie-flight{position:fixed;z-index:10002;width:28px;height:28px;display:grid;place-items:center;font-size:24px;line-height:1;pointer-events:none;filter:drop-shadow(0 3px 3px #603e3355)}
+.cookie-flight{position:fixed;z-index:10002;width:40px;height:40px;display:grid;place-items:center;line-height:1;pointer-events:none}.cookie-flight-cookie{display:block;font-size:28px;filter:drop-shadow(0 3px 3px #603e3355)}.cookie-flight-sparkle{position:absolute;color:#fff5b5;font-size:14px;text-shadow:0 0 8px #ffc443;pointer-events:none;animation:cookie-sparkle .56s ease-in-out infinite alternate}.cookie-flight-sparkle.sparkle-a{left:-4px;top:1px}.cookie-flight-sparkle.sparkle-b{right:-5px;bottom:0;font-size:11px;animation-delay:.22s}@keyframes cookie-sparkle{to{transform:scale(.45) rotate(45deg);opacity:.3}}
 .cookie-burst{animation:cookie-counter-pop .45s cubic-bezier(.16,.85,.24,1.2)}
 @keyframes hint-glow{to{box-shadow:0 0 0 7px #bf9aff70,0 0 22px #9763e9}}
 @keyframes cookie-counter-pop{35%{transform:scale(1.22) rotate(-4deg);filter:drop-shadow(0 0 9px #ffbe52)}70%{transform:scale(.96) rotate(2deg)}100%{transform:scale(1)}}
@@ -342,7 +342,7 @@ html[data-portfolio-motion=reduce] .tile.hint-lit,html[data-portfolio-motion=red
 .level-current{grid-column:1;grid-row:2;justify-self:end;font-size:1.02rem}
 .level-progress{grid-column:2;grid-row:2;width:12px;height:5px}
 .level-total{grid-column:3;grid-row:2;justify-self:start;font-size:.7rem}
-.cookie-center{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:4px;width:112px;height:42px;min-width:0;padding:4px 7px;border:1px solid #f0c76d;border-radius:14px;background:linear-gradient(110deg,#fff3be,#ffe1b8);color:#6d5429;font-size:.72rem;box-shadow:0 3px 0 #d7aa5a55,0 4px 9px #8b662019}
+.cookie-center{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:4px;width:max-content;min-width:112px;max-width:min(44vw,210px);height:42px;padding:4px 9px;border:1px solid #f0c76d;border-radius:14px;background:linear-gradient(110deg,#fff3be,#ffe1b8);color:#6d5429;font-size:.72rem;white-space:nowrap;box-shadow:0 3px 0 #d7aa5a55,0 4px 9px #8b662019}
 .cookie-center .coin{width:20px;height:20px;flex:none;font-size:.74rem}
 .cookie-center #coin-count{font-size:.88rem;font-weight:1000;font-variant-numeric:tabular-nums}
 .cookie-center>span:last-child{font-size:.6rem;font-weight:900}
@@ -748,7 +748,7 @@ function updateHud(){
  document.getElementById("lives").setAttribute("aria-label",state.lives+" lives remaining");
  document.getElementById("move-count").textContent=String(state.moves).padStart(2,"0");
  document.getElementById("move-counter").setAttribute("aria-label",state.moves+" "+(state.moves===1?"move":"moves"));
- document.getElementById("coin-count").textContent=String(state.coins);
+ const coinDisplay=state.coins.toLocaleString();document.getElementById("coin-count").textContent=coinDisplay;document.getElementById("cookie-wallet").style.setProperty("--cookie-count-ch",Math.max(1,coinDisplay.length)+"ch");
  document.getElementById("bulb-count").textContent=String(state.bulbHints);document.getElementById("bulb-hint").setAttribute("aria-label","Lightbulb hint, "+state.bulbHints+" remaining");
  document.getElementById("life-hint-count").textContent=String(state.extraLifeHints);document.getElementById("life-hint").setAttribute("aria-label","Extra life hint, "+state.extraLifeHints+" remaining");
  document.getElementById("bulb-hint").disabled=state.ended||state.awaitingRetry||state.bulbHints<=0;
@@ -764,11 +764,25 @@ function save(){
 function animateCookieReward(amount){
  const wallet=document.getElementById("cookie-wallet"),source=document.querySelector(".board-wrap");
  if(!wallet||!source||root.dataset.portfolioMotion==="reduce"){updateHud();return Promise.resolve()}
- const from=source.getBoundingClientRect(),to=wallet.getBoundingClientRect(),dx=to.left+to.width/2-(from.left+from.width/2),dy=to.top+to.height/2-(from.top+from.height/2);
+ const from=source.getBoundingClientRect(),to=wallet.getBoundingClientRect(),sx=from.left+from.width/2,sy=from.top+from.height/2,dx=to.left+to.width/2-sx,dy=to.top+to.height/2-sy;
+ const curve=Math.min(104,Math.max(42,Math.abs(dx)*.16+Math.abs(dy)*.1));
+ const point=t=>{const u=1-t,p1x=dx*.22,p1y=dy*.15-curve,p2x=dx*.78,p2y=dy*.8-curve;return{x:3*u*u*t*p1x+3*u*t*t*p2x+t*t*t*dx,y:3*u*u*t*p1y+3*u*t*t*p2y+t*t*t*dy}};
  const flights=[];
  for(let i=0;i<4;i++){
-  const cookie=document.createElement("span");cookie.className="cookie-flight";cookie.textContent="🍪";cookie.style.left=(from.left+from.width/2-14)+"px";cookie.style.top=(from.top+from.height/2-14)+"px";document.body.appendChild(cookie);
-  const animation=cookie.animate([{transform:"translate(0,0) scale(.35) rotate(-20deg)",opacity:0},{transform:"translate(0,0) scale(1.12) rotate(16deg)",opacity:1,offset:.2},{transform:"translate("+(dx*.72)+"px,"+(dy*.72)+"px) scale(.86) rotate(390deg)",opacity:1,offset:.76},{transform:"translate("+dx+"px,"+dy+"px) scale(.2) rotate(720deg)",opacity:0}],{duration:780,delay:i*100,easing:"cubic-bezier(.18,.82,.24,1)"});
+  const cookie=document.createElement("span");cookie.className="cookie-flight";cookie.innerHTML='<span class="cookie-flight-sparkle sparkle-a" aria-hidden="true">✦</span><span class="cookie-flight-sparkle sparkle-b" aria-hidden="true">✧</span><span class="cookie-flight-cookie" aria-hidden="true">🍪</span>';cookie.style.left=(sx-20)+"px";cookie.style.top=(sy-20)+"px";document.body.appendChild(cookie);
+  const p1=point(.25),p2=point(.5),p3=point(.76),p4=point(.92);
+  const keyframes=[
+   {transform:"translate(0,0) scale(.28) rotate(-18deg)",opacity:0,offset:0},
+   {transform:"translate(0,0) scale(1.38) rotate(13deg)",opacity:1,offset:.14},
+   {transform:"translate(0,0) scale(1) rotate(0deg)",opacity:1,offset:.24},
+   {transform:"translate(0,0) scale(1) rotate(0deg)",opacity:1,offset:.48},
+   {transform:"translate("+p1.x+"px,"+p1.y+"px) scale(.94) rotate(70deg)",opacity:1,offset:.63},
+   {transform:"translate("+p2.x+"px,"+p2.y+"px) scale(.76) rotate(190deg)",opacity:1,offset:.76},
+   {transform:"translate("+p3.x+"px,"+p3.y+"px) scale(.54) rotate(310deg)",opacity:1,offset:.89},
+   {transform:"translate("+p4.x+"px,"+p4.y+"px) scale(.32) rotate(410deg)",opacity:.85,offset:.96},
+   {transform:"translate("+dx+"px,"+dy+"px) scale(.12) rotate(470deg)",opacity:0,offset:1}
+  ];
+  const animation=cookie.animate(keyframes,{duration:1780,delay:i*125,easing:"linear",fill:"both"});
   flights.push(animation.finished.catch(()=>{}).then(()=>cookie.remove()));
  }
  return Promise.all(flights).then(()=>{updateHud();wallet.classList.remove("cookie-burst");void wallet.offsetWidth;wallet.classList.add("cookie-burst");window.setTimeout(()=>wallet.classList.remove("cookie-burst"),500)});
