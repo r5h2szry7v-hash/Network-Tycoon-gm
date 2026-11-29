@@ -465,7 +465,23 @@ html[data-portfolio-motion=reduce] #game-home *,html[data-portfolio-motion=reduc
 @media(max-height:700px) and (max-width:700px){#game-home{padding:4px}.home-shell{grid-template-columns:1.12fr .88fr;gap:8px;padding:10px;border-radius:20px}.home-copy{text-align:left}.home-kicker{font-size:.55rem;padding:4px 7px}.home-copy h1{font-size:1.55rem;line-height:.96;margin:7px 0 4px}.home-copy p{font-size:.68rem;line-height:1.22;margin:0 0 7px}.home-actions{grid-template-columns:1fr 1fr;gap:5px}.home-action{min-height:32px;padding:4px 5px;font-size:.68rem;border-radius:10px}.home-action.primary{grid-column:1/-1;grid-row:1}.home-art{grid-row:auto;height:100%;min-height:240px;border-radius:16px}.home-art .home-fountain{width:110px}.home-art .home-pets{bottom:8px;gap:2px;padding:5px 7px 1px}.home-pets img{width:39px;height:42px}.home-footnote{display:none}.home-account-row{display:none}}
 @media(max-width:700px){#game-home{padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom))}.home-shell{grid-template-columns:1fr;gap:16px;padding:20px;border-radius:26px}.home-copy{text-align:center}.home-copy h1{font-size:clamp(2rem,9vw,3rem);margin:10px 0 7px}.home-copy p{margin:0 auto 15px;max-width:380px;font-size:.9rem}.home-actions{max-width:none;grid-template-columns:1fr 1fr}.home-action{min-height:48px;padding:8px 9px;font-size:.87rem}.home-action.primary{grid-column:1/-1;grid-row:1}.home-art{min-height:clamp(180px,30vh,260px);grid-row:2}.home-art .home-fountain{width:135px}.home-pets img{width:55px;height:59px}.home-footnote{margin-top:9px}}
 @media(max-height:700px) and (min-width:701px){#game-home{padding:12px}.home-shell{padding:22px}.home-art{min-height:265px}.home-art .home-fountain{width:145px}} .portfolio-shell__game-home{margin:auto 0 0;padding:9px 12px;border:1px solid #d8e5dd;border-radius:12px;background:#fffefa;color:#315c51;font:inherit;font-weight:800;cursor:pointer}html[data-portfolio-color-mode=dark] .portfolio-shell__game-home{background:#263e37;color:#e8f5e8;border-color:#527264}
-@media(max-height:700px) and (max-width:700px){#game-home{padding:4px}.home-shell{grid-template-columns:1.12fr .88fr;gap:8px;padding:10px;border-radius:20px}.home-copy{text-align:left}.home-kicker{font-size:.55rem;padding:4px 7px}.home-copy h1{font-size:1.55rem;line-height:.96;margin:7px 0 4px}.home-copy p{font-size:.68rem;line-height:1.22;margin:0 0 7px}.home-actions{grid-template-columns:1fr 1fr;gap:5px}.home-action{min-height:32px;padding:4px 5px;font-size:.68rem;border-radius:10px}.home-action.primary{grid-column:1/-1;grid-row:1}.home-art{grid-row:auto;height:100%;min-height:240px;border-radius:16px}.home-art .home-fountain{width:110px}.home-art .home-pets{bottom:8px;gap:2px;padding:5px 7px 1px}.home-pets img{width:39px;height:42px}.home-footnote{display:none}.home-account-row{display:none}}</style>
+@media(max-height:700px) and (max-width:700px){#game-home{padding:4px}.home-shell{grid-template-columns:1.12fr .88fr;gap:8px;padding:10px;border-radius:20px}.home-copy{text-align:left}.home-kicker{font-size:.55rem;padding:4px 7px}.home-copy h1{font-size:1.55rem;line-height:.96;margin:7px 0 4px}.home-copy p{font-size:.68rem;line-height:1.22;margin:0 0 7px}.home-actions{grid-template-columns:1fr 1fr;gap:5px}.home-action{min-height:32px;padding:4px 5px;font-size:.68rem;border-radius:10px}.home-action.primary{grid-column:1/-1;grid-row:1}.home-art{grid-row:auto;height:100%;min-height:240px;border-radius:16px}.home-art .home-fountain{width:110px}.home-art .home-pets{bottom:8px;gap:2px;padding:5px 7px 1px}.home-pets img{width:39px;height:42px}.home-footnote{display:none}.home-account-row{display:none}}
+.floating-pet.react-hop{animation:companion-hop .78s cubic-bezier(.16,.88,.3,1.2)}
+.floating-pet.react-wiggle{animation:companion-wiggle .72s ease-in-out}
+.floating-pet.react-pounce{animation:companion-pounce .86s cubic-bezier(.18,.85,.25,1.15)}
+.floating-pet.react-nod{animation:companion-nod .72s ease-in-out}
+.floating-pet.react-lean{animation:companion-lean .72s ease-in-out}
+.floating-pet.cheer-twice{animation:companion-double-cheer .96s cubic-bezier(.16,.88,.3,1.2)}
+.floating-pet.cheer-spin{animation:companion-spin .9s cubic-bezier(.18,.85,.25,1.15)}
+@keyframes companion-hop{0%,100%{transform:translateY(0) scale(1)}35%{transform:translateY(-14px) scale(1.12)}58%{transform:translateY(1px) scale(.94)}78%{transform:translateY(-5px) scale(1.05)}}
+@keyframes companion-wiggle{0%,100%{transform:rotate(0) scale(1)}25%{transform:rotate(-12deg) scale(1.08)}50%{transform:rotate(11deg) scale(1.12)}75%{transform:rotate(-6deg) scale(1.04)}}
+@keyframes companion-pounce{0%,100%{transform:translateY(0) scale(1)}25%{transform:translateY(-5px) scale(1.18,.88)}52%{transform:translateY(-14px) scale(.92,1.14) rotate(8deg)}75%{transform:translateY(2px) scale(1.08,.94)}}
+@keyframes companion-nod{0%,100%{transform:rotate(0) scale(1)}35%{transform:rotate(-8deg) scale(1.08)}65%{transform:rotate(5deg) scale(1.03)}}
+@keyframes companion-lean{0%,100%{transform:rotate(0) translateX(0)}40%{transform:rotate(-11deg) translateX(-4px) scale(1.08)}72%{transform:rotate(4deg) translateX(2px)}}
+@keyframes companion-double-cheer{0%,100%{transform:translateY(0) scale(1)}23%{transform:translateY(-13px) scale(1.16) rotate(-8deg)}42%{transform:translateY(0) scale(.96)}66%{transform:translateY(-10px) scale(1.13) rotate(8deg)}84%{transform:translateY(1px) scale(.98)}}
+@keyframes companion-spin{0%,100%{transform:rotate(0) scale(1)}30%{transform:translateY(-12px) rotate(-18deg) scale(1.16)}68%{transform:translateY(-4px) rotate(18deg) scale(1.08)}}
+html[data-portfolio-motion=reduce] .floating-pet.react,html[data-portfolio-motion=reduce] .floating-pet.cheer,html[data-portfolio-motion=reduce] .floating-pet.react-hop,html[data-portfolio-motion=reduce] .floating-pet.react-wiggle,html[data-portfolio-motion=reduce] .floating-pet.react-pounce,html[data-portfolio-motion=reduce] .floating-pet.react-nod,html[data-portfolio-motion=reduce] .floating-pet.react-lean,html[data-portfolio-motion=reduce] .floating-pet.cheer-twice,html[data-portfolio-motion=reduce] .floating-pet.cheer-spin{animation:none!important}
+</style>
 </head>
 <body>
 <section id="game-home" aria-labelledby="home-title"><div class="home-shell"><div class="home-copy">
@@ -692,11 +708,22 @@ function animateCookieReward(amount){
  }
  return Promise.all(flights).then(()=>{updateHud();wallet.classList.remove("cookie-burst");void wallet.offsetWidth;wallet.classList.add("cookie-burst");window.setTimeout(()=>wallet.classList.remove("cookie-burst"),500)});
 }
+const lastAvatarReaction={mack:"",pooch:""};
 function say(actor,celebrate=false){
  const who=actor==="pooch"?"pooch":"mack";
- document.querySelectorAll(".floating-pet").forEach(node=>node.classList.remove("react","cheer"));
+ const options=celebrate
+  ?(who==="pooch"?["cheer","cheer-twice","cheer-spin"]:["cheer","cheer-spin","cheer-twice"])
+  :(who==="pooch"?["react","react-hop","react-wiggle","react-pounce"]:["react","react-nod","react-wiggle","react-lean"]);
+ const choices=options.filter(name=>name!==lastAvatarReaction[who]);
+ const reaction=choices[Math.floor(Math.random()*choices.length)]||options[0];
+ lastAvatarReaction[who]=reaction;
+ document.querySelectorAll(".floating-pet").forEach(node=>node.classList.remove("react","cheer","react-hop","react-wiggle","react-pounce","react-nod","react-lean","cheer-twice","cheer-spin"));
  const avatar=document.querySelector('[data-avatar="'+who+'"]');
- if(avatar){void avatar.offsetWidth;avatar.classList.add(celebrate?"cheer":"react");}
+ if(avatar){
+  void avatar.offsetWidth;
+  avatar.classList.add(reaction);
+  avatar.addEventListener("animationend",()=>avatar.classList.remove(reaction),{once:true});
+ }
 }
 function startTimer(){
  if(state.started||state.ended)return;state.started=true;state.runId++;
