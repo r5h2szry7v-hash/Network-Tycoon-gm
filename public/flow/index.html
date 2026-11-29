@@ -673,6 +673,37 @@ function renderBoard(){
  const activePath=connectedPath();for(const index of activePath){grid.children[index]?.classList.add("flowing")}
  document.getElementById("test-button").disabled=state.ended;
 }
+function refreshBoardFlow(){
+ const grid=document.getElementById("pipe-grid");
+ grid.querySelectorAll(".tile").forEach(node=>node.classList.remove("flowing"));
+ for(const index of connectedPath())grid.children[index]?.classList.add("flowing");
+}
+function updatePipeLabel(index){
+ const tile=tiles[index],button=document.querySelector('.pipe[data-index="'+index+'"]');
+ if(!tile||!button)return;
+ const label=tile.kind==="valve"?"one-way valve":tile.kind==="straight"?"straight pipe":"elbow pipe";
+ const orientation=tile.kind==="valve"?"inlet "+pipeFlow(tile).inlets[0]+" to outlet "+pipeFlow(tile).outlets[0]:pipePorts(tile).join(" and ");
+ button.setAttribute("aria-label","Rotate "+label+" at row "+(Math.floor(index/cols)+1)+", column "+(index%cols+1)+". Current orientation "+orientation+".");
+}
+function animatePipeRotation(rotor,quarterTurns,fallbackAngle){
+ if(!rotor||root.dataset.portfolioMotion==="reduce"||quarterTurns<=0)return;
+ const active=rotor.getAnimations().find(animation=>animation.playState==="running");
+ let startAngle=fallbackAngle;
+ if(active){
+  const transform=getComputedStyle(rotor).transform;
+  const match=transform.match(/^matrix\\(([^)]+)\\)$/);
+  if(match){
+   const values=match[1].split(",").map(Number);
+   startAngle=Math.atan2(values[1],values[0])*180/Math.PI;
+   if(startAngle<0)startAngle+=360;
+  }
+  active.cancel();
+ }
+ const endAngle=startAngle+90*quarterTurns;
+ rotor.style.transform="rotate("+endAngle+"deg)";
+ const animation=rotor.animate([{transform:"rotate("+startAngle+"deg)"},{transform:"rotate("+endAngle+"deg)"}],{duration:250*quarterTurns,easing:"cubic-bezier(.2,.8,.2,1)"});
+ animation.onfinish=()=>animation.cancel();
+}
 function updateHud(){
  const count=document.getElementById("timer-count"),clock=document.getElementById("timer-bottom");
  count.textContent=String(Math.floor(state.seconds/60)).padStart(2,"0")+":"+String(state.seconds%60).padStart(2,"0");
@@ -730,19 +761,29 @@ function startTimer(){
  timerInterval=window.setInterval(()=>{if(state.ended||document.hidden)return;if(state.seconds>0)state.seconds--;updateHud();if(state.seconds%5===0)save();if(state.seconds<=0){window.clearInterval(timerInterval);timerInterval=0;loseLife("Time ran out. One heart is gone.");}},1000);
 }
 function rotateTile(index){
- if(state.ended||state.awaitingRetry||!tiles[index])return;startTimer();state.moves++;const counter=document.getElementById("move-counter");counter.classList.remove("bump");void counter.offsetWidth;counter.classList.add("bump");const tile=tiles[index];tile.rot=(tile.rot+1)%4;renderBoard();updateHud();save();const tapped=document.querySelector(".pipe[data-index=\""+index+"\"]");if(tapped&&root.dataset.portfolioMotion!=="reduce")tapped.animate([{transform:"translateY(0)"},{transform:"translateY(2px)"},{transform:"translateY(-1px)"},{transform:"translateY(0)"}],{duration:280,easing:"cubic-bezier(.18,.85,.25,1.12)"});
+ if(state.ended||state.awaitingRetry||!tiles[index])return;startTimer();state.moves++;
+ const counter=document.getElementById("move-counter");counter.classList.remove("bump");void counter.offsetWidth;counter.classList.add("bump");
+ const tile=tiles[index],before=tile.rot,rotor=document.querySelector('.pipe[data-index="'+index+'"] .rotor');
+ tile.rot=(before+1)%4;
+ if(root.dataset.portfolioMotion==="reduce")renderBoard();
+ else{animatePipeRotation(rotor,1,before*90);refreshBoardFlow();updatePipeLabel(index)}
+ updateHud();save();
+ const tapped=document.querySelector('.pipe[data-index="'+index+'"]');
+ if(tapped&&root.dataset.portfolioMotion!=="reduce")tapped.animate([{transform:"translateY(0)"},{transform:"translateY(2px)"},{transform:"translateY(-1px)"},{transform:"translateY(0)"}],{duration:280,easing:"cubic-bezier(.18,.85,.25,1.12)"});
  const path=connectedPath();
  if(path.length>1)say("pooch");else say("mack");
 }
-
 function useBulbHint(){
  if(state.ended||state.awaitingRetry||state.bulbHints<=0)return;
  const solution=LEVELS[levelIndex].solution;const index=Object.keys(solution).map(Number).find(i=>tiles[i]&&tiles[i].rot!==solution[i]);
  if(index===undefined){say("mack");return}
- state.bulbHints--;const before=tiles[index].rot,after=solution[index];tiles[index].rot=after;
+ state.bulbHints--;const before=tiles[index].rot,after=solution[index],quarterTurns=(after-before+4)%4;
+ tiles[index].rot=after;
  document.querySelectorAll(".tile.hint-lit").forEach(node=>node.classList.remove("hint-lit"));
- renderBoard();updateHud();save();const button=document.querySelector('.pipe[data-index="'+index+'"]'),rotor=button?.querySelector(".rotor");
- button?.classList.add("hint-lit");if(rotor)rotor.animate([{transform:"rotate("+(before*90)+"deg)"},{transform:"rotate("+(after*90)+"deg)"}],{duration:620,easing:"cubic-bezier(.18,.82,.24,1.14)"});
+ if(root.dataset.portfolioMotion==="reduce")renderBoard();
+ else{animatePipeRotation(document.querySelector('.pipe[data-index="'+index+'"] .rotor'),quarterTurns,before*90);refreshBoardFlow();updatePipeLabel(index)}
+ updateHud();save();const button=document.querySelector('.pipe[data-index="'+index+'"]');
+ button?.classList.add("hint-lit");
  say("pooch");
 }
 function useExtraLifeHint(){
