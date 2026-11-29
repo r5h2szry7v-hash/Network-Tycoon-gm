@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#dff4ef">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="Join Mack, Pooch, and the cat crew on a colorful pipe puzzle expedition.">
+<link rel="manifest" href="/manifest.webmanifest?v=icons-2">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-v2.png">
+<title>Great Flow Expedition · Bramblewick Gardens</title>
+<style>
+:root{color-scheme:light;--ink:#25334d;--muted:#69758a;--paper:#f3f8f3;--card:#fffefa;--line:#d8e5dd;--teal:#268d81;--teal2:#56bfa0;--sun:#f7c45e;--coral:#ef816b;--purple:#8370d3;--shadow:0 16px 36px #304f4420}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%;background:radial-gradient(ellipse at 10% 0,#fff 0,#f3f8f3 53%,#e9f4f0 100%);color:var(--ink);font:16px/1.4 ui-rounded,"Avenir Next",system-ui,sans-serif}
+body{min-height:100dvh}
+button{font:inherit;color:inherit;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid #efb84d;outline-offset:3px}
+#flow-app{width:min(1120px,100%);margin:auto;padding:16px clamp(12px,3vw,28px) calc(24px + env(safe-area-inset-bottom));font-size:calc(16px * var(--portfolio-text-scale,1))}
+html[data-portfolio-color-mode=dark] body{background:#142321;color:#f2f4ed}
+html[data-portfolio-color-mode=dark] #flow-app{--ink:#f2f4ed;--muted:#b0beb7;--paper:#142321;--card:#202e2b;--line:#40554d}
+html[data-portfolio-color-mode=dark] .panel,html[data-portfolio-color-mode=dark] .pet-strip,html[data-portfolio-color-mode=dark] .chapters{background:#202e2b}
+html[data-portfolio-color-mode=dark] .tile{background:#24342f;border-color:#50675c}
+.portfolio-shell{position:relative}
+.flow-header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 13px}
+.brand{display:flex;align-items:center;gap:10px}.brand-mark{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#228b80,#7acda4);color:#fff;font-size:1.35rem;box-shadow:0 5px 12px #268d8130}
+.brand small{display:block;color:var(--teal);font-size:.66rem;font-weight:950;letter-spacing:.14em;text-transform:uppercase}.brand strong{font-size:1.1rem;letter-spacing:-.035em}
+.coin-pill{display:flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid #f0d48d;border-radius:99px;background:#fff8df;font-weight:950;box-shadow:0 4px 10px #80631812}.coin{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:linear-gradient(145deg,#ffe684,#e9a83f);color:#865817;font-size:.8rem}
+.chapter-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;padding:10px 13px;border:1px solid #cfe5d8;border-radius:15px;background:linear-gradient(110deg,#e5f8e9,#f9ffe9 65%,#fff8dc);box-shadow:0 5px 14px #355c3510}
+.chapter-bar b{font-size:.86rem}.chapter-bar small{display:block;margin-top:2px;color:#647568;font-size:.72rem;font-weight:800}.chapter-number{flex:none;padding:6px 10px;border:1px solid #c3e1d1;border-radius:99px;background:#ffffff9c;color:#35786f;font-size:.68rem;font-weight:950;letter-spacing:.08em;text-transform:uppercase}
+.hero-scene{position:relative;overflow:hidden;height:clamp(145px,23vw,225px);border:1px solid #bad9c8;border-radius:22px;background:#ccefe5;box-shadow:var(--shadow)}
+.hero-scene.oops{animation:scene-oops .42s ease-in-out}@keyframes scene-oops{25%{transform:translateX(-4px) rotate(-.3deg)}55%{transform:translateX(4px) rotate(.3deg)}85%{transform:translateX(-2px)}100%{transform:none}}.hero-scene svg{display:block;width:100%;height:100%}.scene-water{opacity:0;transition:opacity .4s}.world-awake .scene-water{opacity:1}.world-awake .dry-basin{opacity:0}.world-awake .fountain-jet{animation:fountain .65s cubic-bezier(.2,.8,.2,1) both}.world-awake .petal{animation:bloom .55s cubic-bezier(.18,.85,.3,1.2) both;transform-box:fill-box;transform-origin:center}
+@keyframes fountain{0%{transform:scaleY(.1);opacity:0}55%{transform:scaleY(1.2);opacity:1}100%{transform:scaleY(1)}}
+@keyframes bloom{0%{transform:scale(.2) rotate(-20deg);opacity:0}72%{transform:scale(1.2) rotate(8deg);opacity:1}100%{transform:scale(1)}}
+.story-card{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px;margin:12px 0;padding:11px 14px;border:1px solid #d9e5dc;border-radius:16px;background:#fffefaee;box-shadow:0 5px 16px #344c3d0c}
+.guide-avatar{width:48px;height:48px;object-fit:contain;filter:drop-shadow(0 3px 3px #273b382a);animation:breath 2.5s ease-in-out infinite}
+.story-card .speaker{display:block;color:var(--teal);font-size:.65rem;font-weight:1000;letter-spacing:.09em;text-transform:uppercase}
+.story-card p{margin:2px 0 0;font-size:.86rem;font-weight:760;line-height:1.25}
+@keyframes breath{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.055)}}
+.game-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(270px,.7fr);gap:14px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:21px;background:var(--card);box-shadow:var(--shadow)}
+.board-panel{padding:14px}.board-top{display:flex;align-items:start;justify-content:space-between;gap:10px;margin-bottom:10px}.board-top h1{margin:0;font-size:1.22rem;line-height:1.1;letter-spacing:-.035em}.board-top p{margin:4px 0 0;color:var(--muted);font-size:.74rem;font-weight:760}
+.level-tag{flex:none;padding:6px 9px;border-radius:99px;background:#eaf5ed;color:#39785e;font-size:.64rem;font-weight:950}
+.timer-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:9px;margin:8px 0 10px}.timer-label{font-size:.68rem;font-weight:1000}.timer-track{height:8px;overflow:hidden;border-radius:99px;background:#e9e9db}.timer-track i{display:block;width:100%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#54bc8c,#f1c65d 65%,#ee866e);transition:width .25s linear}.timer-count{min-width:45px;text-align:right;font-variant-numeric:tabular-nums;font-size:.75rem;font-weight:1000}
+.board-wrap{position:relative;max-width:510px;margin:0 auto;padding:9px;border:1px solid #bfd8c9;border-radius:19px;background:linear-gradient(145deg,#e7f3df,#d3eddf 50%,#f7f1d6);box-shadow:inset 0 2px 5px #fff,0 6px 0 #c0d7c9}
+.pipe-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;aspect-ratio:1}
+.tile{position:relative;display:grid;place-items:center;min-width:0;min-height:0;padding:0;border:1px solid #b8d0bd;border-radius:13px;background:linear-gradient(145deg,#f8fff7,#e8f4e6);box-shadow:inset 0 -3px 0 #c8ddc7,0 2px 4px #334b3014;transition:transform .14s,border-color .15s,background .15s;overflow:hidden}
+.tile:active{transform:scale(.94)}.tile.empty{background:linear-gradient(145deg,#e4efdc,#d8e8d3);border-color:#c9dfc6;box-shadow:inset 0 2px 4px #c1d7bb}
+.tile.empty:after{content:"";width:5px;height:5px;border-radius:50%;background:#8cb48755;box-shadow:14px 5px 0 #8cb48733,-10px -8px 0 #8cb48733}
+.tile.pipe{cursor:pointer}.tile.pipe:hover{border-color:#6fbc96;transform:translateY(-1px)}
+.tile svg{width:88%;height:88%;overflow:visible}.rotor{transform-box:fill-box;transform-origin:center;transition:transform .24s cubic-bezier(.18,.75,.25,1)}
+.pipe-shadow{fill:none;stroke:#598477;stroke-width:23;stroke-linecap:round;stroke-linejoin:round;opacity:.2}
+.pipe-base{fill:none;stroke:#fffef1;stroke-width:20;stroke-linecap:round;stroke-linejoin:round}
+.pipe-core{fill:none;stroke:#54b99b;stroke-width:11;stroke-linecap:round;stroke-linejoin:round}
+.pipe-rim{fill:#fffef1;stroke:#73bd9e;stroke-width:3}
+.tile.flowing{border-color:#f1c45a;background:#fff8d8;box-shadow:0 0 0 3px #ffdc7655,0 0 18px #48cfa766,inset 0 -3px 0 #efd992;animation:tile-flow .5s ease-in-out infinite alternate}
+.tile.flowing .pipe-core{stroke:#18cde0;filter:drop-shadow(0 0 5px #64f3ff)}
+.tile.flowing .pipe-base{stroke:#eafffa}
+@keyframes tile-flow{to{transform:scale(1.035)}}
+.tile.source,.tile.goal{background:linear-gradient(145deg,#fff8d6,#fff0b0);border:2px solid #efc154;box-shadow:0 0 0 3px #ffd86c44,0 4px 8px #8b6b291c}
+.endpoint{display:grid;place-items:center;position:relative;width:100%;height:100%;font-size:clamp(1.2rem,4vw,2rem)}
+.endpoint .port{position:absolute;width:29%;height:16%;border-radius:99px;background:#fffef2;border:2px solid #89b99d;box-shadow:0 1px 2px #234b3625}
+.endpoint.source .port{right:0;top:42%;width:37%;height:16%}
+.endpoint.goal .port{bottom:0;left:42%;height:37%;width:16%}
+.endpoint small{position:absolute;bottom:4px;font-size:.46rem;font-weight:1000;letter-spacing:.04em;color:#967037;text-transform:uppercase}
+.tile.flowing .endpoint{animation:endpoint-pop .42s ease-out}
+@keyframes endpoint-pop{50%{transform:scale(1.14)}}
+.lives{display:flex;align-items:center;gap:4px}.heart{color:#e97879;font-size:1.04rem;filter:drop-shadow(0 1px 1px #9e424333);transition:transform .2s,opacity .2s}.heart.lost{opacity:.2;filter:grayscale(1)}.heart.break{animation:heart-break .45s ease-in-out}@keyframes heart-break{35%{transform:scale(1.35) rotate(-12deg)}100%{transform:scale(.75);opacity:.2}}
+.board-hint{margin:9px 2px 0;color:var(--muted);font-size:.69rem;font-weight:760;line-height:1.3;text-align:center}
+.board-actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:10px}
+.button{min-height:43px;padding:9px 14px;border:1px solid var(--line);border-radius:13px;background:#fff;color:var(--ink);font-size:.78rem;font-weight:950;cursor:pointer;box-shadow:0 3px 0 #30423412;transition:transform .14s,box-shadow .14s}
+.button:active{transform:translateY(2px);box-shadow:none}.button.primary{border-color:#258b79;background:linear-gradient(135deg,#258b79,#43af8a);color:#fff;box-shadow:0 5px 0 #1f7165,0 9px 14px #258b7933}.button.secondary{background:#f7f8ed}.button:disabled{opacity:.46;cursor:default;transform:none;box-shadow:none}
+.side-panel{padding:14px}.side-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}.side-heading h2{margin:0;font-size:.93rem}.goal-callout{padding:10px 11px;border:1px solid #eed68c;border-radius:13px;background:#fff9e2;color:#705d2c;font-size:.74rem;font-weight:800;line-height:1.3}.goal-callout b{display:block;margin-bottom:3px;color:#4d4b36;font-size:.8rem}
+.pet-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:10px 0;padding:8px 7px;border:1px solid #e0e7d9;border-radius:14px;background:#f8faf2}
+.pet{min-width:0;display:grid;justify-items:center;gap:2px;padding:3px 2px;border:0;border-radius:10px;background:transparent;cursor:pointer}.pet:hover,.pet:focus-visible{background:#eaf5e9}.pet img{width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 3px 2px #31433122);animation:pet-bob 2.3s ease-in-out infinite}.pet:nth-child(2) img{animation-delay:-.5s}.pet:nth-child(3) img{animation-delay:-1s}.pet:nth-child(4) img{animation-delay:-1.4s}.pet:nth-child(5) img{animation-delay:-.8s}.pet span{overflow:hidden;max-width:100%;white-space:nowrap;text-overflow:ellipsis;color:#596b62;font-size:.55rem;font-weight:950}
+@keyframes pet-bob{50%{transform:translateY(-3px) rotate(2deg)}}
+.companion-line{min-height:42px;margin:7px 0 10px;padding:8px 10px;border-left:3px solid var(--purple);border-radius:0 11px 11px 0;background:#f3f0ff;color:#4c4771;font-size:.72rem;font-weight:770;line-height:1.3}
+.chapter-map{margin-top:15px;padding:12px 14px}.chapter-map h2{margin:0 0 9px;font-size:.85rem}.chapter-list{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.region{min-width:0;padding:7px 6px;border:1px solid #dce7dc;border-radius:11px;background:#f9faf2;text-align:center}.region.active{border-color:#5bb88e;background:#e6f7e9;box-shadow:0 0 0 2px #65c7952b}.region .region-icon{display:block;font-size:1.1rem}.region b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.6rem}.region small{display:block;margin-top:2px;color:var(--muted);font-size:.52rem;font-weight:780}
+.modal{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:#19292db0;backdrop-filter:blur(5px);animation:veil .2s ease-out}
+.dialog{position:relative;width:min(480px,100%);padding:22px;border:1px solid #fff;border-radius:25px;background:linear-gradient(155deg,#fffdf5,#eef8ed);box-shadow:0 25px 80px #14292366;text-align:center;animation:dialog-pop .48s cubic-bezier(.15,.82,.25,1.12)}
+.dialog h2{margin:5px 0 6px;font-size:1.8rem;letter-spacing:-.04em}.dialog p{margin:0 auto 14px;max-width:380px;color:#566b60;font-size:.86rem;line-height:1.4}.dialog-pets{display:flex;align-items:end;justify-content:center;gap:10px;height:95px}.dialog-pets img{width:71px;height:88px;object-fit:contain;filter:drop-shadow(0 6px 4px #35483533);animation:win-hop .72s cubic-bezier(.18,.8,.24,1) both}.dialog-pets img:nth-child(2){animation-delay:.11s}.dialog-pets img:nth-child(3){animation-delay:.22s}.dialog-pets img:nth-child(4){animation-delay:.32s}.dialog-pets img:nth-child(5){animation-delay:.42s}
+@keyframes win-hop{0%{transform:translateY(28px) scale(.68);opacity:0}58%{transform:translateY(-11px) scale(1.12);opacity:1}78%{transform:translateY(3px) scale(.96)}100%{transform:none;opacity:1}}
+.spark{position:absolute;font-size:1.4rem;animation:spark .85s ease-out both}.spark.s1{left:13%;top:18%}.spark.s2{right:13%;top:24%;animation-delay:.13s}.spark.s3{left:20%;bottom:22%;animation-delay:.28s}.spark.s4{right:21%;bottom:20%;animation-delay:.4s}
+@keyframes spark{0%{transform:scale(0) rotate(-45deg);opacity:0}60%{transform:scale(1.25) rotate(18deg);opacity:1}100%{transform:scale(.85) rotate(0);opacity:0}}
+.lose-pets{display:flex;align-items:end;justify-content:center;gap:5px;height:83px}.lose-pets img{width:62px;height:75px;object-fit:contain;animation:comic-hop .55s ease-out both}.lose-pets img:nth-child(2){animation-delay:.09s}.lose-pets img:nth-child(3){animation-delay:.17s}
+@keyframes comic-hop{0%{transform:translateY(16px) rotate(-10deg);opacity:0}60%{transform:translateY(-5px) rotate(6deg);opacity:1}100%{transform:none;opacity:1}}
+@keyframes veil{from{opacity:0}to{opacity:1}}@keyframes dialog-pop{from{transform:translateY(22px) scale(.85);opacity:.2}to{transform:none;opacity:1}}
+html[data-portfolio-motion=reduce] .guide-avatar,html[data-portfolio-motion=reduce] .pet img,html[data-portfolio-motion=reduce] .dialog-pets img,html[data-portfolio-motion=reduce] .lose-pets img,html[data-portfolio-motion=reduce] .tile.flowing,html[data-portfolio-motion=reduce] .spark{animation:none!important}
+html[data-portfolio-motion=reduce] .world-awake .fountain-jet{animation:none!important}
+@media(max-width:760px){
+ #flow-app{padding-top:8px}.flow-header{margin-top:4px}.game-grid{grid-template-columns:1fr;gap:10px}.board-panel{padding:10px}.side-panel{padding:11px}.board-wrap{width:min(100%,480px)}.chapter-map{padding:10px}.chapter-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .hero-scene{height:155px}.story-card{margin:9px 0;padding:9px 11px}.guide-avatar{width:42px;height:42px}.board-top h1{font-size:1.05rem}.pet img{width:38px;height:38px}
+}
+@media(max-width:380px){.pipe-grid{gap:3px}.board-wrap{padding:6px}.tile{border-radius:9px}.pet-strip{gap:1px}.pet img{width:33px;height:33px}.chapter-list{gap:4px}}
+@media(max-width:760px) and (max-height:780px){.hero-scene{height:120px}.chapter-map{margin-top:10px}.chapter-bar{margin-bottom:8px}.story-card{margin:7px 0}}
+</style>
+</head>
+<body>
+<main id="flow-app">
+<header class="flow-header">
+ <div class="brand"><span class="brand-mark" aria-hidden="true">✿</span><div><small>Pet Repair Crew · Chapter 1</small><strong>Great Flow Expedition</strong></div></div>
+ <div class="coin-pill" aria-label="Coins earned"><span class="coin">✦</span><span id="coin-count">0</span><span>coins</span></div>
+</header>
+<section class="chapter-bar" aria-label="Current chapter">
+ <div><b>Bramblewick Gardens</b><small>Level 1 · The Thirsty Fountain</small></div><span class="chapter-number">Chapter 1 of 6</span>
+</section>
+<section class="hero-scene" id="hero-scene" aria-label="Illustrated Bramblewick garden">
+<svg viewBox="0 0 1200 360" role="img" aria-labelledby="scene-title scene-desc" preserveAspectRatio="xMidYMid slice">
+<title id="scene-title">Bramblewick Gardens</title><desc id="scene-desc">A glass greenhouse and a dry fountain sit among bright flowers beneath rolling green hills.</desc>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#9be0d5"/><stop offset="1" stop-color="#eaf6cb"/></linearGradient>
+ <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#f7fff7"/><stop offset=".48" stop-color="#b2dfcd"/><stop offset="1" stop-color="#7cb9a0"/></linearGradient>
+ <linearGradient id="fountain" x2="0" y2="1"><stop stop-color="#f7fcf1"/><stop offset="1" stop-color="#a7c9af"/></linearGradient>
+ <pattern id="sparkles" width="46" height="46" patternUnits="userSpaceOnUse"><circle cx="7" cy="8" r="1.7" fill="#fff" opacity=".62"/><circle cx="35" cy="31" r="1.1" fill="#fff" opacity=".48"/></pattern>
+</defs>
+<rect width="1200" height="360" fill="url(#sky)"/><rect width="1200" height="250" fill="url(#sparkles)" opacity=".45"/>
+<circle cx="1032" cy="64" r="35" fill="#ffe89a"/><circle cx="1032" cy="64" r="49" fill="#ffe89a" opacity=".22"/>
+<g fill="#fff" opacity=".78"><ellipse cx="182" cy="72" rx="56" ry="14"/><circle cx="161" cy="61" r="18"/><circle cx="185" cy="56" r="24"/><circle cx="208" cy="64" r="17"/><ellipse cx="850" cy="110" rx="43" ry="11"/><circle cx="833" cy="102" r="16"/><circle cx="852" cy="98" r="20"/></g>
+<path d="M0 235Q180 145 357 235T730 220T1200 212V360H0Z" fill="#91c896"/><path d="M0 274Q195 195 402 271T820 256T1200 245V360H0Z" fill="#72b982"/>
+<path d="M0 318Q160 278 330 311T692 302T1037 300T1200 286V360H0Z" fill="#4f9a76"/>
+<!-- greenhouse -->
+<g transform="translate(408 95)">
+ <ellipse cx="173" cy="206" rx="225" ry="22" fill="#31755b" opacity=".2"/>
+ <path d="M0 204V105Q173-25 346 105V204Z" fill="url(#glass)" stroke="#fffef1" stroke-width="10"/>
+ <path d="M0 204V105Q173-25 346 105V204" fill="none" stroke="#579880" stroke-width="6"/>
+ <path d="M173 24V204M87 42V204M259 42V204M0 115H346M0 160H346" fill="none" stroke="#faffed" stroke-width="7" opacity=".92"/>
+ <path d="M139 204V143Q173 119 207 143V204" fill="#638c69" stroke="#fff5da" stroke-width="6"/>
+ <path d="M151 204V158Q173 142 195 158V204" fill="#315e4e"/>
+ <circle cx="181" cy="177" r="4" fill="#ffd568"/>
+ <path d="M15 205H331" stroke="#fff5d5" stroke-width="13" stroke-linecap="round"/>
+ <path d="M24 206V222M322 206V222" stroke="#8b6547" stroke-width="8"/>
+</g>
+<!-- garden beds -->
+<g opacity=".98"><path d="M65 308Q178 275 302 313Q215 339 81 338Z" fill="#6c543f"/><path d="M846 302Q979 267 1136 299Q1025 337 871 333Z" fill="#73553c"/>
+ <g stroke="#3d875a" stroke-width="5" stroke-linecap="round"><path d="M123 308v-48M146 310v-60M187 309v-42M227 309v-55M274 313v-46M910 303v-55M954 301v-48M1004 300v-61M1060 299v-52M1100 299v-46"/></g>
+ <g class="petal" fill="#f46d76"><circle cx="123" cy="258" r="8"/><circle cx="111" cy="258" r="6"/><circle cx="135" cy="258" r="6"/></g>
+ <g class="petal" fill="#ffd15e"><circle cx="146" cy="248" r="8"/><circle cx="134" cy="248" r="6"/><circle cx="158" cy="248" r="6"/></g>
+ <g class="petal" fill="#9a83e0"><circle cx="187" cy="268" r="8"/><circle cx="175" cy="268" r="6"/><circle cx="199" cy="268" r="6"/></g>
+ <g class="petal" fill="#f2a45f"><circle cx="227" cy="254" r="8"/><circle cx="215" cy="254" r="6"/><circle cx="239" cy="254" r="6"/></g>
+ <g class="petal" fill="#fb8190"><circle cx="274" cy="263" r="8"/><circle cx="262" cy="263" r="6"/><circle cx="286" cy="263" r="6"/></g>
+ <g class="petal" fill="#f7c75d"><circle cx="910" cy="248" r="8"/><circle cx="898" cy="248" r="6"/><circle cx="922" cy="248" r="6"/></g>
+ <g class="petal" fill="#e881aa"><circle cx="954" cy="255" r="8"/><circle cx="942" cy="255" r="6"/><circle cx="966" cy="255" r="6"/></g>
+ <g class="petal" fill="#a78adf"><circle cx="1004" cy="239" r="8"/><circle cx="992" cy="239" r="6"/><circle cx="1016" cy="239" r="6"/></g>
+ <g class="petal" fill="#ffbd64"><circle cx="1060" cy="248" r="8"/><circle cx="1048" cy="248" r="6"/><circle cx="1072" cy="248" r="6"/></g>
+ <g class="petal" fill="#f46d76"><circle cx="1100" cy="253" r="8"/><circle cx="1088" cy="253" r="6"/><circle cx="1112" cy="253" r="6"/></g>
+</g>
+<!-- old fountain -->
+<g transform="translate(605 235)">
+ <ellipse cx="0" cy="66" rx="102" ry="20" fill="#426d59" opacity=".28"/>
+ <ellipse class="dry-basin" cx="0" cy="57" rx="88" ry="22" fill="#e4d6ad" stroke="#f8edc9" stroke-width="10"/>
+ <ellipse class="scene-water" cx="0" cy="56" rx="83" ry="17" fill="#41c8db"/>
+ <path d="M-55 52Q-41 18-20 27Q0 0 20 27Q44 15 56 52L46 63H-46Z" fill="url(#fountain)" stroke="#f7f1dc" stroke-width="8"/>
+ <path d="M-27 31Q0 15 27 31L19 43H-19Z" fill="#b4cbaa" stroke="#f6efd8" stroke-width="4"/>
+ <path d="M0 17V-3" stroke="#fff9dd" stroke-width="9" stroke-linecap="round"/>
+ <path class="fountain-jet" d="M0 17V-22" stroke="#69e6ef" stroke-width="8" stroke-linecap="round" opacity="0"/>
+ <circle class="scene-water" cx="-57" cy="50" r="5" fill="#d9ffff"/><circle class="scene-water" cx="49" cy="51" r="4" fill="#d9ffff"/>
+</g>
+<!-- old oak -->
+<g transform="translate(67 154)"><path d="M69 174Q86 120 82 60H111Q104 123 127 174Z" fill="#795744"/><g fill="#539a6f"><circle cx="76" cy="53" r="43"/><circle cx="116" cy="48" r="37"/><circle cx="94" cy="22" r="40"/><circle cx="56" cy="29" r="30"/></g><g fill="#78bf7b" opacity=".7"><circle cx="61" cy="20" r="12"/><circle cx="106" cy="10" r="11"/><circle cx="135" cy="39" r="10"/></g></g>
+<g class="scene-water"><path d="M606 251Q600 296 606 325" fill="none" stroke="#45cfda" stroke-width="8" stroke-linecap="round" opacity=".85"/><path d="M604 268Q512 285 400 280" fill="none" stroke="#41bfcc" stroke-width="5" stroke-dasharray="4 12" opacity=".72"/></g>
+</svg>
+</section>
+<section class="story-card" aria-live="polite">
+ <img class="guide-avatar" id="guide-avatar" src="/images/dog-dark.webp" alt="">
+ <div><span class="speaker" id="speaker">Mack says</span><p id="guide-line">A dry fountain's a sad sight, kid. Turn the pipes until water can find its way home.</p></div>
+</section>
+<section class="game-grid">
+ <section class="panel board-panel" aria-labelledby="level-title">
+  <div class="board-top"><div><h1 id="level-title">The Thirsty Fountain</h1><p>Turn the garden pipes, then test the flow.</p></div><span class="level-tag">Story level 1</span></div>
+  <div class="timer-row"><span class="timer-label">TIME</span><div class="timer-track" aria-hidden="true"><i id="timer-fill"></i></div><span class="timer-count" id="timer-count">01:30</span></div>
+  <div class="board-wrap"><div class="pipe-grid" id="pipe-grid" role="group" aria-label="Pipe puzzle board"></div></div>
+  <p class="board-hint" id="board-hint">Tap a pipe to turn it clockwise. A connected line glows as the route takes shape.</p>
+  <div class="board-actions"><div class="lives" id="lives" aria-label="3 lives remaining"><span class="heart">♥</span><span class="heart">♥</span><span class="heart">♥</span></div><button class="button secondary" type="button" id="hint-button">Pooch’s hint</button><button class="button primary" type="button" id="test-button">Test the flow</button></div>
+ </section>
+ <aside class="panel side-panel">
+  <div class="side-heading"><h2>🐾 Your repair crew</h2><span class="level-tag">Tap for a quip</span></div>
+  <div class="goal-callout"><b>Mission</b>Connect the old oak well to the greenhouse fountain. No pipe should be left thirsty!</div>
+  <div class="pet-strip" aria-label="Pet companions">
+   <button class="pet" type="button" data-pet="mack" aria-label="Mack says something"><img src="/images/dog-dark.webp" alt=""><span>Mack</span></button>
+   <button class="pet" type="button" data-pet="pooch" aria-label="Pooch says something"><img src="/images/dog-tan.webp" alt=""><span>Pooch</span></button>
+   <button class="pet" type="button" data-pet="kitty" aria-label="Kitty says something"><img src="/paws/images/cat-black-sleek.webp" alt=""><span>Kitty</span></button>
+   <button class="pet" type="button" data-pet="kitn" aria-label="Kit’n says something"><img src="/paws/images/cat-black-fluffy.webp" alt=""><span>Kit’n</span></button>
+   <button class="pet" type="button" data-pet="westley" aria-label="Westley says something"><img src="/paws/images/cat-gray.webp" alt=""><span>Westley</span></button>
+  </div>
+  <div class="companion-line" id="companion-line" role="status" aria-live="polite">Pooch is sniffing around the dry fountain for clues.</div>
+  <div class="goal-callout"><b>How to play</b>Tap any pipe piece to rotate it. Press <strong>Test the flow</strong> when you think the source reaches the fountain. A wrong test costs one heart; turning pipes is always safe.</div>
+ </aside>
+</section>
+<section class="panel chapter-map" aria-labelledby="journey-title">
+ <h2 id="journey-title">The six stops on Mack and Pooch’s expedition</h2>
+ <div class="chapter-list">
+  <div class="region active"><span class="region-icon">🌿</span><b>Bramblewick</b><small>1 · The fountain</small></div>
+  <div class="region"><span class="region-icon">⚓</span><b>Seaglass</b><small>2 · Tide thief</small></div>
+  <div class="region"><span class="region-icon">☀️</span><b>Sunstone</b><small>3 · Last spring</small></div>
+  <div class="region"><span class="region-icon">❄️</span><b>Frostbell</b><small>4 · Frozen stream</small></div>
+  <div class="region"><span class="region-icon">🎡</span><b>Clockwork</b><small>5 · Waterwheel</small></div>
+  <div class="region"><span class="region-icon">🔭</span><b>Starfall</b><small>6 · Source revealed</small></div>
+ </div>
+</section>
+</main>
+<div class="modal" id="result-modal" hidden role="dialog" aria-modal="true" aria-labelledby="result-title">
+ <div class="dialog" id="result-dialog"><i class="spark s1" aria-hidden="true">✦</i><i class="spark s2" aria-hidden="true">✧</i><i class="spark s3" aria-hidden="true">✦</i><i class="spark s4" aria-hidden="true">✧</i>
+  <div class="dialog-pets" id="dialog-pets"></div>
+  <span class="level-tag" id="result-kicker">Bramblewick Gardens · Level 1</span>
+  <h2 id="result-title"></h2><p id="result-copy"></p>
+  <button class="button primary" id="result-button" type="button"></button>
+ </div>
+</div>
+<script type="module">
+import { mountPortfolioShell } from "../portfolio-shell.js";
+const SAVE_KEY="greatFlowExpedition";
+const PETS={mack:{name:"Mack",src:"/images/dog-dark.webp",line:"Easy now, kid. Take the route one bend at a time. The garden isn't going anywhere."},pooch:{name:"Pooch",src:"/images/dog-tan.webp",line:"I found a clue! The fountain pipe wants to come in from underneath. Boop the twisty bits!"},kitty:{name:"Kitty",src:"/paws/images/cat-black-sleek.webp",line:"I was guarding that pipe. You may borrow it. Briefly."},kitn:{name:"Kit’n",src:"/paws/images/cat-black-fluffy.webp",line:"I may have sat on the valve. It was warm and perfectly round."},westley:{name:"Westley",src:"/paws/images/cat-gray.webp",line:"I am supervising the puddles. They are behaving adequately."}};
+const rows=5,cols=5;
+const start=10,goal=14;
+const tiles={
+ 11:{kind:"straight",rot:0},12:{kind:"elbow",rot:0},17:{kind:"straight",rot:0},22:{kind:"elbow",rot:0},23:{kind:"straight",rot:0},24:{kind:"elbow",rot:0},19:{kind:"straight",rot:0},
+ 1:{kind:"elbow",rot:2},3:{kind:"straight",rot:1},6:{kind:"elbow",rot:3},8:{kind:"straight",rot:0},16:{kind:"elbow",rot:1},20:{kind:"straight",rot:1}
+};
+const directions=["N","E","S","W"],delta={N:-cols,E:1,S:cols,W:-1},opposite={N:"S",E:"W",S:"N",W:"E"};
+let state={seconds:90,lives:3,coins:0,started:false,ended:false,won:false,firstClear:false,runId:0},timerInterval=0;
+try{const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");if(saved&&Number.isFinite(saved.coins))state.coins=Math.max(0,saved.coins);state.firstClear=!!saved?.firstClear}catch{}
+const root=document.documentElement;
+function pipePorts(tile){
+ const base=tile.kind==="straight"?["N","S"]:["N","E"];
+ return base.map(d=>directions[(directions.indexOf(d)+tile.rot)%4]);
+}
+function connectedPath(){
+ const prev=new Map([[start,null]]),queue=[start];
+ while(queue.length){
+  const at=queue.shift();if(at===goal)break;
+  let ports=at===start?["E"]:at===goal?["S"]:tiles[at]?pipePorts(tiles[at]):[];
+  for(const dir of ports){
+   const next=at+delta[dir];
+   if(next<0||next>=rows*cols||dir==="E"&&at%cols===cols-1||dir==="W"&&at%cols===0||prev.has(next))continue;
+   const back=opposite[dir];
+   const nextPorts=next===goal?["S"]:next===start?["E"]:tiles[next]?pipePorts(tiles[next]):[];
+   if(nextPorts.includes(back)){prev.set(next,at);queue.push(next)}
+  }
+ }
+ if(!prev.has(goal))return [];
+ const path=[];for(let at=goal;at!==null;at=prev.get(at))path.push(at);return path.reverse();
+}
+function svgFor(tile){
+ const shape=tile.kind==="straight"?"M50 8V92":"M50 8V50H92";
+ return '<svg viewBox="0 0 100 100" aria-hidden="true"><g class="rotor" style="transform:rotate('+tile.rot*90+'deg)"><path class="pipe-shadow" d="'+shape+'"/><path class="pipe-base" d="'+shape+'"/><path class="pipe-core" d="'+shape+'"/><circle class="pipe-rim" cx="50" cy="50" r="12"/></g></svg>';
+}
+function tileMarkup(index){
+ if(index===start)return '<div class="tile source" role="img" aria-label="Water source, flows east"><span class="endpoint source">⛲<i class="port"></i><small>Spring</small></span></div>';
+ if(index===goal)return '<div class="tile goal" role="img" aria-label="Greenhouse fountain destination"><span class="endpoint goal">⛲<i class="port"></i><small>Goal</small></span></div>';
+ if(!tiles[index])return '<div class="tile empty" aria-hidden="true"></div>';
+ const tile=tiles[index],label=tile.kind==="straight"?"straight pipe":"elbow pipe";
+ return '<button class="tile pipe" type="button" data-index="'+index+'" aria-label="Rotate '+label+' at row '+(Math.floor(index/cols)+1)+', column '+(index%cols+1)+'. Current orientation '+pipePorts(tile).join(" and ")+'."><span class="rotor-wrap">'+svgFor(tile)+'</span></button>';
+}
+function renderBoard(){
+ const grid=document.getElementById("pipe-grid");grid.innerHTML=Array.from({length:rows*cols},(_,i)=>tileMarkup(i)).join("");
+ grid.querySelectorAll(".pipe").forEach(button=>button.addEventListener("click",()=>rotateTile(Number(button.dataset.index))));
+ const activePath=connectedPath();for(const index of activePath){grid.children[index]?.classList.add("flowing")}
+ document.getElementById("test-button").disabled=state.ended;
+}
+function updateHud(){
+ document.getElementById("timer-count").textContent="00:"+String(state.seconds).padStart(2,"0");
+ document.getElementById("timer-fill").style.width=(state.seconds/90*100)+"%";
+ document.getElementById("timer-count").style.color=state.seconds<=20?"#c64e48":"";
+ document.querySelectorAll(".heart").forEach((heart,index)=>heart.classList.toggle("lost",index>=state.lives));
+ document.getElementById("lives").setAttribute("aria-label",state.lives+" lives remaining");
+ document.getElementById("coin-count").textContent=String(state.coins);
+}
+function save(){
+ try{localStorage.setItem(SAVE_KEY,JSON.stringify({coins:state.coins,firstClear:state.firstClear}))}catch{}
+}
+function say(actor,line){
+ const pet=PETS[actor]||PETS.mack;document.getElementById("speaker").textContent=pet.name+" says";document.getElementById("guide-avatar").src=pet.src;document.getElementById("guide-avatar").alt=pet.name;document.getElementById("guide-line").textContent=line||pet.line;
+ const comp=document.getElementById("companion-line");comp.textContent=pet.name+": "+(line||pet.line);
+}
+function startTimer(){
+ if(state.started||state.ended)return;state.started=true;state.runId++;
+ timerInterval=window.setInterval(()=>{if(state.ended||document.hidden)return;if(state.seconds>0)state.seconds--;updateHud();if(state.seconds<=0){window.clearInterval(timerInterval);timerInterval=0;finish(false,"Time’s up! The fountain can wait while you catch your breath.")}},1000);
+}
+function rotateTile(index){
+ if(state.ended||!tiles[index])return;startTimer();const tile=tiles[index];tile.rot=(tile.rot+1)%4;renderBoard();updateHud();
+ const path=connectedPath();
+ if(path.length>1)say("pooch",path.length>=5?"Ooh, the water found a few steps! Keep turning those garden bends.":"Nice! I can hear a little trickle.");
+ else say("mack","Good start. Check how each pipe meets its neighbor before you turn the next one.");
+}
+function hint(){
+ if(state.ended)return;startTimer();
+ const lines=["The first sleepy straight pipe is just east of the spring. Give it a quarter turn.","An elbow needs to turn the water down toward the bottom garden path.","Follow the pipes around the lower flower bed, then bring the stream back up to the fountain."];
+ const used=Number(sessionStorage.getItem("flowHintCount")||0);say("pooch",lines[Math.min(used,lines.length-1)]);sessionStorage.setItem("flowHintCount",String(used+1));
+}
+function testFlow(){
+ if(state.ended)return;startTimer();
+ const path=connectedPath();
+ if(path.length){animateWin(path);return}
+ state.lives--;updateHud();const lives=document.getElementById("lives");lives.querySelectorAll(".heart")[state.lives]?.classList.add("break");
+ document.getElementById("hero-scene").classList.remove("oops");void document.getElementById("hero-scene").offsetWidth;document.getElementById("hero-scene").classList.add("oops");
+ if(state.lives<=0){finish(false,"The cats have commandeered the dry fountain. No worries, the pipes are ready for another try.");return}
+ const lines=["That elbow sent the stream on a little detour. Turn a pipe and have another go!","A tiny dribble, then a dead end. The fountain is still cheering for you!","Paws up, puzzle down. Let’s find which bend needs turning."];
+ say(state.lives===2?"kitn":"kitty",lines[(3-state.lives)%lines.length]);
+}
+function animateWin(path){
+ if(state.ended)return;state.ended=true;state.won=true;state.runId++;if(timerInterval){window.clearInterval(timerInterval);timerInterval=0}const grid=document.getElementById("pipe-grid"),hero=document.getElementById("hero-scene");
+ document.getElementById("test-button").disabled=true;document.getElementById("hint-button").disabled=true;
+ const total=state.firstClear?12:35,bonus=Math.min(15,Math.floor(state.seconds/8));state.coins+=total+bonus;state.firstClear=true;save();updateHud();
+ path.forEach((index,step)=>window.setTimeout(()=>grid.children[index]?.classList.add("flowing"),step*180));
+ window.setTimeout(()=>{hero.classList.add("world-awake");document.getElementById("dialog-pets").innerHTML=['/images/dog-dark.webp','/images/dog-tan.webp','/paws/images/cat-black-sleek.webp','/paws/images/cat-black-fluffy.webp','/paws/images/cat-gray.webp'].map(src=>'<img src="'+src+'" alt="">').join("");document.getElementById("result-title").textContent="The fountain sings!";document.getElementById("result-copy").textContent="Water swirls through Bramblewick, the greenhouse blooms, and your crew earns "+(total+bonus)+" coins. Seaglass Harbor is calling next.";document.getElementById("result-button").textContent="Replay Bramblewick";document.getElementById("result-modal").hidden=false;document.getElementById("result-button").onclick=resetLevel;},path.length*180+420);
+ say("pooch","It’s flowing! The greenhouse is waking up!");
+}
+function finish(won,message){
+ if(state.ended)return;state.ended=true;state.won=won;state.runId++;if(timerInterval){window.clearInterval(timerInterval);timerInterval=0}document.getElementById("test-button").disabled=true;document.getElementById("hint-button").disabled=true;
+ document.getElementById("dialog-pets").innerHTML=['/paws/images/cat-black-sleek.webp','/paws/images/cat-black-fluffy.webp','/paws/images/cat-gray.webp'].map(src=>'<img src="'+src+'" alt="">').join("");
+ document.getElementById("result-title").textContent="The pipes need a breather";
+ document.getElementById("result-copy").textContent=message;
+ document.getElementById("result-button").textContent="Give it another try";
+ document.getElementById("result-button").onclick=resetLevel;document.getElementById("result-modal").hidden=false;say("mack","Every good repair has a few leaky first drafts. We’ll get there.");
+}
+function resetLevel(){
+ if(timerInterval){window.clearInterval(timerInterval);timerInterval=0}const previous=state.coins,cleared=state.firstClear;state={seconds:90,lives:3,coins:previous,started:false,ended:false,won:false,firstClear:cleared,runId:state.runId+1};
+ Object.assign(tiles,{11:{kind:"straight",rot:0},12:{kind:"elbow",rot:0},17:{kind:"straight",rot:0},22:{kind:"elbow",rot:0},23:{kind:"straight",rot:0},24:{kind:"elbow",rot:0},19:{kind:"straight",rot:0},1:{kind:"elbow",rot:2},3:{kind:"straight",rot:1},6:{kind:"elbow",rot:3},8:{kind:"straight",rot:0},16:{kind:"elbow",rot:1},20:{kind:"straight",rot:1}});
+ document.getElementById("result-modal").hidden=true;document.getElementById("hero-scene").classList.remove("world-awake","oops");document.getElementById("hint-button").disabled=false;document.getElementById("test-button").disabled=false;say("mack","A dry fountain’s a sad sight, kid. Turn the pipes until water can find its way home.");renderBoard();updateHud();
+}
+document.getElementById("pipe-grid").addEventListener("click",event=>{if(event.target.closest(".pipe"))startTimer()});
+document.getElementById("hint-button").addEventListener("click",hint);document.getElementById("test-button").addEventListener("click",testFlow);document.querySelectorAll(".pet").forEach(button=>button.addEventListener("click",()=>{const pet=PETS[button.dataset.pet];say(button.dataset.pet,pet.line);button.querySelector("img").animate?.([{transform:"translateY(0) scale(1)"},{transform:"translateY(-6px) scale(1.08)"},{transform:"translateY(0) scale(1)"}],{duration:420,easing:"ease-out"})}));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!state.ended&&state.started)updateHud()});
+const shell=await mountPortfolioShell({gameId:"greatFlowExpedition",storageKeys:[SAVE_KEY],title:"Great Flow Expedition",homeUrl:"/",inlineSettings:true});
+function syncMotion(){const settings=shell.getSettings();const reduce=settings.accessibility.motion==="reduce"||(settings.accessibility.motion==="system"&&matchMedia("(prefers-reduced-motion: reduce)").matches);root.dataset.portfolioMotion=reduce?"reduce":"full"}
+document.addEventListener("portfolio:settings",syncMotion);syncMotion();
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js",{scope:"/"}).catch(()=>{}));
+renderBoard();updateHud();
+</script>
+<script type="module">import{startCloudSync}from"/cloud-save.js?v=portfolio-cloud-v1";startCloudSync("greatFlowExpedition");</script>
+</body>
+</html>

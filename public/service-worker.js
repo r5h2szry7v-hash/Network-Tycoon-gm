@@ -10,6 +10,7 @@ const CORE_FILES = [
   "/starlight/",
   "/tinker/",
   "/paws/",
+  "/flow/",
   "/offline.html",
   "/version.json",
   "/cloud-save.js",
