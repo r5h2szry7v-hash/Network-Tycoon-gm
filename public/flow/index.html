@@ -740,6 +740,11 @@ function startLevel(){
 }
 function resetLevel(){startLevel()}
 function retryAttempt(){startLevel()}
+function advanceLevel(){
+ if(levelIndex>=LEVELS.length-1){replayExpedition();return}
+ levelIndex++;unlockedLevel=Math.max(unlockedLevel,levelIndex);save();startLevel();
+}
+function replayExpedition(){levelIndex=0;save();startLevel()}
 document.getElementById("pipe-grid").addEventListener("click",event=>{if(event.target.closest(".pipe"))startTimer()});
 document.getElementById("test-button").addEventListener("click",testFlow);document.getElementById("bulb-hint").addEventListener("click",useBulbHint);document.getElementById("life-hint").addEventListener("click",useExtraLifeHint);document.querySelectorAll(".floating-pet").forEach(button=>button.addEventListener("click",()=>{say(button.dataset.avatar);if(root.dataset.portfolioMotion!=="reduce")button.animate?.([{transform:"translateY(0) scale(1)"},{transform:"translateY(-8px) scale(1.12)"},{transform:"translateY(0) scale(1)"}],{duration:480,easing:"ease-out"})}));
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!state.ended&&state.started)updateHud()});
