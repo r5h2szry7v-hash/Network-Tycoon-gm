@@ -16,6 +16,7 @@ The low-risk first version is a pre-authored alternate layout per advanced puzzl
 
 - Signal the advanced rule before the round begins and show the Mix-Up hint’s remaining stock.
 - Make the initial board demonstrably unsolvable, rather than merely difficult. A locked obstruction or missing route-critical piece can make that condition straightforward to validate.
+- Never make paid hint stock a progression gate. Grant a free Mix-Up on any level that requires it, or guarantee a level-use charge even when the optional shop stock is empty.
 - Keep Flow checks safe, as in the existing game. The player should not lose a life for discovering that the initial arrangement is blocked.
 - Make Mix-Up restore a solvable board every time, retain the current source, goal, timer, lives, and level progress, and never consume a hint on failure.
 - Save the new hint stock with existing progress, add a clear refill/cap rule if it is sold in the shop, and verify old saves receive a sensible default.
