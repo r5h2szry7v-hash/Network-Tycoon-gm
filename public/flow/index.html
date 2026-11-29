@@ -446,7 +446,7 @@ function loseLife(message){
   document.getElementById("dialog-pets").innerHTML=['/paws/images/cat-black-sleek.webp','/paws/images/cat-black-fluffy.webp','/paws/images/cat-gray.webp'].map(src=>'<img src="'+src+'" alt="">').join("");
   document.getElementById("result-kicker").textContent="Bramblewick Gardens · Level 1";
   document.getElementById("result-title").textContent=exhausted?"Out of hearts":"Try again";
-  document.getElementById("result-copy").textContent=exhausted?message+" This attempt’s level reward is forfeited; your banked coins stay safe. Restart the level to restore all three hearts.":message+" You have "+state.lives+" "+(state.lives===1?"heart":"hearts")+" left. Try the level again?";
+  document.getElementById("result-copy").textContent=exhausted?"All three hearts are gone. This attempt’s level reward is forfeited; your banked coins stay safe. Restart the level to restore all three hearts.":message+" You have "+state.lives+" "+(state.lives===1?"heart":"hearts")+" left. Try the level again?";
   const button=document.getElementById("result-button");button.textContent=exhausted?"Restart level":"Try again";button.onclick=exhausted?resetLevel:retryAttempt;
   document.getElementById("result-modal").hidden=false;say("mack");
  },560);
