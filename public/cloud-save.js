@@ -38,7 +38,13 @@ const gameStorage = {
     "network-tycoon-player-preferences-v1",
     "network-tycoon-player-legacy-v1"
   ],
+  networkTycoonRebuild: [
+    "network-tycoon-rebuild-save-v1",
+    "network-tycoon-rebuild-archives-v1",
+    "portfolio-companions-enabled-v1"
+  ],
   matchGarden: ["matchGarden"],
+  greatFlowExpedition: ["greatFlowExpedition"],
   starlightTracer: ["starlightTracer"],
   tinkerFactory: ["tinkerFactory"],
   pawprintPursuit: ["pawprintPursuit"],
@@ -391,7 +397,7 @@ function openAccountModal() {
   overlay.innerHTML = `
     <section class="cloud-card" role="dialog" aria-modal="true" aria-labelledby="cloud-title">
       <h2 id="cloud-title">${portfolioMode ? "Sync your game portfolio" : "Save across devices"}</h2>
-      <p>${portfolioMode ? "Sync Network Tycoon, Match Garden, Critter Rescue, Starlight Tracer, Tinker Factory, and Pawprint Pursuit with one account." : "Guest play keeps progress on this device. Link an account to continue the same games on another device."}</p>
+      <p>${portfolioMode ? "Sync Great Flow Expedition, Network Tycoon, Match Garden, Critter Rescue, Starlight Tracer, Tinker Factory, and Pawprint Pursuit with one account." : "Guest play keeps progress on this device. Link an account to continue the same games on another device."}</p>
       <div class="cloud-account-name" data-cloud-account>Guest · this device</div>
       <div class="cloud-provider-list">
         <button type="button" class="cloud-primary" data-provider="google">Continue with Google</button>
