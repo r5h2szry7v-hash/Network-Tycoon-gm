@@ -157,6 +157,7 @@ html[data-portfolio-color-mode=dark] .companion-line{color:#e8dcff;background:#3
 
 html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
 html,body,#flow-app,.game-grid,.board-panel,.board-wrap,.pipe-grid,.tile,.tile *,button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.tile:active{transform:none!important;filter:brightness(.95) saturate(1.08)}
 body{height:100dvh;min-height:0;overflow:hidden}
 #flow-app{position:relative;height:calc(100dvh - 43px);min-height:0;width:100%;max-width:1240px;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:7px;overflow:hidden;margin:0 auto;padding:4px clamp(0px,1vw,8px) calc(4px + env(safe-area-inset-bottom))}
 .flow-header{min-height:38px;margin:0;position:relative;z-index:5}.brand-mark{animation:badge-wiggle 3.2s ease-in-out infinite}.coin-pill{animation:coin-breathe 2.8s ease-in-out infinite}
@@ -185,7 +186,7 @@ body{height:100dvh;min-height:0;overflow:hidden}
 .confetti-burst{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:visible}.confetti-bit{position:absolute;left:50%;top:50%;width:7px;height:11px;border-radius:2px;background:var(--confetti);opacity:0;box-shadow:0 1px 2px #26334433;animation:confetti-pop .62s cubic-bezier(.12,.78,.25,1) var(--delay) both}
 .scene-water path{stroke-dasharray:12 11;animation:scene-river 1s linear infinite}.world-awake .scene-water{filter:drop-shadow(0 0 5px #4ef6ff)}.world-awake .petal{animation-duration:.7s}
 .dialog{animation:dialog-pop .48s cubic-bezier(.15,.82,.25,1.12)}.dialog-pets img{animation:win-hop .72s cubic-bezier(.18,.8,.24,1) both}
-@keyframes tile-flow{to{transform:scale(1.035);filter:brightness(1.07)}}
+@keyframes tile-flow{to{filter:brightness(1.07) drop-shadow(0 0 5px #20d9d466)}}
 @keyframes tile-bounce{0%{transform:scale(1)}35%{transform:scale(.9)}72%{transform:scale(1.08)}100%{transform:scale(1)}}
 @keyframes water-travel{to{stroke-dashoffset:-32}}
 @keyframes glint-run{to{opacity:.28}}
@@ -373,7 +374,7 @@ function startTimer(){
  timerInterval=window.setInterval(()=>{if(state.ended||document.hidden)return;if(state.seconds>0)state.seconds--;updateHud();if(state.seconds<=0){window.clearInterval(timerInterval);timerInterval=0;finish(false,"Time’s up! The fountain can wait while you catch your breath.")}},1000);
 }
 function rotateTile(index){
- if(state.ended||!tiles[index])return;startTimer();const tile=tiles[index];tile.rot=(tile.rot+1)%4;renderBoard();updateHud();const tapped=document.querySelector(".pipe[data-index=\""+index+"\"]");if(tapped&&root.dataset.portfolioMotion!=="reduce")tapped.animate([{transform:"scale(1)"},{transform:"scale(.91)"},{transform:"scale(1.08)"},{transform:"scale(1)"}],{duration:390,easing:"cubic-bezier(.18,.85,.25,1.12)"});
+ if(state.ended||!tiles[index])return;startTimer();const tile=tiles[index];tile.rot=(tile.rot+1)%4;renderBoard();updateHud();const tapped=document.querySelector(".pipe[data-index=\""+index+"\"]");if(tapped&&root.dataset.portfolioMotion!=="reduce")tapped.animate([{transform:"translateY(0)"},{transform:"translateY(2px)"},{transform:"translateY(-1px)"},{transform:"translateY(0)"}],{duration:280,easing:"cubic-bezier(.18,.85,.25,1.12)"});
  const path=connectedPath();
  if(path.length>1)say("pooch");else say("mack");
 }
