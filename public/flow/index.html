@@ -50,7 +50,7 @@ html[data-portfolio-color-mode=dark] .tile{background:#24342f;border-color:#5067
 .tile.empty{background:linear-gradient(145deg,#e4efdc,#d8e8d3);border-color:#c9dfc6;box-shadow:inset 0 2px 4px #c1d7bb}
 .tile.empty:after{content:"";width:5px;height:5px;border-radius:50%;background:#8cb48755;box-shadow:14px 5px 0 #8cb48733,-10px -8px 0 #8cb48733}
 .tile.pipe{cursor:pointer}.tile.pipe:hover{border-color:#6fbc96;transform:translateY(-1px)}
-.tile svg{width:88%;height:88%;overflow:visible}.rotor{transform-box:view-box;transform-origin:50% 50%;transition:transform .24s cubic-bezier(.18,.75,.25,1)}
+.tile svg{width:88%;height:88%;overflow:visible}.rotor{transform-box:view-box;transform-origin:50% 50%;transition:transform .25s cubic-bezier(.2,.8,.2,1)}html[data-portfolio-motion=reduce] .rotor{transition:none!important}
 .pipe-shadow{fill:none;stroke:#598477;stroke-width:23;stroke-linecap:round;stroke-linejoin:round;opacity:.2}
 .pipe-base{fill:none;stroke:#fffef1;stroke-width:20;stroke-linecap:round;stroke-linejoin:round}
 .pipe-core{fill:none;stroke:#54b99b;stroke-width:11;stroke-linecap:round;stroke-linejoin:round}
@@ -685,25 +685,11 @@ function updatePipeLabel(index){
  const orientation=tile.kind==="valve"?"inlet "+pipeFlow(tile).inlets[0]+" to outlet "+pipeFlow(tile).outlets[0]:pipePorts(tile).join(" and ");
  button.setAttribute("aria-label","Rotate "+label+" at row "+(Math.floor(index/cols)+1)+", column "+(index%cols+1)+". Current orientation "+orientation+".");
 }
-function animatePipeRotation(rotor,quarterTurns,fallbackAngle){
- if(!rotor||root.dataset.portfolioMotion==="reduce"||quarterTurns<=0)return;
- const active=rotor.getAnimations().find(animation=>animation.playState==="running");
- let startAngle=fallbackAngle;
- if(active){
-  const transform=getComputedStyle(rotor).transform;
-  const match=transform.match(/^matrix\\(([^)]+)\\)$/);
-  if(match){
-   const values=match[1].split(",").map(Number);
-   startAngle=Math.atan2(values[1],values[0])*180/Math.PI;
-   if(startAngle<0)startAngle+=360;
-  }
-  active.cancel();
- }
- const endAngle=startAngle+90*quarterTurns;
- rotor.style.transform="rotate("+endAngle+"deg)";
- const animation=rotor.animate([{transform:"rotate("+startAngle+"deg)"},{transform:"rotate("+endAngle+"deg)"}],{duration:250*quarterTurns,easing:"cubic-bezier(.2,.8,.2,1)"});
- animation.onfinish=()=>animation.cancel();
+function animatePipeRotation(rotor,rotation){
+ if(!rotor||root.dataset.portfolioMotion==="reduce")return;
+ rotor.style.transform="rotate("+rotation+"deg)";
 }
+
 function updateHud(){
  const count=document.getElementById("timer-count"),clock=document.getElementById("timer-bottom");
  count.textContent=String(Math.floor(state.seconds/60)).padStart(2,"0")+":"+String(state.seconds%60).padStart(2,"0");
@@ -766,7 +752,7 @@ function rotateTile(index){
  const tile=tiles[index],before=tile.rot,rotor=document.querySelector('.pipe[data-index="'+index+'"] .rotor');
  tile.rot=(before+1)%4;
  if(root.dataset.portfolioMotion==="reduce")renderBoard();
- else{animatePipeRotation(rotor,1,before*90);refreshBoardFlow();updatePipeLabel(index)}
+ else{animatePipeRotation(rotor,(before+1)*90);refreshBoardFlow();updatePipeLabel(index)}
  updateHud();save();
  const tapped=document.querySelector('.pipe[data-index="'+index+'"]');
  if(tapped&&root.dataset.portfolioMotion!=="reduce")tapped.animate([{transform:"translateY(0)"},{transform:"translateY(2px)"},{transform:"translateY(-1px)"},{transform:"translateY(0)"}],{duration:280,easing:"cubic-bezier(.18,.85,.25,1.12)"});
@@ -777,11 +763,11 @@ function useBulbHint(){
  if(state.ended||state.awaitingRetry||state.bulbHints<=0)return;
  const solution=LEVELS[levelIndex].solution;const index=Object.keys(solution).map(Number).find(i=>tiles[i]&&tiles[i].rot!==solution[i]);
  if(index===undefined){say("mack");return}
- state.bulbHints--;const before=tiles[index].rot,after=solution[index],quarterTurns=(after-before+4)%4;
+ state.bulbHints--;const before=tiles[index].rot,after=solution[index];
  tiles[index].rot=after;
  document.querySelectorAll(".tile.hint-lit").forEach(node=>node.classList.remove("hint-lit"));
  if(root.dataset.portfolioMotion==="reduce")renderBoard();
- else{animatePipeRotation(document.querySelector('.pipe[data-index="'+index+'"] .rotor'),quarterTurns,before*90);refreshBoardFlow();updatePipeLabel(index)}
+ else{animatePipeRotation(document.querySelector('.pipe[data-index="'+index+'"] .rotor'),after*90);refreshBoardFlow();updatePipeLabel(index)}
  updateHud();save();const button=document.querySelector('.pipe[data-index="'+index+'"]');
  button?.classList.add("hint-lit");
  say("pooch");
