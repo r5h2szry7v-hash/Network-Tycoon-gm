@@ -300,6 +300,11 @@ html[data-portfolio-motion=reduce] .move-counter.bump{animation:none!important}
  .board-actions{gap:4px}
 }
 html[data-portfolio-motion=reduce] .tile.hint-lit,html[data-portfolio-motion=reduce] .cookie-burst,html[data-portfolio-motion=reduce] .heart.gain,html[data-portfolio-motion=reduce] .cookie-flight{animation:none!important}
+
+.board-actions{grid-template-columns:minmax(0,1fr) auto auto auto;gap:clamp(4px,1vw,7px)}
+.hint-actions{display:flex;align-items:center;gap:5px;min-width:0}
+.timer-bottom{justify-self:end}
+@media(max-width:380px){.board-actions{gap:4px}.hint-actions{gap:3px}}
 </style>
 </head>
 <body>
@@ -558,15 +563,15 @@ function loseLife(message){
  },560);
 }
 function resetLevel(){
- if(timerInterval){window.clearInterval(timerInterval);timerInterval=0}const previous=state.coins,cleared=state.firstClear;state={seconds:levelTimeLimit(),lives:3,moves:0,coins:previous,started:false,ended:false,awaitingRetry:false,won:false,firstClear:cleared,runId:state.runId+1};
+ if(timerInterval){window.clearInterval(timerInterval);timerInterval=0}const previous=state.coins,cleared=state.firstClear,bulbHints=state.bulbHints,extraLifeHints=state.extraLifeHints;state={seconds:levelTimeLimit(),lives:3,moves:0,bulbHints,extraLifeHints,coins:previous,started:false,ended:false,awaitingRetry:false,won:false,firstClear:cleared,runId:state.runId+1};
  Object.assign(tiles,{11:{kind:"straight",rot:0},12:{kind:"elbow",rot:0},17:{kind:"straight",rot:0},22:{kind:"elbow",rot:0},23:{kind:"straight",rot:0},24:{kind:"elbow",rot:0},19:{kind:"straight",rot:0},1:{kind:"elbow",rot:2},3:{kind:"straight",rot:1},6:{kind:"elbow",rot:3},8:{kind:"straight",rot:0},16:{kind:"elbow",rot:1},20:{kind:"straight",rot:1}});
- document.getElementById("result-modal").hidden=true;document.getElementById("hero-scene").classList.remove("world-awake","oops");document.getElementById("test-button").disabled=false;say("mack","Easy now, kid. A garden takes a steady hand. Let’s bring this fountain back to life.");renderBoard();updateHud();
+ document.getElementById("result-modal").hidden=true;document.getElementById("hero-scene").classList.remove("world-awake","oops");document.getElementById("test-button").disabled=false;say("mack","Easy now, kid. A garden takes a steady hand. Let’s bring this fountain back to life.");renderBoard();updateHud();startTimer();
 }
 function retryAttempt(){
  if(timerInterval){window.clearInterval(timerInterval);timerInterval=0}
  state.seconds=levelTimeLimit();state.moves=0;state.started=false;state.ended=false;state.awaitingRetry=false;state.won=false;state.runId++;
  Object.assign(tiles,{11:{kind:"straight",rot:0},12:{kind:"elbow",rot:0},17:{kind:"straight",rot:0},22:{kind:"elbow",rot:0},23:{kind:"straight",rot:0},24:{kind:"elbow",rot:0},19:{kind:"straight",rot:0},1:{kind:"elbow",rot:2},3:{kind:"straight",rot:1},6:{kind:"elbow",rot:3},8:{kind:"straight",rot:0},16:{kind:"elbow",rot:1},20:{kind:"straight",rot:1}});
- document.getElementById("result-modal").hidden=true;document.getElementById("hero-scene").classList.remove("world-awake","oops");renderBoard();updateHud();say("pooch");
+ document.getElementById("result-modal").hidden=true;document.getElementById("hero-scene").classList.remove("world-awake","oops");renderBoard();updateHud();say("pooch");startTimer();
 }
 document.getElementById("pipe-grid").addEventListener("click",event=>{if(event.target.closest(".pipe"))startTimer()});
 document.getElementById("test-button").addEventListener("click",testFlow);document.getElementById("bulb-hint").addEventListener("click",useBulbHint);document.getElementById("life-hint").addEventListener("click",useExtraLifeHint);document.querySelectorAll(".floating-pet").forEach(button=>button.addEventListener("click",()=>{say(button.dataset.avatar);if(root.dataset.portfolioMotion!=="reduce")button.animate?.([{transform:"translateY(0) scale(1)"},{transform:"translateY(-8px) scale(1.12)"},{transform:"translateY(0) scale(1)"}],{duration:480,easing:"ease-out"})}));
