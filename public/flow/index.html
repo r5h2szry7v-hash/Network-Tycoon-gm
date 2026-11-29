@@ -574,7 +574,7 @@ function installLevel(){
  document.getElementById("location-title").textContent=cfg.location;document.querySelector(".flow-header").setAttribute("aria-label",cfg.location);
  hero.setAttribute("aria-label","Illustrated "+cfg.location+" scene");document.getElementById("level-title").textContent=cfg.title;
  document.getElementById("level-current").textContent=String(levelIndex+1).padStart(2,"0");document.getElementById("level-total").textContent=String(LEVELS.length).padStart(2,"0");
- document.getElementById("level-counter").setAttribute("aria-label","Level "+(levelIndex+1)+" of "+LEVELS.length);
+ document.getElementById("level-counter").setAttribute("aria-label","Level "+(levelIndex+1)+" of "+LEVELS.length);document.querySelector(".level-progress i").style.width=((levelIndex+1)/LEVELS.length*100)+"%";
  document.getElementById("result-kicker").textContent=cfg.location+" · Level "+(levelIndex+1);document.getElementById("guide-copy").textContent=cfg.opening;
  hero.classList.remove("world-awake","oops");hero.innerHTML=levelIndex===0?LEVEL_ONE_SCENE:sceneSvg(cfg);
 }
