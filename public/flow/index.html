@@ -129,6 +129,17 @@ body{height:100dvh;min-height:0;overflow:hidden}
 @media(max-width:370px){.game-grid{grid-template-columns:minmax(0,1fr) minmax(101px,.53fr)}.side-panel{padding:5px}.hero-scene{height:58px}.story-card p{font-size:.6rem}.board-wrap{width:min(100%,40dvh)}.region b{font-size:.44rem}.button{font-size:.6rem;padding:5px 5px}}
 @media(max-height:660px){.hero-scene,.story-card{display:none}.board-panel{grid-template-rows:auto auto minmax(0,1fr) auto}.board-wrap{width:min(100%,42dvh)}.board-top{margin-top:0}.side-panel{gap:5px}.chapter-map{min-height:33px}.chapter-bar{min-height:36px}}
 @media(max-height:460px) and (orientation:landscape){#flow-app{padding-top:3px;gap:4px}.flow-header{min-height:31px}.brand-mark{width:28px;height:28px}.chapter-bar{min-height:32px}.board-wrap{width:min(100%,39dvh)}.side-panel .goal-callout:last-child{display:none}.pet-strip{grid-template-columns:repeat(5,minmax(0,1fr))}.pet{grid-template-columns:1fr;justify-items:center}.pet img{width:25px;height:25px}.chapter-map{min-height:29px}.region{padding:3px}.region b{font-size:.43rem}}
+@media(max-height:380px){
+ #flow-app{height:calc(100dvh - 43px);grid-template-rows:auto minmax(0,1fr);gap:4px;padding:3px 6px}
+ .flow-header{min-height:29px;margin:0}.brand-mark{width:26px;height:26px;border-radius:9px}.brand small{display:none}.brand strong{font-size:.78rem}.coin-pill{padding:3px 7px;font-size:.65rem}
+ .chapter-bar,.chapter-map{display:none}
+ .game-grid{grid-template-columns:minmax(0,1fr) minmax(112px,.45fr);gap:5px}
+ .board-panel{grid-template-rows:auto auto minmax(0,1fr) auto;gap:3px;padding:5px}
+ .board-top h1{font-size:.76rem}.board-top .level-tag{font-size:.43rem;padding:3px 5px}.timer-row{gap:4px}.timer-label{font-size:.5rem}.timer-count{font-size:.58rem;min-width:34px}
+ .board-wrap{width:min(100%,44dvh);height:auto;aspect-ratio:1;max-height:100%;padding:4px;align-self:center}
+ .board-actions{min-height:29px;gap:3px}.button{min-height:29px;padding:4px 5px;font-size:.56rem}.lives{padding:2px 4px}
+ .side-panel{gap:4px;padding:5px}.side-heading h2{font-size:.64rem}.goal-callout{padding:5px;font-size:.55rem}.goal-callout b{font-size:.6rem}.pet-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;padding:2px}.pet{grid-template-columns:23px 1fr}.pet img{width:22px;height:22px}.pet span{font-size:.43rem}.companion-line{padding:4px;font-size:.52rem}
+}
 html[data-portfolio-color-mode=dark] body{background:radial-gradient(ellipse at 85% 5%,#2d3c55 0,#182d3a 48%,#142321 100%)}
 html[data-portfolio-color-mode=dark] #flow-app{--ink:#f2f4ed;--muted:#b0beb7;--paper:#142321;--card:#202e2b;--line:#40554d}
 html[data-portfolio-color-mode=dark] .board-panel,html[data-portfolio-color-mode=dark] .side-panel{background:linear-gradient(155deg,#233b41,#26363e 60%,#322f48);border-color:#4e696b}
