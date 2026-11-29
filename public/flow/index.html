@@ -45,7 +45,7 @@ html[data-portfolio-color-mode=dark] .tile{background:#24342f;border-color:#5067
 .level-tag{flex:none;padding:6px 9px;border-radius:99px;background:#eaf5ed;color:#39785e;font-size:.64rem;font-weight:950}
 .timer-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:9px;margin:8px 0 10px}.timer-label{font-size:.68rem;font-weight:1000}.timer-track{height:8px;overflow:hidden;border-radius:99px;background:#e9e9db}.timer-track i{display:block;width:100%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#54bc8c,#f1c65d 65%,#ee866e);transition:width .25s linear}.timer-count{min-width:45px;text-align:right;font-variant-numeric:tabular-nums;font-size:.75rem;font-weight:1000}
 .board-wrap{position:relative;max-width:510px;margin:0 auto;padding:9px;border:1px solid #bfd8c9;border-radius:19px;background:linear-gradient(145deg,#e7f3df,#d3eddf 50%,#f7f1d6);box-shadow:inset 0 2px 5px #fff,0 6px 0 #c0d7c9}
-.pipe-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;aspect-ratio:1}
+.pipe-grid{display:grid;grid-template-columns:repeat(var(--pipe-cols,5),minmax(0,1fr));gap:5px;aspect-ratio:1}
 .tile{position:relative;display:grid;place-items:center;min-width:0;min-height:0;padding:0;border:1px solid #b8d0bd;border-radius:13px;background:linear-gradient(145deg,#f8fff7,#e8f4e6);box-shadow:inset 0 -3px 0 #c8ddc7,0 2px 4px #334b3014;transition:transform .14s,border-color .15s,background .15s;overflow:hidden}
 .tile.empty{background:linear-gradient(145deg,#e4efdc,#d8e8d3);border-color:#c9dfc6;box-shadow:inset 0 2px 4px #c1d7bb}
 .tile.empty:after{content:"";width:5px;height:5px;border-radius:50%;background:#8cb48755;box-shadow:14px 5px 0 #8cb48733,-10px -8px 0 #8cb48733}
@@ -171,7 +171,7 @@ body{height:100dvh;min-height:0;overflow:hidden}
 .board-top{align-items:center;margin:0}.board-top h1{font-size:.96rem}.board-top p{display:none}.board-top .level-tag{font-size:.57rem}
 .timer-row{gap:7px;margin:0}.timer-track{height:7px}
 .board-wrap{position:relative;width:100%;height:auto;aspect-ratio:1;max-width:none;max-height:100%;margin:0 auto;padding:2px;border:1px solid #fff;border-radius:15px;background:linear-gradient(145deg,#c9f4dc,#c7eeff 52%,#ffedbc);box-shadow:inset 0 0 0 1px #77b9a455,0 5px 0 #b4d7d4;align-self:center;overflow:visible}
-.pipe-grid{display:grid;width:100%;height:100%;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;aspect-ratio:1;overflow:hidden;border-radius:12px}
+.pipe-grid{display:grid;width:100%;height:100%;grid-template-columns:repeat(var(--pipe-cols,5),minmax(0,1fr));gap:2px;aspect-ratio:1;overflow:hidden;border-radius:12px}
 .tile{display:grid;place-items:center;position:relative;min-width:0;min-height:0;padding:0;border-radius:10px;overflow:hidden;isolation:isolate;transition:filter .15s,background .2s}
 .tile.pipe{touch-action:manipulation;-webkit-tap-highlight-color:transparent}.tile.pipe:hover{filter:brightness(1.05)}
 .tile .rotor-wrap,.tile .endpoint{display:grid;place-items:center;width:100%;height:100%;position:relative}
@@ -451,10 +451,29 @@ html[data-portfolio-motion=reduce] .tile.hint-lit,html[data-portfolio-motion=red
 .pet-sparkles i:nth-child(4){right:34%;bottom:1px;animation-delay:1.35s;font-size:.6rem}
 @keyframes pet-sparkle-twinkle{0%,100%{transform:scale(.45) rotate(-18deg);opacity:.35}45%{transform:scale(1.15) rotate(14deg);opacity:1}70%{transform:scale(.75) rotate(0);opacity:.7}}
 html[data-portfolio-motion=reduce] .pet-overlays:before,html[data-portfolio-motion=reduce] .pet-sparkles i{animation:none!important}
+#game-home{min-height:100svh;min-height:100dvh;display:grid;place-items:center;padding:clamp(16px,4vh,42px) 18px calc(18px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 0,#fff9db 0%,#dff6ed 44%,#c5e8e1 100%);overflow:hidden}
+.home-shell{width:min(920px,100%);display:grid;grid-template-columns:1.05fr .95fr;align-items:center;gap:clamp(20px,5vw,58px);padding:clamp(22px,4vw,46px);border:1px solid #ffffffc7;border-radius:34px;background:#fffdf0c9;box-shadow:0 24px 70px #236f5c24;backdrop-filter:blur(12px);animation:dialog-pop .55s cubic-bezier(.15,.82,.25,1.12)}
+.home-copy{text-align:left}.home-kicker{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:#e8f7d8;color:#34826f;font-size:.72rem;font-weight:950;letter-spacing:.12em;text-transform:uppercase}
+.home-copy h1{margin:14px 0 8px;color:#213e56;font-size:clamp(2.2rem,6vw,4.2rem);line-height:.98;letter-spacing:-.065em}.home-copy p{max-width:440px;margin:0 0 22px;color:#567264;font-size:1rem;line-height:1.55}
+.home-actions{display:grid;gap:10px;max-width:380px}.home-action{min-height:54px;display:flex;align-items:center;justify-content:center;gap:10px;padding:11px 18px;border:1px solid #c7e2d4;border-radius:17px;background:#fffef7;box-shadow:0 4px 0 #d7e9d8;color:#2b6357;font-weight:900;cursor:pointer;transition:transform .16s,box-shadow .16s,background .16s}.home-action:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 7px 0 #d7e9d8}.home-action.primary{border:0;background:linear-gradient(135deg,#218e80,#4eb99a);box-shadow:0 5px 0 #187466;color:#fff}.home-action:disabled{opacity:.48;cursor:not-allowed}
+.home-art{position:relative;min-height:330px;display:grid;place-items:center;border-radius:28px;background:linear-gradient(155deg,#99dbea,#d9f1ce 58%,#ffdda0);overflow:hidden}.home-art:before{content:"";position:absolute;left:-9%;right:-9%;bottom:-15%;height:53%;border-radius:50% 50% 0 0;background:linear-gradient(#9edb7a,#55ad7b);animation:home-meadow 5s ease-in-out infinite alternate}.home-art .home-fountain{position:relative;z-index:1;width:180px;filter:drop-shadow(0 16px 12px #28765b2b);animation:home-fountain 3.5s ease-in-out infinite}.home-art .home-pets{position:absolute;z-index:2;left:50%;bottom:18px;display:flex;align-items:end;gap:8px;transform:translateX(-50%);padding:9px 15px 3px;border:1px solid #fff9;border-radius:24px;background:#ffffffa8;box-shadow:0 7px 20px #235d4d22;backdrop-filter:blur(7px)}.home-pets img{width:68px;height:74px;object-fit:contain;filter:drop-shadow(0 5px 4px #37554033);animation:pet-breathe 2.4s ease-in-out infinite}.home-pets img:nth-child(2){animation-delay:.7s}
+.home-sparkle{position:absolute;color:#fff;font-size:22px;text-shadow:0 0 12px #fff;animation:home-sparkle 2.2s ease-in-out infinite}.home-sparkle.one{top:18%;left:20%}.home-sparkle.two{top:28%;right:17%;animation-delay:.8s}.home-footnote{margin-top:14px;color:#779084;font-size:.75rem;font-weight:700}
+#tutorial-modal .dialog{text-align:left}#tutorial-modal .dialog h2{text-align:center}#tutorial-modal .tutorial-steps{display:grid;gap:10px;margin:16px 0;padding:0;list-style:none}#tutorial-modal .tutorial-steps li{display:flex;gap:11px;align-items:start;padding:11px 13px;border-radius:14px;background:#eef7e9;color:#466154;font-size:.88rem}#tutorial-modal .tutorial-steps b{display:grid;place-items:center;flex:0 0 25px;height:25px;border-radius:50%;background:#56bfa0;color:white}
+@keyframes home-meadow{to{transform:translateY(-8px)}}@keyframes home-fountain{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}@keyframes home-sparkle{0%,100%{opacity:.4;transform:scale(.7) rotate(-15deg)}50%{opacity:1;transform:scale(1.2) rotate(15deg)}}
+html[data-portfolio-color-mode=dark] #game-home{background:radial-gradient(ellipse at 50% 0,#294842,#122b29 70%)}html[data-portfolio-color-mode=dark] .home-shell{background:#1f3934e8;border-color:#617d6d}html[data-portfolio-color-mode=dark] .home-copy h1{color:#f4f2db}html[data-portfolio-color-mode=dark] .home-copy p,html[data-portfolio-color-mode=dark] .home-footnote{color:#c1d4c8}html[data-portfolio-color-mode=dark] .home-action:not(.primary){background:#29453e;color:#e8f5e8;border-color:#527264}html[data-portfolio-color-mode=dark] #tutorial-modal .tutorial-steps li{background:#263e37;color:#d6e5d9}
+html[data-portfolio-motion=reduce] #game-home *,html[data-portfolio-motion=reduce] #game-home *:before{animation:none!important;transition:none!important}
+@media(max-width:700px){#game-home{padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom))}.home-shell{grid-template-columns:1fr;gap:16px;padding:20px;border-radius:26px}.home-copy{text-align:center}.home-copy h1{font-size:clamp(2rem,9vw,3rem);margin:10px 0 7px}.home-copy p{margin:0 auto 15px;max-width:380px;font-size:.9rem}.home-actions{max-width:none;grid-template-columns:1fr 1fr}.home-action{min-height:48px;padding:8px 9px;font-size:.87rem}.home-action.primary{grid-column:1/-1;grid-row:1}.home-art{min-height:clamp(180px,30vh,260px);grid-row:2}.home-art .home-fountain{width:135px}.home-pets img{width:55px;height:59px}.home-footnote{margin-top:9px}}
+@media(max-height:700px) and (min-width:701px){#game-home{padding:12px}.home-shell{padding:22px}.home-art{min-height:265px}.home-art .home-fountain{width:145px}} .portfolio-shell__game-home{margin:auto 0 0;padding:9px 12px;border:1px solid #d8e5dd;border-radius:12px;background:#fffefa;color:#315c51;font:inherit;font-weight:800;cursor:pointer}html[data-portfolio-color-mode=dark] .portfolio-shell__game-home{background:#263e37;color:#e8f5e8;border-color:#527264}
 </style>
 </head>
 <body>
-<main id="flow-app">
+<section id="game-home" aria-labelledby="home-title"><div class="home-shell"><div class="home-copy">
+<span class="home-kicker">✦ Great Flow Expedition</span><h1 id="home-title">A brighter world<br>is one flow away.</h1>
+<p>Join Mack and Pooch as you guide water through gardens, harbors, and hidden waterways. Each place brings a fresh puzzle to solve.</p>
+<div class="home-actions"><button class="home-action primary" id="new-game-button" type="button">▶ New game</button><button class="home-action" id="resume-game-button" type="button" disabled>↻ Resume game</button><button class="home-action" id="tutorial-button" type="button">✦ Tutorial</button><button class="home-action" id="settings-button" type="button">⚙ Settings</button></div>
+<div class="home-footnote">15 story stops · short, lively rounds · your cookies stay banked</div></div>
+<div class="home-art" role="img" aria-label="A garden fountain with Mack and Pooch"><span class="home-sparkle one">✦</span><span class="home-sparkle two">✧</span>
+<svg class="home-fountain" viewBox="0 0 220 230" aria-hidden="true"><ellipse cx="110" cy="207" rx="82" ry="12" fill="#367952" opacity=".23"/><path d="M35 179Q110 156 185 179L171 198Q110 220 49 198Z" fill="#e8d8a9" stroke="#fff3cf" stroke-width="7"/><path d="M65 157Q74 124 110 119Q146 124 155 157L147 174H73Z" fill="#f4e7c5" stroke="#fff8df" stroke-width="7"/><path d="M81 153Q110 137 139 153L133 164H87Z" fill="#5cd5df"/><path d="M97 121V91Q110 75 123 91V121Z" fill="#e6d7b1" stroke="#fff4d4" stroke-width="6"/><path d="M110 88V48M99 59Q87 43 96 29M121 58Q138 38 129 25" fill="none" stroke="#36cbe0" stroke-width="8" stroke-linecap="round"/><circle cx="96" cy="26" r="6" fill="#fff"/><circle cx="130" cy="23" r="6" fill="#fff"/><path d="M32 187H188" stroke="#fff3cf" stroke-width="9" stroke-linecap="round"/></svg><div class="home-pets"><img src="/images/dog-dark.webp" alt="Mack"><img src="/images/dog-tan.webp" alt="Pooch"></div></div></div></section><main id="flow-app" hidden>
 <header class="flow-header" aria-label="Bramblewick Gardens">
  <div class="brand"><span class="brand-mark" aria-hidden="true">✿</span><div class="brand-location"><strong id="location-title">Bramblewick Gardens</strong></div></div>
 </header>
@@ -532,6 +551,7 @@ html[data-portfolio-motion=reduce] .pet-overlays:before,html[data-portfolio-moti
  </section>
 </section>
 </main>
+<div class="modal" id="tutorial-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tutorial-title"><div class="dialog"><span class="home-kicker">✦ A quick trail guide</span><h2 id="tutorial-title">How to guide the flow</h2><ul class="tutorial-steps"><li><b>1</b><span>Tap a pipe tile to rotate it until its openings join the route.</span></li><li><b>2</b><span>Connect the water source to the fountain before the 60-second timer ends. A wrong Flow check is safe; time running out costs one heart.</span></li><li><b>3</b><span>You have three hearts and three hints of each kind. Lightbulbs set one pipe to its solution; extra-life hints restore a heart.</span></li><li><b>4</b><span>Later trials use denser 6×6 boards and one-way valves. Follow each valve’s arrow from inlet to outlet.</span></li></ul><button class="home-action primary" id="tutorial-close" type="button">Got it</button></div></div>
 <div class="modal" id="result-modal" hidden role="dialog" aria-modal="true" aria-labelledby="result-title">
  <div class="dialog" id="result-dialog"><i class="spark s1" aria-hidden="true">✦</i><i class="spark s2" aria-hidden="true">✧</i><i class="spark s3" aria-hidden="true">✦</i><i class="spark s4" aria-hidden="true">✧</i>
   <div class="dialog-pets" id="dialog-pets"></div>
@@ -544,7 +564,7 @@ html[data-portfolio-motion=reduce] .pet-overlays:before,html[data-portfolio-moti
 import { mountPortfolioShell } from "../portfolio-shell.js";
 const SAVE_KEY="greatFlowExpedition";
 const PETS={mack:{src:"/images/dog-dark.webp"},pooch:{src:"/images/dog-tan.webp"}};
-const rows=5,cols=5,start=10,goal=14;
+let rows=5,cols=5,start=10,goal=14;
 const LEVELS=[
 {location:"Bramblewick Gardens",title:"The Thirsty Fountain",time:60,reward:50,path:[10,11,12,17,22,23,24,19,14],flow:"M35 280Q180 270 318 280T602 270Q720 256 810 278T1060 270",opening:"Easy now, kid. This old fountain needs a steady hand. Let’s wake the garden up.",win:"The fountain sings again! Every flower in Bramblewick perks up. Seaglass Harbor has sent a lantern signal.",fail:"The garden can wait a moment. Take a breath, then guide the water one bend at a time.",sky:["#49bfe0","#ffdfa2"],art:""},
 {location:"Seaglass Harbor",title:"The Lighthouse Lifeline",time:60,reward:76,path:[10,11,6,7,12,13,18,19,14],flow:"M0 300Q135 278 270 292T535 275Q690 258 805 286T1200 270",opening:"The harbor light is blinking, kid. Find the channel through the docks and bring that beacon back.",win:"There it is! The lighthouse sweeps a bright ribbon across the bay. The marsh lanterns are waiting upriver.",fail:"No need to rush the tide. Pooch spotted a clear channel; follow each turn and try again.",sky:["#48badd","#ffd9a8"],art:`<path d="M0 190Q210 170 410 196T810 184T1200 192V360H0Z" fill="#45b3c2"/><path d="M0 233Q200 212 430 238T850 226T1200 234" fill="none" stroke="#d8fbeb" stroke-width="8"/><path d="M110 228V299M96 245H310L287 273H120Z" fill="#8b6447" stroke="#ffe4ae" stroke-width="7"/><path d="M150 244L208 207L267 244Z" fill="#f4fbef" stroke="#bf595c" stroke-width="8"/><path d="M900 210V87L925 57L950 87V210Z" fill="#fff5cf" stroke="#c76e62" stroke-width="9"/><path d="M899 102H951M900 174H950" stroke="#df8668" stroke-width="9"/><path d="M908 94H942L928 67Z" fill="#6b627d"/><path d="M929 86L1080 38L1067 111Z" fill="#fff5a3" opacity=".4"/><circle cx="926" cy="128" r="12" fill="#ffe28a"/>`},
@@ -558,28 +578,29 @@ const LEVELS=[
 {location:"Clockwork Aqueduct",title:"The Waterkeeper’s Gears",time:60,reward:185,path:[10,11,6,7,12,17,22,23,24,19,14],flow:"M0 292Q142 270 285 288T540 269Q723 246 870 279T1200 265",opening:"The old aqueduct is still ticking, but its waterkeeper gears have slipped out of rhythm. Let’s restore the flow.",win:"The gears catch in perfect time. A sparkling stream now climbs toward the Windward Canopy.",fail:"That’s a busy bit of pipework. Find the clean route past the gears and keep your cool.",sky:["#68c1d0","#f9c57c"],art:`<path d="M0 194Q200 175 405 199T810 191T1200 202V360H0Z" fill="#78ad7a"/><path d="M0 279Q218 255 428 283T850 271T1200 284" fill="none" stroke="#55bfc3" stroke-width="28"/><path d="M0 279Q218 255 428 283T850 271T1200 284" fill="none" stroke="#d7fff0" stroke-width="7"/><path d="M162 195V287M397 197V286M635 194V280M872 191V275M1101 198V277" stroke="#dfb375" stroke-width="17"/><path d="M95 194H444M560 194H917M1005 198H1170" stroke="#ffe5ae" stroke-width="22"/><g fill="#efbd68" stroke="#fff0c3" stroke-width="5"><circle cx="510" cy="143" r="38"/><circle cx="1010" cy="147" r="38"/></g><g stroke="#fff0c3" stroke-width="6"><path d="M510 98V188M465 143H555M478 111L542 175M542 111L478 175"/><path d="M1010 102V192M965 147H1055M978 115L1042 179M1042 115L978 179"/></g><path d="M510 143H620M1010 147H910" stroke="#876c66" stroke-width="10"/>`},
 {location:"Windward Canopy",title:"The Treetop Reservoir",time:60,reward:175,path:[10,11,16,17,12,7,8,13,18,19,14],flow:"M0 291Q163 267 313 288T566 270Q745 249 900 278T1200 265",opening:"High above the forest, the canopy reservoir is almost dry. Pooch spotted a bridge of vines leading to the treetop pipes.",win:"The reservoir spills into the canopy pools. Every treetop glitters, and the final current is close.",fail:"Those branches wander all over. Mack says follow the sturdy bridge and let the water do the climbing.",sky:["#65cce0","#f4e28e"],art:`<path d="M0 194Q175 170 358 197T720 190T1200 203V360H0Z" fill="#8bd078"/><path d="M0 292L83 163L167 292L257 131L353 300L449 163L542 294L649 127L744 297L842 156L942 295L1046 121L1151 294L1200 236V360H0Z" fill="#347b60"/><path d="M95 233Q275 201 447 230T811 219T1114 233" fill="none" stroke="#e8bf73" stroke-width="17"/><path d="M95 230Q275 198 447 227T811 216T1114 230" fill="none" stroke="#fff0c2" stroke-width="5"/><path d="M377 228V147Q404 85 462 145Q512 80 559 147V223Z" fill="#d9f4ce" stroke="#fff0c4" stroke-width="9"/><path d="M422 228V165Q467 126 512 165V226" fill="#72c9aa" stroke="#fff0c4" stroke-width="6"/><g fill="#ffd779"><circle cx="196" cy="178" r="8"/><circle cx="724" cy="156" r="8"/><circle cx="1005" cy="179" r="9"/></g><path d="M170 242V322M1060 242V326" stroke="#8c6246" stroke-width="17"/>`},
 {location:"Great Flow Confluence",title:"The Heart of the Current",time:60,reward:220,path:[10,11,6,7,8,13,18,23,24,19,14],flow:"M0 291Q154 267 300 289T553 269Q744 247 885 279T1200 265",opening:"All six currents meet here. Take your time, read the whole route, and bring the expedition’s water home.",win:"Every fountain, mill, lantern, and reservoir shines at once. Great Flow is restored, and the whole crew celebrates!",fail:"This is the grand crossing, but you know every bend by now. Let’s guide the final current together.",sky:["#65bce0","#f7d28c"],art:`<path d="M0 198Q190 177 380 201T760 190T1200 202V360H0Z" fill="#78c17b"/><path d="M0 284Q190 258 380 285T760 272T1200 286V360H0Z" fill="#48b9bd"/><path d="M0 299Q180 278 370 299T760 290T1200 300" fill="none" stroke="#dffff1" stroke-width="9"/><circle cx="602" cy="232" r="84" fill="#e9b66c" stroke="#fff1c5" stroke-width="12"/><circle cx="602" cy="232" r="55" fill="#62d5cf" stroke="#fff7d4" stroke-width="9"/><path d="M602 148V80M519 232H431M685 232H777M602 316V350" stroke="#fff0be" stroke-width="15" stroke-linecap="round"/><path d="M602 149V96M521 232H458M683 232H744M602 313V345" stroke="#53d7dc" stroke-width="7" stroke-linecap="round"/><g fill="#f8d86e"><path d="M223 106l7 16 17 2-13 11 4 17-15-8-14 8 3-17-12-11 16-2Z"/><path d="M1001 117l6 14 15 2-11 10 3 15-13-7-13 7 3-15-11-10 15-2Z"/><circle cx="336" cy="226" r="8"/><circle cx="907" cy="240" r="8"/></g><path d="M111 211Q145 143 204 174Q258 119 310 203" fill="#4c9269"/><path d="M890 204Q943 128 1000 172Q1067 111 1128 206" fill="#498b6b"/>`}
-];
+,{location:"Copperleaf Valveworks",title:"The Valveworks Switchback",time:60,reward:185,rows:6,cols:6,start:18,goal:23,path:[18,19,13,7,8,14,20,26,27,28,29,23],valves:[13,20,28],decoys:[[0,"elbow",1],[3,"straight",0],[4,"elbow",2],[5,"straight",1],[10,"elbow",0],[11,"straight",1],[16,"elbow",3],[30,"straight",0]],flow:"M0 300Q150 260 280 285T540 265T820 286T1200 260",opening:"These old copper gates only pass water one way, kid. Watch the little arrows, then make a clean route through the works.",win:"Beautifully handled! The copperleaf turbines are turning again, and a hidden channel opens toward Tideglass.",fail:"That valve has a mind of its own. Follow its arrow from inlet to outlet, and we’ll have the whole works singing.",sky:["#77d6db","#ffd48a"],art:'<path d="M0 225Q250 183 480 229T900 205T1200 230V360H0Z" fill="#347d7a"/><path d="M0 265H1200M0 310H1200" stroke="#b77b4b" stroke-width="18"/><g fill="#d88f52" stroke="#ffe3aa" stroke-width="8"><circle cx="270" cy="238" r="54"/><circle cx="640" cy="220" r="68"/><circle cx="1000" cy="245" r="48"/></g><g stroke="#fff0bd" stroke-width="9"><path d="M270 175V301M207 238H333M640 142V298M562 220H718M1000 189V301M944 245H1056"/></g>'},
+{location:"Tideglass Lockhouse",title:"The Four-Valve Crossing",time:60,reward:210,rows:6,cols:6,start:18,goal:23,path:[18,19,20,14,8,9,15,21,27,28,29,23],valves:[19,14,21,28],decoys:[[0,"elbow",1],[1,"straight",0],[4,"elbow",2],[5,"straight",1],[6,"elbow",0],[11,"straight",1],[30,"elbow",3],[31,"straight",0],[32,"elbow",2]],flow:"M0 290Q130 270 270 284T560 266T860 282T1200 265",opening:"Four lock valves, one narrow crossing, and a tide that won’t wait. Pooch says follow each arrow in order. I say we can do both.",win:"The lock opens in a sparkling rush! The whole Tideglass basin lifts, revealing the Hydroline heart.",fail:"A tricky tide, that. Check every arrow’s direction before the water reaches it. We’ll get this crossing yet.",sky:["#77cce3","#f8d6a0"],art:'<path d="M0 228Q220 205 470 232T900 214T1200 232V360H0Z" fill="#4b8f9b"/><path d="M180 190V324M1020 190V324" stroke="#e8d5a7" stroke-width="20"/><path d="M200 214H1000V292H200Z" fill="#487f82" stroke="#d4c49b" stroke-width="12"/><path d="M230 213V292M970 213V292" stroke="#f4e2b7" stroke-width="12"/><path d="M276 164H920" stroke="#fff0c2" stroke-width="11"/><g fill="#e8a862" stroke="#fff2c8" stroke-width="7"><circle cx="350" cy="220" r="28"/><circle cx="520" cy="220" r="28"/><circle cx="690" cy="220" r="28"/><circle cx="860" cy="220" r="28"/></g>'},
+{location:"Heart of the Hydroline",title:"The Five-Valve Finale",time:60,reward:240,rows:6,cols:6,start:18,goal:23,path:[18,19,13,7,8,14,20,26,32,33,34,35,29,23],valves:[13,14,20,34,29],decoys:[[0,"elbow",1],[3,"straight",0],[4,"elbow",2],[5,"straight",1],[10,"elbow",0],[11,"straight",1],[16,"elbow",3],[30,"straight",0]],flow:"M0 300Q190 264 350 282T650 264T930 285T1200 260",opening:"This is the expedition’s hidden heart. Five valves guard the final channel. Take a breath, read each arrow, and let’s bring the whole coast to life.",win:"You did it! The Hydroline glows from garden to harbor. Mack and Pooch couldn’t be prouder of this bright, water-wide adventure.",fail:"Even the heart of a great system can be stubborn. We’ll read the valves together, then send the water home.",sky:["#73cde4","#ffca84"],art:'<path d="M0 235Q230 200 450 234T900 211T1200 232V360H0Z" fill="#438c91"/><path d="M90 292Q250 220 420 282T760 262T1110 286" fill="none" stroke="#c3e9d8" stroke-width="24"/><path d="M340 245L390 150L440 245M770 235L820 125L870 235" fill="#f4eacb" stroke="#b87562" stroke-width="12"/><g fill="#ffe28e"><circle cx="390" cy="150" r="15"/><circle cx="820" cy="125" r="18"/><circle cx="600" cy="86" r="40"/></g>'}];
 let levelIndex=0,unlockedLevel=0,tiles={};
 function buildPuzzle(index){
  const cfg=LEVELS[index],solution={};
  const dir=(a,b)=>b-a===-cols?"N":b-a===1?"E":b-a===cols?"S":"W";
  for(let p=1;p<cfg.path.length-1;p++){
-  const cell=cfg.path[p],ports=[dir(cell,cfg.path[p-1]),dir(cell,cfg.path[p+1])];
-  const kind=(ports.includes("N")&&ports.includes("S")||ports.includes("E")&&ports.includes("W"))?"straight":"elbow",base=kind==="straight"?["N","S"]:["N","E"];
-  let solved=0;for(let r=0;r<4;r++)if(base.map(d=>directions[(directions.indexOf(d)+r)%4]).every(d=>ports.includes(d))){solved=r;break}
+  const cell=cfg.path[p],ports=[dir(cell,cfg.path[p-1]),dir(cell,cfg.path[p+1])],valve=(cfg.valves||[]).includes(cell);
+  const kind=valve?"valve":(ports.includes("N")&&ports.includes("S")||ports.includes("E")&&ports.includes("W"))?"straight":"elbow";
+  const inlet=dir(cell,cfg.path[p-1]);let solved=kind==="valve"?directions.indexOf(inlet):0;
+  if(kind!=="valve"){const base=kind==="straight"?["N","S"]:["N","E"];for(let r=0;r<4;r++)if(base.map(d=>directions[(directions.indexOf(d)+r)%4]).every(d=>ports.includes(d))){solved=r;break}}
   solution[cell]=solved;tiles[cell]={kind,rot:(solved+((p+index)%2?1:3))%4};
  }
- if(index===0){
-  tiles={11:{kind:"straight",rot:0},12:{kind:"elbow",rot:0},17:{kind:"straight",rot:0},22:{kind:"elbow",rot:0},23:{kind:"straight",rot:0},24:{kind:"elbow",rot:0},19:{kind:"straight",rot:0},1:{kind:"elbow",rot:2},3:{kind:"straight",rot:1},6:{kind:"elbow",rot:3},8:{kind:"straight",rot:0},16:{kind:"elbow",rot:1},20:{kind:"straight",rot:1}};
-  cfg.solution={11:1,12:2,17:0,22:0,23:1,24:3,19:0};
- }else cfg.solution=solution;
+ if(index===0){tiles={11:{kind:"straight",rot:0},12:{kind:"elbow",rot:0},17:{kind:"straight",rot:0},22:{kind:"elbow",rot:0},23:{kind:"straight",rot:0},24:{kind:"elbow",rot:0},19:{kind:"straight",rot:0},1:{kind:"elbow",rot:2},3:{kind:"straight",rot:1},6:{kind:"elbow",rot:3},8:{kind:"straight",rot:0},16:{kind:"elbow",rot:1},20:{kind:"straight",rot:1}};cfg.solution={11:1,12:2,17:0,22:0,23:1,24:3,19:0}}
+ else{for(const [cell,kind,rot] of cfg.decoys||[])if(!tiles[cell])tiles[cell]={kind,rot};cfg.solution=solution}
 }
 function levelTimeLimit(){return LEVELS[levelIndex].time}
 function levelCookieReward(){return LEVELS[levelIndex].reward}
 function sceneSvg(cfg){return '<svg viewBox="0 0 1200 360" role="img" aria-labelledby="scene-title scene-desc" preserveAspectRatio="xMidYMid slice"><title id="scene-title">'+cfg.location+'</title><desc id="scene-desc">'+cfg.title+' awaits the flowing water.</desc><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="'+cfg.sky[0]+'"/><stop offset="1" stop-color="'+cfg.sky[1]+'"/></linearGradient><radialGradient id="sun"><stop stop-color="#fff5bd" stop-opacity=".95"/><stop offset="1" stop-color="#fff5bd" stop-opacity="0"/></radialGradient></defs><rect width="1200" height="360" fill="url(#sky)"/><circle cx="1020" cy="63" r="90" fill="url(#sun)"/><circle cx="1020" cy="63" r="31" fill="#fff0aa"/><g fill="#fff" opacity=".68"><ellipse cx="180" cy="75" rx="54" ry="12"/><circle cx="161" cy="68" r="16"/><circle cx="184" cy="62" r="20"/><circle cx="207" cy="69" r="15"/></g>'+cfg.art+'<path class="scene-water" d="'+cfg.flow+'" fill="none" stroke="#56edee" stroke-width="11" stroke-linecap="round" stroke-dasharray="18 15"/><path class="scene-water" d="'+cfg.flow+'" fill="none" stroke="#e8ffff" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 23"/></svg>'}
 const LEVEL_ONE_SCENE=document.getElementById("hero-scene").innerHTML;
 function installLevel(){
- const cfg=LEVELS[levelIndex],hero=document.getElementById("hero-scene");buildPuzzle(levelIndex);
+ const cfg=LEVELS[levelIndex],hero=document.getElementById("hero-scene");rows=cfg.rows||5;cols=cfg.cols||5;start=cfg.start??10;goal=cfg.goal??14;document.getElementById("pipe-grid").style.setProperty("--pipe-cols",cols);buildPuzzle(levelIndex);
  document.title="Great Flow Expedition · "+cfg.location;document.getElementById("location-title").textContent=cfg.location;document.querySelector(".flow-header").setAttribute("aria-label",cfg.location);
  hero.setAttribute("aria-label","Illustrated "+cfg.location+" scene");document.getElementById("level-title").textContent=cfg.title;
  document.getElementById("level-current").textContent=String(levelIndex+1).padStart(2,"0");document.getElementById("level-total").textContent=String(LEVELS.length).padStart(2,"0");
@@ -587,40 +608,38 @@ function installLevel(){
  document.getElementById("result-kicker").textContent=cfg.location+" · Level "+(levelIndex+1);document.getElementById("guide-copy").textContent=cfg.opening;
  hero.classList.remove("world-awake","oops");hero.innerHTML=levelIndex===0?LEVEL_ONE_SCENE:sceneSvg(cfg);
 }
-const directions=["N","E","S","W"],delta={N:-cols,E:1,S:cols,W:-1},opposite={N:"S",E:"W",S:"N",W:"E"};
+const directions=["N","E","S","W"],opposite={N:"S",E:"W",S:"N",W:"E"};
 let state={seconds:levelTimeLimit(),lives:3,moves:0,bulbHints:3,extraLifeHints:3,coins:0,started:false,ended:false,awaitingRetry:false,won:false,firstClear:false,runId:0},timerInterval=0;
-try{const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");if(saved&&Number.isFinite(saved.coins))state.coins=Math.max(0,saved.coins);if(Number.isFinite(saved?.bulbHints))state.bulbHints=Math.max(0,saved.bulbHints);if(Number.isFinite(saved?.extraLifeHints))state.extraLifeHints=Math.max(0,saved.extraLifeHints);levelIndex=Math.max(0,Math.min(LEVELS.length-1,Number(saved?.levelIndex)||0));unlockedLevel=Math.max(levelIndex,Math.min(LEVELS.length-1,Number(saved?.unlockedLevel)||0));state.firstClear=!!saved?.firstClear}catch{}state.seconds=levelTimeLimit();installLevel();
+let savedRun=null,runAvailable=false;
+try{const saved=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");if(saved&&Number.isFinite(saved.coins))state.coins=Math.max(0,saved.coins);if(Number.isFinite(saved?.bulbHints))state.bulbHints=Math.max(0,saved.bulbHints);if(Number.isFinite(saved?.extraLifeHints))state.extraLifeHints=Math.max(0,saved.extraLifeHints);levelIndex=Math.max(0,Math.min(LEVELS.length-1,Number(saved?.levelIndex)||0));unlockedLevel=Math.max(levelIndex,Math.min(LEVELS.length-1,Number(saved?.unlockedLevel)||0));state.firstClear=!!saved?.firstClear;if(saved?.run&&saved.run.tiles&&Number.isFinite(saved.run.levelIndex)){savedRun=saved.run;runAvailable=true}}catch{}state.seconds=levelTimeLimit();installLevel();
 const root=document.documentElement;
 function pipePorts(tile){
- const base=tile.kind==="straight"?["N","S"]:["N","E"];
+ const base=tile.kind==="elbow"?["N","E"]:["N","S"];
  return base.map(d=>directions[(directions.indexOf(d)+tile.rot)%4]);
+}
+function pipeFlow(tile){
+ if(tile.kind!=="valve"){const ports=pipePorts(tile);return{inlets:ports,outlets:ports}}
+ return{inlets:[directions[tile.rot%4]],outlets:[directions[(tile.rot+2)%4]]}
 }
 function connectedPath(){
  const prev=new Map([[start,null]]),queue=[start];
- while(queue.length){
-  const at=queue.shift();if(at===goal)break;
-  let ports=at===start?["E"]:at===goal?["S"]:tiles[at]?pipePorts(tiles[at]):[];
-  for(const dir of ports){
-   const next=at+delta[dir];
-   if(next<0||next>=rows*cols||dir==="E"&&at%cols===cols-1||dir==="W"&&at%cols===0||prev.has(next))continue;
-   const back=opposite[dir];
-   const nextPorts=next===goal?["S"]:next===start?["E"]:tiles[next]?pipePorts(tiles[next]):[];
-   if(nextPorts.includes(back)){prev.set(next,at);queue.push(next)}
+ while(queue.length){const at=queue.shift();if(at===goal)break;const outlets=at===start?["E"]:tiles[at]?pipeFlow(tiles[at]).outlets:[];
+  for(const dir of outlets){const next=at+(dir==="N"?-cols:dir==="S"?cols:dir==="E"?1:-1);if(next<0||next>=rows*cols||dir==="E"&&at%cols===cols-1||dir==="W"&&at%cols===0||prev.has(next))continue;
+   const back=opposite[dir],inlets=next===goal?["S"]:tiles[next]?pipeFlow(tiles[next]).inlets:[];if(inlets.includes(back)){prev.set(next,at);queue.push(next)}
   }
  }
- if(!prev.has(goal))return [];
- const path=[];for(let at=goal;at!==null;at=prev.get(at))path.push(at);return path.reverse();
+ if(!prev.has(goal))return [];const path=[];for(let at=goal;at!==null;at=prev.get(at))path.push(at);return path.reverse()
 }
 function svgFor(tile){
- const shape=tile.kind==="straight"?"M50 -4V104":"M50 -4V50H104";
- return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="pipeMetal" x2="0" y2="1"><stop stop-color="#fff8da"/><stop offset=".22" stop-color="#6de0c0"/><stop offset=".65" stop-color="#17a98e"/><stop offset="1" stop-color="#0e6f69"/></linearGradient><linearGradient id="pipeGlint"><stop stop-color="#fff" stop-opacity=".82"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><g class="rotor" style="transform:rotate('+tile.rot*90+'deg)"><path class="pipe-shadow" d="'+shape+'"/><path class="pipe-base" d="'+shape+'"/><path class="pipe-core" d="'+shape+'"/><path class="pipe-glint" d="'+shape+'"/><circle class="pipe-rim" cx="50" cy="50" r="12"/><circle class="pipe-center" cx="50" cy="50" r="5"/></g></svg>';
+ const shape=tile.kind==="elbow"?"M50 -4V50H104":"M50 -4V104";
+ return '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="pipeMetal" x2="0" y2="1"><stop stop-color="#fff8da"/><stop offset=".22" stop-color="#6de0c0"/><stop offset=".65" stop-color="#17a98e"/><stop offset="1" stop-color="#0e6f69"/></linearGradient><linearGradient id="pipeGlint"><stop stop-color="#fff" stop-opacity=".82"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><g class="rotor" style="transform:rotate('+tile.rot*90+'deg)"><path class="pipe-shadow" d="'+shape+'"/><path class="pipe-base" d="'+shape+'"/><path class="pipe-core" d="'+shape+'"/><path class="pipe-glint" d="'+shape+'"/><circle class="pipe-rim" cx="50" cy="50" r="12"/><circle class="pipe-center" cx="50" cy="50" r="5"/>'+(tile.kind==="valve"?'<path d="M50 25V74M40 64L50 74L60 64" fill="none" stroke="#fff0a6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>':"")+'</g></svg>';
 }
 function tileMarkup(index){
  if(index===start)return '<div class="tile source" role="img" aria-label="Water source, flows east"><span class="endpoint source"><svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="86" rx="31" ry="7" fill="#475e4d" opacity=".18"/><path d="M31 68q3-20 19-24 16 4 19 24l-5 8H36z" fill="url(#fountain-stone)" stroke="#fff7df" stroke-width="4"/><path d="M39 65q11-9 22 0l-3 6H42z" fill="#69ddea"/><path d="M45 44v-8q5-9 10 0v8" fill="#d6ead0" stroke="#fff7df" stroke-width="3"/><path d="M50 37V25" stroke="#3bcfe1" stroke-width="4" stroke-linecap="round"/><circle cx="34" cy="59" r="2" fill="#fff"/><circle cx="67" cy="56" r="2" fill="#fff"/><path d="M73 52h27" stroke="#fff8db" stroke-width="9" stroke-linecap="round"/><path class="pipe-core source-flow" d="M76 52h24" stroke="#38cfe0" stroke-width="4" stroke-linecap="round"/></svg></span></div>';
  if(index===goal)return '<div class="tile goal" role="img" aria-label="Greenhouse fountain destination"><span class="endpoint goal"><svg viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="86" rx="31" ry="7" fill="#475e4d" opacity=".18"/><path d="M31 68q3-20 19-24 16 4 19 24l-5 8H36z" fill="url(#fountain-stone)" stroke="#fff7df" stroke-width="4"/><path d="M39 65q11-9 22 0l-3 6H42z" fill="#69ddea"/><path d="M45 44v-8q5-9 10 0v8" fill="#d6ead0" stroke="#fff7df" stroke-width="3"/><path d="M50 37V25" stroke="#3bcfe1" stroke-width="4" stroke-linecap="round"/><circle cx="34" cy="59" r="2" fill="#fff"/><circle cx="67" cy="56" r="2" fill="#fff"/><path d="M50 72v24" stroke="#fff8db" stroke-width="9" stroke-linecap="round"/><path class="pipe-core goal-flow" d="M50 75v22" stroke="#38cfe0" stroke-width="4" stroke-linecap="round"/></svg></span></div>';
  if(!tiles[index])return '<div class="tile empty" aria-hidden="true"></div>';
- const tile=tiles[index],label=tile.kind==="straight"?"straight pipe":"elbow pipe";
- return '<button class="tile pipe" type="button" data-index="'+index+'" aria-label="Rotate '+label+' at row '+(Math.floor(index/cols)+1)+', column '+(index%cols+1)+'. Current orientation '+pipePorts(tile).join(" and ")+'."><span class="rotor-wrap">'+svgFor(tile)+'</span></button>';
+ const tile=tiles[index],label=tile.kind==="valve"?"one-way valve":tile.kind==="straight"?"straight pipe":"elbow pipe",orientation=tile.kind==="valve"?"inlet "+pipeFlow(tile).inlets[0]+" to outlet "+pipeFlow(tile).outlets[0]:pipePorts(tile).join(" and ");
+ return '<button class="tile pipe" type="button" data-index="'+index+'" aria-label="Rotate '+label+' at row '+(Math.floor(index/cols)+1)+', column '+(index%cols+1)+'. Current orientation '+orientation+'."><span class="rotor-wrap">'+svgFor(tile)+'</span></button>';
 }
 function renderBoard(){
  const grid=document.getElementById("pipe-grid");grid.innerHTML=Array.from({length:rows*cols},(_,i)=>tileMarkup(i)).join("");
@@ -645,8 +664,11 @@ function updateHud(){
  document.getElementById("life-hint").disabled=state.ended||state.awaitingRetry||state.extraLifeHints<=0||state.lives>=3;
  document.getElementById("test-button").disabled=state.ended||state.awaitingRetry;
 }
+function updateResumeButton(){const button=document.getElementById("resume-game-button");if(button)button.disabled=!runAvailable}
 function save(){
- try{localStorage.setItem(SAVE_KEY,JSON.stringify({coins:state.coins,firstClear:state.firstClear,bulbHints:state.bulbHints,extraLifeHints:state.extraLifeHints,levelIndex,unlockedLevel}))}catch{}
+ if(runAvailable&&!state.ended){savedRun={levelIndex,seconds:state.awaitingRetry?levelTimeLimit():state.seconds,lives:state.lives,moves:state.moves,tiles:JSON.parse(JSON.stringify(tiles))}}
+ try{localStorage.setItem(SAVE_KEY,JSON.stringify({coins:state.coins,firstClear:state.firstClear,bulbHints:state.bulbHints,extraLifeHints:state.extraLifeHints,levelIndex,unlockedLevel,run:savedRun}))}catch{}
+ updateResumeButton()
 }
 function animateCookieReward(amount){
  const wallet=document.getElementById("cookie-wallet"),source=document.querySelector(".board-wrap");
@@ -668,10 +690,10 @@ function say(actor,celebrate=false){
 }
 function startTimer(){
  if(state.started||state.ended)return;state.started=true;state.runId++;
- timerInterval=window.setInterval(()=>{if(state.ended||document.hidden)return;if(state.seconds>0)state.seconds--;updateHud();if(state.seconds<=0){window.clearInterval(timerInterval);timerInterval=0;loseLife("Time ran out. One heart is gone.");}},1000);
+ timerInterval=window.setInterval(()=>{if(state.ended||document.hidden)return;if(state.seconds>0)state.seconds--;updateHud();if(state.seconds%5===0)save();if(state.seconds<=0){window.clearInterval(timerInterval);timerInterval=0;loseLife("Time ran out. One heart is gone.");}},1000);
 }
 function rotateTile(index){
- if(state.ended||state.awaitingRetry||!tiles[index])return;startTimer();state.moves++;const counter=document.getElementById("move-counter");counter.classList.remove("bump");void counter.offsetWidth;counter.classList.add("bump");const tile=tiles[index];tile.rot=(tile.rot+1)%4;renderBoard();updateHud();const tapped=document.querySelector(".pipe[data-index=\""+index+"\"]");if(tapped&&root.dataset.portfolioMotion!=="reduce")tapped.animate([{transform:"translateY(0)"},{transform:"translateY(2px)"},{transform:"translateY(-1px)"},{transform:"translateY(0)"}],{duration:280,easing:"cubic-bezier(.18,.85,.25,1.12)"});
+ if(state.ended||state.awaitingRetry||!tiles[index])return;startTimer();state.moves++;const counter=document.getElementById("move-counter");counter.classList.remove("bump");void counter.offsetWidth;counter.classList.add("bump");const tile=tiles[index];tile.rot=(tile.rot+1)%4;renderBoard();updateHud();save();const tapped=document.querySelector(".pipe[data-index=\""+index+"\"]");if(tapped&&root.dataset.portfolioMotion!=="reduce")tapped.animate([{transform:"translateY(0)"},{transform:"translateY(2px)"},{transform:"translateY(-1px)"},{transform:"translateY(0)"}],{duration:280,easing:"cubic-bezier(.18,.85,.25,1.12)"});
  const path=connectedPath();
  if(path.length>1)say("pooch");else say("mack");
 }
@@ -715,10 +737,10 @@ function spawnConfetti(){
 function animateWin(path){
  if(state.ended)return;state.ended=true;state.won=true;state.runId++;if(timerInterval){window.clearInterval(timerInterval);timerInterval=0}const grid=document.getElementById("pipe-grid"),hero=document.getElementById("hero-scene");
  document.getElementById("test-button").disabled=true;
- const reward=levelCookieReward();state.coins+=reward;state.firstClear=true;unlockedLevel=Math.max(unlockedLevel,levelIndex);save();
+ const reward=levelCookieReward();state.coins+=reward;state.firstClear=true;unlockedLevel=Math.max(unlockedLevel,levelIndex);runAvailable=false;savedRun=null;save();
  path.forEach((index,step)=>window.setTimeout(()=>{const cell=grid.children[index];if(cell){cell.classList.add("flowing","water-running");}},step*135));
  const flowFinish=path.length*135+260;
- window.setTimeout(()=>{hero.classList.add("world-awake");say("pooch",true);spawnConfetti();animateCookieReward(reward).then(()=>window.setTimeout(()=>{document.getElementById("dialog-pets").innerHTML=['/images/dog-dark.webp','/images/dog-tan.webp','/paws/images/cat-black-sleek.webp','/paws/images/cat-black-fluffy.webp','/paws/images/cat-gray.webp'].map(src=>'<img src="'+src+'" alt="">').join("");const cfg=LEVELS[levelIndex];document.getElementById("result-title").textContent=levelIndex===LEVELS.length-1?"Expedition complete!":"Beautiful flow!";document.getElementById("result-copy").textContent=cfg.win+" You earned "+reward+" cookies.";const button=document.getElementById("result-button");button.textContent=levelIndex===LEVELS.length-1?"Replay Expedition":"Next location";button.onclick=levelIndex===LEVELS.length-1?replayExpedition:advanceLevel;document.getElementById("result-modal").hidden=false;},260));},flowFinish);
+ window.setTimeout(()=>{hero.classList.add("world-awake");say("pooch",true);spawnConfetti();animateCookieReward(reward).then(()=>window.setTimeout(()=>{document.getElementById("dialog-pets").innerHTML=['/images/dog-dark.webp','/images/dog-tan.webp','/paws/images/cat-black-sleek.webp','/paws/images/cat-black-fluffy.webp','/paws/images/cat-gray.webp'].map(src=>'<img src="'+src+'" alt="">').join("");const cfg=LEVELS[levelIndex];document.getElementById("result-title").textContent=levelIndex===11?"Expedition complete!":"Beautiful flow!";document.getElementById("result-copy").textContent=cfg.win+" You earned "+reward+" cookies."+(levelIndex===11?" Three bonus valve trials are now open.":"");const button=document.getElementById("result-button");button.textContent=levelIndex===LEVELS.length-1?"Replay Expedition":levelIndex===11?"Try valve trials":"Next location";button.onclick=levelIndex===LEVELS.length-1?replayExpedition:advanceLevel;document.getElementById("result-modal").hidden=false;},260));},flowFinish);
 }
 function loseLife(message){
  if(state.ended||state.awaitingRetry)return;
@@ -730,7 +752,7 @@ function loseLife(message){
  say(state.lives===2?"pooch":"mack");
  window.setTimeout(()=>{
   if(state.runId!==lossRun||!state.awaitingRetry)return;
-  const exhausted=state.lives===0;
+  const exhausted=state.lives===0;if(exhausted){runAvailable=false;savedRun=null}save();
   document.getElementById("dialog-pets").innerHTML=['/paws/images/cat-black-sleek.webp','/paws/images/cat-black-fluffy.webp','/paws/images/cat-gray.webp'].map(src=>'<img src="'+src+'" alt="">').join("");
   document.getElementById("result-kicker").textContent=LEVELS[levelIndex].location+" · Level "+(levelIndex+1);
   document.getElementById("result-title").textContent=exhausted?"Out of hearts":"Try again";
@@ -739,13 +761,13 @@ function loseLife(message){
   document.getElementById("result-modal").hidden=false;say("mack");
  },560);
 }
-function startLevel(){
+function startLevel(restoreLives=true){
  if(timerInterval){window.clearInterval(timerInterval);timerInterval=0}
- state.seconds=levelTimeLimit();state.lives=3;state.moves=0;state.started=false;state.ended=false;state.awaitingRetry=false;state.won=false;state.runId++;
- document.getElementById("result-modal").hidden=true;installLevel();renderBoard();updateHud();save();say("mack",LEVELS[levelIndex].opening);startTimer();
+ state.seconds=levelTimeLimit();if(restoreLives)state.lives=3;state.moves=0;state.started=false;state.ended=false;state.awaitingRetry=false;state.won=false;state.runId++;runAvailable=true;
+ document.getElementById("game-home").hidden=true;document.getElementById("flow-app").hidden=false;document.getElementById("result-modal").hidden=true;installLevel();renderBoard();updateHud();save();say("mack",LEVELS[levelIndex].opening);startTimer();
 }
-function resetLevel(){startLevel()}
-function retryAttempt(){startLevel()}
+function resetLevel(){startLevel(true)}
+function retryAttempt(){startLevel(false)}
 function advanceLevel(){
  if(levelIndex>=LEVELS.length-1){replayExpedition();return}
  levelIndex++;unlockedLevel=Math.max(unlockedLevel,levelIndex);save();startLevel();
@@ -755,10 +777,19 @@ document.getElementById("pipe-grid").addEventListener("click",event=>{if(event.t
 document.getElementById("test-button").addEventListener("click",testFlow);document.getElementById("bulb-hint").addEventListener("click",useBulbHint);document.getElementById("life-hint").addEventListener("click",useExtraLifeHint);document.querySelectorAll(".floating-pet").forEach(button=>button.addEventListener("click",()=>{say(button.dataset.avatar);if(root.dataset.portfolioMotion!=="reduce")button.animate?.([{transform:"translateY(0) scale(1)"},{transform:"translateY(-8px) scale(1.12)"},{transform:"translateY(0) scale(1)"}],{duration:480,easing:"ease-out"})}));
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!state.ended&&state.started)updateHud()});
 const shell=await mountPortfolioShell({gameId:"greatFlowExpedition",storageKeys:[SAVE_KEY],title:"Great Flow Expedition",homeUrl:"/",inlineSettings:true});
+const shellNode=document.querySelector(".portfolio-shell"),homeAction=document.createElement("button");homeAction.type="button";homeAction.className="portfolio-shell__game-home";homeAction.textContent="Game home";homeAction.addEventListener("click",showGameHome);document.getElementById("portfolio-shell-actions")?.append(homeAction);if(shellNode)shellNode.hidden=true;
 function syncMotion(){const settings=shell.getSettings();const reduce=settings.accessibility.motion==="reduce"||(settings.accessibility.motion==="system"&&matchMedia("(prefers-reduced-motion: reduce)").matches);root.dataset.portfolioMotion=reduce?"reduce":"full"}
 document.addEventListener("portfolio:settings",syncMotion);syncMotion();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js",{scope:"/"}).catch(()=>{}));
-renderBoard();updateHud();startTimer();
+renderBoard();updateHud();updateResumeButton();
+document.getElementById("new-game-button").addEventListener("click",()=>{levelIndex=0;state.bulbHints=3;state.extraLifeHints=3;state.moves=0;savedRun=null;runAvailable=false;startLevel(true)});
+document.getElementById("resume-game-button").addEventListener("click",()=>{if(!savedRun)return;levelIndex=Math.max(0,Math.min(LEVELS.length-1,savedRun.levelIndex));state.seconds=Math.max(1,Math.min(levelTimeLimit(),savedRun.seconds||levelTimeLimit()));state.lives=Math.max(1,Math.min(3,savedRun.lives||3));state.moves=Math.max(0,savedRun.moves||0);state.started=false;state.ended=false;state.awaitingRetry=false;state.won=false;runAvailable=true;document.getElementById("game-home").hidden=true;document.getElementById("flow-app").hidden=false;installLevel();tiles=JSON.parse(JSON.stringify(savedRun.tiles||{}));renderBoard();updateHud();say("mack",LEVELS[levelIndex].opening);startTimer();save()});
+document.getElementById("tutorial-button").addEventListener("click",()=>document.getElementById("tutorial-modal").hidden=false);
+document.getElementById("tutorial-close").addEventListener("click",()=>document.getElementById("tutorial-modal").hidden=true);
+document.getElementById("tutorial-modal").addEventListener("click",event=>{if(event.target.id==="tutorial-modal")event.currentTarget.hidden=true});
+function showGameHome(){if(timerInterval){clearInterval(timerInterval);timerInterval=0}state.started=false;state.awaitingRetry=false;document.getElementById("result-modal").hidden=true;save();document.getElementById("flow-app").hidden=true;document.getElementById("game-home").hidden=false;const shellNode=document.querySelector(".portfolio-shell");if(shellNode)shellNode.hidden=true;document.getElementById("new-game-button").focus()}
+document.getElementById("settings-button").addEventListener("click",()=>{const shellNode=document.querySelector(".portfolio-shell");if(shellNode)shellNode.hidden=false;document.querySelector(".portfolio-shell__toggle")?.click()});
+window.addEventListener("pagehide",save);document.addEventListener("visibilitychange",()=>{if(document.hidden)save();else if(!state.ended&&state.started)updateHud()});
 </script>
 <script type="module">import{startCloudSync}from"/cloud-save.js?v=portfolio-cloud-v1";startCloudSync("greatFlowExpedition");</script>
 </body>
