@@ -110,6 +110,17 @@ function localPayload(id) {
   return out;
 }
 function hasPayload(payload) { return Object.keys(payload || {}).length > 0; }
+function greatFlowProgressLevel(payload) {
+  try {
+    const save = JSON.parse(payload?.greatFlowExpedition || "null");
+    if (!save || typeof save !== "object") return -1;
+    return Math.max(
+      Number.isFinite(Number(save.levelIndex)) ? Number(save.levelIndex) : 0,
+      Number.isFinite(Number(save.unlockedLevel)) ? Number(save.unlockedLevel) : 0,
+      Number.isFinite(Number(save.run?.levelIndex)) ? Number(save.run.levelIndex) : 0
+    );
+  } catch { return -1; }
+}
 function equalPayload(a, b) {
   const ak = Object.keys(a || {}).sort(), bk = Object.keys(b || {}).sort();
   return ak.length === bk.length && ak.every((key, i) => key === bk[i] && a[key] === b[key]);
@@ -306,6 +317,15 @@ async function syncGameInternal(uid, id) {
   if (!hasPayload(local)) {
     await restoreCloud(uid, id, cloud, cloudTime);
     return;
+  }
+  if (id === "greatFlowExpedition") {
+    const localLevel = greatFlowProgressLevel(local);
+    const cloudLevel = greatFlowProgressLevel(cloud);
+    if (localLevel !== cloudLevel) {
+      if (localLevel > cloudLevel) await writeCloud(uid, id, local);
+      else await restoreCloud(uid, id, cloud, cloudTime);
+      return;
+    }
   }
   if (equalPayload(local, cloud)) {
     clearRestoreReload(uid, id);
