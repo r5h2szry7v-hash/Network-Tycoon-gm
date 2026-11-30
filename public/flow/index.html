@@ -1003,6 +1003,10 @@ LEVELS.push(...buildPrismLevels());
 const LEVEL_BANNER_ART={75:"/flow/assets/banners/level-075.webp",76:"/flow/assets/banners/level-076.webp",77:"/flow/assets/banners/level-077.webp",78:"/flow/assets/banners/level-078.webp",79:"/flow/assets/banners/level-079.webp",80:"/flow/assets/banners/level-080.webp",81:"/flow/assets/banners/level-081.webp",82:"/flow/assets/banners/level-082.webp",83:"/flow/assets/banners/level-083.webp",84:"/flow/assets/banners/level-084.webp",85:"/flow/assets/banners/level-085.webp",86:"/flow/assets/banners/level-086.webp",87:"/flow/assets/banners/level-087.webp",88:"/flow/assets/banners/level-088.webp",89:"/flow/assets/banners/level-089.webp",90:"/flow/assets/banners/level-090.webp",91:"/flow/assets/banners/level-091.webp",92:"/flow/assets/banners/level-092.webp",93:"/flow/assets/banners/level-093.webp",94:"/flow/assets/banners/level-094.webp",95:"/flow/assets/banners/level-095.webp",96:"/flow/assets/banners/level-096.webp",97:"/flow/assets/banners/level-097.webp",98:"/flow/assets/banners/level-098.webp",99:"/flow/assets/banners/level-099.webp",100:"/flow/assets/banners/level-100.webp"};
 for(const [number,path] of Object.entries(LEVEL_BANNER_ART)){const cfg=LEVELS[Number(number)-1];if(cfg){cfg.bannerArt=path;cfg.art=""}}
 
+const NEXT_LEVEL_BANNER_ART={101:"/flow/assets/banners/level-101.webp",102:"/flow/assets/banners/level-102.webp",103:"/flow/assets/banners/level-103.webp",104:"/flow/assets/banners/level-104.webp",105:"/flow/assets/banners/level-105.webp",106:"/flow/assets/banners/level-106.webp",107:"/flow/assets/banners/level-107.webp",108:"/flow/assets/banners/level-108.webp",109:"/flow/assets/banners/level-109.webp",110:"/flow/assets/banners/level-110.webp",111:"/flow/assets/banners/level-111.webp",112:"/flow/assets/banners/level-112.webp"};
+for(const [number,path] of Object.entries(NEXT_LEVEL_BANNER_ART)){const cfg=LEVELS[Number(number)-1];if(cfg){cfg.bannerArt=path;cfg.art=""}}
+
+
 let levelIndex=0,unlockedLevel=0,tiles={},sources=[],goalColors={},prisms=[];
 function buildPuzzle(index){
  const cfg=LEVELS[index],solution={},routes=cfg.routes||[cfg.path],transitions=new Map();
