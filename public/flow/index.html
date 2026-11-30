@@ -625,7 +625,7 @@ html[data-portfolio-color-mode=dark] .home-network-home{border-color:#67c8ab;bac
 .dialog-pets.success-celebration{position:relative;display:block;width:min(280px,100%);height:156px;margin:0 auto 4px;border-radius:26px;background:radial-gradient(ellipse at 50% 62%,#fff1bd 0,#fff5d8d9 34%,#fff9e900 76%);isolation:isolate}
 .dialog-pets.success-celebration:before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:136px;height:136px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#ffe48d 0,#ffefb5 45%,#ffefb500 74%);animation:celebration-glow 2.1s ease-in-out infinite}
 .dialog-pets.success-celebration .success-animal{position:absolute;z-index:1;left:50%;bottom:7px;width:132px;height:138px;object-fit:contain;transform-origin:50% 90%;filter:drop-shadow(0 7px 5px #35483544)}
-.dialog-pets.success-celebration .success-animal.enter{animation:success-animal-celebrate 2.5s cubic-bezier(.35,.04,.32,1) infinite}
+.dialog-pets.success-celebration .success-animal.enter{animation:success-animal-grow .72s cubic-bezier(.2,.72,.25,1) both,success-animal-bob 3s .72s ease-in-out infinite}
 .celebration-sparkles{position:absolute;inset:0;overflow:visible;pointer-events:none}
 .celebration-sparkles i{position:absolute;color:#f5b83f;font-style:normal;font-size:20px;text-shadow:0 0 8px #ffe37a;animation:celebration-sparkle 1.15s ease-in-out infinite}
 .celebration-sparkles i:nth-child(1){left:18%;top:23%;animation-delay:-.2s}
@@ -638,7 +638,8 @@ html[data-portfolio-color-mode=dark] .home-network-home{border-color:#67c8ab;bac
 .celebration-sparkles i:nth-child(8){right:42%;top:77%;font-size:12px;animation-delay:-.35s}
 @keyframes celebration-sparkle{0%,100%{transform:scale(.5) rotate(-22deg);opacity:.35}50%{transform:scale(1.25) rotate(24deg);opacity:1}}
 @keyframes celebration-glow{0%,100%{opacity:.72;scale:.95}50%{opacity:1;scale:1.08}}
-@keyframes success-animal-celebrate{0%{transform:translateX(-50%) translateY(8px) scale(.62) rotate(-7deg);opacity:0}18%{transform:translateX(-50%) translateY(-5px) scale(1.13) rotate(5deg);opacity:1}30%{transform:translateX(-50%) translateY(0) scale(1) rotate(0)}55%{transform:translateX(-50%) translateY(-5px) scale(1.02) rotate(4deg)}78%{transform:translateX(-50%) translateY(1px) scale(1.02) rotate(-4deg)}100%{transform:translateX(-50%) translateY(-3px) scale(1.02) rotate(2deg)}}
+@keyframes success-animal-grow{0%{transform:translateX(-50%) translateY(8px) scale(.62) rotate(-7deg);opacity:0}68%{transform:translateX(-50%) translateY(-5px) scale(1.13) rotate(5deg);opacity:1}86%{transform:translateX(-50%) translateY(1px) scale(.98) rotate(-2deg)}100%{transform:translateX(-50%) translateY(0) scale(1) rotate(0)}}
+@keyframes success-animal-bob{0%,100%{transform:translateX(-50%) translateY(0) scale(1) rotate(0)}25%{transform:translateX(-50%) translateY(-3px) scale(1) rotate(2deg)}50%{transform:translateX(-50%) translateY(0) scale(1) rotate(0)}75%{transform:translateX(-50%) translateY(-3px) scale(1) rotate(-2deg)}}
 @media (prefers-reduced-motion:reduce){.dialog-pets.success-celebration:before,.celebration-sparkles i{animation:none!important}.dialog-pets.success-celebration .success-animal.enter{animation:none!important;opacity:1;transform:translateX(-50%) scale(1)}}
 </style>
 </head>
