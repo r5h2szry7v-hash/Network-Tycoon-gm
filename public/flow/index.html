@@ -547,15 +547,38 @@ html[data-portfolio-color-mode=dark] .board-skin-card{background:#263a34;border-
 #pipe-grid[class*="skin-"] .tile.flowing .bridge-h.pipe-core,#pipe-grid[class*="skin-"] .tile.flowing .bridge-v.pipe-core{stroke-width:13}
 .tile.flow-color-azure.flowing .pipe-core,.tile.flow-color-azure.water-running .pipe-core{stroke:#36b9ed;filter:drop-shadow(0 0 7px #5dd8ff)}.tile.flow-color-rose.flowing .pipe-core,.tile.flow-color-rose.water-running .pipe-core{stroke:#ff6e9c;filter:drop-shadow(0 0 7px #ff8cab)}
 .tile.flow-horizontal-azure .bridge-h.pipe-core,.tile.flow-vertical-azure .bridge-v.pipe-core{stroke:#36b9ed}.tile.flow-horizontal-rose .bridge-h.pipe-core,.tile.flow-vertical-rose .bridge-v.pipe-core{stroke:#ff6e9c}
+/* Great Flow principle: minimize copy, maximize playful visuals and animation. */
+@media(max-width:700px){
+ #game-home{min-height:100svh;min-height:100dvh;padding:calc(8px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom));overflow:auto}
+ .home-shell{width:min(440px,100%);max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(145px,31dvh) auto;gap:8px;padding:10px;border-radius:24px;overflow:auto}
+ .home-art{grid-row:1;min-height:145px;height:clamp(145px,31dvh,250px);border-radius:19px}
+ .home-art .home-fountain{width:min(42%,155px)}
+ .home-art .home-pets{bottom:4px}.home-art .home-pets img{width:clamp(48px,14vw,68px);height:clamp(50px,15vw,74px)}
+ .home-copy{grid-row:2;text-align:center}.home-kicker,.home-copy p,.home-footnote{display:none}
+ .home-copy h1{margin:0 0 8px;font-size:clamp(1.55rem,7vw,2.15rem);line-height:1;letter-spacing:-.05em}
+ .home-actions{width:100%;max-width:none;grid-template-columns:1fr 1fr;gap:7px}
+ .home-action{min-height:42px;padding:7px 8px;font-size:.78rem;border-radius:13px}
+ .home-action.primary{grid-column:1/-1;grid-row:1;min-height:48px;font-size:.9rem}
+ .home-account-row{justify-content:center;margin-top:7px}.home-account-row>span{display:none}
+ .home-account-button{min-height:38px;padding:6px 12px}
+ .cookie-shop-link{margin-top:5px}
+}
+@media(max-width:380px),(max-height:650px) and (max-width:700px){
+ .home-shell{grid-template-rows:minmax(118px,26dvh) auto;gap:6px;padding:8px}
+ .home-art{min-height:118px;height:26dvh}
+ .home-copy h1{margin-bottom:5px;font-size:1.5rem}
+ .home-actions{gap:5px}.home-action{min-height:37px;padding:5px;font-size:.72rem}.home-action.primary{min-height:42px}
+ .home-account-row{margin-top:4px}.home-account-button{min-height:34px}
+ .cookie-shop-link{margin-top:3px}
+}
 </style>
 </head>
 <body>
 <section id="game-home" aria-labelledby="home-title"><div class="home-shell"><div class="home-copy">
-<span class="home-kicker">✦ Great Flow Expedition</span><h1 id="home-title">A brighter world<br>is one flow away.</h1>
-<p>Join Mack and Pooch as you guide water through gardens, harbors, and hidden waterways. Each place brings a fresh puzzle to solve.</p>
+<h1 id="home-title">Great Flow</h1>
 <div class="home-actions"><button class="home-action primary" id="new-game-button" type="button">▶ New game</button><button class="home-action" id="resume-game-button" type="button" disabled>↻ Resume game</button><button class="home-action" id="tutorial-button" type="button">✦ Tutorial</button><button class="home-action" id="settings-button" type="button">⚙ Settings</button></div>
-<div class="home-account-row"><button class="home-account-button" type="button" data-cloud-login aria-label="Log in to save progress across devices"><span data-cloud-label>☁ Save across devices</span></button><span>Link a Google or email account to carry progress between devices.</span></div>
-  <div class="home-footnote">15 story stops · short, lively rounds · your cookies stay banked</div><button class="cookie-shop-link" id="cookie-shop-open" type="button">🍪 Personalize your garden · Shop</button></div>
+<div class="home-account-row"><button class="home-account-button" type="button" data-cloud-login aria-label="Log in to save progress across devices"><span data-cloud-label>☁ Save across devices</span></button></div>
+  <button class="cookie-shop-link" id="cookie-shop-open" type="button">🍪 Garden shop</button></div>
 <div class="home-art" role="img" aria-label="A garden fountain with Mack and Pooch"><span class="home-sparkle one">✦</span><span class="home-sparkle two">✧</span>
 <div class="home-fountain" aria-hidden="true"><img class="home-fountain-art" src="/flow/assets/fountain-running.webp" alt=""><svg viewBox="0 0 220 230"><g class="home-water-motion" fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="home-water-ripple" d="M54 100Q77 94 99 100M119 100Q143 94 165 100M48 150Q72 143 96 149M125 149Q148 142 172 150" stroke="#efffff" stroke-width="2.2" opacity=".92"/><path class="home-water-fall" d="M57 99C58 112 52 126 52 138M164 99C163 113 170 127 171 139" stroke="#f2ffff" stroke-width="3" stroke-dasharray="7 10" opacity=".86"/></g></svg></div><div class="home-pets"><img src="/flow/assets/mack-intro-v2.webp" alt="Mack"><img src="/flow/assets/pooch-intro-v2.webp" alt="Pooch"></div></div></div></section><main id="flow-app" hidden>
 <header class="flow-header" aria-label="Bramblewick Gardens">

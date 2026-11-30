@@ -1,5 +1,11 @@
 # Great Flow Expedition: Future Difficulty Note
 
+## Creative and layout principles
+
+- Minimize copy; maximize playful visuals and animations.
+- Keep the intro immediately legible and usable on compact portrait screens, with the art, primary actions, save access, and shop visible together.
+- Preserve the established gameplay board and control layout while improving the intro.
+
 ## Puzzle release gate
 
 Every puzzle update must pass `node scripts/validate-flow-levels.js` before preview or live deployment. The validator checks all authored levels for legal adjacent routes, compatible valve/splitter/bridge mechanics, correct source and goal ports, and successful end-to-end flow using the game’s directed-flow rules. Add or update levels and their route data together; do not ship a level whose authored solution fails this check. Review any intentional mechanic changes against the validator before changing the gate.

@@ -29,6 +29,7 @@ on:
       - feat/story-momentum-guidance
       - feat/story-pacing-calibration
       - feat/network-tycoon-rebuild-preview
+      - feat/great-flow-intro-mobile
 
 permissions:
   contents: read
