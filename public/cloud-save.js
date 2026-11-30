@@ -317,10 +317,10 @@ async function syncGameInternal(uid, id) {
   }
   const useDevice = await showChoice(
     "Choose the save to keep",
-    "This browser has progress, and your account also has a cloud save. Choose which version should continue on this device.",
+    "This browser has a different copy from your Google account. Use the account save to continue progress from another device, or keep this browser's copy and sync it to your account.",
     [
-      { label: "Keep this device's progress", value: "device", primary: true },
-      { label: "Use the cloud progress", value: "cloud" }
+      { label: "Use Google account progress", value: "cloud", primary: true },
+      { label: "Keep this device's progress", value: "device" }
     ]
   );
   if (useDevice === "device") await writeCloud(uid, id, local);
