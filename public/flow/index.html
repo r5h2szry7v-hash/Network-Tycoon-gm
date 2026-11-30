@@ -1007,6 +1007,8 @@ const NEXT_LEVEL_BANNER_ART={101:"/flow/assets/banners/level-101.webp",102:"/flo
 for(const [number,path] of Object.entries(NEXT_LEVEL_BANNER_ART)){const cfg=LEVELS[Number(number)-1];if(cfg){cfg.bannerArt=path;cfg.art=""}}
 
 
+const NEXT_COPPERLEAF_BANNER_ART={113:"/flow/assets/banners/level-113.webp",114:"/flow/assets/banners/level-114.webp",115:"/flow/assets/banners/level-115.webp",116:"/flow/assets/banners/level-116.webp",117:"/flow/assets/banners/level-117.webp",118:"/flow/assets/banners/level-118.webp",119:"/flow/assets/banners/level-119.webp",120:"/flow/assets/banners/level-120.webp",121:"/flow/assets/banners/level-121.webp",122:"/flow/assets/banners/level-122.webp",123:"/flow/assets/banners/level-123.webp"};
+for(const [number,path] of Object.entries(NEXT_COPPERLEAF_BANNER_ART)){const cfg=LEVELS[Number(number)-1];if(cfg){cfg.bannerArt=path;cfg.art=""}}
 let levelIndex=0,unlockedLevel=0,tiles={},sources=[],goalColors={},prisms=[];
 function buildPuzzle(index){
  const cfg=LEVELS[index],solution={},routes=cfg.routes||[cfg.path],transitions=new Map();
