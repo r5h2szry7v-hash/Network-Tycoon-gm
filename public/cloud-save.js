@@ -88,6 +88,8 @@ let onlineRetryInstalled = false;
 let cloudStartId = null;
 let cloudStartPromise = null;
 let storageWatcherInstalled = false;
+const deferredCloudRestores = new Map();
+let flowRestoreObserver = null;
 
 const metaKey = id => "__firebaseCloudMeta_" + id;
 const saveRef = (uid, id) => doc(db, "users", uid, "saves", id);
@@ -276,6 +278,12 @@ async function writeCloud(uid, id, payload) {
 }
 async function restoreCloud(uid, id, payload, timestampMs) {
   const nextPayload = payload || {};
+  if (id === "greatFlowExpedition" && isGreatFlowGameplayActive()) {
+    deferredCloudRestores.set(id, { uid, timestampMs });
+    setStatus("Cloud progress is ready. It will apply when you return to Great Flow home.");
+    return;
+  }
+  deferredCloudRestores.delete(id);
   let reloadAlreadyUsed = false;
   try { reloadAlreadyUsed = sessionStorage.getItem(restoreReloadKey(uid, id)) === "1"; } catch {}
   setLocalPayload(id, nextPayload);
@@ -384,6 +392,31 @@ async function completeEmailLink() {
   localStorage.removeItem(emailKey);
   history.replaceState({}, document.title, location.pathname);
   return true;
+}
+function isGreatFlowGameplayActive() {
+  const home = document.getElementById("game-home");
+  const game = document.getElementById("flow-app");
+  return !!home && !!game && home.hidden && !game.hidden;
+}
+function watchDeferredCloudRestore(id) {
+  if (id !== "greatFlowExpedition" || flowRestoreObserver || typeof MutationObserver === "undefined") return;
+  const home = document.getElementById("game-home");
+  const game = document.getElementById("flow-app");
+  if (!home || !game) return;
+  const applyWhenSafe = () => {
+    if (isGreatFlowGameplayActive()) return;
+    const pending = deferredCloudRestores.get(id);
+    if (!pending || auth.currentUser?.uid !== pending.uid) return;
+    deferredCloudRestores.delete(id);
+    syncGame(pending.uid, id).catch(error => {
+      deferredCloudRestores.set(id, pending);
+      console.warn("Deferred cloud progress could not be applied:", error);
+      setStatus("Cloud progress is ready. It will retry when you return to Great Flow home.");
+    });
+  };
+  flowRestoreObserver = new MutationObserver(applyWhenSafe);
+  flowRestoreObserver.observe(home, { attributes: true, attributeFilter: ["hidden"] });
+  flowRestoreObserver.observe(game, { attributes: true, attributeFilter: ["hidden"] });
 }
 function installStorageWatcher() {
   if (storageWatcherInstalled) return;
@@ -525,6 +558,7 @@ function startCloudSync(id) {
 async function startCloudSyncInternal(id) {
   portfolioMode = id === "portfolio";
   gameId = gameStorage[id] ? id : null;
+  watchDeferredCloudRestore(gameId);
   if (!onlineRetryInstalled) {
     onlineRetryInstalled = true;
     window.addEventListener("online", async () => {
@@ -598,5 +632,3 @@ async function startCloudSyncInternal(id) {
   return auth.currentUser;
 }
 export { startCloudSync, registerCloudSaveGame };
-
-
