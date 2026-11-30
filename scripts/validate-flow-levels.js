@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-// Release gate for Great Flow Expedition puzzle data. Confirms every authored
-// route is legal, tile mechanics can implement its turns, and solved tiles pass
-// the same directed-flow rules used by the game.
+// Release gate for Great Flow Expedition. Validates every authored route and
+// simulates directed, colored, sluice, leak, splitter, and bridge behavior.
 const fs = require('node:fs');
 const vm = require('node:vm');
 const file = 'public/flow/index.html';
@@ -25,12 +24,13 @@ const rotate = (dir, turns) => dirs[(dirs.indexOf(dir) + turns + 4) % 4];
 function validateLevel(cfg, levelNo) {
   const rows = cfg.rows || 5;
   const cols = cfg.cols || 5;
-  const start = cfg.start ?? 10;
   const goals = cfg.goals || [cfg.goal ?? 14];
-  const routes = cfg.routes || [cfg.path];
-  const sourcePorts = cfg.sourcePorts || ['E'];
   const goalPorts = cfg.goalPorts || Object.fromEntries(goals.map(cell => [cell, 'S']));
+  const goalColors = cfg.goalColors || {};
+  const sources = cfg.sources?.length ? cfg.sources : [{ cell: cfg.start ?? 10, ports: cfg.sourcePorts || ['E'], color: 'aqua' }];
+  const routes = cfg.routes || [cfg.path];
   const transitions = new Map();
+  const routeInfo = [];
   const prefix = `Level ${levelNo} (${cfg.title || 'untitled'})`;
   const fail = message => errors.push(`${prefix}: ${message}`);
   const dir = (from, to) => {
@@ -40,53 +40,84 @@ function validateLevel(cfg, levelNo) {
     if (to === from - 1 && Math.floor(to / cols) === Math.floor(from / cols)) return 'W';
     return null;
   };
+  const sourceAt = cell => sources.find(source => source.cell === cell);
+  const axisAt = (route, cell) => {
+    const at = route.indexOf(cell);
+    if (at <= 0 || at >= route.length - 1) return null;
+    const before = route[at - 1] - cell;
+    const after = route[at + 1] - cell;
+    return before === -after ? (Math.abs(before) === 1 ? 'horizontal' : 'vertical') : null;
+  };
+
   if (!Array.isArray(routes) || !routes.length || routes.some(route => !Array.isArray(route) || route.length < 2)) {
     fail('missing or malformed route data');
     return;
   }
-
+  const routedSources = new Set();
   routes.forEach((route, routeIndex) => {
-    if (route[0] !== start) fail(`route ${routeIndex + 1} starts at ${route[0]}, not source ${start}`);
+    const source = sourceAt(route[0]);
+    if (!source) fail(`route ${routeIndex + 1} starts at ${route[0]}, not an authored source`);
+    else routedSources.add(source.cell);
     if (!goals.includes(route.at(-1))) fail(`route ${routeIndex + 1} ends at ${route.at(-1)}, which is not a goal`);
+    else if (source && goalColors[route.at(-1)] && source.color !== goalColors[route.at(-1)]) {
+      fail(`route ${routeIndex + 1} sends ${source.color} water to the ${goalColors[route.at(-1)]} fountain`);
+    }
     for (let i = 1; i < route.length; i++) {
       const step = dir(route[i - 1], route[i]);
       if (!step) {
         fail(`route ${routeIndex + 1} has nonadjacent cells ${route[i - 1]} → ${route[i]}`);
         continue;
       }
-      if (i === 1 && !sourcePorts.includes(step)) fail(`route ${routeIndex + 1} leaves through ${step}, absent from source ports`);
+      if (i === 1 && source) {
+        const ports = source.ports || [source.port || 'E'];
+        if (!ports.includes(step)) fail(`route ${routeIndex + 1} leaves through ${step}, absent from source ports`);
+      }
       if (i === route.length - 1 && opposite[step] !== (goalPorts[route[i]] || 'S')) {
         fail(`route ${routeIndex + 1} enters goal ${route[i]} from ${opposite[step]}, expected ${goalPorts[route[i]] || 'S'}`);
       }
     }
+    routeInfo.push({ route, source, color: source?.color || 'aqua' });
     for (let i = 1; i < route.length - 1; i++) {
       const cell = route[i];
       const pair = [dir(cell, route[i - 1]), dir(cell, route[i + 1])];
       if (pair.includes(null)) continue;
       if (!transitions.has(cell)) transitions.set(cell, []);
-      transitions.get(cell).push(pair);
+      transitions.get(cell).push({ pair, routeIndex });
     }
   });
+  for (const source of sources) if (!routedSources.has(source.cell)) fail(`source ${source.cell} has no authored route`);
   for (const goal of goals) {
     if (!routes.some(route => route.at(-1) === goal)) fail(`goal ${goal} has no authored route`);
+    if (goalColors[goal] && !sources.some(source => source.color === goalColors[goal])) fail(`goal ${goal} has no matching ${goalColors[goal]} source`);
+  }
+
+  for (let a = 0; a < routeInfo.length; a++) for (let b = a + 1; b < routeInfo.length; b++) {
+    const first = routeInfo[a], second = routeInfo[b];
+    if (first.color === second.color) continue;
+    for (const cell of first.route) if (second.route.includes(cell)) {
+      const records = transitions.get(cell) || [];
+      const isBridge = (cfg.bridges || []).includes(cell) || records.flatMap(record => record.pair).length >= 4;
+      const axisA = axisAt(first.route, cell), axisB = axisAt(second.route, cell);
+      if (!isBridge || !axisA || !axisB || axisA === axisB) fail(`different colors meet or mix at cell ${cell}`);
+    }
   }
 
   const tiles = new Map();
-  for (const [cell, pairs] of transitions) {
-    const isValve = (cfg.valves || []).includes(cell);
-    const isSplitter = (cfg.splitters || []).includes(cell);
-    const isBridge = (cfg.bridges || []).includes(cell);
+  for (const [cell, records] of transitions) {
+    const pairs = records.map(record => record.pair);
+    const valve = (cfg.valves || []).includes(cell);
+    const gate = (cfg.gates || []).includes(cell);
+    const leak = (cfg.leaks || []).includes(cell);
+    const splitter = (cfg.splitters || []).includes(cell);
+    const bridge = (cfg.bridges || []).includes(cell);
     const ports = [...new Set(pairs.flat())];
-    const kind = isBridge ? 'bridge' : isSplitter ? 'splitter' : isValve ? 'valve'
+    const kind = bridge ? 'bridge' : splitter ? 'splitter' : gate ? 'gate' : valve ? 'valve' : leak ? 'leak'
       : ports.length === 4 ? 'bridge'
-      : ports.includes('N') && ports.includes('S') || ports.includes('E') && ports.includes('W') ? 'straight' : 'elbow';
+      : (ports.includes('N') && ports.includes('S')) || (ports.includes('E') && ports.includes('W')) ? 'straight' : 'elbow';
     let rotation = 0;
-
-    if (kind === 'valve') {
+    if (kind === 'valve' || kind === 'gate') {
       rotation = dirs.indexOf(pairs[0][0]);
-      for (const [inlet, outlet] of pairs) {
-        if (outlet !== opposite[inlet]) fail(`valve at ${cell} is asked to turn ${inlet} → ${outlet}`);
-      }
+      for (const [inlet, outlet] of pairs) if (outlet !== opposite[inlet]) fail(`${kind} at ${cell} is asked to turn ${inlet} → ${outlet}`);
     } else if (kind === 'splitter') {
       let solved = false;
       for (let turns = 0; turns < 4; turns++) {
@@ -98,18 +129,17 @@ function validateLevel(cfg, levelNo) {
           break;
         }
       }
-      if (!solved) fail(`splitter at ${cell} cannot serve its authored branches ${JSON.stringify(pairs)}`);
+      if (!solved) fail(`splitter at ${cell} cannot serve its authored branches`);
     } else if (kind === 'bridge') {
-      for (const [inlet, outlet] of pairs) {
-        if (outlet !== opposite[inlet]) fail(`bridge at ${cell} has a turning route ${inlet} → ${outlet}`);
-      }
+      for (const [inlet, outlet] of pairs) if (outlet !== opposite[inlet]) fail(`bridge at ${cell} has a turning route ${inlet} → ${outlet}`);
     } else {
-      const base = kind === 'straight' ? ['N', 'S'] : ['N', 'E'];
+      if (kind === 'leak' && pairs.some(([inlet, outlet]) => outlet !== opposite[inlet])) fail(`leak at ${cell} must be a straight pressure joint`);
+      const base = kind === 'elbow' ? ['N', 'E'] : ['N', 'S'];
       const solved = Array.from({ length: 4 }, (_, turns) => turns).find(turns => base.every(port => ports.includes(rotate(port, turns))));
       if (solved === undefined) fail(`${kind} at ${cell} cannot serve ports ${ports.join(',')}`);
       else rotation = solved;
     }
-    tiles.set(cell, { kind, rotation });
+    tiles.set(cell, { kind, rotation, sealedRotation: rotation });
   }
 
   const pipePorts = tile => {
@@ -117,7 +147,8 @@ function validateLevel(cfg, levelNo) {
     return base.map(port => rotate(port, tile.rotation));
   };
   const nextFromTile = (tile, entry) => {
-    if (tile.kind === 'valve') return entry === dirs[tile.rotation] ? [dirs[(tile.rotation + 2) % 4]] : [];
+    if (tile.kind === 'valve' || tile.kind === 'gate') return entry === dirs[tile.rotation] ? [dirs[(tile.rotation + 2) % 4]] : [];
+    if (tile.kind === 'leak' && tile.rotation !== tile.sealedRotation) return [];
     if (tile.kind === 'splitter') {
       const inlet = rotate('W', tile.rotation);
       return entry === inlet ? [rotate('E', tile.rotation), rotate('S', tile.rotation)] : [];
@@ -126,17 +157,16 @@ function validateLevel(cfg, levelNo) {
     const ports = pipePorts(tile);
     return ports.includes(entry) ? ports.filter(port => port !== entry) : [];
   };
-  for (const goal of goals) {
-    const queue = sourcePorts.map(out => ({ at: start, out, seen: new Set([start]) }));
-    let reached = false;
-    while (queue.length && !reached) {
+  const search = (source, target) => {
+    const queue = (source.ports || [source.port || 'E']).map(out => ({ at: source.cell, out, seen: new Set([source.cell]) }));
+    while (queue.length) {
       const step = queue.shift();
       const next = step.at + (step.out === 'N' ? -cols : step.out === 'S' ? cols : step.out === 'E' ? 1 : -1);
       if (next < 0 || next >= rows * cols || step.out === 'E' && step.at % cols === cols - 1
           || step.out === 'W' && step.at % cols === 0 || step.seen.has(next)) continue;
       const entry = opposite[step.out];
-      if (next === goal) {
-        if (entry === (goalPorts[goal] || 'S')) reached = true;
+      if (goals.includes(next)) {
+        if (next === target && entry === (goalPorts[next] || 'S')) return true;
         continue;
       }
       const tile = tiles.get(next);
@@ -147,11 +177,31 @@ function validateLevel(cfg, levelNo) {
         queue.push({ at: next, out, seen });
       }
     }
-    if (!reached) fail(`generated solution does not reach goal ${goal} under game flow rules`);
+    return false;
+  };
+  for (const goal of goals) {
+    const matchingSource = sources.find(source => !goalColors[goal] || source.color === goalColors[goal]);
+    if (!matchingSource || !search(matchingSource, goal)) fail(`generated solution does not reach matching goal ${goal} under game flow rules`);
+  }
+  for (const source of sources) for (const goal of goals) {
+    if (goalColors[goal] && goalColors[goal] !== source.color && search(source, goal)) fail(`${source.color} source can feed wrong-color goal ${goal}`);
   }
 }
 
-levels.forEach(validateLevel);
+levels.forEach((cfg, index) => validateLevel(cfg, index + 1));
+if (levels.length !== 148) errors.push(`Campaign has ${levels.length} levels, expected 148`);
+const checkRange = (from, to, predicate, label) => {
+  for (let index = from - 1; index < to; index++) if (!predicate(levels[index])) {
+    errors.push(`Level ${index + 1} must include ${label}`);
+  }
+};
+checkRange(101, 112, level => level.time === 60, 'the one-minute time limit');
+checkRange(101, 112, level => level.sources?.length === 2 && level.goals.length === 2, 'two colored sources and two fountains');
+checkRange(101, 104, level => !(level.bridges || []).length, 'separate introductory color channels');
+checkRange(105, 112, level => (level.bridges || []).length <= 1, 'a single non-mixing bridge or a separate-channel round');
+checkRange(113, 124, level => (level.gates || []).length > 0, 'at least one sluice gate');
+checkRange(125, 136, level => (level.leaks || []).length > 0, 'at least one sealable leak');
+checkRange(137, 148, level => level.sources?.length === 2 && (level.gates || []).length > 0 && (level.leaks || []).length > 0, 'colored routes, sluice gates, and leaks together');
 if (errors.length) {
   console.error(`Great Flow solvability check failed with ${errors.length} issue(s):\n- ${errors.join('\n- ')}`);
   process.exitCode = 1;
