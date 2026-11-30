@@ -600,6 +600,17 @@ html[data-portfolio-motion=reduce] .endpoint-art,html[data-portfolio-motion=redu
  .tile .rotor-wrap>svg{display:block;width:88%;height:88%;justify-self:center;align-self:center}
  .rotor{transform-box:view-box;transform-origin:50px 50px}
 }
+
+/* Great Flow home links share a centered, responsive control stack. */
+.home-account-row{display:grid;justify-items:center;gap:9px;width:100%;margin-inline:auto}
+.home-network-home{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 16px;border:1px solid #268d81;border-radius:13px;background:linear-gradient(135deg,#fffefa,#e8f8ef);color:#247b70;font-size:.78rem;font-weight:950;line-height:1.2;text-align:center;text-decoration:none;box-shadow:0 3px 0 #30423412;transition:transform .14s,box-shadow .14s}
+.home-network-home:hover{transform:translateY(-1px);box-shadow:0 5px 10px #268d8122}
+html[data-portfolio-color-mode=dark] .home-network-home{border-color:#67c8ab;background:#263b35;color:#d5fff0}
+.cookie-flight{width:66px;height:66px}
+.cookie-flight-cookie{font-size:50px;filter:drop-shadow(0 5px 5px #603e3366)}
+.cookie-crumb{position:fixed;z-index:10001;width:5px;height:5px;border-radius:50%;background:#c98748;box-shadow:0 0 5px #ffd684;pointer-events:none}
+.heart.break{transform-origin:center;animation:heart-break 1.72s cubic-bezier(.18,.72,.24,1) both}
+@keyframes heart-break{0%{transform:scale(1);opacity:1}12%{transform:scale(1.55);filter:drop-shadow(0 0 5px #ff8a9e)}25%{transform:scale(1.95) rotate(-10deg);filter:drop-shadow(0 0 13px #ff5678)}38%{transform:scale(1.3) rotate(8deg)}52%{transform:scale(1.62) rotate(-4deg);filter:drop-shadow(0 0 10px #ff7895)}68%{transform:scale(.65) rotate(9deg)}82%{transform:scale(1.16) rotate(-4deg);opacity:.9}100%{transform:scale(.75);opacity:.2;filter:grayscale(1)}}
 </style>
 </head>
 <body>
@@ -609,7 +620,7 @@ html[data-portfolio-motion=reduce] .endpoint-art,html[data-portfolio-motion=redu
 <section id="game-home" aria-labelledby="home-title"><div class="home-shell"><div class="home-copy">
 <h1 id="home-title">Great Flow</h1>
 <div class="home-actions"><button class="home-action primary" id="new-game-button" type="button">▶ New game</button><button class="home-action" id="resume-game-button" type="button" disabled>↻ Resume game</button><button class="home-action" id="tutorial-button" type="button">✦ Tutorial</button><button class="home-action" id="settings-button" type="button">⚙ Settings</button><button class="cookie-shop-link" id="cookie-shop-open" type="button">🍪 Garden shop</button></div>
-<div class="home-account-row"><button class="home-account-button" type="button" data-cloud-login aria-label="Log in to save progress across devices"><span data-cloud-label>☁ Save across devices</span></button></div>
+<div class="home-account-row"><button class="home-account-button" type="button" data-cloud-login aria-label="Log in to save progress across devices"><span data-cloud-label>☁ Save across devices</span></button><a class="home-network-home" href="/tycoon/">Network Tycoon Home</a></div>
 </div>
 <div class="home-art" role="img" aria-label="A garden fountain with Mack and Pooch"><span class="home-sparkle one">✦</span><span class="home-sparkle two">✧</span>
 <div class="home-fountain" aria-hidden="true"><img class="home-fountain-art" src="/flow/assets/fountain-running.webp" alt=""><svg viewBox="0 0 220 230"><g class="home-water-motion" fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="home-water-ripple" d="M54 100Q77 94 99 100M119 100Q143 94 165 100M48 150Q72 143 96 149M125 149Q148 142 172 150" stroke="#efffff" stroke-width="2.2" opacity=".92"/><path class="home-water-fall" d="M57 99C58 112 52 126 52 138M164 99C163 113 170 127 171 139" stroke="#f2ffff" stroke-width="3" stroke-dasharray="7 10" opacity=".86"/></g></svg></div><div class="home-pets"><img src="/flow/assets/mack-intro-v2.webp" alt="Mack"><img src="/flow/assets/pooch-intro-v2.webp" alt="Pooch"></div></div></div></section><main id="flow-app" hidden>
@@ -1121,25 +1132,29 @@ function animateCookieReward(amount){
  const wallet=document.getElementById("cookie-wallet"),source=document.querySelector(".board-wrap");
  if(!wallet||!source||root.dataset.portfolioMotion==="reduce"){updateHud();return Promise.resolve()}
  const from=source.getBoundingClientRect(),to=wallet.getBoundingClientRect(),sx=from.left+from.width/2,sy=from.top+from.height/2,dx=to.left+to.width/2-sx,dy=to.top+to.height/2-sy;
- const curve=Math.min(104,Math.max(42,Math.abs(dx)*.16+Math.abs(dy)*.1));
- const point=t=>{const u=1-t,p1x=dx*.22,p1y=dy*.15-curve,p2x=dx*.78,p2y=dy*.8-curve;return{x:3*u*u*t*p1x+3*u*t*t*p2x+t*t*t*dx,y:3*u*u*t*p1y+3*u*t*t*p2y+t*t*t*dy}};
- const flights=[];
+ const flights=[],duration=1950;
+ const point=t=>{const u=1-t,curve=Math.min(190,Math.max(92,Math.hypot(dx,dy)*.24)),swing=Math.min(76,Math.max(30,Math.abs(dx)*.12));const p1x=dx*.18+swing,p1y=dy*.12-curve,p2x=dx*.82-swing,p2y=dy*.86-curve*.62;return{x:3*u*u*t*p1x+3*u*t*t*p2x+t*t*t*dx,y:3*u*u*t*p1y+3*u*t*t*p2y+t*t*t*dy}};
  for(let i=0;i<4;i++){
-  const cookie=document.createElement("span");cookie.className="cookie-flight";cookie.innerHTML='<span class="cookie-flight-sparkle sparkle-a" aria-hidden="true">✦</span><span class="cookie-flight-sparkle sparkle-b" aria-hidden="true">✧</span><span class="cookie-flight-cookie" aria-hidden="true">🍪</span>';cookie.style.left=(sx-20)+"px";cookie.style.top=(sy-20)+"px";document.body.appendChild(cookie);
-  const p1=point(.25),p2=point(.5),p3=point(.76),p4=point(.92);
+  const delay=i*145,cookie=document.createElement("span");cookie.className="cookie-flight";cookie.innerHTML='<span class="cookie-flight-sparkle sparkle-a" aria-hidden="true">✦</span><span class="cookie-flight-sparkle sparkle-b" aria-hidden="true">✧</span><span class="cookie-flight-cookie" aria-hidden="true">🍪</span>';cookie.style.left=(sx-33)+"px";cookie.style.top=(sy-33)+"px";document.body.appendChild(cookie);
+  const p1=point(.22),p2=point(.48),p3=point(.72),p4=point(.9);
   const keyframes=[
-   {transform:"translate(0,0) scale(.28) rotate(-18deg)",opacity:0,offset:0},
-   {transform:"translate(0,0) scale(1.38) rotate(13deg)",opacity:1,offset:.14},
-   {transform:"translate(0,0) scale(1) rotate(0deg)",opacity:1,offset:.24},
-   {transform:"translate(0,0) scale(1) rotate(0deg)",opacity:1,offset:.48},
-   {transform:"translate("+p1.x+"px,"+p1.y+"px) scale(.94) rotate(70deg)",opacity:1,offset:.63},
-   {transform:"translate("+p2.x+"px,"+p2.y+"px) scale(.76) rotate(190deg)",opacity:1,offset:.76},
-   {transform:"translate("+p3.x+"px,"+p3.y+"px) scale(.54) rotate(310deg)",opacity:1,offset:.89},
-   {transform:"translate("+p4.x+"px,"+p4.y+"px) scale(.32) rotate(410deg)",opacity:.85,offset:.96},
-   {transform:"translate("+dx+"px,"+dy+"px) scale(.12) rotate(470deg)",opacity:0,offset:1}
+   {transform:"translate(0,0) scale(.25) rotate(-24deg)",opacity:0,offset:0},
+   {transform:"translate(0,0) scale(1.65) rotate(18deg)",opacity:1,offset:.13},
+   {transform:"translate(0,0) scale(1.25) rotate(-8deg)",opacity:1,offset:.22},
+   {transform:"translate(0,0) scale(1.32) rotate(5deg)",opacity:1,offset:.43},
+   {transform:"translate("+p1.x+"px,"+p1.y+"px) scale(1.16) rotate(95deg)",opacity:1,offset:.59},
+   {transform:"translate("+p2.x+"px,"+p2.y+"px) scale(.92) rotate(205deg)",opacity:1,offset:.73},
+   {transform:"translate("+p3.x+"px,"+p3.y+"px) scale(.65) rotate(325deg)",opacity:1,offset:.87},
+   {transform:"translate("+p4.x+"px,"+p4.y+"px) scale(.4) rotate(425deg)",opacity:.9,offset:.96},
+   {transform:"translate("+dx+"px,"+dy+"px) scale(.16) rotate(500deg)",opacity:0,offset:1}
   ];
-  const animation=cookie.animate(keyframes,{duration:1780,delay:i*125,easing:"linear",fill:"both"});
+  const animation=cookie.animate(keyframes,{duration,delay,easing:"cubic-bezier(.35,.02,.28,1)",fill:"both"});
   flights.push(animation.finished.catch(()=>{}).then(()=>cookie.remove()));
+  for(let j=0;j<5;j++){
+   const t=.16+j*.16,p=point(t),crumb=document.createElement("i");crumb.className="cookie-crumb";crumb.setAttribute("aria-hidden","true");crumb.style.left=(sx+p.x+(j%2?8:-8))+"px";crumb.style.top=(sy+p.y+(j%3-1)*5)+"px";document.body.appendChild(crumb);
+   const crumbAnimation=crumb.animate([{transform:"scale(1.2)",opacity:.95},{transform:"translate("+(j%2?7:-7)+"px,9px) scale(.1)",opacity:0}],{duration:480,delay:delay+650+t*1000,easing:"ease-out",fill:"both"});
+   flights.push(crumbAnimation.finished.catch(()=>{}).then(()=>crumb.remove()));
+  }
  }
  return Promise.all(flights).then(()=>{updateHud();wallet.classList.remove("cookie-burst");void wallet.offsetWidth;wallet.classList.add("cookie-burst");window.setTimeout(()=>wallet.classList.remove("cookie-burst"),500)});
 }
@@ -1230,7 +1245,7 @@ function loseLife(message){
  state.lives=Math.max(0,state.lives-1);state.awaitingRetry=true;state.started=false;state.runId++;
  const lossRun=state.runId;if(timerInterval){window.clearInterval(timerInterval);timerInterval=0}
  updateHud();
- const heart=document.querySelectorAll(".heart")[state.lives];if(heart){heart.classList.remove("break");void heart.offsetWidth;heart.classList.add("break");window.setTimeout(()=>heart.classList.remove("break"),700)}
+ const heart=document.querySelectorAll(".heart")[state.lives];if(heart){heart.classList.remove("break");void heart.offsetWidth;heart.classList.add("break");window.setTimeout(()=>heart.classList.remove("break"),1780)}
  const hero=document.getElementById("hero-scene");hero.classList.remove("oops");void hero.offsetWidth;hero.classList.add("oops");
  say(state.lives===2?"pooch":"mack");
  window.setTimeout(()=>{
@@ -1242,7 +1257,7 @@ function loseLife(message){
   document.getElementById("result-copy").textContent=exhausted?"All three hearts are gone. This attempt’s level reward is forfeited; your banked coins stay safe. Restart the level to restore all three hearts.":message+" "+LEVELS[levelIndex].fail+" You have "+state.lives+" "+(state.lives===1?"heart":"hearts")+" left. Try the level again?";
   const button=document.getElementById("result-button");button.textContent=exhausted?"Restart level":"Try again";button.onclick=exhausted?resetLevel:retryAttempt;
   document.getElementById("result-modal").hidden=false;say("mack");
- },560);
+ },1800);
 }
 function startLevel(restoreLives=true){
  if(timerInterval){window.clearInterval(timerInterval);timerInterval=0}
