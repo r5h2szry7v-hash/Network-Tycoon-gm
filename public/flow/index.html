@@ -901,7 +901,7 @@ function say(actor,celebrate=false){
  }
 }
 function startTimer(){
- if(state.started||state.ended)return;state.started=true;state.runId++;
+ if(state.started||state.ended||state.awaitingRetry)return;state.started=true;state.runId++;
  timerInterval=window.setInterval(()=>{if(state.ended||document.hidden)return;if(state.seconds>0)state.seconds--;updateHud();if(state.seconds%5===0)save();if(state.seconds<=0){window.clearInterval(timerInterval);timerInterval=0;loseLife("Time ran out. One heart is gone.");}},1000);
 }
 function rotateTile(index){
