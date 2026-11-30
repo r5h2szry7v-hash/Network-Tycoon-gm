@@ -32,6 +32,7 @@ on:
       - feat/great-flow-intro-mobile
       - feat/great-flow-endpoint-art
       - feat/great-flow-levels-149-200
+      - feat/great-flow-levels-201-250
 
 permissions:
   contents: read
