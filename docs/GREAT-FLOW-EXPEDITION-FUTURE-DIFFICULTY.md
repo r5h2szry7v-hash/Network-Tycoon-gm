@@ -1,5 +1,9 @@
 # Great Flow Expedition: Future Difficulty Note
 
+## Puzzle release gate
+
+Every puzzle update must pass `node scripts/validate-flow-levels.js` before preview or live deployment. The validator checks all authored levels for legal adjacent routes, compatible valve/splitter/bridge mechanics, correct source and goal ports, and successful end-to-end flow using the game’s directed-flow rules. Add or update levels and their route data together; do not ship a level whose authored solution fails this check. Review any intentional mechanic changes against the validator before changing the gate.
+
 ## Advanced tier concept: tangled boards
 
 Later difficulty levels may begin in a deliberately unsolvable arrangement. A dedicated **Mix-Up** hint would reshuffle or reconfigure the pipe board into a solvable layout. Keep this in a clearly marked advanced tier so players understand that the first arrangement is part of the challenge.

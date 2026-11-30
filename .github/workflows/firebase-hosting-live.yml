@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Validate Great Flow puzzle solvability
+        run: node scripts/validate-flow-levels.js
       - name: Stage Network Tycoon under its game route
         run: |
           mkdir -p public/tycoon
