@@ -30,6 +30,7 @@ on:
       - feat/story-pacing-calibration
       - feat/network-tycoon-rebuild-preview
       - feat/great-flow-intro-mobile
+      - feat/great-flow-endpoint-art
 
 permissions:
   contents: read
