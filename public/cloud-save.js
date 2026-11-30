@@ -363,30 +363,46 @@ async function completeEmailLink() {
   return true;
 }
 function installStorageWatcher() {
+  const originalGet = Storage.prototype.getItem;
   const originalSet = Storage.prototype.setItem;
   Storage.prototype.setItem = function(key, value) {
-    originalSet.call(this, key, value);
     const changedKey = String(key);
+    const previousValue = this === localStorage ? originalGet.call(this, changedKey) : null;
+    const nextValue = String(value);
+    originalSet.call(this, key, value);
     const changedGame = Object.keys(gameStorage).find(id => gameStorage[id].includes(changedKey));
-    if (this !== localStorage || suppress || !changedGame || (!portfolioMode && changedGame !== gameId)) return;
+    if (this !== localStorage || suppress || !changedGame || (!portfolioMode && changedGame !== gameId) || previousValue === nextValue) return;
     if (!ready) { dirtyDuringBoot = true; return; }
     const meta = parseMeta(changedGame);
     putMeta(changedGame, { ownerUid: auth.currentUser?.uid || meta.ownerUid || null, modifiedAtMs: Date.now() });
     clearTimeout(syncTimer);
     syncTimer = setTimeout(() => {
+      syncTimer = 0;
       const user = auth.currentUser;
-      if (user) writeCloud(user.uid, changedGame, localPayload(changedGame)).catch(error => {
+      if (user) syncGame(user.uid, changedGame).catch(error => {
         console.warn("Cloud save could not sync:", error);
         setStatus("Saved on this device. Cloud sync will retry when available.");
       });
     }, 900);
   };
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden" && auth.currentUser && (gameId || portfolioMode)) {
-      clearTimeout(syncTimer);
-      if (portfolioMode) syncScope(auth.currentUser.uid).catch(() => {});
-      else writeCloud(auth.currentUser.uid, gameId, localPayload(gameId)).catch(() => {});
+    if (!ready || !auth.currentUser || (!gameId && !portfolioMode)) return;
+    if (document.visibilityState === "hidden") {
+      const hasPendingSave = !!syncTimer;
+      if (hasPendingSave) {
+        clearTimeout(syncTimer);
+        syncTimer = 0;
+        syncScope(auth.currentUser.uid).catch(error => {
+          console.warn("Cloud save could not flush before backgrounding:", error);
+          setStatus("Saved on this device. Cloud sync will retry when available.");
+        });
+      }
+      return;
     }
+    if (document.visibilityState === "visible") syncScope(auth.currentUser.uid).catch(error => {
+      console.warn("Cloud save could not refresh on return:", error);
+      setStatus("Local progress is safe. Cloud sync will retry when available.");
+    });
   });
 }
 function openAccountModal() {
@@ -475,9 +491,9 @@ async function startCloudSync(id) {
   if (!onlineRetryInstalled) {
     onlineRetryInstalled = true;
     window.addEventListener("online", async () => {
-      if (!ready || auth.currentUser || (!gameId && !portfolioMode)) return;
+      if (!ready || (!gameId && !portfolioMode)) return;
       try {
-        const user = (await signInAnonymously(auth)).user;
+        const user = auth.currentUser || (await signInAnonymously(auth)).user;
         activeUid = user?.uid || null;
         if (user) await syncScope(user.uid);
         updateButton();
