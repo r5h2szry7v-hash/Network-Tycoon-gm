@@ -1197,25 +1197,16 @@ const WIN_ANIMALS=[
  {src:"/paws/images/cat-black-fluffy.webp",alt:"A joyful fluffy black cat"},
  {src:"/paws/images/cat-gray.webp",alt:"A happy gray cat"}
 ];
-let successAnimalTimer=0;
 function stopSuccessAnimalCelebration(){
- if(successAnimalTimer){window.clearInterval(successAnimalTimer);successAnimalTimer=0}
  const panel=document.getElementById("dialog-pets");if(panel){panel.classList.remove("success-celebration");panel.replaceChildren()}
 }
 function startSuccessAnimalCelebration(){
  stopSuccessAnimalCelebration();
  const panel=document.getElementById("dialog-pets");panel.classList.add("success-celebration");
  const sparkles=document.createElement("span");sparkles.className="celebration-sparkles";sparkles.setAttribute("aria-hidden","true");sparkles.innerHTML="<i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i>";
- const animal=document.createElement("img");animal.className="success-animal enter";animal.alt="";
- panel.replaceChildren(sparkles,animal);
- let order=WIN_ANIMALS.map((_,index)=>index).sort(()=>Math.random()-.5),position=0;
- const showAnimal=()=>{
-  const pick=WIN_ANIMALS[order[position++]];
-  animal.classList.remove("enter");void animal.offsetWidth;animal.src=pick.src;animal.alt=pick.alt;animal.classList.add("enter");
-  if(position>=order.length){order=WIN_ANIMALS.map((_,index)=>index).sort(()=>Math.random()-.5);position=0}
- };
- showAnimal();
- if(root.dataset.portfolioMotion!=="reduce")successAnimalTimer=window.setInterval(showAnimal,2500);
+ const animal=document.createElement("img");animal.className="success-animal";animal.alt="";
+ const pick=WIN_ANIMALS[Math.floor(Math.random()*WIN_ANIMALS.length)];animal.src=pick.src;animal.alt=pick.alt;
+ panel.replaceChildren(sparkles,animal);void animal.offsetWidth;animal.classList.add("enter");
 }
 
 const lastAvatarReaction={mack:"",pooch:""};
