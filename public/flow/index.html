@@ -621,6 +621,25 @@ html[data-portfolio-color-mode=dark] .home-network-home{border-color:#67c8ab;bac
 @keyframes retry-heart-left-split{0%{transform:translateX(0) rotate(0)}100%{transform:translateX(-7px) rotate(-15deg)}}
 @keyframes retry-heart-right-split{0%{transform:translateX(0) rotate(0)}100%{transform:translateX(7px) rotate(15deg)}}
 @keyframes retry-heart-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+
+.dialog-pets.success-celebration{position:relative;display:block;width:min(280px,100%);height:156px;margin:0 auto 4px;border-radius:26px;background:radial-gradient(ellipse at 50% 62%,#fff1bd 0,#fff5d8d9 34%,#fff9e900 76%);isolation:isolate}
+.dialog-pets.success-celebration:before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:136px;height:136px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#ffe48d 0,#ffefb5 45%,#ffefb500 74%);animation:celebration-glow 2.1s ease-in-out infinite}
+.dialog-pets.success-celebration .success-animal{position:absolute;z-index:1;left:50%;bottom:7px;width:132px;height:138px;object-fit:contain;transform-origin:50% 90%;filter:drop-shadow(0 7px 5px #35483544)}
+.dialog-pets.success-celebration .success-animal.enter{animation:success-animal-celebrate 2.5s cubic-bezier(.35,.04,.32,1) infinite}
+.celebration-sparkles{position:absolute;inset:0;overflow:visible;pointer-events:none}
+.celebration-sparkles i{position:absolute;color:#f5b83f;font-style:normal;font-size:20px;text-shadow:0 0 8px #ffe37a;animation:celebration-sparkle 1.15s ease-in-out infinite}
+.celebration-sparkles i:nth-child(1){left:18%;top:23%;animation-delay:-.2s}
+.celebration-sparkles i:nth-child(2){left:34%;top:5%;font-size:14px;animation-delay:-.7s}
+.celebration-sparkles i:nth-child(3){right:18%;top:19%;animation-delay:-.45s}
+.celebration-sparkles i:nth-child(4){right:29%;top:54%;font-size:15px;animation-delay:-.9s}
+.celebration-sparkles i:nth-child(5){left:22%;top:63%;font-size:13px;animation-delay:-.55s}
+.celebration-sparkles i:nth-child(6){right:13%;top:68%;font-size:14px;animation-delay:-.15s}
+.celebration-sparkles i:nth-child(7){left:48%;top:9%;font-size:12px;animation-delay:-.8s}
+.celebration-sparkles i:nth-child(8){right:42%;top:77%;font-size:12px;animation-delay:-.35s}
+@keyframes celebration-sparkle{0%,100%{transform:scale(.5) rotate(-22deg);opacity:.35}50%{transform:scale(1.25) rotate(24deg);opacity:1}}
+@keyframes celebration-glow{0%,100%{opacity:.72;scale:.95}50%{opacity:1;scale:1.08}}
+@keyframes success-animal-celebrate{0%{transform:translateX(-50%) translateY(8px) scale(.62) rotate(-7deg);opacity:0}18%{transform:translateX(-50%) translateY(-5px) scale(1.13) rotate(5deg);opacity:1}30%{transform:translateX(-50%) translateY(0) scale(1) rotate(0)}55%{transform:translateX(-50%) translateY(-5px) scale(1.02) rotate(4deg)}78%{transform:translateX(-50%) translateY(1px) scale(1.02) rotate(-4deg)}100%{transform:translateX(-50%) translateY(-3px) scale(1.02) rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){.dialog-pets.success-celebration:before,.celebration-sparkles i{animation:none!important}.dialog-pets.success-celebration .success-animal.enter{animation:none!important;opacity:1;transform:translateX(-50%) scale(1)}}
 </style>
 </head>
 <body>
@@ -1171,6 +1190,34 @@ function animateCookieReward(amount){
  }
  return Promise.all(flights).then(()=>{updateHud();wallet.classList.remove("cookie-burst");void wallet.offsetWidth;wallet.classList.add("cookie-burst");window.setTimeout(()=>wallet.classList.remove("cookie-burst"),500)});
 }
+const WIN_ANIMALS=[
+ {src:"/images/dog-dark.webp",alt:"Mack smiling happily"},
+ {src:"/images/dog-tan.webp",alt:"Pooch beaming"},
+ {src:"/paws/images/cat-black-sleek.webp",alt:"A cheerful sleek black cat"},
+ {src:"/paws/images/cat-black-fluffy.webp",alt:"A joyful fluffy black cat"},
+ {src:"/paws/images/cat-gray.webp",alt:"A happy gray cat"}
+];
+let successAnimalTimer=0;
+function stopSuccessAnimalCelebration(){
+ if(successAnimalTimer){window.clearInterval(successAnimalTimer);successAnimalTimer=0}
+ const panel=document.getElementById("dialog-pets");if(panel){panel.classList.remove("success-celebration");panel.replaceChildren()}
+}
+function startSuccessAnimalCelebration(){
+ stopSuccessAnimalCelebration();
+ const panel=document.getElementById("dialog-pets");panel.classList.add("success-celebration");
+ const sparkles=document.createElement("span");sparkles.className="celebration-sparkles";sparkles.setAttribute("aria-hidden","true");sparkles.innerHTML="<i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i>";
+ const animal=document.createElement("img");animal.className="success-animal enter";animal.alt="";
+ panel.replaceChildren(sparkles,animal);
+ let order=WIN_ANIMALS.map((_,index)=>index).sort(()=>Math.random()-.5),position=0;
+ const showAnimal=()=>{
+  const pick=WIN_ANIMALS[order[position++]];
+  animal.classList.remove("enter");void animal.offsetWidth;animal.src=pick.src;animal.alt=pick.alt;animal.classList.add("enter");
+  if(position>=order.length){order=WIN_ANIMALS.map((_,index)=>index).sort(()=>Math.random()-.5);position=0}
+ };
+ showAnimal();
+ if(root.dataset.portfolioMotion!=="reduce")successAnimalTimer=window.setInterval(showAnimal,2500);
+}
+
 const lastAvatarReaction={mack:"",pooch:""};
 function say(actor,celebrate=false){
  const who=actor==="pooch"?"pooch":"mack";
@@ -1251,7 +1298,7 @@ function animateWin(flow){
  const paths=flow.paths,reduced=root.dataset.portfolioMotion==="reduce",stepDelay=reduced?0:240,branchDelay=reduced?0:100;grid.querySelectorAll(".tile.flowing,.tile.water-running").forEach(cell=>cell.classList.remove("flowing","water-running"));let lastStep=0;
  paths.forEach((route,branch)=>route.forEach((index,step)=>{lastStep=Math.max(lastStep,step*stepDelay+branch*branchDelay);window.setTimeout(()=>{const cell=grid.children[index];if(cell){cell.classList.remove("flowing");cell.classList.add("water-running","flow-color-"+(flow.pathCellColors?.[branch]?.[step]||flow.pathColors[branch]||"aqua"));if(tiles[index]?.kind==="bridge"){const axis=routeAxis(route,index),color=flow.pathCellColors?.[branch]?.[step]||flow.pathColors[branch]||"aqua";if(axis)cell.classList.add("flow-"+axis+"-"+color)}}},step*stepDelay+branch*branchDelay)}));
  const flowFinish=lastStep+(reduced?60:520);
- window.setTimeout(()=>{hero.classList.add("world-awake");say("pooch",true);spawnConfetti();animateCookieReward(reward).then(()=>window.setTimeout(()=>{document.getElementById("dialog-pets").innerHTML=['/images/dog-dark.webp','/images/dog-tan.webp','/paws/images/cat-black-sleek.webp','/paws/images/cat-black-fluffy.webp','/paws/images/cat-gray.webp'].map(src=>'<img src="'+src+'" alt="">').join("");const cfg=LEVELS[levelIndex];document.getElementById("result-title").textContent=levelIndex===LEVELS.length-1?"Expedition complete!":"Beautiful flow!";document.getElementById("result-copy").textContent=cfg.win+" You earned "+reward+" cookies.";const button=document.getElementById("result-button");button.textContent=levelIndex===LEVELS.length-1?"Replay level "+(levelIndex+1):"Next location";button.onclick=levelIndex===LEVELS.length-1?replayCurrentLevel:advanceLevel;document.getElementById("result-modal").hidden=false;},260));},flowFinish);
+ window.setTimeout(()=>{hero.classList.add("world-awake");say("pooch",true);spawnConfetti();animateCookieReward(reward).then(()=>window.setTimeout(()=>{const brokenHeart=document.getElementById("retry-broken-heart");brokenHeart.hidden=true;brokenHeart.classList.remove("animate");startSuccessAnimalCelebration();const cfg=LEVELS[levelIndex];document.getElementById("result-title").textContent=levelIndex===LEVELS.length-1?"Expedition complete!":"Beautiful flow!";document.getElementById("result-copy").textContent=cfg.win+" You earned "+reward+" cookies.";const button=document.getElementById("result-button");button.textContent=levelIndex===LEVELS.length-1?"Replay level "+(levelIndex+1):"Next location";button.onclick=levelIndex===LEVELS.length-1?replayCurrentLevel:advanceLevel;document.getElementById("result-modal").hidden=false;},260));},flowFinish);
 }
 function loseLife(message){
  if(state.ended||state.awaitingRetry)return;
@@ -1274,6 +1321,7 @@ function loseLife(message){
  },1800);
 }
 function startLevel(restoreLives=true){
+ stopSuccessAnimalCelebration();
  if(timerInterval){window.clearInterval(timerInterval);timerInterval=0}
  state.seconds=levelTimeLimit();if(restoreLives)state.lives=3;state.moves=0;state.started=false;state.ended=false;state.awaitingRetry=false;state.won=false;state.runId++;runAvailable=true;
  document.getElementById("game-home").hidden=true;document.getElementById("flow-app").hidden=false;document.querySelector(".portfolio-shell").hidden=false;document.getElementById("result-modal").hidden=true;installLevel();renderBoard();updateHud();save();say("mack",LEVELS[levelIndex].opening);startTimer();
@@ -1338,7 +1386,7 @@ applyCookieCosmetic();applyCookieBoardSkin();
 document.getElementById("tutorial-button").addEventListener("click",()=>document.getElementById("tutorial-modal").hidden=false);
 document.getElementById("tutorial-close").addEventListener("click",()=>document.getElementById("tutorial-modal").hidden=true);
 document.getElementById("tutorial-modal").addEventListener("click",event=>{if(event.target.id==="tutorial-modal")event.currentTarget.hidden=true});
-function showGameHome(){if(timerInterval){clearInterval(timerInterval);timerInterval=0}state.started=false;state.awaitingRetry=false;document.getElementById("result-modal").hidden=true;save();document.getElementById("flow-app").hidden=true;document.getElementById("game-home").hidden=false;const shellNode=document.querySelector(".portfolio-shell");if(shellNode)shellNode.hidden=true;document.getElementById("new-game-button").focus()}
+function showGameHome(){stopSuccessAnimalCelebration();if(timerInterval){clearInterval(timerInterval);timerInterval=0}state.started=false;state.awaitingRetry=false;document.getElementById("result-modal").hidden=true;save();document.getElementById("flow-app").hidden=true;document.getElementById("game-home").hidden=false;const shellNode=document.querySelector(".portfolio-shell");if(shellNode)shellNode.hidden=true;document.getElementById("new-game-button").focus()}
 
 
 document.getElementById("settings-button").addEventListener("click",()=>{const shellNode=document.querySelector(".portfolio-shell");if(shellNode)shellNode.hidden=false;document.querySelector(".portfolio-shell__toggle")?.click()});
