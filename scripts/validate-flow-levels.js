@@ -12,7 +12,11 @@ if (startAt < 0) throw new Error(`Could not find ${marker} in ${file}`);
 const arrayStart = startAt + marker.length;
 const arrayEnd = html.indexOf('\n];', arrayStart);
 if (arrayEnd < 0) throw new Error('Could not find the end of the LEVELS array');
-const levels = vm.runInNewContext(html.slice(arrayStart, arrayEnd + 2));
+const setupEnd = html.indexOf('\nfunction buildPuzzle', arrayEnd);
+if (setupEnd < 0) throw new Error('Could not find the end of the generated campaign setup');
+const campaignSource = 'const LEVELS=' + html.slice(arrayStart, arrayEnd + 3)
+  + html.slice(arrayEnd + 3, setupEnd) + '\nLEVELS;';
+const levels = vm.runInNewContext(campaignSource);
 const dirs = ['N', 'E', 'S', 'W'];
 const opposite = { N: 'S', E: 'W', S: 'N', W: 'E' };
 const errors = [];
