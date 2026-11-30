@@ -31,6 +31,7 @@ on:
       - feat/network-tycoon-rebuild-preview
       - feat/great-flow-intro-mobile
       - feat/great-flow-endpoint-art
+      - feat/great-flow-levels-149-200
 
 permissions:
   contents: read

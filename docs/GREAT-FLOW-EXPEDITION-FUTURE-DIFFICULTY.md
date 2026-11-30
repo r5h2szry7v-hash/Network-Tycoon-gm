@@ -33,3 +33,15 @@ The low-risk first version is a pre-authored alternate layout per advanced puzzl
 - Validate every starting and post-Mix-Up board before adding it to the campaign; preserve the locked gameplay layout and existing tile sizing.
 
 **Feasibility assessment:** High for authored alternate layouts; moderate for procedural generation. The main work is a third hint inventory/action, persistence and shop integration, board replacement feedback, and a solver or validator that proves the starting condition is blocked and the Mix-Up result is solvable.
+
+
+## Campaign expansion: levels 149–200
+
+Continue the curated campaign through four illustrated regions, keeping the one-minute round and alternating demanding boards with simpler breather rounds:
+
+- **149–161, Moonstone Reaches:** refresh colored-source matching and separated bridge crossings.
+- **162–174, Rustglass Tidelocks:** deepen sluice-gate direction puzzles, with lighter single-gate rounds between heavier layouts.
+- **175–187, Cloudbreak Springs:** build leak-sealing and pressure routes, including easier channels between multi-branch puzzles.
+- **188–200, Evercurrent Crown:** combine matching colors, crossings, sluices, splitters, and sealable leaks in a paced finale.
+
+Validate all 200 authored routes with the release gate before preview or live deployment. Keep Mack and Pooch’s cues tied to the active rule and retain the established gameplay layout.

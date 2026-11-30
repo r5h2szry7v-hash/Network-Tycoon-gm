@@ -189,7 +189,7 @@ function validateLevel(cfg, levelNo) {
 }
 
 levels.forEach((cfg, index) => validateLevel(cfg, index + 1));
-if (levels.length !== 148) errors.push(`Campaign has ${levels.length} levels, expected 148`);
+if (levels.length !== 200) errors.push(`Campaign has ${levels.length} levels, expected 200`);
 const checkRange = (from, to, predicate, label) => {
   for (let index = from - 1; index < to; index++) if (!predicate(levels[index])) {
     errors.push(`Level ${index + 1} must include ${label}`);
@@ -202,6 +202,11 @@ checkRange(105, 112, level => (level.bridges || []).length <= 1, 'a single non-m
 checkRange(113, 124, level => (level.gates || []).length > 0, 'at least one sluice gate');
 checkRange(125, 136, level => (level.leaks || []).length > 0, 'at least one sealable leak');
 checkRange(137, 148, level => level.sources?.length === 2 && (level.gates || []).length > 0 && (level.leaks || []).length > 0, 'colored routes, sluice gates, and leaks together');
+checkRange(149, 161, level => level.time === 60, 'one-minute challenges');
+checkRange(149, 161, level => level.sources?.length === 2 && level.goals.length === 2, 'two colored sources and matching goals');
+checkRange(162, 174, level => (level.gates || []).length > 0, 'at least one sluice gate');
+checkRange(175, 187, level => (level.leaks || []).length > 0, 'at least one sealable leak');
+checkRange(188, 200, level => level.sources?.length === 2 && (level.gates || []).length > 0 && (level.leaks || []).length > 0, 'combined color, gate, and leak mechanics');
 if (errors.length) {
   console.error(`Great Flow solvability check failed with ${errors.length} issue(s):\n- ${errors.join('\n- ')}`);
   process.exitCode = 1;
