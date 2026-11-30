@@ -27,6 +27,7 @@ function validateLevel(cfg, levelNo) {
   const goals = cfg.goals || [cfg.goal ?? 14];
   const goalPorts = cfg.goalPorts || Object.fromEntries(goals.map(cell => [cell, 'S']));
   const goalColors = cfg.goalColors || {};
+  const prisms = cfg.prisms || [];
   const sources = cfg.sources?.length ? cfg.sources : [{ cell: cfg.start ?? 10, ports: cfg.sourcePorts || ['E'], color: 'aqua' }];
   const routes = cfg.routes || [cfg.path];
   const transitions = new Map();
@@ -59,8 +60,18 @@ function validateLevel(cfg, levelNo) {
     if (!source) fail(`route ${routeIndex + 1} starts at ${route[0]}, not an authored source`);
     else routedSources.add(source.cell);
     if (!goals.includes(route.at(-1))) fail(`route ${routeIndex + 1} ends at ${route.at(-1)}, which is not a goal`);
-    else if (source && goalColors[route.at(-1)] && source.color !== goalColors[route.at(-1)]) {
-      fail(`route ${routeIndex + 1} sends ${source.color} water to the ${goalColors[route.at(-1)]} fountain`);
+    const routeColors = [];
+    let routeColor = source?.color || 'aqua';
+    for (const cell of route) {
+      const prism = prisms.find(item => item.cell === cell);
+      if (prism) {
+        if (routeColor !== prism.from) fail(`route ${routeIndex + 1} sends ${routeColor} water into a ${prism.from} → ${prism.to} prism`);
+        else routeColor = prism.to;
+      }
+      routeColors.push(routeColor);
+    }
+    if (goals.includes(route.at(-1)) && goalColors[route.at(-1)] && routeColor !== goalColors[route.at(-1)]) {
+      fail(`route ${routeIndex + 1} reaches the ${goalColors[route.at(-1)]} fountain with ${routeColor} water`);
     }
     for (let i = 1; i < route.length; i++) {
       const step = dir(route[i - 1], route[i]);
@@ -76,7 +87,7 @@ function validateLevel(cfg, levelNo) {
         fail(`route ${routeIndex + 1} enters goal ${route[i]} from ${opposite[step]}, expected ${goalPorts[route[i]] || 'S'}`);
       }
     }
-    routeInfo.push({ route, source, color: source?.color || 'aqua' });
+    routeInfo.push({ route, source, color: source?.color || 'aqua', cellColors: routeColors });
     for (let i = 1; i < route.length - 1; i++) {
       const cell = route[i];
       const pair = [dir(cell, route[i - 1]), dir(cell, route[i + 1])];
@@ -88,13 +99,13 @@ function validateLevel(cfg, levelNo) {
   for (const source of sources) if (!routedSources.has(source.cell)) fail(`source ${source.cell} has no authored route`);
   for (const goal of goals) {
     if (!routes.some(route => route.at(-1) === goal)) fail(`goal ${goal} has no authored route`);
-    if (goalColors[goal] && !sources.some(source => source.color === goalColors[goal])) fail(`goal ${goal} has no matching ${goalColors[goal]} source`);
   }
 
   for (let a = 0; a < routeInfo.length; a++) for (let b = a + 1; b < routeInfo.length; b++) {
     const first = routeInfo[a], second = routeInfo[b];
-    if (first.color === second.color) continue;
     for (const cell of first.route) if (second.route.includes(cell)) {
+      const colorA = first.cellColors[first.route.indexOf(cell)], colorB = second.cellColors[second.route.indexOf(cell)];
+      if (colorA === colorB) continue;
       const records = transitions.get(cell) || [];
       const isBridge = (cfg.bridges || []).includes(cell) || records.flatMap(record => record.pair).length >= 4;
       const axisA = axisAt(first.route, cell), axisB = axisAt(second.route, cell);
@@ -108,10 +119,11 @@ function validateLevel(cfg, levelNo) {
     const valve = (cfg.valves || []).includes(cell);
     const gate = (cfg.gates || []).includes(cell);
     const leak = (cfg.leaks || []).includes(cell);
+    const prism = prisms.some(item => item.cell === cell);
     const splitter = (cfg.splitters || []).includes(cell);
     const bridge = (cfg.bridges || []).includes(cell);
     const ports = [...new Set(pairs.flat())];
-    const kind = bridge ? 'bridge' : splitter ? 'splitter' : gate ? 'gate' : valve ? 'valve' : leak ? 'leak'
+    const kind = bridge ? 'bridge' : splitter ? 'splitter' : gate ? 'gate' : valve ? 'valve' : leak ? 'leak' : prism ? 'prism'
       : ports.length === 4 ? 'bridge'
       : (ports.includes('N') && ports.includes('S')) || (ports.includes('E') && ports.includes('W')) ? 'straight' : 'elbow';
     let rotation = 0;
@@ -158,7 +170,7 @@ function validateLevel(cfg, levelNo) {
     return ports.includes(entry) ? ports.filter(port => port !== entry) : [];
   };
   const search = (source, target) => {
-    const queue = (source.ports || [source.port || 'E']).map(out => ({ at: source.cell, out, seen: new Set([source.cell]) }));
+    const queue = (source.ports || [source.port || 'E']).map(out => ({ at: source.cell, out, color: source.color || 'aqua', seen: new Set([source.cell]) }));
     while (queue.length) {
       const step = queue.shift();
       const next = step.at + (step.out === 'N' ? -cols : step.out === 'S' ? cols : step.out === 'E' ? 1 : -1);
@@ -166,30 +178,36 @@ function validateLevel(cfg, levelNo) {
           || step.out === 'W' && step.at % cols === 0 || step.seen.has(next)) continue;
       const entry = opposite[step.out];
       if (goals.includes(next)) {
-        if (next === target && entry === (goalPorts[next] || 'S')) return true;
+        if (next === target && entry === (goalPorts[next] || 'S') && (!goalColors[next] || step.color === goalColors[next])) return true;
         continue;
       }
       const tile = tiles.get(next);
       if (!tile) continue;
+      let color = step.color;
+      const prism = tile.kind === 'prism' && prisms.find(item => item.cell === next);
+      if (prism) {
+        if (color !== prism.from) continue;
+        color = prism.to;
+      }
       for (const out of nextFromTile(tile, entry)) {
         const seen = new Set(step.seen);
         seen.add(next);
-        queue.push({ at: next, out, seen });
+        queue.push({ at: next, out, color, seen });
       }
     }
     return false;
   };
   for (const goal of goals) {
-    const matchingSource = sources.find(source => !goalColors[goal] || source.color === goalColors[goal]);
-    if (!matchingSource || !search(matchingSource, goal)) fail(`generated solution does not reach matching goal ${goal} under game flow rules`);
+    if (!sources.some(source => search(source, goal))) fail(`generated solution does not reach matching goal ${goal} under game flow rules`);
   }
   for (const source of sources) for (const goal of goals) {
-    if (goalColors[goal] && goalColors[goal] !== source.color && search(source, goal)) fail(`${source.color} source can feed wrong-color goal ${goal}`);
+    const authored = routes.some(route => route[0] === source.cell && route.at(-1) === goal);
+    if (!authored && search(source, goal)) fail(`source ${source.cell} can also feed unintended goal ${goal}`);
   }
 }
 
 levels.forEach((cfg, index) => validateLevel(cfg, index + 1));
-if (levels.length !== 200) errors.push(`Campaign has ${levels.length} levels, expected 200`);
+if (levels.length !== 250) errors.push(`Campaign has ${levels.length} levels, expected 250`);
 const checkRange = (from, to, predicate, label) => {
   for (let index = from - 1; index < to; index++) if (!predicate(levels[index])) {
     errors.push(`Level ${index + 1} must include ${label}`);
@@ -207,6 +225,13 @@ checkRange(149, 161, level => level.sources?.length === 2 && level.goals.length 
 checkRange(162, 174, level => (level.gates || []).length > 0, 'at least one sluice gate');
 checkRange(175, 187, level => (level.leaks || []).length > 0, 'at least one sealable leak');
 checkRange(188, 200, level => level.sources?.length === 2 && (level.gates || []).length > 0 && (level.leaks || []).length > 0, 'combined color, gate, and leak mechanics');
+checkRange(201, 212, level => level.prisms?.length > 0 && !level.gates?.length && !level.leaks?.length, 'a simple color-shifting prism introduction');
+checkRange(213, 224, level => level.prisms?.length > 0, 'a color-shifting prism with gate introductions');
+checkRange(225, 236, level => level.prisms?.length > 0, 'a color-shifting prism with leak introductions');
+checkRange(237, 250, level => level.sources?.length === 2 && level.bridges?.length > 0 && level.prisms?.length === 2, 'two prism-shifted colors and a shared crossing');
+if (levels.slice(212, 224).filter(level => level.gates?.length).length < 9) errors.push('Levels 213–224 must include at least nine prism-and-gate rounds with lighter rounds between them');
+if (levels.slice(224, 236).filter(level => level.leaks?.length).length < 9) errors.push('Levels 225–236 must include at least nine prism-and-leak rounds with lighter rounds between them');
+if (levels.slice(236, 250).filter(level => level.gates?.length && level.leaks?.length).length < 10) errors.push('Levels 237–250 must include at least ten full compound rounds with easier color-crossing rounds between them');
 if (errors.length) {
   console.error(`Great Flow solvability check failed with ${errors.length} issue(s):\n- ${errors.join('\n- ')}`);
   process.exitCode = 1;
