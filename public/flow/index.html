@@ -1315,6 +1315,5 @@ function showGameHome(){if(timerInterval){clearInterval(timerInterval);timerInte
 document.getElementById("settings-button").addEventListener("click",()=>{const shellNode=document.querySelector(".portfolio-shell");if(shellNode)shellNode.hidden=false;document.querySelector(".portfolio-shell__toggle")?.click()});
 window.addEventListener("pagehide",save);document.addEventListener("visibilitychange",()=>{if(document.hidden)save();else if(!state.ended&&state.started)updateHud()});
 </script>
-<script type="module">import{startCloudSync}from"/cloud-save.js?v=portfolio-cloud-v1";startCloudSync("greatFlowExpedition");</script>
 </body>
 </html>
