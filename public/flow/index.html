@@ -590,6 +590,16 @@ html[data-portfolio-motion=reduce] .endpoint-art,html[data-portfolio-motion=redu
  .home-account-row{margin-top:4px}.home-account-button{min-height:34px}
  .cookie-shop-link{margin-top:3px}
 }
+/* Desktop PWA board geometry: keep all square boards inside the usable viewport. */
+@media (min-width:761px){
+ #flow-app{min-height:0}
+ .board-panel{min-height:0;grid-template-rows:auto auto minmax(0,1fr) auto}
+ .board-wrap{width:min(100%,62dvh);height:auto;max-width:100%;max-height:100%;aspect-ratio:1/1;box-sizing:border-box;justify-self:center}
+ .pipe-grid{width:100%;height:100%;grid-template-columns:repeat(var(--pipe-cols,5),minmax(0,1fr));grid-template-rows:repeat(var(--pipe-rows,5),minmax(0,1fr));align-content:stretch;justify-content:stretch}
+ .tile{aspect-ratio:1/1}
+ .tile .rotor-wrap>svg{display:block;width:88%;height:88%;justify-self:center;align-self:center}
+ .rotor{transform-box:view-box;transform-origin:50px 50px}
+}
 </style>
 </head>
 <body>
