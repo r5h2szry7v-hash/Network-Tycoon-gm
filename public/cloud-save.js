@@ -85,6 +85,9 @@ let button = null;
 let modal = null;
 let statusText = "";
 let onlineRetryInstalled = false;
+let cloudStartId = null;
+let cloudStartPromise = null;
+let storageWatcherInstalled = false;
 
 const metaKey = id => "__firebaseCloudMeta_" + id;
 const saveRef = (uid, id) => doc(db, "users", uid, "saves", id);
@@ -363,6 +366,8 @@ async function completeEmailLink() {
   return true;
 }
 function installStorageWatcher() {
+  if (storageWatcherInstalled) return;
+  storageWatcherInstalled = true;
   const originalGet = Storage.prototype.getItem;
   const originalSet = Storage.prototype.setItem;
   Storage.prototype.setItem = function(key, value) {
@@ -485,7 +490,19 @@ async function sendEmailLink() {
     setStatus("Check your email. Open the link on this device to carry over its guest save.");
   } catch (error) { setStatus(friendlyError(error)); }
 }
-async function startCloudSync(id) {
+function startCloudSync(id) {
+  if (cloudStartPromise && cloudStartId === id) return cloudStartPromise;
+  cloudStartId = id;
+  cloudStartPromise = startCloudSyncInternal(id);
+  cloudStartPromise.catch(() => {
+    if (cloudStartId === id) {
+      cloudStartId = null;
+      cloudStartPromise = null;
+    }
+  });
+  return cloudStartPromise;
+}
+async function startCloudSyncInternal(id) {
   portfolioMode = id === "portfolio";
   gameId = gameStorage[id] ? id : null;
   if (!onlineRetryInstalled) {
