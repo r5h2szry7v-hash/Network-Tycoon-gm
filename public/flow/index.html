@@ -846,7 +846,12 @@ function updateHud(){
  document.getElementById("life-hint").disabled=state.ended||state.awaitingRetry||state.extraLifeHints<=0||state.lives>=3;
  document.getElementById("test-button").disabled=state.ended||state.awaitingRetry;
 }
-function hasCampaignProgress(){return state.firstClear||unlockedLevel>0||levelIndex>0}\nfunction updateResumeButton(){const resume=document.getElementById("resume-game-button"),fresh=document.getElementById("new-game-button");if(resume){resume.disabled=!(runAvailable||hasCampaignProgress());resume.textContent=runAvailable?"↻ Resume game":hasCampaignProgress()?"↻ Replay level "+(Math.max(levelIndex,unlockedLevel)+1):"↻ Resume game"}if(fresh)fresh.textContent=hasCampaignProgress()?"↺ Start over":"▶ New game"
+function hasCampaignProgress(){return state.firstClear||unlockedLevel>0||levelIndex>0}
+function updateResumeButton(){
+ const resume=document.getElementById("resume-game-button"),fresh=document.getElementById("new-game-button");
+ if(resume){resume.disabled=!(runAvailable||hasCampaignProgress());resume.textContent=runAvailable?"↻ Resume game":hasCampaignProgress()?"↻ Replay level "+(Math.max(levelIndex,unlockedLevel)+1):"↻ Resume game"}
+ if(fresh)fresh.textContent=hasCampaignProgress()?"↺ Start over":"▶ New game";
+}
 function save(){
  if(runAvailable&&!state.ended){savedRun={levelIndex,seconds:state.awaitingRetry?levelTimeLimit():state.seconds,lives:state.lives,moves:state.moves,tiles:JSON.parse(JSON.stringify(tiles))}}
  try{localStorage.setItem(SAVE_KEY,JSON.stringify({coins:state.coins,firstClear:state.firstClear,bulbHints:state.bulbHints,extraLifeHints:state.extraLifeHints,ownedCookieCosmetics,activeCookieCosmetic,ownedCookieBoardSkins,activeCookieBoardSkin,levelIndex,unlockedLevel,run:savedRun}))}catch{}
