@@ -2,50 +2,96 @@
 const DEPLOYMENT_VERSION = "__DEPLOYMENT_VERSION__";
 const CACHE_PREFIX = "network-tycoon-shell-";
 const CACHE_NAME = CACHE_PREFIX + DEPLOYMENT_VERSION;
-const CORE_FILES = [
-  "/",
-  "/tycoon/",
-  "/match/",
-  "/rescue/",
-  "/starlight/",
-  "/tinker/",
-  "/paws/",
-  "/flow/",
-  "/offline.html",
-  "/version.json",
-  "/cloud-save.js",
-  "/tycoon-companions.js",
-  "/disable-text-selection.css",
-  "/portfolio-shell.js",
-  "/manifest.webmanifest?v=icons-5",
-  "/favicon.svg",
-  "/favicon-32-v5.png",
-  "/icons/network-tycoon-192-v5.png",
-  "/icons/network-tycoon-512-v5.png",
-  "/icons/network-tycoon-maskable-512-v5.png",
-  "/icons/apple-touch-icon-v5.png",
-  "/images/dog-dark.webp",
-  "/images/dog-tan.webp",
-  "/paws/images/cat-black-sleek.webp",
-  "/paws/images/cat-black-fluffy.webp",
-  "/paws/images/cat-gray.webp",
-  "/fonts/fonts.css",
-  "/fonts/dm-sans-wght.woff2",
-  "/fonts/outfit-wght.woff2",
-  "/fonts/bubblegum-sans-400.woff2"
-  /* __PRECACHE_ASSETS__ (scripts/build-precache.py adds every local file the games load) */
-];
+// Offline manifest written by scripts/build-precache.py: { group: [[url, fingerprint], ...] }.
+// "core" is the picker, offline page and shared files; every other group is one game.
+const PRECACHE = /* __PRECACHE_MANIFEST__ */ {};
+const META_URL = "/__precache-meta.json";
 const NETWORK_TIMEOUT_MS = 3000;
+const FETCH_CONCURRENCY = 6;
+
+// The cache from the release this worker replaces, with the fingerprints it holds.
+async function previousRelease() {
+  const keys = (await caches.keys()).filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME);
+  for (const key of keys.reverse()) {
+    const cache = await caches.open(key);
+    const meta = await readMeta(cache);
+    return { cache, meta, legacy: !meta.groups };
+  }
+  return null;
+}
+async function readMeta(cache) {
+  try { return (await (await cache.match(META_URL))?.json()) || {}; } catch (_) { return {}; }
+}
+let metaWrite = Promise.resolve();
+function writeMeta(cache, update) {
+  metaWrite = metaWrite.then(async () => {
+    const meta = await readMeta(cache);
+    const next = { hashes: { ...(meta.hashes || {}), ...update.hashes }, groups: [...new Set([...(meta.groups || []), ...update.groups])] };
+    await cache.put(META_URL, new Response(JSON.stringify(next), { headers: { "Content-Type": "application/json" } }));
+  });
+  return metaWrite;
+}
+// Cache every file in the given groups. A file whose fingerprint matches the copy in
+// `source` (this cache or the previous release's) is copied instead of downloaded.
+async function cacheGroups(cache, names, sources) {
+  names = names.filter(name => PRECACHE[name]);
+  const entries = names.flatMap(name => PRECACHE[name]);
+  const hashes = {};
+  let next = 0;
+  async function worker() {
+    while (next < entries.length) {
+      const [url, hash] = entries[next++];
+      let response = null;
+      for (const source of sources) {
+        if (source && source.meta.hashes?.[url] === hash) {
+          response = await source.cache.match(url);
+          if (response) break;
+        }
+      }
+      if (!response) {
+        response = await fetch(url, { cache: "no-cache" });
+        if (!response.ok) throw new Error("Precache failed for " + url);
+      }
+      await cache.put(url, response);
+      hashes[url] = hash;
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(FETCH_CONCURRENCY, entries.length) }, worker));
+  await writeMeta(cache, { hashes, groups: names });
+}
+function gameForPath(pathname) {
+  const first = pathname.split("/").filter(Boolean)[0] || "";
+  return first !== "core" && PRECACHE[first] ? first : "";
+}
+async function openGames() {
+  const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+  return windows.map(client => gameForPath(new URL(client.url).pathname)).filter(Boolean);
+}
+// Add groups this release does not hold yet (a game just opened, or the rest of the portfolio).
+let filling = Promise.resolve();
+function ensureGroups(names) {
+  filling = filling.then(async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const meta = await readMeta(cache);
+    const missing = names.filter(name => PRECACHE[name] && !(meta.groups || []).includes(name));
+    if (missing.length) await cacheGroups(cache, missing, [{ cache, meta }]);
+  }).catch(() => {});
+  return filling;
+}
 
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(CORE_FILES))
-      .catch(error => {
-        // A temporary network failure should leave an older active worker intact.
-        return caches.delete(CACHE_NAME).then(() => { throw error; });
-      })
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const previous = await previousRelease();
+    // Core, any game open right now, and every game the previous release already held
+    // (a player who had the whole portfolio offline keeps it after an update).
+    const held = previous ? (previous.legacy ? Object.keys(PRECACHE) : previous.meta.groups || []) : [];
+    const names = [...new Set(["core", ...(await openGames()), ...held])];
+    await cacheGroups(cache, names, [previous]);
+  })().catch(error => {
+    // A temporary network failure should leave an older active worker intact.
+    return caches.delete(CACHE_NAME).then(() => { throw error; });
+  }));
 });
 
 self.addEventListener("activate", event => {
@@ -64,6 +110,11 @@ self.addEventListener("message", event => {
     self.skipWaiting();
   } else if (message.type === "PORTFOLIO_GET_VERSION" && event.ports && event.ports[0]) {
     event.ports[0].postMessage({ version: DEPLOYMENT_VERSION });
+  } else if (message.type === "PORTFOLIO_CACHE_GAME") {
+    const game = gameForPath("/" + String(message.game || "") + "/");
+    if (game) event.waitUntil(ensureGroups(["core", game]));
+  } else if (message.type === "PORTFOLIO_CACHE_ALL") {
+    event.waitUntil(ensureGroups(Object.keys(PRECACHE)));
   }
 });
 

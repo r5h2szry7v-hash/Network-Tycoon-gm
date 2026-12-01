@@ -10,7 +10,19 @@ On launch, foreground resume, reconnection, and every 30 minutes while the page 
 
 ## State and offline behavior
 
-Game code continues to own local saves and the existing cloud synchronization. The update manager does not clear local storage, IndexedDB, portfolio preferences, or game saves. The worker caches the portfolio and game entry pages, offline fallback, local shared modules, and static shell assets. Requests use network-first behavior while online and cached responses when the connection is unavailable.
+Game code continues to own local saves and the existing cloud synchronization. The update manager does not clear local storage, IndexedDB, portfolio preferences, or game saves.
+
+`scripts/build-precache.py` writes an offline manifest into the worker: every local file the pages load, grouped as **core** (game picker, offline page, privacy page, shared scripts, fonts, icons, and any file two or more games use) and one group per game, each file with a 12-character content fingerprint. Level banners and the Starlight shape-library download stay out of it and load on demand. The build fails if the manifest exceeds 8 MB; the count includes folder pages such as `/tycoon/`.
+
+Caching happens in stages:
+
+1. **Install** caches core, any game open in a window, and every group the previous release already held. Files whose fingerprint matches the previous release's copy are copied from its cache, so an update downloads only the files that changed.
+2. **The open game.** The update manager asks the worker to cache the current game's group.
+3. **The rest of the portfolio.** About 8 seconds after load, when the page is idle, the update manager asks the worker to cache every other game, so games never opened before still work offline. It skips this step when the browser reports Data Saver or a 2G connection; those players get each game offline after their first visit to it.
+
+Each cache keeps its fingerprints and groups in `/__precache-meta.json`. A cache from a release before this manifest existed has no fingerprints, so the first update after it downloads everything once and keeps every game offline.
+
+Requests use network-first behavior for pages and code while online and cached responses when the connection is unavailable; images and fonts are served from the cache first.
 
 ## Validation in the preview workflow
 

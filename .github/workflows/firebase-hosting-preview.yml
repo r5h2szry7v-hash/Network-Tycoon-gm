@@ -3,6 +3,7 @@ name: Preview portfolio shell branch
 on:
   push:
     branches:
+      - fix/load-speed
       - fix/layout-accessibility
       - fix/launch-game-bugs
       - feature/portfolio-game-shell
