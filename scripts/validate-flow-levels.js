@@ -16,6 +16,7 @@ if (setupEnd < 0) throw new Error('Could not find the end of the generated campa
 const campaignSource = 'const LEVELS=' + html.slice(arrayStart, arrayEnd + 3)
   + html.slice(arrayEnd + 3, setupEnd) + '\nLEVELS;';
 const levels = vm.runInNewContext(campaignSource);
+const errors = [];
 
 const puzzleEnd = html.indexOf('\nfunction levelTimeLimit', setupEnd);
 const flowStart = html.indexOf('\nfunction pipePorts', puzzleEnd);
@@ -31,6 +32,13 @@ const opposite = { N: 'S', E: 'W', S: 'N', W: 'E' };
 let rows = 5, cols = 5, start = 10, goal = 14, goals = [14], sourcePorts = ['E'], goalPorts = { 14: 'S' };
 ${runtimePuzzleSource}
 ${runtimeFlowSource}
+const gateRulesOk =
+  nextFromTile({ kind: "gate", rot: 0, open: false }, "N").length === 0 &&
+  nextFromTile({ kind: "gate", rot: 0, open: true }, "N").join() === "S" &&
+  nextFromTile({ kind: "gate", rot: 0, open: true }, "S").join() === "N" &&
+  nextFromTile({ kind: "gate", rot: 1, open: true }, "W").join() === "E" &&
+  nextFromTile({ kind: "valve", rot: 0 }, "S").length === 0;
+if (!gateRulesOk) throw new Error("Gate open/closed behavior or one-way valve behavior is incorrect");
 LEVELS.map((cfg, index) => {
   levelIndex = index;
   rows = cfg.rows || 5;
@@ -45,8 +53,13 @@ LEVELS.map((cfg, index) => {
   prisms = cfg.prisms || [];
   tiles = {};
   buildPuzzle(index);
+  const initialGatesClosed = Object.values(tiles).filter(tile => tile.kind === 'gate').every(tile => tile.open === false);
   for (const [cell, rotation] of Object.entries(cfg.solution || {})) if (tiles[cell]) tiles[cell].rot = rotation;
+  for (const tile of Object.values(tiles)) if (tile.kind === 'gate') tile.open = true;
   const flow = flowIsComplete();
+  const legacyGateTiles = JSON.parse(JSON.stringify(tiles));
+  for (const tile of Object.values(legacyGateTiles)) if (tile.kind === 'gate') delete tile.open;
+  const legacyGateMigrationOk = Object.entries(migrateSavedRunTiles(legacyGateTiles, tiles)).filter(([, tile]) => tile.kind === 'gate').every(([cell, tile]) => tile.open === true && tile.rot === tiles[cell].rot);
   const savedTiles = JSON.parse(JSON.stringify(tiles));
   for (const [cell, tile] of Object.entries(savedTiles)) if (tile.kind === 'leak') {
     tile.rot = (tile.rot + 2) % 4;
@@ -56,17 +69,18 @@ LEVELS.map((cfg, index) => {
   const migrationOk = Object.entries(tiles).every(([cell, tile]) => tile.kind !== 'leak'
     ? JSON.stringify(migrated[cell]) === JSON.stringify(savedTiles[cell])
     : migrated[cell].sealedRot === tile.sealedRot && migrated[cell].rot === savedTiles[cell].rot);
-  return { levelNo: index + 1, title: cfg.title, complete: !!flow, migrationOk };
+  return { levelNo: index + 1, title: cfg.title, complete: !!flow, migrationOk, initialGatesClosed, legacyGateMigrationOk };
 });
 `);
 for (const result of runtimeResults) {
+  if (!result.initialGatesClosed) errors.push(`Level ${result.levelNo} (${result.title}): new sluice gates must start closed`);
+  if (!result.legacyGateMigrationOk) errors.push(`Level ${result.levelNo} (${result.title}): old gate saves must remain passable`);
   if (!result.complete) errors.push(`Level ${result.levelNo} (${result.title}): actual gameplay engine cannot complete its generated solution`);
   if (!result.migrationOk) errors.push(`Level ${result.levelNo} (${result.title}): saved-run leak migration did not preserve player tile rotations`);
 }
 
 const dirs = ['N', 'E', 'S', 'W'];
 const opposite = { N: 'S', E: 'W', S: 'N', W: 'E' };
-const errors = [];
 const rotate = (dir, turns) => dirs[(dirs.indexOf(dir) + turns + 4) % 4];
 
 function validateLevel(cfg, levelNo) {
@@ -199,7 +213,7 @@ function validateLevel(cfg, levelNo) {
       if (solved === undefined) fail(`${kind} at ${cell} cannot serve ports ${ports.join(',')}`);
       else rotation = solved;
     }
-    tiles.set(cell, { kind, rotation, sealedRotation: rotation });
+    tiles.set(cell, { kind, rotation, sealedRotation: rotation, open: kind === 'gate' });
   }
 
   const pipePorts = tile => {
@@ -207,7 +221,11 @@ function validateLevel(cfg, levelNo) {
     return base.map(port => rotate(port, tile.rotation));
   };
   const nextFromTile = (tile, entry) => {
-    if (tile.kind === 'valve' || tile.kind === 'gate') return entry === dirs[tile.rotation] ? [dirs[(tile.rotation + 2) % 4]] : [];
+    if (tile.kind === 'gate') {
+      const ports = tile.open ? pipePorts(tile) : [];
+      return ports.includes(entry) ? ports.filter(port => port !== entry) : [];
+    }
+    if (tile.kind === 'valve') return entry === dirs[tile.rotation] ? [dirs[(tile.rotation + 2) % 4]] : [];
     if (tile.kind === 'leak' && tile.rotation !== tile.sealedRotation) return [];
     if (tile.kind === 'splitter') {
       const inlet = rotate('W', tile.rotation);
