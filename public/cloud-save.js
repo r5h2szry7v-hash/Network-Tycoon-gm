@@ -38,11 +38,8 @@ const gameStorage = {
     "network-tycoon-player-preferences-v1",
     "network-tycoon-player-legacy-v1"
   ],
-  networkTycoonRebuild: [
-    "network-tycoon-rebuild-save-v1",
-    "network-tycoon-rebuild-archives-v1",
-    "portfolio-companions-enabled-v1"
-  ],
+  // Every ID here must also be allowed by firestore.rules; the portfolio page
+  // syncs each one. Preview games register their own keys at runtime instead.
   matchGarden: ["matchGarden"],
   greatFlowExpedition: ["greatFlowExpedition"],
   starlightTracer: ["starlightTracer"],
@@ -365,8 +362,24 @@ function syncGame(uid, id) {
 async function syncScope(uid) {
   if (!uid) return;
   if (!portfolioMode) return syncGame(uid, gameId);
-  for (const id of Object.keys(gameStorage)) await syncGame(uid, id);
-  setStatus("Your game portfolio is synced.");
+  // Sync each game independently so one rejected or failed save cannot stop
+  // the games after it from syncing.
+  const ids = Object.keys(gameStorage);
+  const failures = [];
+  for (const id of ids) {
+    try {
+      await syncGame(uid, id);
+    } catch (error) {
+      failures.push(error);
+      console.warn(`Cloud save could not sync ${id}:`, error);
+    }
+  }
+  if (!failures.length) {
+    setStatus("Your game portfolio is synced.");
+    return;
+  }
+  if (failures.length === ids.length) throw failures[0];
+  setStatus(`Synced ${ids.length - failures.length} of ${ids.length} games. The rest are saved on this device and will retry.`);
 }
 async function getInitialUser() {
   if (auth.currentUser) return auth.currentUser;
