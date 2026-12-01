@@ -33,6 +33,7 @@ on:
       - feat/great-flow-endpoint-art
       - feat/great-flow-levels-149-200
       - feat/great-flow-levels-201-250
+      - feat/animated-cookie
 
 permissions:
   contents: read
@@ -119,6 +120,8 @@ jobs:
           html = html[:insertion] + "".join(tags) + html[insertion:]
           page.write_text(html)
           PY
+      - name: Add loading cookie to game pages
+        run: python3 scripts/inject-cookie-loader.py
       - name: Prepare shared PWA release
         run: |
           python3 - <<'PY'

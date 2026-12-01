@@ -108,6 +108,8 @@ jobs:
           html = html[:insertion] + "".join(tags) + html[insertion:]
           page.write_text(html)
           PY
+      - name: Add loading cookie to game pages
+        run: python3 scripts/inject-cookie-loader.py
       - name: Prepare shared PWA release
         run: |
           python3 - <<'PY'
