@@ -682,6 +682,21 @@ html[data-portfolio-color-mode=dark] #result-modal .retry-broken-heart svg{
 .flow-confirm h2{margin:0 0 8px;font:400 1.6rem/1.05 "Bubblegum Sans",system-ui,sans-serif;color:#173143}
 .flow-confirm p{margin:0 0 16px;color:#4d6670;line-height:1.45}
 .flow-confirm-actions{display:grid;gap:10px}
+
+/* Touch targets: at least 44 × 44 px. */
+.hint-tile{position:relative}
+.hint-tile::after{content:"";position:absolute;inset:50% auto auto 50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+@media(min-width:381px){.board-actions .hint-tile{width:44px;height:44px}}
+.flow-home-toggle{min-height:44px}
+
+/* Win dialog: keep the four sparks in the art area so they never cross the message text. */
+#result-dialog .spark{z-index:0;pointer-events:none;color:#f0b33b;text-shadow:0 0 8px #ffe08a;line-height:1}
+#result-dialog .spark.s1{left:9%;top:7%}
+#result-dialog .spark.s2{right:10%;top:11%}
+#result-dialog .spark.s3{left:15%;top:31%;bottom:auto;font-size:1.05rem}
+#result-dialog .spark.s4{right:16%;top:27%;bottom:auto;font-size:1.05rem}
+#result-dialog>:not(.spark){position:relative;z-index:1}
+#result-button{min-height:48px;padding-inline:22px}
 </style>
 
 <link href="/fonts/fonts.css" rel="stylesheet">
@@ -726,7 +741,7 @@ html[data-portfolio-motion=reduce] .gate-tile .gate-leaf,html[data-portfolio-mot
 <section id="game-home" aria-labelledby="home-title"><div class="home-shell"><div class="home-copy">
 <h1 id="home-title">Great Flow</h1>
 <div class="home-actions"><button class="home-action primary" id="new-game-button" type="button">▶ New game</button><button class="home-action" id="resume-game-button" type="button" disabled>↻ Resume game</button><button class="home-action" id="tutorial-button" type="button">✦ Tutorial</button><button class="home-action" id="settings-button" type="button">⚙ Settings</button><button class="cookie-shop-link" id="cookie-shop-open" type="button">🍪 Garden shop</button></div>
-<div class="home-account-row"><button class="home-account-button" type="button" data-cloud-login aria-label="Log in to save progress across devices"><span data-cloud-label>☁ Save across devices</span></button><a class="home-network-home" href="/">All games menu</a></div>
+<div class="nt-sync-slot" data-cloud-slot></div><div class="home-account-row"><a class="home-network-home" href="/">All games menu</a></div>
 </div>
 <div class="home-art" role="img" aria-label="A garden fountain with Mack and Pooch"><span class="home-sparkle one">✦</span><span class="home-sparkle two">✧</span>
 <div class="home-fountain" aria-hidden="true"><img class="home-fountain-art" src="/flow/assets/fountain-running.webp" alt=""><svg viewBox="0 0 220 230"><g class="home-water-motion" fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="home-water-ripple" d="M54 100Q77 94 99 100M119 100Q143 94 165 100M48 150Q72 143 96 149M125 149Q148 142 172 150" stroke="#efffff" stroke-width="2.2" opacity=".92"/><path class="home-water-fall" d="M57 99C58 112 52 126 52 138M164 99C163 113 170 127 171 139" stroke="#f2ffff" stroke-width="3" stroke-dasharray="7 10" opacity=".86"/></g></svg></div><div class="home-pets"><img src="/flow/assets/mack-intro-v2.webp" alt="Mack"><img src="/flow/assets/pooch-intro-v2.webp" alt="Pooch"></div></div></div></section><main id="flow-app" hidden>
@@ -1146,6 +1161,10 @@ function levelTimeLimit(){return LEVELS[levelIndex].time}
 function levelCookieReward(){return LEVELS[levelIndex].reward}
 function sceneSvg(cfg){const flows=cfg.flows||[cfg.flow],backdrop=cfg.bannerArt?'<image href="'+cfg.bannerArt+'" x="0" y="0" width="1200" height="360" preserveAspectRatio="xMidYMid slice"/>':'<rect width="1200" height="360" fill="url(#sky)"/><circle cx="1020" cy="63" r="90" fill="url(#sun)"/><circle cx="1020" cy="63" r="31" fill="#fff0aa"/><g fill="#fff" opacity=".68"><ellipse cx="180" cy="75" rx="54" ry="12"/><circle cx="161" cy="68" r="16"/><circle cx="184" cy="62" r="20"/><circle cx="207" cy="69" r="15"/></g>',levelArt=cfg.bannerArt?"":(cfg.art||"");return '<svg viewBox="0 0 1200 360" role="img" aria-labelledby="scene-title scene-desc" preserveAspectRatio="xMidYMid slice"><title id="scene-title">'+cfg.location+'</title><desc id="scene-desc">'+cfg.title+' awaits the flowing water.</desc><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="'+cfg.sky[0]+'"/><stop offset="1" stop-color="'+cfg.sky[1]+'"/></linearGradient><radialGradient id="sun"><stop stop-color="#fff5bd" stop-opacity=".95"/><stop offset="1" stop-color="#fff5bd" stop-opacity="0"/></radialGradient></defs>'+backdrop+levelArt+flows.map((flow,i)=>'<path class="scene-water" d="'+flow+'" fill="none" stroke="'+((cfg.flowColors||[])[i]==="azure"?"#36b9ed":(cfg.flowColors||[])[i]==="rose"?"#ff6e9c":"#56edee")+'" stroke-width="'+(i?8:11)+'" stroke-linecap="round" stroke-dasharray="18 15" style="animation-delay:'+i*.16+'s"/><path class="scene-water" d="'+flow+'" fill="none" stroke="#e8ffff" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 23" style="animation-delay:'+i*.16+'s"/>').join('')+'</svg>'}
 const LEVEL_ONE_SCENE=document.getElementById("hero-scene").innerHTML;
+// Wide screens show the banner as a thin strip; anchor the crop to the ground so the fountain stays in view.
+const wideHeroQuery=matchMedia("(min-aspect-ratio: 4/3) and (min-width: 900px)");
+function fitHeroScene(){document.querySelector("#hero-scene>svg")?.setAttribute("preserveAspectRatio",wideHeroQuery.matches?"xMidYMax slice":"xMidYMid slice")}
+wideHeroQuery.addEventListener?.("change",fitHeroScene);
 function installLevel(){
  const cfg=LEVELS[levelIndex],hero=document.getElementById("hero-scene");rows=cfg.rows||5;cols=cfg.cols||5;start=cfg.start??10;goals=cfg.goals||[cfg.goal??14];goal=goals[0];sourcePorts=cfg.sourcePorts||["E"];goalPorts=cfg.goalPorts||Object.fromEntries(goals.map(cell=>[cell,"S"]));sources=cfg.sources?.length?cfg.sources:[{cell:start,port:sourcePorts[0],ports:sourcePorts,color:"aqua"}];goalColors=cfg.goalColors||{};prisms=cfg.prisms||[];const grid=document.getElementById("pipe-grid");grid.style.setProperty("--pipe-cols",cols);grid.style.setProperty("--pipe-rows",rows);grid.setAttribute("aria-label",sources.length>1?"Pipe puzzle board; connect each colored source to its matching fountain without mixing":"Pipe puzzle board; "+(goals.length===1?"connect the source to the fountain":"connect the source to all "+goals.length+" fountains"));buildPuzzle(levelIndex);
  document.title="Great Flow Expedition · "+cfg.location;document.getElementById("location-title").textContent=cfg.location;document.querySelector(".flow-header").setAttribute("aria-label",cfg.location);
@@ -1153,7 +1172,7 @@ function installLevel(){
  document.getElementById("level-current").textContent=String(levelIndex+1).padStart(2,"0");document.getElementById("level-total").textContent=String(LEVELS.length).padStart(2,"0");
  document.getElementById("level-counter").setAttribute("aria-label","Level "+(levelIndex+1)+" of "+LEVELS.length);document.querySelector(".level-progress i").style.width=((levelIndex+1)/LEVELS.length*100)+"%";
  document.getElementById("result-kicker").textContent=cfg.location+" · Level "+(levelIndex+1);document.getElementById("guide-copy").textContent=cfg.opening;
- hero.classList.remove("world-awake","oops");hero.innerHTML=levelIndex===0?LEVEL_ONE_SCENE:sceneSvg(cfg);
+ hero.classList.remove("world-awake","oops");hero.innerHTML=levelIndex===0?LEVEL_ONE_SCENE:sceneSvg(cfg);fitHeroScene();
 }
 const directions=["N","E","S","W"],opposite={N:"S",E:"W",S:"N",W:"E"};
 let state={seconds:levelTimeLimit(),lives:3,moves:0,bulbHints:3,extraLifeHints:3,coins:0,started:false,ended:false,awaitingRetry:false,won:false,firstClear:false,runId:0},timerInterval=0;
