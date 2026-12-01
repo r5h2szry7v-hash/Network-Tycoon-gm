@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Release gate for Great Flow Expedition. Validates every authored route and
-// simulates directed, colored, sluice, leak, splitter, and bridge behavior.
+// Release gate for Great Flow Expedition. Validates authored routes and executes
+// the same puzzle-generation and flow functions used by gameplay.
 const fs = require('node:fs');
 const vm = require('node:vm');
 const file = 'public/flow/index.html';
@@ -16,6 +16,54 @@ if (setupEnd < 0) throw new Error('Could not find the end of the generated campa
 const campaignSource = 'const LEVELS=' + html.slice(arrayStart, arrayEnd + 3)
   + html.slice(arrayEnd + 3, setupEnd) + '\nLEVELS;';
 const levels = vm.runInNewContext(campaignSource);
+
+const puzzleEnd = html.indexOf('\nfunction levelTimeLimit', setupEnd);
+const flowStart = html.indexOf('\nfunction pipePorts', puzzleEnd);
+const flowEnd = html.indexOf('\nfunction svgFor', flowStart);
+if (puzzleEnd < 0 || flowStart < 0 || flowEnd < 0) throw new Error('Could not find gameplay puzzle or flow functions');
+const runtimePuzzleSource = html.slice(setupEnd, puzzleEnd);
+const runtimeFlowSource = html.slice(flowStart, flowEnd);
+const runtimeCampaignSource = campaignSource.replace(/\nLEVELS;$/, '');
+const runtimeResults = vm.runInNewContext(`
+${runtimeCampaignSource}
+const directions = ['N', 'E', 'S', 'W'];
+const opposite = { N: 'S', E: 'W', S: 'N', W: 'E' };
+let rows = 5, cols = 5, start = 10, goal = 14, goals = [14], sourcePorts = ['E'], goalPorts = { 14: 'S' };
+${runtimePuzzleSource}
+${runtimeFlowSource}
+LEVELS.map((cfg, index) => {
+  levelIndex = index;
+  rows = cfg.rows || 5;
+  cols = cfg.cols || 5;
+  start = cfg.start ?? 10;
+  goals = cfg.goals || [cfg.goal ?? 14];
+  goal = goals[0];
+  sourcePorts = cfg.sourcePorts || ['E'];
+  goalPorts = cfg.goalPorts || Object.fromEntries(goals.map(cell => [cell, 'S']));
+  sources = cfg.sources?.length ? cfg.sources : [{ cell: start, port: sourcePorts[0], ports: sourcePorts, color: 'aqua' }];
+  goalColors = cfg.goalColors || {};
+  prisms = cfg.prisms || [];
+  tiles = {};
+  buildPuzzle(index);
+  for (const [cell, rotation] of Object.entries(cfg.solution || {})) if (tiles[cell]) tiles[cell].rot = rotation;
+  const flow = flowIsComplete();
+  const savedTiles = JSON.parse(JSON.stringify(tiles));
+  for (const [cell, tile] of Object.entries(savedTiles)) if (tile.kind === 'leak') {
+    tile.rot = (tile.rot + 2) % 4;
+    tile.sealedRot = (tile.sealedRot + 1) % 4;
+  }
+  const migrated = migrateSavedRunTiles(savedTiles, tiles);
+  const migrationOk = Object.entries(tiles).every(([cell, tile]) => tile.kind !== 'leak'
+    ? JSON.stringify(migrated[cell]) === JSON.stringify(savedTiles[cell])
+    : migrated[cell].sealedRot === tile.sealedRot && migrated[cell].rot === savedTiles[cell].rot);
+  return { levelNo: index + 1, title: cfg.title, complete: !!flow, migrationOk };
+});
+`);
+for (const result of runtimeResults) {
+  if (!result.complete) errors.push(`Level ${result.levelNo} (${result.title}): actual gameplay engine cannot complete its generated solution`);
+  if (!result.migrationOk) errors.push(`Level ${result.levelNo} (${result.title}): saved-run leak migration did not preserve player tile rotations`);
+}
+
 const dirs = ['N', 'E', 'S', 'W'];
 const opposite = { N: 'S', E: 'W', S: 'N', W: 'E' };
 const errors = [];
