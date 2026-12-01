@@ -69,13 +69,15 @@ LEVELS.map((cfg, index) => {
   const migrationOk = Object.entries(tiles).every(([cell, tile]) => tile.kind !== 'leak'
     ? JSON.stringify(migrated[cell]) === JSON.stringify(savedTiles[cell])
     : migrated[cell].sealedRot === tile.sealedRot && migrated[cell].rot === savedTiles[cell].rot);
-  return { levelNo: index + 1, title: cfg.title, complete: !!flow, migrationOk, initialGatesClosed, legacyGateMigrationOk };
+  const staleLayoutOk = JSON.stringify(migrateSavedRunTiles({ 999: { kind: 'elbow', rot: 1 } }, tiles)) === JSON.stringify(tiles);
+  return { levelNo: index + 1, title: cfg.title, complete: !!flow, migrationOk, initialGatesClosed, legacyGateMigrationOk, staleLayoutOk };
 });
 `);
 for (const result of runtimeResults) {
   if (!result.initialGatesClosed) errors.push(`Level ${result.levelNo} (${result.title}): new sluice gates must start closed`);
   if (!result.legacyGateMigrationOk) errors.push(`Level ${result.levelNo} (${result.title}): old gate saves must remain passable`);
   if (!result.complete) errors.push(`Level ${result.levelNo} (${result.title}): actual gameplay engine cannot complete its generated solution`);
+  if (!result.staleLayoutOk) errors.push(`Level ${result.levelNo} (${result.title}): a run saved on an older layout must restart on the current board`);
   if (!result.migrationOk) errors.push(`Level ${result.levelNo} (${result.title}): saved-run leak migration did not preserve player tile rotations`);
 }
 
