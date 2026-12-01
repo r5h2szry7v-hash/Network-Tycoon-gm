@@ -1,10 +1,19 @@
-"""Add every local file the portfolio pages load to the service worker's precache list.
+"""Write the service worker's offline manifest: every local file the portfolio pages load,
+grouped by game, each with a short content fingerprint.
 
-Run by the deploy workflows after all pages are staged and patched, so a game opened
-offline for the first time has its scripts, styles, art and fonts already cached.
-Large level banners load on demand and stay out of the precache.
+Run by the deploy workflows after all pages are staged and patched.
+
+- "core" holds the game picker, offline page, privacy page, shared scripts, fonts, icons and
+  any file two or more games use. The service worker installs it first.
+- Each game group holds that game's page and the files only it uses. The worker caches the
+  game a player opens, then fills in the others in the background when the connection allows.
+- Fingerprints let a new release copy unchanged files from the previous cache instead of
+  downloading them again.
+
+Large level banners and download-only files load on demand and stay out of the manifest.
 """
 import base64
+import hashlib
 import json
 import re
 import sys
@@ -12,12 +21,28 @@ from pathlib import Path
 
 PUBLIC = Path("public")
 SW = PUBLIC / "service-worker.js"
-MARKER = "/* __PRECACHE_ASSETS__"
-PAGES = ["index.html", "offline.html", "flow/index.html", "match/index.html", "rescue/index.html",
-         "starlight/index.html", "tinker/index.html", "paws/index.html", "tycoon/index.html", "privacy/index.html"]
-SKIP_PREFIXES = ("/flow/assets/banners/", "/rebuild/", "/service-worker.js", "/version.json")
+MARKER = "/* __PRECACHE_MANIFEST__ */ {}"
+CORE_PAGES = ["index.html", "offline.html", "privacy/index.html"]
+GAME_PAGES = {
+    "flow": "flow/index.html",
+    "match": "match/index.html",
+    "paws": "paws/index.html",
+    "rescue": "rescue/index.html",
+    "starlight": "starlight/index.html",
+    "tinker": "tinker/index.html",
+    "tycoon": "tycoon/index.html",
+}
+# Always installed, even if no page references them directly.
+CORE_EXTRAS = [
+    "/manifest.webmanifest?v=icons-5", "/favicon.svg", "/favicon-32-v5.png",
+    "/icons/network-tycoon-192-v5.png", "/icons/network-tycoon-512-v5.png",
+    "/icons/network-tycoon-maskable-512-v5.png", "/icons/apple-touch-icon-v5.png",
+    "/fonts/fonts.css", "/cloud-save.js", "/portfolio-shell.js", "/update-manager.js",
+]
+SKIP_PREFIXES = ("/flow/assets/banners/", "/rebuild/", "/service-worker.js", "/version.json",
+                 "/starlight/shape-library.svg")  # the shape library is a download link only
 LIMIT_BYTES = 8 * 1024 * 1024
-REF = re.compile(r"""["'(]((?:\.{1,2}/|/)?[A-Za-z0-9_\-./]+\.(?:js|mjs|css|webp|png|svg|jpe?g|gif|woff2|json))(?:\?[^"')]*)?["')]""")
+REF = re.compile(r"""["'(]((?:\.{1,2}/|/)?[A-Za-z0-9_\-./]+\.(?:js|mjs|css|webp|png|svg|jpe?g|gif|woff2|json|webmanifest))(?:\?[^"')]*)?["')]""")
 BLOB = re.compile(r"atob\('([A-Za-z0-9+/=]{200,})'\)")
 
 
@@ -47,33 +72,69 @@ def resolve(ref: str, base_dir: str):
     return "/" + "/".join(out)
 
 
-found, queue, seen_files = set(), [PUBLIC / p for p in PAGES], set()
-while queue:
-    file = queue.pop()
-    if file in seen_files or not file.is_file():
-        continue
-    seen_files.add(file)
-    rel = "/" + file.relative_to(PUBLIC).as_posix()
-    base_dir = rel.rsplit("/", 1)[0] + "/"
-    for text in texts_in(file):
-        for ref in REF.findall(text):
-            if "://" in ref:
-                continue
-            path = resolve(ref, base_dir)
-            if path.startswith(SKIP_PREFIXES) or not (PUBLIC / path.lstrip("/")).is_file():
-                continue
-            found.add(path)
-            if path.endswith((".js", ".mjs", ".css")):
-                queue.append(PUBLIC / path.lstrip("/"))  # follow what scripts and styles load
+def page_url(page: str):
+    return "/" if page == "index.html" else "/" + page[: -len("index.html")] if page.endswith("/index.html") else "/" + page
+
+
+def file_for(url: str) -> Path:
+    path = url.split("?", 1)[0]
+    file = PUBLIC / path.lstrip("/")
+    return file / "index.html" if path.endswith("/") else file
+
+
+def reach(pages):
+    """Every local file the given pages load, following scripts and styles."""
+    found = {page_url(p) for p in pages}
+    queue, seen = [PUBLIC / p for p in pages], set()
+    while queue:
+        file = queue.pop()
+        if file in seen or not file.is_file():
+            continue
+        seen.add(file)
+        base_dir = "/" + file.relative_to(PUBLIC).parent.as_posix().strip(".") + "/"
+        base_dir = base_dir.replace("//", "/")
+        for text in texts_in(file):
+            for ref in REF.findall(text):
+                if "://" in ref:
+                    continue
+                path = resolve(ref, base_dir)
+                if path.startswith(SKIP_PREFIXES) or not (PUBLIC / path.lstrip("/")).is_file():
+                    continue
+                found.add(path)
+                if path.endswith((".js", ".mjs", ".css")):
+                    queue.append(PUBLIC / path.lstrip("/"))
+    return found
+
+
+core = reach(CORE_PAGES) | {u for u in CORE_EXTRAS if file_for(u).is_file()}
+per_game = {game: reach([page]) for game, page in GAME_PAGES.items()}
+uses = {}
+for files in per_game.values():
+    for url in files:
+        uses[url] = uses.get(url, 0) + 1
+core |= {url for url, count in uses.items() if count > 1}
+groups = {"core": sorted(core)}
+for game, files in per_game.items():
+    groups[game] = sorted(files - core)
+
+missing = [u for g in groups.values() for u in g if not file_for(u).is_file()]
+if missing:
+    sys.exit("Precache entries with no file: " + ", ".join(missing))
+
+
+def fingerprint(url):
+    return hashlib.sha256(file_for(url).read_bytes()).hexdigest()[:12]
+
+
+manifest = {name: [[url, fingerprint(url)] for url in urls] for name, urls in groups.items()}
+sizes = {name: sum(file_for(u).stat().st_size for u in urls) for name, urls in groups.items()}
+total = sum(sizes.values())
+if total > LIMIT_BYTES:
+    sys.exit(f"Precache would be {total / 1e6:.1f} MB, over the {LIMIT_BYTES / 1e6:.0f} MB limit; trim it first.")
 
 sw = SW.read_text()
 if MARKER not in sw:
     sys.exit("Precache marker missing from service-worker.js")
-core = set(re.findall(r'^\s+"(/[^"]*)"', sw.split("const CORE_FILES = [", 1)[1].split("];", 1)[0], re.M))
-extra = sorted(found - core)
-total = sum((PUBLIC / p.lstrip("/")).stat().st_size for p in found | {c for c in core if (PUBLIC / c.lstrip("/")).is_file()})
-if total > LIMIT_BYTES:
-    sys.exit(f"Precache would be {total / 1e6:.1f} MB, over the {LIMIT_BYTES / 1e6:.0f} MB limit; trim it first.")
-lines = "".join(f',\n  "{p}"' for p in extra)
-SW.write_text(re.sub(r"\n\s*/\* __PRECACHE_ASSETS__.*?\*/", lambda _: lines, sw, count=1, flags=re.S))
-print(f"Precache: {len(core)} core + {len(extra)} discovered files, {total / 1e6:.2f} MB")
+SW.write_text(sw.replace(MARKER, json.dumps(manifest, separators=(",", ":")), 1))
+print(f"Precache: {sum(len(v) for v in groups.values())} files, {total / 1e6:.2f} MB — "
+      + ", ".join(f"{name} {len(groups[name])} files {sizes[name] / 1e3:.0f} KB" for name in groups))

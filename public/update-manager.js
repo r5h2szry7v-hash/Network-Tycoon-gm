@@ -191,6 +191,27 @@
     }
   }
 
+  // Offline copies: this game straight away, the rest of the portfolio once the page has
+  // settled, and only when the browser does not report Data Saver or a very slow link.
+  function slowOrSavingData() {
+    const connection = navigator.connection;
+    return !!(connection && (connection.saveData || /(^|-)2g$/.test(connection.effectiveType || "")));
+  }
+  function primeOffline() {
+    navigator.serviceWorker.ready.then(function (ready) {
+      const worker = ready.active;
+      if (!worker) return;
+      const game = location.pathname.split("/").filter(Boolean)[0] || "";
+      worker.postMessage({ type: "PORTFOLIO_CACHE_GAME", game: game });
+      if (slowOrSavingData()) return;
+      const fillRest = function () { if (!slowOrSavingData()) worker.postMessage({ type: "PORTFOLIO_CACHE_ALL" }); };
+      setTimeout(function () {
+        if ("requestIdleCallback" in window) window.requestIdleCallback(fillRest, { timeout: 5000 });
+        else fillRest();
+      }, 8000);
+    }).catch(function () {});
+  }
+
   async function start() {
     if (!document.body) return;
     try {
@@ -199,6 +220,7 @@
         registration = await navigator.serviceWorker.register(WORKER_URL, { scope: "/" });
       }
       watchRegistration(registration);
+      primeOffline();
       await checkForUpdates();
       await registration.update().catch(function () {});
       if (registration.waiting && navigator.serviceWorker.controller) {
