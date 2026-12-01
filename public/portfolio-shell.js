@@ -125,7 +125,7 @@ function element(tag, attrs = {}, text = "") {
   for (const [key, value] of Object.entries(attrs)) {
     if (key === "className") node.className = value;
     else if (key === "value") node.value = value;
-    else if (key.startsWith("aria-") || ["href", "type", "title", "role"].includes(key)) node.setAttribute(key, String(value));
+    else if (key.startsWith("aria-") || key.startsWith("data-") || ["href", "type", "title", "role"].includes(key)) node.setAttribute(key, String(value));
   }
   if (text) node.textContent = text;
   return node;
@@ -194,6 +194,7 @@ export async function mountPortfolioShell(options = {}) {
   const gameSlug = location.pathname.split("/").filter(Boolean)[0] || "home";
   actions.append(element("a", { className: "portfolio-shell__feedback", href: "/feedback/?game=" + encodeURIComponent(gameSlug) }, "Send feedback"));
   actions.append(element("a", { className: "portfolio-shell__feedback", href: "/privacy/" }, "Privacy"));
+  actions.append(element("a", { className: "portfolio-shell__feedback", href: location.pathname, role: "button", "data-nt-share": "", "aria-label": "Share this game" }, "Share"));
   shell.append(brand, settingsToggle, actions);
   host.prepend(shell);
 
