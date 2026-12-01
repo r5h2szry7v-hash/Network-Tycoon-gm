@@ -29,9 +29,12 @@ a.back{display:block;margin-top:18px;color:#ffe9c7}
 <script>
 (() => {
   // Paste the Google Form's "Send → link" address here. Leave empty until the form exists.
-  const FORM_URL = "https://forms.gle/ukFtakCQscMvABieA";
+  const FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSdMSDIO586JWBkFNGuj3DJnVryk5urJWn4aE-yMDnCtKMDr7g/viewform";
   // Optional: the Google Form question ID for "Which game?" (from a pre-filled link, e.g. "entry.123456789").
-  const GAME_FIELD = "";
+  const GAME_FIELD = "entry.1837911423";
+  // Answers offered by the form's "Which game?" question; only these are pre-filled.
+  const FORM_CHOICES = { flow: "Great Flow Expedition", match: "Match Garden", paws: "Pawprint Pursuit", rescue: "Critter Rescue",
+    starlight: "Starlight Tracer", tinker: "Tinker Factory", tycoon: "Network Tycoon", home: "Game Picker Page" };
 
   const names = { flow: "Great Flow Expedition", match: "Match Garden", paws: "Pawprint Pursuit", rescue: "Critter Rescue",
     starlight: "Starlight Tracer", tinker: "Tinker Factory", tycoon: "Network Tycoon", rebuild: "Explore the City", home: "the game picker" };
@@ -47,7 +50,8 @@ a.back{display:block;margin-top:18px;color:#ffe9c7}
     return;
   }
   const url = new URL(FORM_URL);
-  if (GAME_FIELD && name) { url.searchParams.set("usp", "pp_url"); url.searchParams.set(GAME_FIELD, name); }
+  const choice = FORM_CHOICES[game || "home"];
+  if (GAME_FIELD && choice) { url.searchParams.set("usp", "pp_url"); url.searchParams.set(GAME_FIELD, choice); }
   const button = document.getElementById("open-form");
   button.href = url.toString();
   button.hidden = false;

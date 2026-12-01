@@ -73,7 +73,11 @@ jobs:
               noscript = """<!-- Google Tag Manager (noscript) -->
           <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TS2V39LR" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           <!-- End Google Tag Manager (noscript) -->"""
-              html = html.replace("<head>", "<head>\n" + head, 1)
+              analytics = '<script src="/analytics.js"></script>'
+              if analytics in html:
+                  html = html.replace(analytics, analytics + "\n" + head, 1)
+              else:
+                  html = html.replace("<head>", "<head>\n" + head, 1)
               html = re.sub(r"(<body(?:\s[^>]*)?>)", r"\1\n" + noscript, html, count=1, flags=re.I)
               page.write_text(html)
           PY
