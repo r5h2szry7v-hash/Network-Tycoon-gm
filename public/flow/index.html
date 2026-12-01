@@ -677,6 +677,11 @@ html[data-portfolio-color-mode=dark] #result-modal .retry-broken-heart g{
 html[data-portfolio-color-mode=dark] #result-modal .retry-broken-heart svg{
  filter:drop-shadow(0 4px 7px #ff829655);
 }
+.flow-confirm{width:min(calc(100vw - 32px),380px);border:1px solid #cfe5dc;border-radius:24px;padding:22px;background:#fbfff8;color:#173143;box-shadow:0 24px 70px #0b2a3045}
+.flow-confirm::backdrop{background:#0f2a2fa6;backdrop-filter:blur(4px)}
+.flow-confirm h2{margin:0 0 8px;font:400 1.6rem/1.05 "Bubblegum Sans",system-ui,sans-serif;color:#173143}
+.flow-confirm p{margin:0 0 16px;color:#4d6670;line-height:1.45}
+.flow-confirm-actions{display:grid;gap:10px}
 </style>
 
 <link href="/fonts/fonts.css" rel="stylesheet">
@@ -816,6 +821,7 @@ html[data-portfolio-motion=reduce] .gate-tile .gate-leaf,html[data-portfolio-mot
   <button class="button primary" id="result-button" type="button"></button>
  </div>
 </div>
+<dialog id="new-game-confirm" class="flow-confirm" aria-labelledby="new-game-confirm-title"><form method="dialog"><h2 id="new-game-confirm-title">Start a new expedition?</h2><p id="new-game-confirm-copy">A new expedition starts again at level 1 and resets your hints. Your cookies and garden shop items stay.</p><div class="flow-confirm-actions"><button id="new-game-keep" class="home-action primary" value="keep">Keep my progress</button><button class="home-action" value="restart">Start over</button></div></form></dialog>
 <script type="module">
 import { mountPortfolioShell } from "../portfolio-shell.js";
 const SAVE_KEY="greatFlowExpedition";
@@ -1459,7 +1465,15 @@ function syncMotion(){const settings=shell.getSettings();const reduce=settings.a
 document.addEventListener("portfolio:settings",syncMotion);syncMotion();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js",{scope:"/"}).catch(()=>{}));
 renderBoard();updateHud();updateResumeButton();
-document.getElementById("new-game-button").addEventListener("click",()=>{levelIndex=0;unlockedLevel=0;state.firstClear=false;state.bulbHints=3;state.extraLifeHints=3;state.moves=0;savedRun=null;runAvailable=false;startLevel(true)});
+function startNewCampaign(){levelIndex=0;unlockedLevel=0;state.firstClear=false;state.bulbHints=3;state.extraLifeHints=3;state.moves=0;savedRun=null;runAvailable=false;startLevel(true)}
+function confirmNewCampaign(){
+ const dialog=document.getElementById("new-game-confirm");
+ if(!dialog||typeof dialog.showModal!=="function"){if(window.confirm("Start a new expedition? This resets your levels and hints. Your cookies stay."))startNewCampaign();return}
+ const level=Math.max(levelIndex,unlockedLevel)+1;document.getElementById("new-game-confirm-copy").textContent="You’ve reached level "+level+". A new expedition starts again at level 1 and resets your hints. Your cookies and garden shop items stay.";
+ dialog.returnValue="";dialog.showModal();document.getElementById("new-game-keep").focus();
+}
+document.getElementById("new-game-confirm")?.addEventListener("close",event=>{if(event.currentTarget.returnValue==="restart")startNewCampaign()});
+document.getElementById("new-game-button").addEventListener("click",()=>{if(hasCampaignProgress()||runAvailable)confirmNewCampaign();else startNewCampaign()});
 document.getElementById("resume-game-button").addEventListener("click",()=>{if(!savedRun){if(!hasCampaignProgress())return;levelIndex=Math.max(0,Math.min(LEVELS.length-1,Math.max(levelIndex,unlockedLevel)));startLevel(true);return}levelIndex=Math.max(0,Math.min(LEVELS.length-1,savedRun.levelIndex));state.seconds=Math.max(1,Math.min(levelTimeLimit(),savedRun.seconds||levelTimeLimit()));state.lives=Math.max(1,Math.min(3,savedRun.lives||3));state.moves=Math.max(0,savedRun.moves||0);state.started=false;state.ended=false;state.awaitingRetry=false;state.won=false;runAvailable=true;document.getElementById("game-home").hidden=true;document.getElementById("flow-app").hidden=false;document.querySelector(".portfolio-shell").hidden=false;installLevel();tiles=migrateSavedRunTiles(savedRun.tiles||{},tiles);savedRun.tiles=JSON.parse(JSON.stringify(tiles));renderBoard();updateHud();say("mack",LEVELS[levelIndex].opening);startTimer();save()});
 function applyCookieCosmetic(){const art=document.querySelector(".home-art");if(!art)return;for(const id of COOKIE_COSMETICS)art.classList.remove("decor-"+id);if(activeCookieCosmetic)art.classList.add("decor-"+activeCookieCosmetic)}
 function applyCookieBoardSkin(){const grid=document.getElementById("pipe-grid");if(!grid)return;for(const skin of COOKIE_BOARD_SKINS)grid.classList.remove("skin-"+skin.id);if(activeCookieBoardSkin&&ownedCookieBoardSkins.includes(activeCookieBoardSkin))grid.classList.add("skin-"+activeCookieBoardSkin)}

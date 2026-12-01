@@ -3,6 +3,7 @@ name: Preview portfolio shell branch
 on:
   push:
     branches:
+      - fix/launch-game-bugs
       - feature/portfolio-game-shell
       - feature/shared-pwa-update-manager
       - feature/tinker-parts-store
