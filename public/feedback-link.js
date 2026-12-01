@@ -17,11 +17,20 @@
     feedback.textContent = "Send feedback";
     feedback.setAttribute("aria-label", "Send feedback about this game");
     feedback.classList.add("nt-feedback-link");
-    link.after(feedback);
+    const share = link.cloneNode(false);
+    share.removeAttribute("id");
+    share.dataset.feedbackAdded = "true";
+    share.dataset.ntShare = "";
+    share.href = location.pathname;
+    share.textContent = "Share";
+    share.setAttribute("role", "button");
+    share.setAttribute("aria-label", "Share this game");
+    share.classList.add("nt-share-link");
+    link.after(feedback, share);
   };
 
   const style = document.createElement("style");
-  style.textContent = ".nt-feedback-link{white-space:nowrap}.cross-game-links,.setup-nav{flex-wrap:wrap}";
+  style.textContent = ".nt-feedback-link,.nt-share-link{white-space:nowrap}.cross-game-links,.setup-nav{flex-wrap:wrap}";
   document.head.append(style);
 
   const scan = root => root.querySelectorAll('a[href="/"]').forEach(addBeside);

@@ -60,6 +60,12 @@
     }
   };
 
+  // share: count successful native shares from any game.
+  if (typeof navigator.share === "function") {
+    const nativeShare = navigator.share.bind(navigator);
+    navigator.share = data => nativeShare(data).then(result => { track("share", { method: "native" }); return result; });
+  }
+
   if (!isGamePage) return;
 
   // return_visit: per game, keyed on the player's local calendar day.
@@ -99,9 +105,4 @@
   });
   addEventListener("pagehide", endSegment);
 
-  // share: count successful native shares from any game.
-  if (typeof navigator.share === "function") {
-    const nativeShare = navigator.share.bind(navigator);
-    navigator.share = data => nativeShare(data).then(result => { track("share", { method: "native" }); return result; });
-  }
 })();

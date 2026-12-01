@@ -37,6 +37,7 @@ on:
       - feat/phase1-refine
       - feat/phase1-analytics-privacy
       - feat/custom-domain
+      - feat/share-button
 
 permissions:
   contents: read
