@@ -1,4 +1,5 @@
-"""Insert the loading cookie (scripts/cookie-loader.html) right after <body> in every game page.
+"""Insert the loading cookie (scripts/cookie-loader.html) right after <body> in every game page,
+and load the shared "Send feedback" link script (public/feedback-link.js).
 
 Run by the deploy workflows after Network Tycoon is staged under public/tycoon/.
 The game picker (public/index.html) has its own loading screen, and the offline page needs none.
@@ -20,5 +21,12 @@ for game in GAMES:
     body = re.search(r"<body\b[^>]*>", html, re.I)
     if not body:
         sys.exit(f"No <body> tag in {page}")
-    page.write_text(html[:body.end()] + "\n" + snippet + html[body.end():])
-    print(f"Loading cookie added to {page}")
+    html = html[:body.end()] + "\n" + snippet + html[body.end():]
+    feedback = '<script src="/feedback-link.js" defer></script>'
+    if feedback not in html:
+        head_close = html.lower().rfind("</head>")
+        if head_close < 0:
+            sys.exit(f"No </head> tag in {page}")
+        html = html[:head_close] + feedback + html[head_close:]
+    page.write_text(html)
+    print(f"Loading cookie and feedback link added to {page}")

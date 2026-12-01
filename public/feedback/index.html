@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#071a36">
+<title>Send feedback · Network Tycoon Games</title>
+<link rel="manifest" href="/manifest.webmanifest?v=icons-5"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-v5.png"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=cookie-5"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32-v5.png">
+<link href="/fonts/fonts.css" rel="stylesheet">
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#071a36;color:#ffe9c7;font:500 17px/1.5 'DM Sans',system-ui,sans-serif;text-align:center}
+main{width:min(92vw,440px);padding:32px 8px}
+img{width:96px;height:96px;border-radius:22px}
+h1{margin:18px 0 8px;font:800 1.6rem/1.2 'Outfit','DM Sans',sans-serif;color:#fff6e6}
+p{margin:0 0 22px;opacity:.9}
+a.button{display:inline-block;padding:13px 22px;border-radius:999px;background:#f28c30;color:#071a36;font-weight:800;text-decoration:none}
+a.back{display:block;margin-top:18px;color:#ffe9c7}
+</style>
+</head>
+<body>
+<main>
+  <img src="/icons/network-tycoon-192-v5.png" alt="">
+  <h1 id="heading">Thanks for helping!</h1>
+  <p id="message">Opening the feedback form…</p>
+  <a class="button" id="open-form" href="#" hidden>Open the feedback form</a>
+  <a class="back" id="back" href="/">Back to the games</a>
+</main>
+<script>
+(() => {
+  // Paste the Google Form's "Send → link" address here. Leave empty until the form exists.
+  const FORM_URL = "https://forms.gle/ukFtakCQscMvABieA";
+  // Optional: the Google Form question ID for "Which game?" (from a pre-filled link, e.g. "entry.123456789").
+  const GAME_FIELD = "";
+
+  const names = { flow: "Great Flow Expedition", match: "Match Garden", paws: "Pawprint Pursuit", rescue: "Critter Rescue",
+    starlight: "Starlight Tracer", tinker: "Tinker Factory", tycoon: "Network Tycoon", rebuild: "Explore the City", home: "the game picker" };
+  const game = new URLSearchParams(location.search).get("game") || "";
+  const name = names[game];
+  if (name && game !== "home") {
+    document.getElementById("heading").textContent = "Feedback on " + name;
+    document.getElementById("back").href = "/" + game + "/";
+    document.getElementById("back").textContent = "Back to " + name;
+  }
+  if (!FORM_URL) {
+    document.getElementById("message").textContent = "The feedback form is almost ready. Please check back soon.";
+    return;
+  }
+  const url = new URL(FORM_URL);
+  if (GAME_FIELD && name) { url.searchParams.set("usp", "pp_url"); url.searchParams.set(GAME_FIELD, name); }
+  const button = document.getElementById("open-form");
+  button.href = url.toString();
+  button.hidden = false;
+  setTimeout(() => location.replace(url.toString()), 900);
+})();
+</script>
+</body>
+</html>

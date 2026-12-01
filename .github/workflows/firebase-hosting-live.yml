@@ -132,6 +132,8 @@ jobs:
                   html = html[:offset] + script + html[offset:]
                   page.write_text(html)
           PY
+      - name: Build offline precache list
+        run: python3 scripts/build-precache.py
       - name: Validate app icons
         run: |
           python3 - <<'PY'

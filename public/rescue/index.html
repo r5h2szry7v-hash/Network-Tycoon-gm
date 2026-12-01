@@ -14,7 +14,7 @@
 <title>Critter Rescue</title>
 <script>(()=>{try{if(localStorage.getItem("critterRescue.darkMode")==="on")document.documentElement.classList.add("dark-mode")}catch(_){}})();</script>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800;900&display=swap');
+@import url('/fonts/fonts.css');
 :root{color-scheme:light;--ink:#213451;--muted:#687b90;--navy:#182d4b;--blue:#5275c7;--mint:#60cba7;--cream:#fbfaf4;--tile:#d8e4d5;--tile-dark:#c5d4c7;--accent:#8062e8;--accent-dark:#6848d5;--accent-soft:#f48bbc;--accent-tint:#f3efff}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;color:var(--ink);font-family:'DM Sans',system-ui,sans-serif;background:radial-gradient(ellipse at 8% 5%,#e2f6e5,transparent 32%),radial-gradient(ellipse at 92% 12%,#e8e4fb,transparent 34%),linear-gradient(150deg,#f4f7f0,#eef3f6 60%,#f8f0e9)}
@@ -217,7 +217,7 @@ html.dark-mode.clue-accessible .cell .num-1{color:#91d1ff}html.dark-mode.clue-ac
 </style>
 <link rel="stylesheet" href="/disable-text-selection.css">
   <link rel="stylesheet" href="/companion-layer.css">
-</head>
+<meta property="og:type" content="website"><meta property="og:site_name" content="Network Tycoon Games"><meta property="og:title" content="Critter Rescue"><meta property="og:description" content="Read the clues, uncover a safe trail, and guide three little friends home. Free in your browser."><meta property="og:url" content="https://network-tycoon-gm.web.app/rescue/"><meta property="og:image" content="https://network-tycoon-gm.web.app/og/rescue.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Critter Rescue: a phone showing the game beside its title"><meta name="twitter:card" content="summary_large_image"></head>
 <body>
 <!-- Google Tag Manager (noscript) -->
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TS2V39LR" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
@@ -266,9 +266,9 @@ const worlds={
 const levels={6:{hazards:5,introHazards:2,maxHazards:7,label:"Cozy"},8:{hazards:11,introHazards:6,maxHazards:14,label:"Wander"},10:{hazards:18,introHazards:11,maxHazards:22,label:"Explore"}};
  const difficultyRoundCount=10,difficultyWinsKey="critterRescue.difficultyWins";
 const worldOrder=["moon","reef","autumn","cloud"];
-function readStored(key,fallback){try{const v=localStorage.getItem(key);return v?JSON.parse(v):fallback}catch(_){return fallback}}
+function readStored(key,fallback){try{const v=localStorage.getItem(key);if(!v)return fallback;const parsed=JSON.parse(v);const same=Array.isArray(fallback)?Array.isArray(parsed):fallback&&typeof fallback==="object"?parsed&&typeof parsed==="object"&&!Array.isArray(parsed):typeof fallback==="number"?Number.isFinite(parsed):typeof parsed===typeof fallback;return same?parsed:fallback}catch(_){return fallback}}
 function storeValue(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch(_){}}
-function dailyDateKey(){return new Date().toISOString().slice(0,10)}
+function dailyDateKey(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`} // local date, so the daily trail changes at the player's midnight
 const rescueAvatars=[["🦊","Foxy"],["🐸","Peppy"],["🐼","Panda"],["🐱","Mittens"],["🐧","Waddles"],["🦄","Twinkle"],["🐻","Biscuit"],["🐨","Eucalyptus"],["🐙","Inky"]];
 const palettes=[{name:"Violet Bloom",colors:["#8062e8","#6848d5","#f48bbc"]},{name:"Coral Pop",colors:["#ef6d84","#c74768","#ffb28c"]},{name:"Ocean Tide",colors:["#40aaca","#287aaf","#82d7de"]},{name:"Mint Meadow",colors:["#4db98c","#31866f","#9ce2c2"]},{name:"Golden Glow",colors:["#dc942d","#aa671e","#ffd46f"]},{name:"Berry Plum",colors:["#ad5bbd","#773e91","#ed9fcf"]},{name:"Moonlit Forest",colors:["#326b57","#1e4738","#91c7a7"]},{name:"Twilight Plum",colors:["#65416f","#43284e","#c794cb"]},{name:"Deep Lagoon",colors:["#2f5d76","#1c3e55","#81b1c8"]}];
 function applyGamePalette(){const p=palettes.find(x=>x.name===gamePalette)||palettes[0];document.documentElement.style.setProperty("--accent",p.colors[0]);document.documentElement.style.setProperty("--accent-dark",p.colors[1]);document.documentElement.style.setProperty("--accent-soft",p.colors[2]);document.documentElement.style.setProperty("--accent-tint",p.colors[0]+"20")}

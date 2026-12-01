@@ -34,6 +34,7 @@ on:
       - feat/great-flow-levels-149-200
       - feat/great-flow-levels-201-250
       - feat/animated-cookie
+      - feat/phase1-refine
 
 permissions:
   contents: read
@@ -173,6 +174,8 @@ jobs:
           assert ".nt-coach-voice.portfolio-companion>span" in page, "Companion voice text must be allowed to shrink and wrap"
           PY
           node --check /tmp/network-tycoon-app.js
+      - name: Build offline precache list
+        run: python3 scripts/build-precache.py
       - name: Validate app icons
         run: |
           python3 - <<'PY'
