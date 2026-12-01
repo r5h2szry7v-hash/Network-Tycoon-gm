@@ -181,7 +181,19 @@ function updateButton() {
     button.setAttribute("aria-label", linked ? "Cloud account settings" : "Log in to sync your progress across devices");
     if (statusText) button.title = statusText;
   }
+  document.querySelectorAll(".nt-sync").forEach(control => {
+    const name = user?.displayName || user?.email || "";
+    control.classList.toggle("is-linked", linked);
+    control.querySelector("[data-nt-sync-icon]").innerHTML = linked ? LINKED_ICON : SYNC_ICON;
+    control.querySelector("[data-nt-sync-title]").textContent = linked ? "Synced across devices" : "Save across devices";
+    control.querySelector("[data-nt-sync-status]").textContent = linked ? (name ? "Signed in · " + name : "Signed in to your account") : "Guest · saved on this device only";
+  });
   document.querySelectorAll("[data-cloud-login]").forEach(entry => {
+    if (entry.classList.contains("nt-sync")) {
+      entry.setAttribute("aria-label", linked ? "Account and sync settings" : "Save your progress across devices");
+      if (statusText) entry.title = statusText;
+      return;
+    }
     const label = entry.querySelector("[data-cloud-label]");
     if (label) label.textContent = linked ? "☁ Account synced" : "☁ Log in to sync";
     entry.setAttribute("aria-label", linked ? "Cloud account settings" : "Log in to sync your progress across devices");
@@ -217,6 +229,23 @@ function mountStyles() {
 .cloud-email-field{width:100%;border:1px solid #cddadd;border-radius:11px;padding:12px;font:15px system-ui,sans-serif;margin:4px 0 2px}
 .cloud-status{min-height:20px;color:#42776f;font-size:12px;line-height:1.45;margin-top:8px}
 .cloud-conflict-actions{display:grid;gap:9px;margin-top:16px}
+button.nt-sync.nt-sync{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;max-width:340px;min-height:56px;margin:14px auto 0;padding:8px 12px 8px 8px;border:1px solid #d5e3e6;border-radius:16px;background:#fffffff0;color:#183847;font:600 1rem/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:left;text-transform:none;letter-spacing:0;cursor:pointer;box-shadow:0 1px 0 #1838470f,0 6px 18px #1838470f;-webkit-tap-highlight-color:transparent;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+button.nt-sync.nt-sync:hover{transform:translateY(-1px);border-color:#9fcbc0;box-shadow:0 2px 0 #1838470f,0 10px 22px #18384718}
+button.nt-sync.nt-sync:active{transform:translateY(0)}
+button.nt-sync.nt-sync:focus-visible{outline:3px solid #2aa58f;outline-offset:3px}
+.nt-sync .nt-sync__icon{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:linear-gradient(145deg,#2bb39b,#178a7a);color:#fff;box-shadow:inset 0 -2px 0 #0000001f}
+.nt-sync.is-linked .nt-sync__icon{background:linear-gradient(145deg,#e9f8f2,#d3f0e5);color:#fff}
+.nt-sync.is-linked .nt-sync__icon svg path:first-child{fill:#2bb39b}
+.nt-sync .nt-sync__text{display:grid;gap:2px;flex:1;min-width:0}
+.nt-sync .nt-sync__title{font-weight:800;font-size:.9375rem;color:inherit}
+.nt-sync .nt-sync__status{font-weight:600;font-size:.78rem;color:#5b7480;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nt-sync .nt-sync__chev{flex:none;font-size:1.5rem;line-height:1;color:#8aa2ab;margin-right:2px}
+button.nt-sync.nt-sync--dark{background:#ffffff12;border-color:#ffffff2e;color:#f2f7fb;box-shadow:none}
+button.nt-sync.nt-sync--dark:hover{border-color:#ffffff55;box-shadow:none}
+.nt-sync--dark .nt-sync__status{color:#b7c6d3}.nt-sync--dark .nt-sync__chev{color:#9fb3c4}
+@media (prefers-reduced-motion:reduce){button.nt-sync.nt-sync{transition:none}button.nt-sync.nt-sync:hover{transform:none}}
+html[data-portfolio-motion=reduce] button.nt-sync.nt-sync{transition:none}html[data-portfolio-motion=reduce] button.nt-sync.nt-sync:hover{transform:none}
+
 .cloud-prompt{position:fixed;inset:auto;margin:0;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:10001;width:min(calc(100% - 24px),420px);background:#fff;border:1px solid #d6e1e4;border-radius:18px;padding:16px 16px 10px;box-shadow:0 18px 50px #061c2b40;color:#183847;font-family:system-ui,sans-serif}
 .cloud-prompt h2{font:850 18px/1.15 system-ui,sans-serif;margin:0 0 6px}
 .cloud-prompt p{color:#4f6670;font-size:14px;line-height:1.45;margin:0 0 12px}
@@ -229,12 +258,59 @@ function mountStyles() {
 `;
   document.head.appendChild(style);
 }
+// One shared "Save across devices" control, rendered into each page's
+// [data-cloud-slot] so every game shows the same design in the same place.
+const SYNC_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M7.5 19a5 5 0 0 1-.9-9.92 6 6 0 0 1 11.5 1.3A4.3 4.3 0 0 1 17.7 19Z"/></svg>';
+const LINKED_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path fill="currentColor" d="M7.5 19a5 5 0 0 1-.9-9.92 6 6 0 0 1 11.5 1.3A4.3 4.3 0 0 1 17.7 19Z"/><path d="m9.2 13.6 2 2 3.9-4.1" fill="none" stroke="#178a7a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function renderSyncSlots() {
+  document.querySelectorAll("[data-cloud-slot]").forEach(slot => {
+    if (slot.querySelector(".nt-sync")) return;
+    const control = document.createElement("button");
+    control.type = "button";
+    control.className = "nt-sync";
+    control.setAttribute("data-cloud-login", "");
+    control.innerHTML = '<span class="nt-sync__icon" data-nt-sync-icon>' + SYNC_ICON + '</span><span class="nt-sync__text"><span class="nt-sync__title" data-nt-sync-title>Save across devices</span><span class="nt-sync__status" data-nt-sync-status>Guest · saved on this device only</span></span><span class="nt-sync__chev" aria-hidden="true">›</span>';
+    slot.appendChild(control);
+  });
+  applySyncTone();
+}
+function isDarkBehind(node) {
+  for (let el = node; el && el.nodeType === 1; el = el.parentElement) {
+    const color = getComputedStyle(el).backgroundColor;
+    const match = color.match(/[\d.]+/g);
+    if (!match || match.length < 3) continue;
+    const scale = color.startsWith("color(") ? 255 : 1; // color(srgb …) channels run 0–1
+    const [r, g, b] = match.slice(0, 3).map(n => Number(n) * scale);
+    const a = match.length > 3 ? Number(match[3]) : 1;
+    if (a < 0.5) continue;
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.42;
+  }
+  return matchMedia?.("(prefers-color-scheme: dark)").matches && document.documentElement.dataset.portfolioColorMode === "dark";
+}
+function applySyncTone() {
+  document.querySelectorAll(".nt-sync").forEach(control => {
+    const slot = control.parentElement;
+    if (!slot || !slot.offsetParent) return; // measure once it is on screen
+    control.classList.toggle("nt-sync--dark", isDarkBehind(slot));
+  });
+}
+function watchSyncTone() {
+  if (watchSyncTone.installed) return;
+  watchSyncTone.installed = true;
+  let queued = 0;
+  const queue = () => { cancelAnimationFrame(queued); queued = requestAnimationFrame(applySyncTone); };
+  new MutationObserver(queue).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ["class", "hidden", "data-portfolio-color-mode", "data-theme", "style"] });
+  matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", queue);
+  document.addEventListener("portfolio:settings", queue);
+}
 function ensureButton() {
   if (button || (!gameId && !portfolioMode)) return;
   mountStyles();
+  renderSyncSlots();
+  watchSyncTone();
   button = document.querySelector("[data-cloud-login]");
   if (button) {
-    button.classList.add("cloud-account-button");
+    if (!button.classList.contains("nt-sync")) button.classList.add("cloud-account-button");
   } else {
     button = document.createElement("button");
     button.type = "button";
