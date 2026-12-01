@@ -17,7 +17,9 @@ Chrome: `/usr/bin/google-chrome`; Playwright for Python.
 | `sw_bytes.py <port> <log> match [--redeploy src dst] [--save-data]` | Service-worker download bytes: first visit, after a deploy, offline first open |
 | `cloud_survey.py 390 844 phone` | Sign-in component size, placement and tone in every game |
 | `mockfb/` | Stand-in Firebase SDK (routed in by `common.use_mock_firebase`); `__mockAuthDelay` / `__mockDbDelay` in localStorage simulate slow sign-in |
-| `analysis/flow.js` + `flow_stats.py` | All 250 Flow levels from the game's own code; difficulty index, relief, spikes |
+| `analysis/flow.js [html] [out.json]` + `flow_stats.py [json]` | All 250 Flow levels from the game's own code; difficulty index on a fixed scale (launch-build maxima), relief, spikes |
+| `flow_levels_play.py <url> <flow html> [--old-html old.html --stale N] <levels…>` | Open chosen Flow levels from a save, screenshot, solve by tapping, check win + `level_complete`; `--stale` resumes a run saved on an older layout |
+| `analysis/flow_prism_gen.js [out.json]` | Seeded generator for the 6×6 prism chapter (201–250); scores layouts with the difficulty index and writes the data embedded as `PRISM_CHAPTER` |
 | `analysis/match_sim.py`, `paws_sim.py` | Player simulations for Match boards and Paws mazes |
 | `analysis/tinker.js` | Tinker generators, levels 1–70 |
 | `analysis/tycoon-run.mjs` | Tycoon engine with a scripted operator (too weak to quote; needs a better strategy) |

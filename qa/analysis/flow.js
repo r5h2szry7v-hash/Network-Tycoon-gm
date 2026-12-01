@@ -1,6 +1,7 @@
 // Run Great Flow's own campaign + puzzle builder for all 250 levels and measure each one.
+// Usage: node flow.js [path/to/flow/index.html] [out.json]
 const fs=require('fs'),vm=require('vm');
-const html=fs.readFileSync('/home/claude/network-tycoon-gm/public/flow/index.html','utf8');
+const html=fs.readFileSync(process.argv[2]||'/home/claude/network-tycoon-gm/public/flow/index.html','utf8');
 const a=html.indexOf('const LEVELS='),e=html.indexOf('\n];',a),setupEnd=html.indexOf('\nfunction buildPuzzle',e);
 const campaign='const LEVELS='+html.slice(a+13,e+3)+html.slice(e+3,setupEnd);
 const puzzleEnd=html.indexOf('\nfunction levelTimeLimit',setupEnd);
@@ -18,6 +19,6 @@ LEVELS.map((cfg,index)=>{rows=cfg.rows||5;cols=cfg.cols||5;prisms=cfg.prisms||[]
  const colors=new Set((cfg.sources||[]).map(x=>x.color)).size||1;
  return {level:index+1,location:cfg.location,title:cfg.title,rows,cols,cells:rows*cols,time:cfg.time,reward:cfg.reward,routes:routes.length,goals:(cfg.goals||[cfg.goal??14]).length,
   pathTiles,decoys:Object.keys(tiles).length-pathTiles,taps,kinds,colors,banner:!!cfg.bannerArt}})`);
-fs.writeFileSync('/home/claude/analysis/flow.json',JSON.stringify(out));
+fs.writeFileSync(process.argv[3]||'/home/claude/analysis/flow.json',JSON.stringify(out));
 console.log(out.length,'levels');
 for(const l of out.filter((l,i)=>i<12||i%25===0)) console.log(l.level,l.rows+'x'+l.cols,'t',l.time,'path',l.pathTiles,'decoy',l.decoys,'taps',l.taps,'routes',l.routes,'colors',l.colors,JSON.stringify(l.kinds));
