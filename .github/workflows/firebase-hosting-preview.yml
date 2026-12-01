@@ -170,6 +170,30 @@ jobs:
           assert ".nt-coach-voice.portfolio-companion>span" in page, "Companion voice text must be allowed to shrink and wrap"
           PY
           node --check /tmp/network-tycoon-app.js
+      - name: Validate app icons
+        run: |
+          python3 - <<'PY'
+          import base64, json, re, struct
+          from pathlib import Path
+          def png_size(data, label):
+              assert data[:8] == b"\x89PNG\r\n\x1a\n", f"{label} is not a valid PNG"
+              assert b"IEND" in data[-16:], f"{label} PNG is truncated"
+              return struct.unpack(">II", data[16:24])
+          manifest = json.loads(Path("public/manifest.webmanifest").read_text())
+          for icon in manifest["icons"]:
+              size = png_size(Path("public" + icon["src"]).read_bytes(), icon["src"])
+              assert "%dx%d" % size == icon["sizes"], f"{icon['src']} is {size}, manifest says {icon['sizes']}"
+          svg = Path("public/favicon.svg").read_text()
+          embedded = re.findall(r"data:image/png;base64,([A-Za-z0-9+/=]+)", svg)
+          assert embedded and "truncated" not in svg, "favicon.svg is missing or has a damaged embedded image"
+          for chunk in embedded:
+              png_size(base64.b64decode(chunk), "favicon.svg image")
+          pages = [Path("index.html"), *Path("public").rglob("*.html")]
+          for page in pages:
+              for href in re.findall(r'<link[^>]*rel="(?:icon|apple-touch-icon)"[^>]*href="([^"?]+)', page.read_text()):
+                  assert Path("public" + href).is_file(), f"{page} links a missing icon: {href}"
+          print("App icons are valid.")
+          PY
       - name: Validate PWA release artifacts
         run: |
           node --check public/update-manager.js
