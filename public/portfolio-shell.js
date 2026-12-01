@@ -191,7 +191,9 @@ export async function mountPortfolioShell(options = {}) {
   }
   const status = element("span", { className: "portfolio-shell__status", role: "status", "aria-live": "polite" }, "Device settings");
   actions.append(status);
-  actions.append(element("a", { className: "portfolio-shell__feedback", href: "/feedback/?game=" + encodeURIComponent(gameId || "") }, "Send feedback"));
+  const gameSlug = location.pathname.split("/").filter(Boolean)[0] || "home";
+  actions.append(element("a", { className: "portfolio-shell__feedback", href: "/feedback/?game=" + encodeURIComponent(gameSlug) }, "Send feedback"));
+  actions.append(element("a", { className: "portfolio-shell__feedback", href: "/privacy/" }, "Privacy"));
   shell.append(brand, settingsToggle, actions);
   host.prepend(shell);
 

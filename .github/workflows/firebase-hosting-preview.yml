@@ -35,6 +35,8 @@ on:
       - feat/great-flow-levels-201-250
       - feat/animated-cookie
       - feat/phase1-refine
+      - feat/phase1-analytics-privacy
+      - feat/custom-domain
 
 permissions:
   contents: read

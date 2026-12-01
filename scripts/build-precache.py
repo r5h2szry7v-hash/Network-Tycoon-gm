@@ -14,7 +14,7 @@ PUBLIC = Path("public")
 SW = PUBLIC / "service-worker.js"
 MARKER = "/* __PRECACHE_ASSETS__"
 PAGES = ["index.html", "offline.html", "flow/index.html", "match/index.html", "rescue/index.html",
-         "starlight/index.html", "tinker/index.html", "paws/index.html", "tycoon/index.html"]
+         "starlight/index.html", "tinker/index.html", "paws/index.html", "tycoon/index.html", "privacy/index.html"]
 SKIP_PREFIXES = ("/flow/assets/banners/", "/rebuild/", "/service-worker.js", "/version.json")
 LIMIT_BYTES = 8 * 1024 * 1024
 REF = re.compile(r"""["'(]((?:\.{1,2}/|/)?[A-Za-z0-9_\-./]+\.(?:js|mjs|css|webp|png|svg|jpe?g|gif|woff2|json))(?:\?[^"')]*)?["')]""")
