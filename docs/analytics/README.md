@@ -22,12 +22,11 @@ Both set `window['ga-disable-G-7KFBVB9P6D']` before Tag Manager loads.
 1. tagmanager.google.com → container GTM-TS2V39LR → **Admin → Import Container**.
 2. Choose `docs/analytics/gtm-ga4-network-tycoon.json`.
 3. Workspace: **Existing → Default Workspace**. Import option: **Merge → Rename conflicting tags, triggers, and variables**. Confirm.
-4. Check **Tags**. If a Google tag or GA4 Configuration tag for G-7KFBVB9P6D already existed, keep only one (otherwise page views count twice).
-
-The import adds:
-- **Google tag - GA4 G-7KFBVB9P6D** (All Pages) with `allow_google_signals` and `allow_ad_personalization_signals` set to `false`.
-- **GA4 event - Network Tycoon game events**: event name `{{Event}}`, fired by the custom-event trigger `^(game_start|level_complete|session_end|return_visit|share)$`.
-- Eight data layer variables `DLV - nt_*` that fill the event parameters.
+The container already has a Google tag for G-7KFBVB9P6D (it sends page views and enhanced
+measurement), so the import adds only the game events:
+- **GA4 event - Network Tycoon game events**: event name `{{Event}}`, sent to G-7KFBVB9P6D, fired by the
+  custom-event trigger `^(game_start|level_complete|session_end|return_visit|share)$`.
+- Eight data layer variables `DLV - nt_*` that fill the event parameters, and the built-in `Event` variable.
 
 ## 2. Test before publishing
 
