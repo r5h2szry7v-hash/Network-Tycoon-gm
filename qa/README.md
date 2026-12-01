@@ -1,0 +1,23 @@
+# QA harness
+
+Headless test tools used for the launch-game audit, the cloud-save fix and the difficulty analysis.
+Nothing here is deployed (Firebase serves `public/` only).
+
+Setup in a fresh session: `bash qa/setup.sh` — links this folder to `/home/claude/tools`, builds the
+site exactly as the deploy workflow does (`build.py` runs the workflow's own steps) and serves it on
+port 8080 with Firebase-style headers and gzip (`serve.js`, logs bytes per request).
+Chrome: `/usr/bin/google-chrome`; Playwright for Python.
+
+| Script | What it checks |
+| --- | --- |
+| `loadaudit.py fast\|slow4g flow match paws` | Load timings, transfer size, console errors, layout overflow at 390×844 |
+| `flow_play.py full\|reduced`, `match_play.py`, `paws_play.py 390 844 phone` | Play level 1 to a win, analytics events, save/resume, New-game confirmations |
+| `kick_repro.py <game> 3000` | Mid-game reload regression (slow sign-in, play during boot) |
+| `cloud_matrix.py [games…]` | Cloud-save safety on all 8 game pages: boot-window saves, other-device conflict mid-play, restore before play |
+| `sw_bytes.py <port> <log> match [--redeploy src dst] [--save-data]` | Service-worker download bytes: first visit, after a deploy, offline first open |
+| `cloud_survey.py 390 844 phone` | Sign-in component size, placement and tone in every game |
+| `mockfb/` | Stand-in Firebase SDK (routed in by `common.use_mock_firebase`); `__mockAuthDelay` / `__mockDbDelay` in localStorage simulate slow sign-in |
+| `analysis/flow.js` + `flow_stats.py` | All 250 Flow levels from the game's own code; difficulty index, relief, spikes |
+| `analysis/match_sim.py`, `paws_sim.py` | Player simulations for Match boards and Paws mazes |
+| `analysis/tinker.js` | Tinker generators, levels 1–70 |
+| `analysis/tycoon-run.mjs` | Tycoon engine with a scripted operator (too weak to quote; needs a better strategy) |
