@@ -28,8 +28,14 @@ const CORE_FILES = [
   "/images/dog-tan.webp",
   "/paws/images/cat-black-sleek.webp",
   "/paws/images/cat-black-fluffy.webp",
-  "/paws/images/cat-gray.webp"
+  "/paws/images/cat-gray.webp",
+  "/fonts/fonts.css",
+  "/fonts/dm-sans-wght.woff2",
+  "/fonts/outfit-wght.woff2",
+  "/fonts/bubblegum-sans-400.woff2"
+  /* __PRECACHE_ASSETS__ (scripts/build-precache.py adds every local file the games load) */
 ];
+const NETWORK_TIMEOUT_MS = 3000;
 
 self.addEventListener("install", event => {
   event.waitUntil(
@@ -68,27 +74,58 @@ self.addEventListener("fetch", event => {
 
   const isVersion = url.pathname === "/version.json";
   const isPage = request.mode === "navigate";
-  const isLocalAsset = /\.(?:html|css|js|mjs|json|svg|png|webp|woff2?)$/i.test(url.pathname);
+  const isCode = /\.(?:html|css|js|mjs|json|webmanifest)$/i.test(url.pathname);
+  const isMedia = /\.(?:svg|png|webp|jpe?g|gif|woff2?)$/i.test(url.pathname);
   if (isVersion) {
     // The version endpoint must reflect the current deployment while online.
     event.respondWith(fetch(request, { cache: "no-store" }));
     return;
   }
-  if (!isPage && !isLocalAsset) return;
+  if (isPage || isCode) event.respondWith(networkFirst(event, request, isPage));
+  else if (isMedia) event.respondWith(cacheFirst(event, request));
+});
 
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE_NAME);
+async function saveResponse(cache, request, response) {
+  if (response.ok && response.type === "basic") await cache.put(request, response.clone()).catch(() => {});
+  return response;
+}
+
+// Pages and code: newest version when the network answers within 3 s; otherwise the
+// cached copy now, while the network keeps going in the background to refresh the cache.
+async function networkFirst(event, request, isPage) {
+  const cache = await caches.open(CACHE_NAME);
+  const network = fetch(request, { cache: "no-cache" }).then(response => saveResponse(cache, request, response));
+  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), NETWORK_TIMEOUT_MS));
+  try {
+    return await Promise.race([network, timeout]);
+  } catch (_) {
+    const cached = await cache.match(request, { ignoreSearch: true });
+    if (cached) {
+      event.waitUntil(network.catch(() => {}));
+      return cached;
+    }
     try {
-      const response = await fetch(request, { cache: "no-cache" });
-      if (response.ok && response.type === "basic") {
-        await cache.put(request, response.clone()).catch(() => {});
-      }
-      return response;
+      return await network;
     } catch (_) {
-      const cached = await cache.match(request, { ignoreSearch: true });
-      if (cached) return cached;
       if (isPage) return (await cache.match("/offline.html")) || Response.error();
       return Response.error();
     }
-  })());
-});
+  }
+}
+
+// Images and fonts: serve the cached copy straight away and refresh it in the background.
+// Each deployment starts a fresh cache, so changed art appears after the next update.
+async function cacheFirst(event, request) {
+  const cache = await caches.open(CACHE_NAME);
+  const cached = await cache.match(request, { ignoreSearch: true });
+  const network = fetch(request).then(response => saveResponse(cache, request, response));
+  if (cached) {
+    event.waitUntil(network.catch(() => {}));
+    return cached;
+  }
+  try {
+    return await network;
+  } catch (_) {
+    return Response.error();
+  }
+}
