@@ -87,8 +87,16 @@ let onlineRetryInstalled = false;
 let cloudStartId = null;
 let cloudStartPromise = null;
 let storageWatcherInstalled = false;
-const deferredCloudRestores = new Map();
+// A cloud save that would replace the running game is held here instead of reloading
+// mid-play. Uploads for a held game pause so neither copy is overwritten before the
+// player chooses. Keyed by game ID: { uid, cloud, cloudTime }.
+const heldCloudSaves = new Map();
 let flowRestoreObserver = null;
+let playerInteracted = false;
+// Set just before a restore reload: the game's own unload save must not overwrite
+// the restored copy with the progress that was in memory.
+let reloadingForRestore = null;
+let promptNode = null;
 
 const metaKey = id => "__firebaseCloudMeta_" + id;
 const saveRef = (uid, id) => doc(db, "users", uid, "saves", id);
@@ -209,6 +217,14 @@ function mountStyles() {
 .cloud-email-field{width:100%;border:1px solid #cddadd;border-radius:11px;padding:12px;font:15px system-ui,sans-serif;margin:4px 0 2px}
 .cloud-status{min-height:20px;color:#42776f;font-size:12px;line-height:1.45;margin-top:8px}
 .cloud-conflict-actions{display:grid;gap:9px;margin-top:16px}
+.cloud-prompt{position:fixed;inset:auto;margin:0;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:10001;width:min(calc(100% - 24px),420px);background:#fff;border:1px solid #d6e1e4;border-radius:18px;padding:16px 16px 10px;box-shadow:0 18px 50px #061c2b40;color:#183847;font-family:system-ui,sans-serif}
+.cloud-prompt h2{font:850 18px/1.15 system-ui,sans-serif;margin:0 0 6px}
+.cloud-prompt p{color:#4f6670;font-size:14px;line-height:1.45;margin:0 0 12px}
+.cloud-prompt-actions{display:grid;gap:8px}
+.cloud-prompt button{min-height:44px;border:1px solid #d6e1e4;background:#f7faf9;color:#203d48;border-radius:12px;padding:10px 14px;font:800 14px system-ui,sans-serif;cursor:pointer}
+.cloud-prompt .cloud-primary{background:#158777;color:#fff;border-color:#158777}
+.cloud-prompt .cloud-prompt-later{display:block;width:100%;background:transparent;border-color:transparent;color:#617680;margin-top:4px}
+.cloud-prompt button:disabled{opacity:.58;cursor:not-allowed}
 @media(max-width:650px){.cloud-account-button{padding:8px 9px;font-size:11px}.cloud-home-login{padding:8px 9px!important;font-size:11px!important}.cloud-account-button [data-cloud-long]{display:none}.cloud-card{padding:20px}.cloud-overlay{padding:12px}}
 `;
   document.head.appendChild(style);
@@ -271,18 +287,17 @@ async function writeCloud(uid, id, payload) {
     updatedAtMs: modifiedAtMs,
     updatedAt: serverTimestamp()
   });
-  putMeta(id, { ownerUid: uid, modifiedAtMs });
+  putMeta(id, { ownerUid: uid, modifiedAtMs, syncedCloudMs: modifiedAtMs });
   clearRestoreReload(uid, id);
   setStatus("Progress synced to your account.");
 }
-async function restoreCloud(uid, id, payload, timestampMs) {
+async function restoreCloud(uid, id, payload, timestampMs, { force = false } = {}) {
   const nextPayload = payload || {};
-  if (id === "greatFlowExpedition" && isGreatFlowGameplayActive()) {
-    deferredCloudRestores.set(id, { uid, timestampMs });
-    setStatus("Cloud progress is ready. It will apply when you return to Great Flow home.");
+  if (!force && id === gameId && isGameplayActive(id)) {
+    holdForPlayer(uid, id, nextPayload, timestampMs);
     return;
   }
-  deferredCloudRestores.delete(id);
+  heldCloudSaves.delete(id);
   let reloadAlreadyUsed = false;
   try { reloadAlreadyUsed = sessionStorage.getItem(restoreReloadKey(uid, id)) === "1"; } catch {}
   setLocalPayload(id, nextPayload);
@@ -291,7 +306,8 @@ async function restoreCloud(uid, id, payload, timestampMs) {
     setStatus("Your cloud save is safe, but this browser could not keep its device copy. Check site storage settings, then open account settings to try again.");
     return;
   }
-  putMeta(id, { ownerUid: uid, modifiedAtMs: Number(timestampMs) || Date.now() });
+  const restoredAt = Number(timestampMs) || Date.now();
+  putMeta(id, { ownerUid: uid, modifiedAtMs: restoredAt, syncedCloudMs: restoredAt });
   setStatus("Cloud progress restored.");
   if (id === gameId) {
     // The games read localStorage during startup. Reload once to apply the
@@ -305,11 +321,16 @@ async function restoreCloud(uid, id, payload, timestampMs) {
       setStatus("The cloud save is safe, but this browser blocked the one-time restore reload. Check site storage settings, then reload once.");
       return;
     }
+    reloadingForRestore = id;
     window.location.reload();
   }
 }
 async function syncGameInternal(uid, id) {
   if (!uid || !id) return;
+  if (heldCloudSaves.has(id)) {
+    setStatus("Saved on this device. Choose which progress to keep to resume cloud sync.");
+    return;
+  }
   const local = localPayload(id);
   const meta = parseMeta(id);
   const snap = await getDoc(saveRef(uid, id));
@@ -336,13 +357,27 @@ async function syncGameInternal(uid, id) {
   }
   if (equalPayload(local, cloud)) {
     clearRestoreReload(uid, id);
-    putMeta(id, { ownerUid: uid, modifiedAtMs: Math.max(meta.modifiedAtMs || 0, cloudTime) });
+    putMeta(id, { ownerUid: uid, modifiedAtMs: Math.max(meta.modifiedAtMs || 0, cloudTime), syncedCloudMs: cloudTime });
     setStatus("Progress is synced.");
     return;
   }
   if (meta.ownerUid === uid) {
-    if ((meta.modifiedAtMs || 0) > cloudTime) await writeCloud(uid, id, local);
-    else await restoreCloud(uid, id, cloud, cloudTime);
+    // Three-way compare against the cloud copy this device last matched. Saves from
+    // before syncedCloudMs existed fall back to the older timestamp rule.
+    const modified = Number(meta.modifiedAtMs) || 0;
+    const synced = Number.isFinite(Number(meta.syncedCloudMs)) ? Number(meta.syncedCloudMs) : Math.min(modified, cloudTime);
+    const cloudChanged = cloudTime > synced;
+    const deviceChanged = modified > synced;
+    if (!cloudChanged) await writeCloud(uid, id, local);
+    else if (!deviceChanged || (cloudTime > modified && !isGameplayActive(id))) await restoreCloud(uid, id, cloud, cloudTime);
+    else await resolveConflict(uid, id, local, cloud, cloudTime);
+    return;
+  }
+  await resolveConflict(uid, id, local, cloud, cloudTime);
+}
+async function resolveConflict(uid, id, local, cloud, cloudTime) {
+  if (id === gameId && isGameplayActive(id)) {
+    holdForPlayer(uid, id, cloud, cloudTime);
     return;
   }
   const useDevice = await showChoice(
@@ -353,8 +388,8 @@ async function syncGameInternal(uid, id) {
       { label: "Keep this device's progress", value: "device" }
     ]
   );
-  if (useDevice === "device") await writeCloud(uid, id, local);
-  else await restoreCloud(uid, id, cloud, cloudTime);
+  if (useDevice === "device") await writeCloud(uid, id, localPayload(id));
+  else await restoreCloud(uid, id, cloud, cloudTime, { force: true });
 }
 function syncGame(uid, id) {
   const task = syncQueue.then(() => syncGameInternal(uid, id));
@@ -408,6 +443,84 @@ async function completeEmailLink() {
   history.replaceState({}, document.title, location.pathname);
   return true;
 }
+// True once the player is playing, so a cloud restore must not reload the page.
+// Great Flow has a home screen that is safe to reload; on every other game page the
+// first tap or key press (outside the cloud-save UI) counts as play.
+function isGameplayActive(id) {
+  if (!id || id !== gameId) return false;
+  if (id === "greatFlowExpedition" && document.getElementById("game-home")) return isGreatFlowGameplayActive();
+  return playerInteracted;
+}
+function watchPlayerInteraction() {
+  if (watchPlayerInteraction.installed) return;
+  watchPlayerInteraction.installed = true;
+  const mark = event => {
+    if (event.target?.closest?.(".cloud-overlay,.cloud-prompt,.cloud-account-button,[data-cloud-login]")) return;
+    playerInteracted = true;
+  };
+  window.addEventListener("pointerdown", mark, { capture: true, passive: true });
+  window.addEventListener("keydown", mark, { capture: true, passive: true });
+}
+function holdForPlayer(uid, id, cloud, cloudTime) {
+  heldCloudSaves.set(id, { uid, cloud, cloudTime });
+  if (id === "greatFlowExpedition" && document.getElementById("game-home")) {
+    setStatus("Cloud progress is ready. You can choose which progress to keep when you return to Great Flow home.");
+    return;
+  }
+  setStatus("Newer progress is in your account. Choose which progress to keep.");
+  showCloudPrompt(id);
+}
+function releaseHold(id) {
+  heldCloudSaves.delete(id);
+  promptNode?.remove();
+  promptNode = null;
+}
+function showCloudPrompt(id) {
+  mountStyles();
+  promptNode?.remove();
+  const node = document.createElement("section");
+  node.className = "cloud-prompt";
+  node.setAttribute("role", "dialog");
+  node.setAttribute("aria-labelledby", "cloud-prompt-title");
+  node.innerHTML = `<h2 id="cloud-prompt-title">Newer progress found</h2>
+    <p>Your account has progress saved from another device. Load it now (this reopens the game), or keep playing with this device's progress.</p>
+    <div class="cloud-prompt-actions">
+      <button type="button" class="cloud-primary" data-cloud-load>Load account progress</button>
+      <button type="button" data-cloud-keep>Keep this device's progress</button>
+    </div>
+    <button type="button" class="cloud-prompt-later" data-cloud-later aria-label="Decide later">Decide later</button>`;
+  const run = async (button, task) => {
+    node.querySelectorAll("button").forEach(entry => { entry.disabled = true; });
+    try { await task(); }
+    catch (error) {
+      console.warn("Cloud save choice could not be applied:", error);
+      setStatus(friendlyError(error));
+      node.querySelectorAll("button").forEach(entry => { entry.disabled = false; });
+    }
+  };
+  node.querySelector("[data-cloud-load]").onclick = event => run(event.currentTarget, async () => {
+    const held = heldCloudSaves.get(id);
+    if (!held) return releaseHold(id);
+    releaseHold(id);
+    await restoreCloud(held.uid, id, held.cloud, held.cloudTime, { force: true });
+  });
+  node.querySelector("[data-cloud-keep]").onclick = event => run(event.currentTarget, async () => {
+    const held = heldCloudSaves.get(id);
+    releaseHold(id);
+    if (held) await writeCloud(held.uid, id, localPayload(id));
+  });
+  node.querySelector("[data-cloud-later]").onclick = () => {
+    node.remove();
+    if (promptNode === node) promptNode = null;
+  };
+  document.body.appendChild(node);
+  // Top layer when supported, so no game dialog or overlay can cover the choice.
+  if (typeof node.showPopover === "function") {
+    node.setAttribute("popover", "manual");
+    try { node.showPopover(); } catch {}
+  }
+  promptNode = node;
+}
 function isGreatFlowGameplayActive() {
   const home = document.getElementById("game-home");
   const game = document.getElementById("flow-app");
@@ -420,11 +533,11 @@ function watchDeferredCloudRestore(id) {
   if (!home || !game) return;
   const applyWhenSafe = () => {
     if (isGreatFlowGameplayActive()) return;
-    const pending = deferredCloudRestores.get(id);
+    const pending = heldCloudSaves.get(id);
     if (!pending || auth.currentUser?.uid !== pending.uid) return;
-    deferredCloudRestores.delete(id);
+    heldCloudSaves.delete(id);
     syncGame(pending.uid, id).catch(error => {
-      deferredCloudRestores.set(id, pending);
+      heldCloudSaves.set(id, pending);
       console.warn("Deferred cloud progress could not be applied:", error);
       setStatus("Cloud progress is ready. It will retry when you return to Great Flow home.");
     });
@@ -440,14 +553,18 @@ function installStorageWatcher() {
   const originalSet = Storage.prototype.setItem;
   Storage.prototype.setItem = function(key, value) {
     const changedKey = String(key);
+    if (reloadingForRestore && this === localStorage && !suppress && (gameStorage[reloadingForRestore] || []).includes(changedKey)) return;
     const previousValue = this === localStorage ? originalGet.call(this, changedKey) : null;
     const nextValue = String(value);
     originalSet.call(this, key, value);
     const changedGame = Object.keys(gameStorage).find(id => gameStorage[id].includes(changedKey));
     if (this !== localStorage || suppress || !changedGame || (!portfolioMode && changedGame !== gameId) || previousValue === nextValue) return;
-    if (!ready) { dirtyDuringBoot = true; return; }
+    // Timestamp every device change, including saves made while sync is still
+    // starting, so the device copy is never mistaken for an older one.
     const meta = parseMeta(changedGame);
-    putMeta(changedGame, { ownerUid: auth.currentUser?.uid || meta.ownerUid || null, modifiedAtMs: Date.now() });
+    putMeta(changedGame, { ...meta, ownerUid: auth.currentUser?.uid || meta.ownerUid || null, modifiedAtMs: Date.now() });
+    if (!ready) { dirtyDuringBoot = true; return; }
+    if (heldCloudSaves.has(changedGame)) return;
     clearTimeout(syncTimer);
     syncTimer = setTimeout(() => {
       syncTimer = 0;
@@ -574,6 +691,7 @@ async function startCloudSyncInternal(id) {
   portfolioMode = id === "portfolio";
   gameId = gameStorage[id] ? id : null;
   watchDeferredCloudRestore(gameId);
+  if (gameId) watchPlayerInteraction();
   if (!onlineRetryInstalled) {
     onlineRetryInstalled = true;
     window.addEventListener("online", async () => {
