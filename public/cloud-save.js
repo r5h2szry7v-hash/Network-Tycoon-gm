@@ -22,7 +22,9 @@ import {
 
 const firebaseConfig = {
   apiKey: "AIzaSyBhsKlogLmtsL92MvrCWV8ER4IA4hJ-pKk",
-  authDomain: "network-tycoon-gm.web.app",
+  // Sign-in redirects must stay on the page's own domain (Safari and Chrome block cross-site auth storage).
+  // Firebase Hosting serves /__/auth/ on every connected domain; preview channels use the default one.
+  authDomain: ["networktycoongames.com", "www.networktycoongames.com"].includes(location.hostname) ? location.hostname : "network-tycoon-gm.web.app",
   projectId: "network-tycoon-gm",
   storageBucket: "network-tycoon-gm.firebasestorage.app",
   messagingSenderId: "948292690047",
