@@ -53,6 +53,7 @@ on:
       - feat/tycoon-townsfolk
       - feat/tycoon-recap
       - feat/tycoon-art
+      - feat/tycoon-drive-25d
 
 permissions:
   contents: read

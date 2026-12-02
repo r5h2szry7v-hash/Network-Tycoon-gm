@@ -18,6 +18,7 @@ Further work goes on new branches with a preview link; merge only when Gary says
 ## What exists now
 
 **Road** (canvas, portrait)
+- Drawn in 2.5D by `tycoon-src/modules/drive.js` (branch `feat/tycoon-drive-25d`): a chase-cam road with curves, hills, haze, day and night, seasons, and Mack and Pooch riding at the back of the truck. Art rules: `docs/NETWORK-TYCOON-ART-DIRECTION.md`.
 - The truck drives past neighborhoods. They show lit windows for customers, crews and cones while building, outages, a "grumpy" badge, speed moods, and parked rival vans.
 - Weekly "+N 🏠" pop-ups and month gates; seasons tint the ground.
 - **Tray**: waiting choices never stop the truck. Mack applies a safe default at month's end for skipped ones (repairs get a temporary fix, otherwise defer; rival and partnership offers are held; world events are passed or delayed; hiring and upgrade offers are declined; Speed Waves are waited out). Big incidents (crisis) still open.

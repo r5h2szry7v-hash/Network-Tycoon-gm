@@ -17,6 +17,7 @@
   "app.js",
   "route-view.js",
   "art.js",
+  "drive.js",
   "townsfolk.js",
   "recap.js"
  ]

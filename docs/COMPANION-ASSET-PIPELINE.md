@@ -18,6 +18,10 @@ This lightweight pipeline keeps Mack and Pooch consistent wherever the shared po
 
 Use optimized transparent WebP for runtime portraits. Keep the full silhouette and similar visual scale inside the canvas so changing characters does not move the guidance text. The shared CSS scales the portrait from 44 to 52 pixels; retain sufficient source detail for that range.
 
+## Mack and Pooch on the road (Network Tycoon)
+
+On the 2.5D road (`tycoon-src/modules/drive.js`) the same two WebPs ride at the back of the player's vehicle with their paws on the sill. They breathe (a squish anchored at the paws: Mack 1.9 s, Pooch 1.35 s) and react to road events with whole-image motion: hop, bounce, wiggle, tilt, look and duck. All motion stops under reduced motion. The reaction table and the rules for future layered art are in `docs/NETWORK-TYCOON-ART-DIRECTION.md` (section 7).
+
 ## Adding an asset or motion state
 
 1. Add the approved runtime image under `public/images/` and note its source and dimensions in this document.
