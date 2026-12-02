@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14243b">
+<title>Network Tycoon — Living District Prototype</title>
+<style>
+:root{color-scheme:dark;--navy:#14243b;--navy2:#1c304b;--cream:#f5f0e5;--muted:#b8c5cf;--orange:#f4a340;--mint:#9ed5b1;--line:#ffffff24}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0c1829;color:var(--cream);font:15px/1.35 system-ui,-apple-system,Segoe UI,sans-serif}button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:3px solid #ffd17b;outline-offset:3px}
+.app{height:100dvh;display:grid;grid-template-rows:auto 1fr auto;max-width:1600px;margin:auto;background:radial-gradient(ellipse at 45% 65%,#334c61,#0d1a2b 78%);padding:12px clamp(12px,2vw,28px) max(12px,env(safe-area-inset-bottom));gap:10px}
+header{display:flex;align-items:center;gap:12px;min-height:52px}.brand{font-weight:900;letter-spacing:.06em;font-size:14px;color:#fff;white-space:nowrap}.brand b{color:var(--orange)}.chapter{color:var(--muted);font-size:13px;white-space:nowrap}.hud{margin-left:auto;display:flex;gap:7px}.pill{border:1px solid var(--line);background:#182a40d9;border-radius:14px;padding:7px 11px;min-width:86px;text-align:center}.pill small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.1em}.pill strong{font-size:14px}.iconBtn{width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:#182a40;display:grid;place-items:center}
+.world{position:relative;min-height:0;border:1px solid #ffffff28;border-radius:25px;overflow:hidden;background:#a9d5de;box-shadow:0 20px 70px #0007;isolation:isolate}
+.world svg{width:100%;height:100%;display:block}
+.world:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#10243a14 0%,transparent 44%,#14243b34 100%)}
+.regionTag{position:absolute;z-index:1;left:18px;top:16px;padding:9px 13px;border-radius:14px;background:#14243be6;border:1px solid #ffffff30;box-shadow:0 7px 22px #10243b40}.regionTag strong{display:block;font-size:14px}.regionTag span{font-size:11px;color:#cbd7dc}
+.worldHint{position:absolute;right:18px;top:16px;z-index:2;color:#fff;background:#14243bd9;border:1px solid #ffffff30;border-radius:13px;padding:8px 11px;font-size:12px}
+.route{position:absolute;z-index:2;left:50%;bottom:15px;transform:translateX(-50%);display:flex;align-items:center;gap:7px;background:#14243bd9;border:1px solid #ffffff38;border-radius:18px;padding:8px 12px;font-size:11px;color:#d8e3e8;white-space:nowrap}.route i{width:7px;height:7px;background:#8496a3;border-radius:50%}.route i.done{background:var(--mint);box-shadow:0 0 10px var(--mint)}.route i.here{background:var(--orange);box-shadow:0 0 12px var(--orange)}
+footer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:stretch;min-height:116px}.story{border:1px solid var(--line);background:linear-gradient(110deg,#182a40f5,#1d3149ed);border-radius:20px;padding:12px 16px;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;min-width:0}.dog{width:55px;height:55px;border-radius:18px;background:#e9c69a;display:grid;place-items:center;flex:none;box-shadow:inset 0 -5px #aa7951}.dog svg{width:44px;height:44px}.storyCopy{min-width:0}.eyebrow{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--orange);font-weight:800}.storyCopy p{margin:3px 0 0;color:#e8edf0;font-size:14px;line-height:1.35}.actions{display:flex;align-items:center;gap:8px;margin-top:8px}.btn{border:1px solid #ffffff25;border-radius:13px;padding:9px 12px;background:#283e57;font-weight:750;font-size:12px;transition:transform .15s,background .15s}.btn:hover{transform:translateY(-1px);background:#354e68}.btn.primary{background:var(--orange);color:#241b11;border-color:#ffd18a}.btn.primary:hover{background:#ffbb63}.btn.soft{background:#243b51}
+.decisionBadge{display:none;align-items:center;gap:6px;color:#ffe3ae;font-size:11px;margin-left:4px}.decisionBadge.show{display:inline-flex}.decisionBadge em{font-style:normal;background:#af572f;color:#fff;border-radius:10px;padding:2px 7px}
+.inventory{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#182a40ed;border-radius:20px;padding:12px;min-width:170px}.inventoryHead{display:flex;flex-direction:column;gap:7px}.inventoryHead strong{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}.item{position:relative;width:43px;height:43px;border:1px dashed #ffffff35;background:#20364f;border-radius:13px;display:grid;place-items:center;font-size:21px}.item.found{border-style:solid;border-color:#f4a34077;background:#3b3c36}.item small{position:absolute;right:-4px;bottom:-4px;background:#f4a340;color:#2a2117;border-radius:8px;font-size:9px;padding:1px 4px;font-weight:900}
+.toast{position:absolute;left:50%;top:75px;transform:translate(-50%,-8px);z-index:5;opacity:0;pointer-events:none;background:#172a40;border:1px solid #ffffff35;border-radius:13px;padding:10px 14px;box-shadow:0 8px 25px #0005;transition:.25s}.toast.on{opacity:1;transform:translate(-50%,0)}
+.marker{cursor:pointer}.marker:hover{filter:brightness(1.12)}.markerRing{animation:ring 2.1s ease-out infinite;transform-box:fill-box;transform-origin:center}@keyframes ring{0%{r:20;opacity:.7}100%{r:39;opacity:0}}
+#van{transition:transform 1.15s cubic-bezier(.22,.75,.22,1)}.vanBounce{animation:bounce .42s ease}@keyframes bounce{50%{transform:translateY(-8px)}}
+#cable{stroke-dasharray:14 10;stroke-dashoffset:180;opacity:0;transition:opacity .5s}#cable.visible{opacity:.9;animation:cable .8s linear infinite}@keyframes cable{to{stroke-dashoffset:0}}
+.pinGlow{filter:drop-shadow(0 0 8px #ffe88a)}
+#offerPanel{position:absolute;z-index:4;left:50%;bottom:14px;transform:translate(-50%,20px);opacity:0;pointer-events:none;width:min(440px,calc(100% - 24px));background:#14243bf5;border:1px solid #ffffff3b;border-radius:19px;padding:14px;box-shadow:0 15px 45px #0008;transition:.2s}
+#offerPanel.open{opacity:1;transform:translate(-50%,0);pointer-events:auto}.offerTitle{display:flex;justify-content:space-between;gap:10px;align-items:center}.offerTitle strong{font-size:15px}.offerTitle button{border:0;background:none;font-size:19px}.offerChoices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.choice{border:1px solid #ffffff23;border-radius:14px;background:#223850;text-align:left;padding:10px}.choice:hover{border-color:var(--orange);background:#2a435c}.choice strong{display:block;font-size:12px}.choice span{display:block;color:#bdcbd1;font-size:11px;margin-top:4px}.choice b{display:block;color:#ffd18a;font-size:10px;margin-top:7px}
+.hintFloat{position:absolute;z-index:2;display:none;left:62%;top:46%;border:0;background:none;font-size:27px;filter:drop-shadow(0 3px 4px #fff);animation:float 2s ease-in-out infinite;cursor:pointer}.hintFloat.show{display:block}@keyframes float{50%{transform:translateY(-9px) rotate(8deg)}}
+@media(max-width:700px){.app{padding:8px 8px max(8px,env(safe-area-inset-bottom));gap:7px}.chapter{display:none}.pill{min-width:67px;padding:6px 7px}.pill small{font-size:9px}.brand{font-size:12px}.iconBtn{width:36px;height:36px}.world{border-radius:19px}.regionTag{left:9px;top:9px;padding:6px 9px}.regionTag strong{font-size:12px}.regionTag span{font-size:10px}.worldHint{right:9px;top:9px;font-size:10px;padding:7px 8px}.route{bottom:8px;font-size:9px;padding:6px 9px}.story{padding:8px 10px;gap:8px;border-radius:16px}.dog{width:43px;height:43px}.dog svg{width:36px;height:36px}.storyCopy p{font-size:12px}.eyebrow{font-size:9px}.btn{font-size:11px;padding:8px 9px}.inventory{min-width:0;padding:8px;gap:6px;border-radius:16px}.inventoryHead strong{font-size:9px}.item{width:35px;height:35px;font-size:18px}.footer{min-height:100px}footer{grid-template-columns:minmax(0,1fr) auto;gap:6px;min-height:100px}.inventoryHead{gap:5px}.actions{margin-top:6px}.decisionBadge{font-size:10px}}
+@media(max-width:530px){footer{grid-template-columns:1fr;min-height:145px}.story{min-height:91px}.inventory{display:flex;min-height:46px}.inventoryHead{flex-direction:row;align-items:center;width:100%;justify-content:space-between}.item{width:34px;height:34px}.regionTag span{display:none}.worldHint{max-width:145px}.storyCopy p{max-width:36ch}}
+@media(orientation:portrait) and (min-width:531px){.app{grid-template-rows:auto 1fr auto}.world{min-height:55vh}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="brand">NETWORK <b>TYCOON</b></div>
+  <div class="chapter">A living district prototype</div>
+  <div class="hud">
+    <div class="pill"><small>Week</small><strong id="week">1</strong></div>
+    <div class="pill"><small>Budget</small><strong id="budget">$42k</strong></div>
+    <div class="pill"><small>Connected</small><strong id="connected">128</strong></div>
+  </div>
+  <button class="iconBtn" id="reset" title="Start over" aria-label="Start over">↻</button>
+</header>
+<main class="world" id="world" aria-label="Illustrated district">
+<div class="regionTag"><strong>Willow Gardens</strong><span id="regionStatus">A quiet morning on Maple Lane</span></div>
+<div class="worldHint">Tap a place or follow the lane</div>
+<div class="toast" id="toast" role="status"></div>
+<button class="hintFloat" id="collect" aria-label="Collect hidden wrench">🔧</button>
+<svg viewBox="0 0 1200 650" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A small town district with homes, a park, and a winding road">
+<defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#79b7cb"/><stop offset=".62" stop-color="#d7e7d3"/><stop offset="1" stop-color="#e9d5ad"/></linearGradient>
+  <linearGradient id="hill" x2="0" y2="1"><stop stop-color="#82b68b"/><stop offset="1" stop-color="#527e68"/></linearGradient>
+  <linearGradient id="road" x2="0" y2="1"><stop stop-color="#62707a"/><stop offset="1" stop-color="#33414c"/></linearGradient>
+  <linearGradient id="water" x2="0" y2="1"><stop stop-color="#6dbcc9"/><stop offset="1" stop-color="#488c9c"/></linearGradient>
+  <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="7"/><feOffset dy="8"/><feComponentTransfer><feFuncA type="linear" slope=".2"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <g id="house"><ellipse cx="0" cy="91" rx="76" ry="17" fill="#294b4c" opacity=".28"/><rect x="-63" y="20" width="126" height="70" rx="5" fill="var(--wall,#f3d9ad)"/><path d="M-75 25 0-28 75 25Z" fill="var(--roof,#a95d4c)"/><rect x="-16" y="48" width="32" height="42" rx="4" fill="#76564c"/><rect x="-50" y="39" width="22" height="20" rx="3" fill="#9dd7d9"/><rect x="28" y="39" width="22" height="20" rx="3" fill="#9dd7d9"/><path d="M-51 49h24M28 49h22M-39 39v20m78-20v20" stroke="#f5f0e5" stroke-width="3"/></g>
+  <g id="tree"><circle cx="0" cy="0" r="32" fill="#4c8262"/><circle cx="-20" cy="9" r="21" fill="#66936a"/><circle cx="19" cy="11" r="24" fill="#3e7359"/><path d="M0 23v41" stroke="#79563c" stroke-width="10" stroke-linecap="round"/></g>
+</defs>
+<rect width="1200" height="650" fill="url(#sky)"/>
+<circle cx="997" cy="106" r="50" fill="#ffe4a0" opacity=".88"/>
+<path d="M0 252Q190 123 364 235T734 209T1200 205V430H0Z" fill="#91b9a0"/>
+<path d="M0 314Q214 213 419 304T817 276T1200 297V470H0Z" fill="url(#hill)"/>
+<!-- distant town -->
+<g opacity=".45" fill="#718c81"><path d="M770 273v-76h50v76m20 0v-105h60v105m20 0v-70h46v70m18 0v-92h74v92"/><path d="M799 197l20-20 20 20m10-29 31-26 31 26m53 35 23-19 23 19m18-28 38-30 38 30" fill="#718c81"/></g>
+<!-- creek and park -->
+<path d="M-30 425Q130 364 233 424T462 443Q563 445 606 375L652 382Q603 481 473 498T232 464T-20 497Z" fill="url(#water)" opacity=".92"/>
+<path d="M-10 432Q125 389 230 443T455 465" fill="none" stroke="#b8e6e5" stroke-width="5" opacity=".7"/>
+<g transform="translate(280 280) scale(.75)"><use href="#tree"/><use href="#tree" x="128" y="20"/><use href="#tree" x="-110" y="35"/></g>
+<g transform="translate(455 320)"><rect x="-72" y="31" width="144" height="60" rx="15" fill="#d0b47c"/><path d="M-90 35 0-27 90 35Z" fill="#8c5344"/><rect x="-21" y="58" width="42" height="33" fill="#714f42"/><rect x="-56" y="48" width="24" height="20" rx="3" fill="#a8d8d8"/><rect x="32" y="48" width="24" height="20" rx="3" fill="#a8d8d8"/></g>
+<!-- neighborhood -->
+<g transform="translate(770 291) scale(.82)" style="--wall:#efd6b0;--roof:#bb7056"><use href="#house"/></g>
+<g transform="translate(987 316) scale(.72)" style="--wall:#d6dfbd;--roof:#6c7280"><use href="#house"/></g>
+<g transform="translate(620 357) scale(.61)" style="--wall:#e8c4a5;--roof:#687f87"><use href="#house"/></g>
+<g transform="translate(1090 398) scale(.52)" style="--wall:#f0dfc1;--roof:#bd7751"><use href="#house"/></g>
+<!-- lush foreground -->
+<path d="M0 480Q250 438 504 500T1200 469V650H0Z" fill="#5f946d"/>
+<path d="M0 539Q242 488 478 541T1200 520V650H0Z" fill="#477b61"/>
+<g transform="translate(115 437) scale(.64)"><use href="#tree"/></g><g transform="translate(1115 468) scale(.7)"><use href="#tree"/></g>
+<g transform="translate(885 481) scale(.62)"><use href="#tree"/></g><g transform="translate(528 488) scale(.48)"><use href="#tree"/></g>
+<!-- winding neighborhood road -->
+<path d="M1200 573Q1068 535 1010 487T822 434Q705 413 646 450T498 535Q415 586 323 650" fill="none" stroke="#d7c7a7" stroke-width="112" stroke-linecap="round"/>
+<path d="M1200 573Q1068 535 1010 487T822 434Q705 413 646 450T498 535Q415 586 323 650" fill="none" stroke="url(#road)" stroke-width="93" stroke-linecap="round"/>
+<path d="M1200 573Q1068 535 1010 487T822 434Q705 413 646 450T498 535Q415 586 323 650" fill="none" stroke="#e4d39e" stroke-width="3" stroke-dasharray="18 23" stroke-linecap="round" opacity=".8"/>
+<!-- cable line appears after build -->
+<path id="cable" d="M1170 555Q1050 527 1000 481T820 432Q703 415 646 449T500 532"/>
+<!-- service poles -->
+<g stroke="#735e49" stroke-width="6"><path d="M883 416v-90m-22 12h44"/><path d="M1050 478v-90m-22 12h44"/><path d="M684 431v-90m-22 12h44"/></g><g fill="#d9d0b1"><circle cx="883" cy="322" r="8"/><circle cx="1050" cy="384" r="8"/><circle cx="684" cy="337" r="8"/></g>
+<!-- dynamic cable nodes and work crew -->
+<g id="fiberLights" opacity="0"><circle cx="883" cy="416" r="8" fill="#fff2a0"/><circle cx="1050" cy="478" r="8" fill="#fff2a0"/><circle cx="684" cy="431" r="8" fill="#fff2a0"/></g>
+<!-- project and discovery markers -->
+<g id="stopPark" class="marker" tabindex="0" role="button" aria-label="Visit Willow Park" transform="translate(448 328)"><circle class="markerRing" r="20" fill="none" stroke="#fff2a0" stroke-width="3"/><circle r="18" fill="#14243b" stroke="#fff2a0" stroke-width="3"/><text y="6" text-anchor="middle" font-size="19">✦</text></g>
+<g id="stopMain" class="marker" tabindex="0" role="button" aria-label="Visit Maple Lane" transform="translate(778 290)"><circle class="markerRing" r="20" fill="none" stroke="#fff2a0" stroke-width="3"/><circle r="18" fill="#14243b" stroke="#fff2a0" stroke-width="3"/><text y="6" text-anchor="middle" font-size="18">⌂</text></g>
+<g id="stopHill" class="marker" tabindex="0" role="button" aria-label="Visit Orchard Rise" transform="translate(992 317)"><circle class="markerRing" r="20" fill="none" stroke="#fff2a0" stroke-width="3"/><circle r="18" fill="#14243b" stroke="#fff2a0" stroke-width="3"/><text y="6" text-anchor="middle" font-size="18">⌂</text></g>
+<!-- van -->
+<g id="van" transform="translate(1020 510)" filter="url(#shadow)">
+<ellipse cx="0" cy="28" rx="52" ry="10" fill="#14243b" opacity=".4"/>
+<rect x="-43" y="-11" width="57" height="29" rx="8" fill="#f5f0e5"/><path d="M14-9h21q9 0 13 11l4 14H14Z" fill="#f5f0e5"/><path d="M22-3h13q5 0 7 7H22Z" fill="#7fc2cc"/><rect x="-34" y="-4" width="31" height="12" rx="3" fill="#91cad0"/><path d="M-42 8h90" stroke="#e99a3a" stroke-width="6"/><circle cx="-28" cy="19" r="8" fill="#263342"/><circle cx="34" cy="19" r="8" fill="#263342"/><circle cx="-28" cy="19" r="3" fill="#c7d0d1"/><circle cx="34" cy="19" r="3" fill="#c7d0d1"/>
+<text x="-12" y="5" text-anchor="middle" font-size="12" font-weight="900" fill="#18314a">NT</text>
+</g>
+<!-- small celebratory additions -->
+<g id="homesAdded" opacity="0"><circle cx="735" cy="367" r="17" fill="#f6dda8"/><path d="M720 369l15-13 15 13v16h-30Z" fill="#b96950"/><circle cx="1092" cy="344" r="14" fill="#e3e9c9"/><path d="M1079 346l13-12 13 12v14h-26Z" fill="#7e8e7e"/></g>
+<g id="businessGlow" opacity="0"><path d="M946 289h79v8h-79z" fill="#f5ba66"/><circle cx="1000" cy="292" r="4" fill="#fff2b5"/></g>
+</svg>
+<button class="hintFloat" id="collect2" aria-label="Collect hidden marketing shield">🛡️</button>
+<div class="route" aria-label="Journey stops"><span>YOUR WALK</span><i id="dot0" class="here"></i><i id="dot1"></i><i id="dot2"></i><span id="routeText">Maple Lane</span></div>
+<div id="offerPanel" aria-live="polite">
+  <div class="offerTitle"><strong id="offerHeading">A choice is waiting when you are</strong><button id="closeOffer" aria-label="Close choices">×</button></div>
+  <div class="offerChoices" id="offerChoices"></div>
+</div>
+</main>
+<footer>
+  <section class="story">
+    <div class="dog" aria-label="Pooch"><svg viewBox="0 0 100 100" role="img" aria-label="Friendly beige dog"><path d="M22 36Q7 15 13 9q18 2 25 25m26 0Q82 8 91 17q2 17-12 29" fill="#a66e47"/><ellipse cx="51" cy="54" rx="35" ry="34" fill="#d5a779"/><ellipse cx="51" cy="67" rx="18" ry="13" fill="#f5dfbf"/><circle cx="39" cy="51" r="4" fill="#332820"/><circle cx="64" cy="51" r="4" fill="#332820"/><ellipse cx="52" cy="63" rx="6" ry="5" fill="#332820"/><path d="M45 72q7 8 14 0" fill="none" stroke="#68482f" stroke-width="3" stroke-linecap="round"/><path d="M50 74q3 10 8 5" fill="#e87c72"/></svg></div>
+    <div class="storyCopy"><div class="eyebrow" id="storyEyebrow">Pooch noticed something</div><p id="storyText">“Maple Lane feels peaceful. Let’s take our time and see what the neighbors need.”</p>
+      <div class="actions"><button class="btn primary" id="walkBtn">Take a little walk <span aria-hidden="true">→</span></button><button class="btn soft" id="choiceBtn">Opportunities <span class="decisionBadge" id="decisionBadge"><em>1</em> waiting</span></button></div>
+    </div>
+  </section>
+  <aside class="inventory" aria-label="Tool chest">
+    <div class="inventoryHead"><strong>Tool chest</strong><div style="display:flex;gap:7px"><div class="item" id="wrenchSlot" title="Wrench. Found in the district.">🔧</div><div class="item" id="shieldSlot" title="Marketing shield. Found in the district.">🛡️</div></div></div>
+  </aside>
+</footer>
+</div>
+<script>
+(function(){
+const initial={week:1,budget:42,connected:128,stop:0,fiber:false,reliability:false,marketing:false,business:false,homes:false,wrench:false,shield:false,offers:[],walks:0};
+let s;
+try{s=Object.assign({},initial,JSON.parse(localStorage.getItem("nt-living-district-v1")||"{}"))}catch(e){s={...initial}}
+const $=id=>document.getElementById(id);
+const locations=[{name:"Maple Lane",x:1020,y:510,summary:"A quiet morning on Maple Lane"},{name:"Willow Park",x:590,y:469,summary:"Families gathering near the creek"},{name:"Orchard Rise",x:910,y:463,summary:"A small business is opening its doors"}];
+function save(){localStorage.setItem("nt-living-district-v1",JSON.stringify(s))}
+function format(){ $("week").textContent=s.week;$("budget").textContent="$"+s.budget+"k";$("connected").textContent=s.connected;$("regionStatus").textContent=s.stop>=3?"Your choices are taking root":locations[s.stop].summary;
+$("routeText").textContent=s.stop>=3?"Willow Gardens":locations[s.stop].name;
+for(let i=0;i<3;i++){$("dot"+i).className=i<s.stop?"done":i===s.stop?"here":""}
+$("cable").classList.toggle("visible",s.fiber);$("fiberLights").setAttribute("opacity",s.fiber?"1":"0");$("homesAdded").setAttribute("opacity",s.homes?"1":"0");$("businessGlow").setAttribute("opacity",s.business?"1":"0");
+$("wrenchSlot").classList.toggle("found",s.wrench);$("shieldSlot").classList.toggle("found",s.shield);
+$("decisionBadge").classList.toggle("show",s.offers.length>0);$("decisionBadge").querySelector("em").textContent=s.offers.length;
+$("collect").classList.toggle("show",s.stop>=1&&!s.wrench);$("collect2").classList.toggle("show",s.stop>=2&&!s.shield);
+if(s.stop>=3){$("walkBtn").textContent="Take another stroll →";$("storyEyebrow").textContent="A week later";$("storyText").textContent="“Look at this place, Gary! Every little choice has become part of the neighborhood.”"}
+}
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),2300)}
+function addOffer(id,title,choices){if(s.offers.some(x=>x.id===id)||s[id])return;s.offers.push({id,title,choices});save();format()}
+const offers={
+lane:{id:"lane",title:"Maple Lane has room to grow",choices:[
+{label:"Extend fiber",detail:"Connect more homes and bring new families in.",cost:"$12k · +38 homes",action:()=>{s.budget-=12;s.connected+=38;s.fiber=true;s.homes=true;s.week++;s.lane=true;toast("Fiber reaches Maple Lane. New homes are lighting up.");}},
+{label:"Stabilize the line",detail:"Keep today’s service dependable through summer.",cost:"$7k · steadier service",action:()=>{s.budget-=7;s.reliability=true;s.week++;s.lane=true;toast("The neighborhood line is more dependable.");}}
+]},
+park:{id:"park",title:"Willow Park is becoming a gathering place",choices:[
+{label:"Connect the park",detail:"Give families and nearby homes stronger coverage.",cost:"$9k · +24 homes",action:()=>{s.budget-=9;s.connected+=24;s.fiber=true;s.homes=true;s.week++;s.park=true;toast("The park and nearby homes are connected.");}},
+{label:"Support the local shop",detail:"Help a new corner shop get ready for opening day.",cost:"$6k · new business",action:()=>{s.budget-=6;s.business=true;s.marketing=true;s.week++;s.park=true;toast("A new shop opens on the lane.");}}
+]},
+orchard:{id:"orchard",title:"A shopkeeper has a small request",choices:[
+{label:"Welcome the new customers",detail:"Promote the district and help the shop find its feet.",cost:"$5k · local momentum",action:()=>{s.budget-=5;s.marketing=true;s.business=true;s.connected+=12;s.week++;s.orchard=true;toast("More neighbors are finding the new shop.");}},
+{label:"Save for the next block",detail:"Keep this budget for a larger connection project.",cost:"No cost · save $5k",action:()=>{s.week++;s.orchard=true;toast("You saved the budget. The shopkeeper will remember.");}}
+]}
+};
+function openOffer(which){const o=offers[which];if(!o)return;addOffer(o.id,o.title,o.choices.map((c,i)=>({label:c.label,detail:c.detail,cost:c.cost,index:i,offer:which})));showOffers()}
+function showOffers(){$("offerChoices").innerHTML="";if(!s.offers.length){$("offerHeading").textContent="No rush. The neighborhood is doing fine.";const b=document.createElement("button");b.className="btn";b.textContent="Back to the walk";b.onclick=closeOffers;$("offerChoices").append(b)}else{$("offerHeading").textContent=s.offers.length===1?s.offers[0].title:s.offers.length+" neighborhood notes are waiting";s.offers.forEach((o,oi)=>o.choices.forEach(c=>{const b=document.createElement("button");b.className="choice";b.innerHTML="<strong>"+c.label+"</strong><span>"+c.detail+"</span><b>"+c.cost+"</b>";b.onclick=()=>choose(oi,c.offer,c.index);$("offerChoices").appendChild(b)}))}$("offerPanel").classList.add("open")}
+function closeOffers(){$("offerPanel").classList.remove("open")}
+function choose(offerIndex,key,choiceIndex){const o=offers[key];const choice=o&&o.choices[choiceIndex];if(!choice)return;if(s.budget<parseInt(choice.cost.match(/\$(\d+)/)?.[1]||"0")){toast("Not enough budget yet. You can save this choice for later.");return}choice.action();s.offers.splice(offerIndex,1);save();format();showOffers()}
+function walk(){closeOffers();s.walks++;s.week++;
+if(s.stop<3)s.stop++;else s.stop=0;
+if(s.stop===1){$("storyEyebrow").textContent="Willow Park";$("storyText").textContent=s.fiber?"“The path by the creek is connected now. I can already see families staying longer.”":"“The park is lovely. A few families asked if their signal could reach the picnic tables.”";if(!s.park)addOffer("park",offers.park.title,offers.park.choices.map((c,i)=>({label:c.label,detail:c.detail,cost:c.cost,index:i,offer:"park"})))}
+else if(s.stop===2){$("storyEyebrow").textContent="Orchard Rise";$("storyText").textContent=s.business?"“That little shop is busy. The owner says folks are coming from all over the district.”":"“Someone’s fixing up the old corner shop. Maybe we can help them get started.”";if(!s.orchard)addOffer("orchard",offers.orchard.title,offers.orchard.choices.map((c,i)=>({label:c.label,detail:c.detail,cost:c.cost,index:i,offer:"orchard"})))}
+else if(s.stop===3){$("storyEyebrow").textContent="A week later";$("storyText").textContent="“Look at this place! The homes are brighter, the shop is open, and the park is full of neighbors.”";s.connected+=s.homes?5:0}
+else{$("storyEyebrow").textContent="Back on Maple Lane";$("storyText").textContent="“A new week, a new little stretch of town. We can check on the neighbors or just enjoy the walk.”";if(!s.lane)addOffer("lane",offers.lane.title,offers.lane.choices.map((c,i)=>({label:c.label,detail:c.detail,cost:c.cost,index:i,offer:"lane"})))}
+const p=locations[Math.min(s.stop,2)];const van=$("van");van.classList.remove("vanBounce");van.setAttribute("transform","translate("+p.x+" "+p.y+")");void van.getBoundingClientRect();van.classList.add("vanBounce");
+save();format();if(s.stop===1&&!s.wrench)toast("A little glint near the footbridge…");else if(s.stop===2&&!s.shield)toast("Pooch spotted something tucked by the shop!");
+}
+$("walkBtn").onclick=walk;$("choiceBtn").onclick=showOffers;$("closeOffer").onclick=closeOffers;
+$("stopPark").onclick=()=>{openOffer("park")};$("stopMain").onclick=()=>{openOffer("lane")};$("stopHill").onclick=()=>{openOffer("orchard")};
+$("collect").onclick=()=>{s.wrench=true;save();format();toast("Wrench added to the tool chest. Handy for the next repair!")};
+$("collect2").onclick=()=>{s.shield=true;save();format();toast("Marketing shield collected. The neighborhood knows you’re here!")};
+$("reset").onclick=()=>{if(confirm("Start this prototype over? Your local progress will be cleared.")){s={...initial};save();location.reload()}};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeOffers();if(e.key===" "&&document.activeElement.tagName!=="BUTTON"){e.preventDefault();walk()}});
+format();
+})();
+</script>
+</body>
+</html>
