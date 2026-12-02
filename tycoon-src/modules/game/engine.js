@@ -1103,6 +1103,14 @@ export function completeDeferredRepair(s          ,id       )           {
   const cost=repairRecoveryCost(s,old.deferredRepair.cost);if(s.cash<cost)throw Error('Not enough cash to complete the repair');
   const n=cloneGame(s),d=district(n,id);n.cash=money(n.cash-cost);d.deferredRepair=null;d.outageMonths=0;d.satisfaction=clamp(d.satisfaction+12,0,100);n.reputation=clamp(n.reputation+4,0,100);n.alerts.push(`Restored ${template(id).name}: deferred repair completed −$${cost.toLocaleString('en-US')}`);return n;
 }
+// An outage left by a big incident (storm, equipment, backbone...) counts down with no pending repair.
+// Rushing it pays crews to restore service now: 3% of the neighborhood's build cost per month left.
+export function outageRushCost(s,id){const d=district(s,id);if(!(d.outageMonths>0)||d.deferredRepair||!(d.status==='active'||d.status==='upgrading'))return null;const base=Math.max(2000,Math.round(projectCost(s,id,d.technology??'coax')*.03*d.outageMonths/100)*100);return repairRecoveryCost(s,base);}
+export function rushOutageRepair(s,id){
+  const cost=outageRushCost(s,id);if(cost===null)throw Error('No outage to rush in this neighborhood');if(s.bankrupt)throw Error('Company insolvent');if(s.cash<cost)throw Error('Not enough cash to rush the repair');
+  const n=cloneGame(s),d=district(n,id);n.cash=money(n.cash-cost);d.outageMonths=0;d.satisfaction=clamp(d.satisfaction+4,0,100);
+  n.alerts.push(`Rushed repairs in ${template(id).name}: −$${cost.toLocaleString('en-US')}, service restored`);return n;
+}
 export function temporaryRestore(s          ,id       )           {
   const old=district(s,id),repair=old.deferredRepair;if(s.bankrupt||!repair)throw Error('No outstanding repair in this district');
   if(repair.partialPaid)throw Error('Temporary restoration already used for this incident');

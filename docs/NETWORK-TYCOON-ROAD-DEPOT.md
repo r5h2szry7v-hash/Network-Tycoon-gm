@@ -66,6 +66,17 @@ Further work goes on new branches with a preview link; merge only when Gary says
 - Saves: optional `townsfolk`. A town already under way starts quietly; letters begin three months after load.
 - Analytics: no new events. Opening a letter is `road_choice` (`kind` = letter), a fix button is `road_action` (`kind` = letter), the tip is `story_tip` (`road-letter`).
 
+**While you were away (step 7, branch `feat/tycoon-recap`)** — `tycoon-src/modules/recap.js`
+- Time only moves while you drive, so nothing happens in town while you're gone. Coming back after 4+ hours to a town at month 3 or later starts a replay drive: the truck drives quickly back over the last three months (about 2.3 s each) while each month's highlights appear: neighbors gained and cash, neighborhoods that came online or switched to fiber, rival moves, Speed Waves, billboards, service restored, goals and letters from neighbors. Then "Here's where you left off": customers, neighborhoods, cash, what's waiting in the tray and the best next step, and "Let's roll".
+- Skip (or Escape) jumps to the summary. Reduce Motion shows the summary without the drive. The Home menu has "Recap the last months". The HUD date shows the month being replayed. The replay only moves the camera.
+- The last visit time is kept in `localStorage['network-tycoon-route-view-v1'].lastSeen` (updated every week driven, on leaving the page and after a recap). A device that has never recorded a visit gets no recap the first time.
+- Analytics: `road_action` with `kind` = `recap`, `recap_open`, `recap_skip`, `recap_done`.
+
+**Outages and Rush the repair (fix on `feat/tycoon-recap`)**
+- A big incident (storm, equipment, backbone and so on) can leave a neighborhood in an outage that counts down on its own with no repair bill (`outageMonths` with no `deferredRepair`). Before, the road pill said Outage but the card offered no way to recover.
+- Now the road card, the Depot sheet and its note all say "⚡ outage, N months to fix", and both offer "⚡ Rush the repair": it ends the outage now for 3% of the neighborhood's build cost per month left (at least $2,000; repair upgrades lower it). Engine: `outageRushCost`, `rushOutageRepair`. Outages with a repair bill keep "Fix it" and read "⚡ outage, needs a repair".
+- Analytics: `road_action` with `kind` = `rush` from the road card. Test: `outage_test.py` (save `outage` from `outage_saves.mjs`).
+
 **Story guide**: one Mack or Pooch tip at a time, pointing at its target.
 - The tips run: road welcome → Depot map → network choice → Back on the road → tap to act → tray → first neighbors online → Needs you → rooms.
 - Chapter-complete tips come back every chapter (on the road, then at the story card).
@@ -122,7 +133,7 @@ Edit `tycoon-src/` directly, rebuild, run the tests, and commit `index.html` wit
 4. **Shrink the page**: done (branch `perf/tycoon-shrink`). Modules embedded as JSON text instead of base64: page 1,364 KB → 1,104 KB, download 421 KB → 297 KB compressed, game ready on a throttled phone 3.6 s → 2.6 s. Measured and skipped: CSS minification (about 1 KB compressed) and JavaScript minification (about 29 KB compressed, but it garbles error stack traces and the Story Mode CI check reads the page's code; revisit with source maps and a CI check that reads `tycoon-src/` instead).
 5. **Late-game pressure on the road**: built (see above). Tune after real play: campaign timing, billboard cap, the neighbor-deal price.
 6. **Recurring townsfolk**: built (see above). Ideas for later: more neighbors in expansion regions, replies that change a neighbor's path, portraits in the art pass.
-7. **"While you were away"**: a replay drive on open.
+7. **"While you were away"**: built (see above).
 8. **Art pass**: painted roadside tiles that reuse the map's district art, a better truck, day and night.
 
 ## Known limitations
