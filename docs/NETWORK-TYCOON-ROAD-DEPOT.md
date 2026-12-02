@@ -72,6 +72,11 @@ Further work goes on new branches with a preview link; merge only when Gary says
 - The last visit time is kept in `localStorage['network-tycoon-route-view-v1'].lastSeen` (updated every week driven, on leaving the page and after a recap). A device that has never recorded a visit gets no recap the first time.
 - Analytics: `road_action` with `kind` = `recap`, `recap_open`, `recap_skip`, `recap_done`.
 
+**Outages and Rush the repair (fix on `feat/tycoon-recap`)**
+- A big incident (storm, equipment, backbone and so on) can leave a neighborhood in an outage that counts down on its own with no repair bill (`outageMonths` with no `deferredRepair`). Before, the road pill said Outage but the card offered no way to recover.
+- Now the road card, the Depot sheet and its note all say "⚡ outage, N months to fix", and both offer "⚡ Rush the repair": it ends the outage now for 3% of the neighborhood's build cost per month left (at least $2,000; repair upgrades lower it). Engine: `outageRushCost`, `rushOutageRepair`. Outages with a repair bill keep "Fix it" and read "⚡ outage, needs a repair".
+- Analytics: `road_action` with `kind` = `rush` from the road card. Test: `outage_test.py` (save `outage` from `outage_saves.mjs`).
+
 **Story guide**: one Mack or Pooch tip at a time, pointing at its target.
 - The tips run: road welcome → Depot map → network choice → Back on the road → tap to act → tray → first neighbors online → Needs you → rooms.
 - Chapter-complete tips come back every chapter (on the road, then at the story card).

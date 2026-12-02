@@ -12,6 +12,6 @@ python3 -c "import playwright, yaml, bs4, tinycss2" 2>/dev/null || pip install -
 cp $R/tools/tycoon-road-depot/qa/* $W/
 # 3. Engine modules from tycoon-src (for test saves), then test saves
 rm -rf $W/src && cp -r $R/tycoon-src/modules $W/src
-(cd $W && echo '{"type":"module"}' > package.json && node tycoon_clock_saves.mjs > clocksaves.json && node saves.mjs && node pressure_saves.mjs && node townsfolk_saves.mjs && node recap_saves.mjs)
+(cd $W && echo '{"type":"module"}' > package.json && node tycoon_clock_saves.mjs > clocksaves.json && node saves.mjs && node pressure_saves.mjs && node townsfolk_saves.mjs && node recap_saves.mjs && node outage_saves.mjs)
 echo "Ready. Edit $R/tycoon-src, then build: python3 $R/tycoon-src/build.py && python3 /home/claude/tools/build.py $R /home/claude/build"
 echo "Test:  bash $W/run_all.sh"
