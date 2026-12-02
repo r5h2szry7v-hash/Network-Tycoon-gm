@@ -46,7 +46,7 @@ https://network-tycoon-gm--map-review-hhzc46b9.web.app/tycoon/ (shared preview c
   - Tap targets: all road and Depot controls are at least 44 px. Map badges grew from 18 to 29 px (the whole neighborhood tile is also tappable).
   - Contrast: primary green darkened to `#13805e` (white text 4.9:1, was 3.4:1); two legacy desk labels darkened.
 - **Older saves**: real saves made by playing five older pages from git history (Nov 14 → today's main), free build and Story, all open on the road, drive a month and open every room with no errors.
-- **Pacing**: before the first neighborhood comes online (crews building, nothing waiting), weeks cruise at 40% of the normal time with "⏩ cruising to opening day". First neighbors online in Story mode with Classic Coax: 77 s → 31 s of driving at 1×. After that, 12.9 s a month at 1× and about 6 s at 2× (unchanged).
+- **Pacing**: before the first neighborhood comes online (crews building, nothing waiting), weeks cruise at 40% of the normal time with "⏩ cruising to opening day" under the date. First neighbors online in Story mode with Classic Coax: 77 s → 31 s of driving at 1×. After that, 12.9 s a month at 1× and about 6 s at 2× (unchanged).
 
 **Story guide**: one Mack or Pooch tip at a time, pointing at its target.
 - The tips run: road welcome → Depot map → network choice → Back on the road → tap to act → tray → first neighbors online → Needs you → rooms.
