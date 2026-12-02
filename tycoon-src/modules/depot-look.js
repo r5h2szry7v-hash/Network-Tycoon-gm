@@ -38,6 +38,10 @@ function dyStyle(){
 #route-view .dp-bars::after{content:'';position:absolute;left:0;right:0;top:50%;border-top:1px solid #cfd9d6}
 #route-view .dp-bars i{position:relative;background:none!important;border-radius:0}
 #route-view .dp-bars i b{position:absolute;left:0;right:0}#route-view .dp-bars i.up b{bottom:50%;border-radius:4px 4px 0 0;background:#1d9e75}#route-view .dp-bars i.down b{top:50%;border-radius:0 0 4px 4px;background:#e5605d}
+#route-view .dp-sheet{background:linear-gradient(180deg,#e9f2f0 0,#f4f2eb 360px)}#route-view .dp-sheet-district{background:#f7f8f5}
+.dp-lotview{position:relative;height:150px;margin:0 0 12px;border-radius:16px;overflow:hidden;box-shadow:0 6px 16px rgba(23,49,67,.12)}.dp-lotview canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#route-view .dp-h{margin:14px 2px 8px;font:800 14px system-ui,-apple-system,sans-serif;color:#173143}
+html.dark-mode #route-view .dp-sheet{background:#15232b}html.dark-mode #route-view .dp-sheet-district{background:#18272f}html.dark-mode #route-view .dp-h{color:#eef4f5}
 html.dark-mode #route-view .rv-frame[data-screen="depot"]{background:linear-gradient(180deg,#12232b 0,#15232b 420px)}
 html.dark-mode #route-view :is(.dp-card,.dp-room,.dp-tile,.dp-row,.dp-need,.dp-tech,.dp-plan,.dp-map .map-card){background:#1f3039;border-color:#34505c;box-shadow:0 6px 16px rgba(0,0,0,.25)}
 html.dark-mode #route-view .dp-sec,html.dark-mode #route-view .dp-plan strong{color:#eef4f5}
@@ -105,4 +109,33 @@ function dyBuilding(x,y,k,look){
  // rooftop sign
  const sw=640*k,sh=150*k,sx=x-sw/2,sy=T-34*k-sh-30*k;c.fillStyle=dvCol([86,96,110]);c.fillRect(sx+60*k,sy+sh,14*k,30*k);c.fillRect(sx+sw-74*k,sy+sh,14*k,30*k);
  dvRR(sx,sy,sw,sh,22*k);c.fillStyle=dvCol([23,49,67]);c.fill();const fs=Math.max(8,96*k);c.font=`800 ${fs}px system-ui,-apple-system,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillStyle=lit?dvGlowC([255,236,180]):dvGlowC([255,255,255]);c.fillText(`${game.companyLogo??'⚡'} DEPOT`,x,sy+sh/2+2*k);c.textBaseline='alphabetic';if(lit)dvLight(x,sy+sh/2,sw*.7,[255,220,150],.35*dvNight,.4);
+}
+// ----- Neighborhood portrait: the same buildings you drive past, at the top of its sheet ----------
+function dyLight(){
+ const ph=artDayPhase(),tod=dvTod(ph.u);dvSky=dvSkyAt(tod);const e=Math.sin((tod-.25)*6.2832),dayF=dvEase(dvClamp((e+.1)/.38,0,1));dvNight=1-dayF;const warm=Math.exp(-Math.pow(e/.22,2))*.75,tint=dvMixA([.42,.46,.66],[1,1,1],dayF);
+ dvTint=[tint[0],tint[1]*dvLerp(1,.86,warm),tint[2]*dvLerp(1,.72,warm)];dvFogC=dvMixA(dvSky[1],dvSky[0],.12);return tod;
+}
+function dyLotView(id){
+ const sheet=rvRoot?.querySelector('[data-dp-sheet]'),head=sheet?.querySelector('.dp-sheet-head');if(!head||!game)return;
+ let box=sheet.querySelector('.dp-lotview');if(!box){box=document.createElement('div');box.className='dp-lotview';box.setAttribute('aria-hidden','true');box.innerHTML='<canvas></canvas>';head.after(box);}
+ const cv=box.querySelector('canvas'),r=cv.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
+ const saved={ctx:rvCtx,w:rvW,h:rvH,dpr:rvDpr,hy:dvHY,s:dvS,bg:dvBgTheme,blend:dvBgBlend,still:rvStill,cz:dvCZ,cn:dvCN};
+ rvCtx=cv.getContext('2d');rvW=r.width;rvH=r.height;rvDpr=dpr;rvStill=true;
+ try{dyLotScene(id);}finally{rvCtx=saved.ctx;rvW=saved.w;rvH=saved.h;rvDpr=saved.dpr;dvHY=saved.hy;dvS=saved.s;dvBgTheme=saved.bg;dvBgBlend=saved.blend;rvStill=saved.still;dvCZ=saved.cz;dvCN=saved.cn;}
+}
+function dyLotScene(id){
+ const c=rvCtx,W=rvW,H=rvH,tp=byId(id);if(!tp)return;c.setTransform(rvDpr,0,0,rvDpr,0,0);dvHY=Math.round(H*.42);dvS=H;dvInitBG();
+ const look=dvLook(),tod=dyLight(),type=tp.type,lot={id,k:0,side:1},st=dvLotState(lot,look);if(!st)return;
+ dvBgTheme=type==='mdu'||type==='business'?'town':type==='rural'?'farm':'hills';dvBgBlend=1;dvDrawSky(tod,{due:false,on:false});dvDrawBG(look);
+ const gy=dvHY+6,roadY=H-24,g=dvGround[look.season]??dvGround.summer;dvFog=.06;
+ const pad=type==='mdu'||type==='business'?dvPads.town:type==='rural'?(dvPads.farm[look.season]??dvPads.farm.summer):g;
+ const gg=c.createLinearGradient(0,gy,0,roadY);gg.addColorStop(0,dvCol(pad[1]));gg.addColorStop(1,dvCol(pad[0]));c.fillStyle=gg;c.fillRect(0,gy,W,roadY-gy);
+ dvFog=0;c.fillStyle=dvCol([216,214,206]);c.fillRect(0,roadY-5,W,5);c.fillStyle=dvCol([96,100,112]);c.fillRect(0,roadY,W,H-roadY);c.fillStyle=dvCol([247,206,88]);for(let x=8;x<W;x+=34)c.fillRect(x,roadY+10,18,3);
+ // lay the neighborhood's parts out left to right by their place along the road, far ones higher and smaller
+ const kBase=type==="mdu"?H/2300:type==="business"?H/1500:H/1080,parts=dvLotParts(lot,type).filter(p=>p.k!=='sign'&&!(p.k==='crane'&&!st.mute)),dzs=parts.map(p=>p.dz),lo=Math.min(...dzs),hi=Math.max(...dzs);
+ const items=parts.map(p=>{const f=dvClamp((p.off-450)/2200,0,1);return{p,f,x:W*(.1+.8*((p.dz-lo)/Math.max(1,hi-lo))),y:roadY-6-f*(roadY-6-gy-4)*.55,k:kBase*(1-.42*f)};}).sort((a,b)=>b.f-a.f);
+ for(const it of items){dvCZ=5200+it.f*6000;dvFog=it.f*.18;dvCN=40;dvDrawPart({p:it.p,lot,st},it.x,it.y,it.k,look);}
+ dvFog=0;if(st.building)for(let i=0;i<4;i++)dvCone(W*(.22+i*.18),roadY-2,kBase*.9);
+ dvDrawLights();
+ const vg=c.createRadialGradient(W/2,H*.5,H*.35,W/2,H*.5,W*.7);vg.addColorStop(0,'rgba(0,0,10,0)');vg.addColorStop(1,`rgba(0,0,20,${.14+dvNight*.26})`);c.fillStyle=vg;c.fillRect(0,0,W,H);
 }

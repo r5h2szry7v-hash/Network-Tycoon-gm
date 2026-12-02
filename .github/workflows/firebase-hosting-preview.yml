@@ -55,6 +55,7 @@ on:
       - feat/tycoon-art
       - feat/tycoon-drive-25d
       - feat/tycoon-depot-revamp
+      - feat/tycoon-depot-part2
 
 permissions:
   contents: read
