@@ -9,8 +9,12 @@
 // the sensible option, borrows through the real lender odds when cash runs low.
 // style "eager": same, but builds whenever it can pay (small reserve) — a keen new player.
 import fs from 'fs';
-import * as G from './src/game/engine.js';
-import { districtTemplates as DT } from './src/game/data.js';
+import path from 'path';
+import { pathToFileURL } from 'url';
+// SRC=<folder> picks which extracted build to play (default ./src), so before/after builds can be compared.
+const SRC = path.resolve(process.env.SRC || './src');
+const G = await import(pathToFileURL(path.join(SRC, 'game/engine.js')).href);
+const { districtTemplates: DT } = await import(pathToFileURL(path.join(SRC, 'game/data.js')).href);
 
 const [out = 'tycoon-op.json', seedsArg = '20', monthsArg = '120', mode = 'balanced', style = 'competent'] = process.argv.slice(2);
 const SEEDS = Array.from({ length: +seedsArg }, (_, i) => 1009 + i * 7919);
@@ -126,10 +130,12 @@ function manage(s) {
   // Greenfield regions once the reachable map is built out
   // ...or, with a healthy surplus, at most once a year while the current map is still being built.
   const surplus = s.cash >= reserve(s) + 250_000 && s.month - (s._lastBid ?? -99) >= 12;
-  if (((!options.length && !building) || surplus) && s.expansion < 20 && !s.bankrupt) {
-    for (const count of [4, 2]) {
+  // A story player whose current chapter asks for another region bids as soon as it can afford one.
+  const storyNeedsRegion = s.scenario === 'chapters' && CHAPTERS[s._chapter ?? 0]?.[0] === 'regions' && s.month - (s._lastBid ?? -99) >= 1;
+  if (((!options.length && !building) || surplus || storyNeedsRegion) && s.expansion < 20 && !s.bankrupt) {
+    for (const count of storyNeedsRegion ? [6, 4, 2] : [4, 2]) {
       let cost; try { cost = G.greenfieldBidCost(s.expansion, count); } catch (_) { continue; }
-      if (s.cash >= cost + reserve(s) + 100_000 && (s.greenfieldRetryMonth ?? 0) <= s.month) { const n = tryDo(s, x => G.expandFrontier(x, count)); if (n) { s = n; s._lastBid = s.month; break; } }
+      if (s.cash >= cost + reserve(s) + (storyNeedsRegion ? 0 : 100_000) && (s.greenfieldRetryMonth ?? 0) <= s.month) { const n = tryDo(s, x => G.expandFrontier(x, count)); if (n) { s = n; s._lastBid = s.month; break; } }
     }
   }
   // Borrow through the real lender odds when cash is thin
@@ -156,9 +162,10 @@ function play(scenario, seed) {
     profitStreak = (l.operatingCashFlow ?? 0) > 0 ? profitStreak + 1 : 0;
     const stats = { connected: activeCount(s), customers: subs(s), regions: G.activeRegionCount(s), fiber: s.districts.filter(d => isOn(d) && d.technology === 'fiber').length, reputation: s.reputation, profitStreak, lifetimeRevenue: s.history.reduce((a, h) => a + (h.revenue ?? 0), 0) };
     while (chapter < CHAPTERS.length && stats[CHAPTERS[chapter][0]] >= CHAPTERS[chapter][1]) { chapterMonth.push(s.month); chapter++; }
+    s._chapter = chapter;
     const stage = s.career?.stage ?? 0; if (stageMonth[stage] === undefined) for (let k = 0; k <= stage; k++) stageMonth[k] ??= s.month;
     minCash = Math.min(minCash, s.cash); if (s.cash < 15_000 || s.bankrupt) distress++;
-    log.push({ month: s.month, cash: Math.round(s.cash), ocf: Math.round(l.operatingCashFlow ?? 0), subs: stats.customers, active: stats.connected, regions: stats.regions, stage, chapter, rep: s.reputation, districts: s.districts.length, expansion: s.expansion, loans: G.activeLoanCount(s), bankrupt: !!s.bankrupt, achieved: Object.keys(s.victory?.achieved ?? {}).length });
+    log.push({ month: s.month, cash: Math.round(s.cash), ocf: Math.round(l.operatingCashFlow ?? 0), revenue: Math.round(l.revenue ?? 0), subs: stats.customers, active: stats.connected, regions: stats.regions, stage, chapter, rep: s.reputation, districts: s.districts.length, expansion: s.expansion, loans: G.activeLoanCount(s), bankrupt: !!s.bankrupt, achieved: Object.keys(s.victory?.achieved ?? {}).length });
     if (s.bankrupt) break;
   }
   return { scenario, seed, mode, style, bankruptMonth: s.bankrupt ? s.month : null, minCash: Math.round(minCash), distressMonths: distress, chapterMonth, stageMonth, victory: s.victory?.achieved ?? {}, errors, log };
