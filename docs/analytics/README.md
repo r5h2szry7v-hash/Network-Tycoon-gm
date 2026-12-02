@@ -1,6 +1,6 @@
 # GA4 through Google Tag Manager
 
-The games push five events to `window.dataLayer` from `public/analytics.js`. Tag Manager
+The games push nine events to `window.dataLayer` from `public/analytics.js`. Tag Manager
 container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 **G-7KFBVB9P6D**.
 
@@ -11,6 +11,10 @@ container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 | `session_end` | The page is hidden or closed after at least 5 s of visible play | `game`, `session_seconds` |
 | `return_visit` | A player opens a game on a later calendar day than their last visit to it | `game`, `days_since_first`, `days_since_last` |
 | `share` | A successful `navigator.share()` (the Phase 3 share card) | `game`, `method` |
+| `month_reached` | Network Tycoon reaches month 1, 2, 3, 6, 12, 18, 24, 36, 48, 60, 84, 120, then every 60 | `game`, `month`, `scenario`, `mode`, `stage` |
+| `career_stage` | Network Tycoon company promoted (stage 1 Local ISP … 4 Network Empire) | `game`, `stage`, `month`, `scenario`, `mode` |
+| `goal_reached` | Network Tycoon goal met: `chapter_N` (Story Chapters), `victory_<track>`, `ceo_<challenge>` | `game`, `goal`, `month`, `scenario`, `mode`, `stage` |
+| `bankruptcy` | Network Tycoon company goes bankrupt | `game`, `month`, `scenario`, `mode`, `stage` |
 
 `game` is the URL slug: `flow`, `match`, `paws`, `rescue`, `starlight`, `tinker`, `tycoon`, `rebuild`.
 
@@ -22,11 +26,12 @@ Both set `window['ga-disable-G-7KFBVB9P6D']` before Tag Manager loads.
 1. tagmanager.google.com → container GTM-TS2V39LR → **Admin → Import Container**.
 2. Choose `docs/analytics/gtm-ga4-network-tycoon.json`.
 3. Workspace: **Existing → Default Workspace**. Import option: **Merge → Rename conflicting tags, triggers, and variables**. Confirm.
+   If you imported an earlier copy of this file, choose **Merge → Overwrite conflicting tags, triggers, and variables** instead, so the trigger and tag are updated rather than duplicated.
 The container already has a Google tag for G-7KFBVB9P6D (it sends page views and enhanced
 measurement), so the import adds only the game events:
 - **GA4 event - Network Tycoon game events**: event name `{{Event}}`, sent to G-7KFBVB9P6D, fired by the
-  custom-event trigger `^(game_start|level_complete|session_end|return_visit|share)$`.
-- Eight data layer variables `DLV - nt_*` that fill the event parameters, and the built-in `Event` variable.
+  custom-event trigger `^(game_start|level_complete|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy)$`.
+- Thirteen data layer variables `DLV - nt_*` that fill the event parameters, and the built-in `Event` variable.
 
 ## 2. Test before publishing
 
@@ -40,7 +45,7 @@ measurement), so the import adds only the game events:
 - **Admin → Data collection and modification → Data collection**: Google signals **off**; ads personalization **off** for all regions.
 - **Admin → Data collection and modification → Data retention**: event data **14 months** (the privacy policy says this).
 - **Admin → Data display → Custom definitions**:
-  - Custom dimensions (event scope): `game`, `level`, `method`, `days_since_first`, `days_since_last`
+  - Custom dimensions (event scope): `game`, `level`, `method`, `days_since_first`, `days_since_last`, `goal`, `scenario`, `mode`, `stage`, `month`
   - Custom metrics (event scope): `session_seconds` (unit: seconds), `seconds` (seconds), `moves` (standard)
 
 Custom definitions only apply to data collected after they are created, so add them before the soft launch.
