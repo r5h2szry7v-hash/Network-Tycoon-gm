@@ -43,7 +43,7 @@ async def weekly(ctx):
 async def same_result(ctx):
     # One month by weekly ticks vs one month by "+1 mo": identical saved state.
     page, logs = await open_save(ctx, 'midyear'); await hush(page)
-    await page.evaluate("()=>document.getElementById('next-month').click()"); await page.wait_for_timeout(800)
+    await page.evaluate("()=>document.getElementById('next-month').click()"); await page.wait_for_timeout(1800)  # +1 mo plays 4 quick weeks (~1.2 s)
     a = await page.evaluate("()=>{const s=JSON.parse(localStorage.getItem('network-tycoon-prototype-v2'));return {month:s.month,cash:s.cash,subs:s.districts.map(d=>d.subscribers),seed:s.seed}}")
     await page.close()
     page, logs2 = await open_save(ctx, 'midyear'); await hush(page)
