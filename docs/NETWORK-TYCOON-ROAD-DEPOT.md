@@ -61,14 +61,14 @@ Further work goes on new branches with a preview link; merge only when Gary says
 
 ## Architecture
 
-Network Tycoon is one file (`index.html`): HTML, CSS, and a base64 JSON source map of ES modules (`app.js`, `game/*.js`) loaded through blob URLs.
+Network Tycoon is one file (`index.html`): HTML, CSS, and its ES modules (`app.js`, `game/*.js`) as JSON text in `<script type="application/json" id="tycoon-modules">`, loaded through blob URLs. (Until 2026-12-02 the modules were base64; text is about 120 KB smaller after compression and skips the decode.)
 
 **Source: `tycoon-src/`** (since 2026-12-02; before that the page was built by patching the legacy game).
 - `page.html`: the page (markup and CSS) with a `__TYCOON_MODULES__` marker where the modules go.
 - `modules/app.js`, `modules/route-view.js`: one module scope; the page's `app.js` is these two files joined.
 - `modules/game/*.js`: the engine and mini-games.
 - `modules.json`: embed order.
-- `build.py`: only embeds. `python3 tycoon-src/build.py` writes `index.html`; `--check` fails if `index.html` is stale (the live and preview workflows run it).
+- `build.py`: only embeds (escaping `</`, `<!--` and `<script` inside the JSON so the page parser can't end the element early). `python3 tycoon-src/build.py` writes `index.html`; `--check` fails if `index.html` is stale (the live and preview workflows run it).
 - `tools/css_prune.py`: one-off tool that drops CSS rules naming classes or ids that appear nowhere.
 - `tools/deadcode.mjs`: one-off dead-code tool (acorn): unreachable statements, statements on removed elements, and functions or imports nothing references. Needs `npm i acorn acorn-walk magic-string`.
 
@@ -102,7 +102,7 @@ Edit `tycoon-src/` directly, rebuild, run the tests, and commit `index.html` wit
 1. **Pre-merge pass**: done, except **a swipe test on a real phone** (Gary) and the GTM re-import and GA4 custom definitions (Gary).
 2. **Replace the old game in the portfolio**: done. The one portfolio card already pointed at `/tycoon/`; its text now describes the road and the Depot.
 3. **Graduate the source**: done (branch `refactor/tycoon-source`). `tycoon-src/` is the source; the page dropped from 1,447 KB to 1,364 KB (old time controls, the unreachable half of `render()`, 77 statements on removed elements, 19 dead functions, 272 unused CSS rules). Most remaining legacy code is still called by live paths or is rare gameplay (crises, acquisitions, map arcade, bankruptcy, the finale) and was kept on purpose. Next cleanup candidates: move the stand-in click logic into functions, then the old district panel renderers.
-4. **Shrink the page**: embed modules as text instead of base64 (base64 is about +33%), and trim CSS further. The Tycoon page is about 1.36 MB.
+4. **Shrink the page**: done (branch `perf/tycoon-shrink`). Modules embedded as JSON text instead of base64: page 1,364 KB → 1,104 KB, download 421 KB → 297 KB compressed, game ready on a throttled phone 3.6 s → 2.6 s. Measured and skipped: CSS minification (about 1 KB compressed) and JavaScript minification (about 29 KB compressed, but it garbles error stack traces and the Story Mode CI check reads the page's code; revisit with source maps and a CI check that reads `tycoon-src/` instead).
 5. **Late-game pressure on the road**: Speed Waves as weather rolling in; The Rival Returns as rival vans and billboards spreading.
 6. **Recurring townsfolk**: named neighbors whose homes you pass, whose letters land in the tray, and whose lives change with your network.
 7. **"While you were away"**: a replay drive on open.
