@@ -69,13 +69,15 @@ LEVELS.map((cfg, index) => {
   const migrationOk = Object.entries(tiles).every(([cell, tile]) => tile.kind !== 'leak'
     ? JSON.stringify(migrated[cell]) === JSON.stringify(savedTiles[cell])
     : migrated[cell].sealedRot === tile.sealedRot && migrated[cell].rot === savedTiles[cell].rot);
-  return { levelNo: index + 1, title: cfg.title, complete: !!flow, migrationOk, initialGatesClosed, legacyGateMigrationOk };
+  const staleLayoutOk = JSON.stringify(migrateSavedRunTiles({ 999: { kind: 'elbow', rot: 1 } }, tiles)) === JSON.stringify(tiles);
+  return { levelNo: index + 1, title: cfg.title, complete: !!flow, migrationOk, initialGatesClosed, legacyGateMigrationOk, staleLayoutOk };
 });
 `);
 for (const result of runtimeResults) {
   if (!result.initialGatesClosed) errors.push(`Level ${result.levelNo} (${result.title}): new sluice gates must start closed`);
   if (!result.legacyGateMigrationOk) errors.push(`Level ${result.levelNo} (${result.title}): old gate saves must remain passable`);
   if (!result.complete) errors.push(`Level ${result.levelNo} (${result.title}): actual gameplay engine cannot complete its generated solution`);
+  if (!result.staleLayoutOk) errors.push(`Level ${result.levelNo} (${result.title}): a run saved on an older layout must restart on the current board`);
   if (!result.migrationOk) errors.push(`Level ${result.levelNo} (${result.title}): saved-run leak migration did not preserve player tile rotations`);
 }
 
@@ -273,7 +275,13 @@ function validateLevel(cfg, levelNo) {
 }
 
 levels.forEach((cfg, index) => validateLevel(cfg, index + 1));
-if (levels.length !== 250) errors.push(`Campaign has ${levels.length} levels, expected 250`);
+const countWords = { one: 1, single: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+levels.forEach((cfg, index) => {
+  const hint = `${cfg.opening || ''} ${cfg.fail || ''}`.toLowerCase();
+  const said = hint.match(/\b(two|three|four|five|six)\s+(?:\w+\s+)?valves\b/); // "one valve on each branch" is per-branch, so only plural counts are checked
+  if (said && countWords[said[1]] !== (cfg.valves || []).length) errors.push(`Level ${index + 1} (${cfg.title}): hint says "${said[0]}" but the level has ${(cfg.valves || []).length}`);
+});
+if (levels.length !== 500) errors.push(`Campaign has ${levels.length} levels, expected 500`);
 const checkRange = (from, to, predicate, label) => {
   for (let index = from - 1; index < to; index++) if (!predicate(levels[index])) {
     errors.push(`Level ${index + 1} must include ${label}`);
@@ -295,6 +303,9 @@ checkRange(201, 212, level => level.prisms?.length > 0 && !level.gates?.length &
 checkRange(213, 224, level => level.prisms?.length > 0, 'a color-shifting prism with gate introductions');
 checkRange(225, 236, level => level.prisms?.length > 0, 'a color-shifting prism with leak introductions');
 checkRange(237, 250, level => level.sources?.length === 2 && level.bridges?.length > 0 && level.prisms?.length === 2, 'two prism-shifted colors and a shared crossing');
+checkRange(251, 375, level => level.rows === 7 && level.cols === 7 && level.time === 75, 'a 7x7 board with 75 seconds');
+checkRange(376, 500, level => level.rows === 8 && level.cols === 7 && level.time === 90, 'a 7-wide, 8-tall board with 90 seconds');
+if (new Set(levels.map(level => level.title)).size < levels.length - 10) errors.push('Too many repeated level titles');
 if (levels.slice(212, 224).filter(level => level.gates?.length).length < 9) errors.push('Levels 213–224 must include at least nine prism-and-gate rounds with lighter rounds between them');
 if (levels.slice(224, 236).filter(level => level.leaks?.length).length < 9) errors.push('Levels 225–236 must include at least nine prism-and-leak rounds with lighter rounds between them');
 if (levels.slice(236, 250).filter(level => level.gates?.length && level.leaks?.length).length < 10) errors.push('Levels 237–250 must include at least ten full compound rounds with easier color-crossing rounds between them');

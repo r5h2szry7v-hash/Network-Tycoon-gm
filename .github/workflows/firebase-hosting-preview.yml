@@ -3,6 +3,10 @@ name: Preview portfolio shell branch
 on:
   push:
     branches:
+      - feat/flow-500
+      - tune/launch-games
+      - tune/rescue-tinker-city
+      - feat/tycoon-progression
       - fix/load-speed
       - fix/layout-accessibility
       - fix/launch-game-bugs
