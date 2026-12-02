@@ -46,6 +46,7 @@ const styles=`
 .nt-map-cat-poked image{filter:drop-shadow(0 0 7px #ffc547)}
 .nt-event-reaction{position:fixed;z-index:35;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));width:min(470px,calc(100vw - 24px));padding:9px 10px;box-shadow:0 14px 34px #102b3c3d;transform:translate(-50%,18px) scale(.98);opacity:0;pointer-events:none;transition:opacity .24s ease,transform .32s cubic-bezier(.2,.9,.25,1.15);animation:none}
 .nt-event-reaction.is-visible{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto}
+.nt-event-reaction,.nt-helper-message{touch-action:pan-y;user-select:none;-webkit-user-select:none}.nt-swiping{will-change:transform,opacity;cursor:grabbing}
 .nt-event-reaction[data-kind="service"]{border-color:#e1a36c;border-left-color:#e08343;background:linear-gradient(110deg,#fff7ed,#fff9f0)}
 .nt-event-reaction[data-kind="capacity"]{border-color:#e0be68;border-left-color:#d19a27;background:linear-gradient(110deg,#fffbea,#fff8ec)}
 .nt-event-reaction[data-kind="finance"]{border-color:#8daec8;border-left-color:#4d82ad;background:linear-gradient(110deg,#f0f8ff,#f7f5ff)}
@@ -229,7 +230,41 @@ function helper(){
  const footer=card.querySelector('.map-footer');if(footer)card.insertBefore(dock,footer);else card.append(dock);
  const trigger=dock.querySelector('.nt-helper-button'),message=dock.querySelector('.nt-helper-message'),content=message.querySelector('.nt-helper-message-content');let index=-1;
  const show=()=>{const list=hints();index=(index+1)%list.length;const item=list[index];announce(content,item[0],item[1],'think');message.hidden=false;message.classList.add('is-open');trigger.setAttribute('aria-expanded','true');trigger.querySelector('span:last-child').textContent='Another tip'};
- trigger.addEventListener('click',show);dock.querySelector('[data-next]').addEventListener('click',show);dock.querySelector('[data-close]').addEventListener('click',()=>{message.hidden=true;message.classList.remove('is-open');content.querySelector('.portfolio-companion')?.remove();trigger.setAttribute('aria-expanded','false');trigger.querySelector('span:last-child').textContent='Ask Mack & Pooch for a hint'});
+ trigger.addEventListener('click',show);dock.querySelector('[data-next]').addEventListener('click',show);swipeToDismiss(message,{onDismiss:()=>{message.style.transition='';message.style.transform='';message.style.opacity='';dock.querySelector('[data-close]').click()}});dock.querySelector('[data-close]').addEventListener('click',()=>{message.hidden=true;message.classList.remove('is-open');content.querySelector('.portfolio-companion')?.remove();trigger.setAttribute('aria-expanded','false');trigger.querySelector('span:last-child').textContent='Ask Mack & Pooch for a hint'});
+}
+
+// Swipe right to dismiss a companion card. The card follows the finger 1:1 (written once per frame),
+// a fast flick or a drag past about a third of its width sends it off to the right, anything less springs back.
+// Vertical drags are left to the page so scrolling still works; buttons inside keep their taps.
+function swipeToDismiss(el,{base='',onStart=()=>{},onCancel=()=>{},onDismiss}){
+ let start=null,dx=0,frame=0,samples=[],gone=false;
+ const reduced=()=>document.documentElement.classList.contains('pref-reduced-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const paint=()=>{frame=0;const shown=dx>0?dx:dx*.25,fade=Math.max(.35,1-Math.max(0,dx)/(el.offsetWidth*1.15));el.style.transform=`${base} translateX(${shown}px) rotate(${shown*.012}deg)`;el.style.opacity=String(fade)};
+ const clear=()=>{el.style.transition='';el.style.transform='';el.style.opacity=''};
+ const finish=()=>{if(gone)return;gone=true;onDismiss()};
+ el.addEventListener('pointerdown',e=>{if(e.button>0||e.target.closest('button,a,select,input'))return;gone=false;start={id:e.pointerId,x:e.clientX,y:e.clientY,dragging:false};dx=0;samples=[{x:e.clientX,t:e.timeStamp}]});
+ el.addEventListener('pointermove',e=>{
+  if(!start||e.pointerId!==start.id)return;const mx=e.clientX-start.x,my=e.clientY-start.y;
+  if(!start.dragging){if(Math.abs(my)>10&&Math.abs(my)>Math.abs(mx)){start=null;return}if(Math.abs(mx)<8||Math.abs(mx)<Math.abs(my)*1.2)return;start.dragging=true;el.setPointerCapture?.(e.pointerId);el.classList.add('nt-swiping');el.style.transition='none';onStart()}
+  dx=mx;samples.push({x:e.clientX,t:e.timeStamp});if(samples.length>5)samples.shift();if(!frame)frame=requestAnimationFrame(paint);e.preventDefault();
+ });
+ const end=e=>{
+  if(!start||e.pointerId!==start.id)return;const was=start.dragging;start=null;if(!was)return;cancelAnimationFrame(frame);frame=0;
+  const a=samples[0],b=samples.at(-1),v=b&&a&&b.t>a.t?(b.x-a.x)/(b.t-a.t):0,width=el.offsetWidth||300;
+  setTimeout(()=>el.classList.remove('nt-swiping'),0);
+  if(e.type!=='pointercancel'&&(dx>width*.33||(v>.45&&dx>24))){
+   if(reduced()){el.style.opacity='0';finish();return}
+   const remaining=Math.max(120,innerWidth-el.getBoundingClientRect().left+40),ms=Math.round(Math.min(260,Math.max(140,remaining/Math.max(1.4,v))));
+   el.style.transition=`transform ${ms}ms cubic-bezier(.2,.7,.3,1),opacity ${ms}ms ease-out`;el.style.transform=`${base} translateX(${dx+remaining}px) rotate(${(dx+remaining)*.012}deg)`;el.style.opacity='0';
+   el.addEventListener('transitionend',function done(ev){if(ev.propertyName!=='transform')return;el.removeEventListener('transitionend',done);finish()});setTimeout(finish,ms+80);
+  }else{
+   el.style.transition=reduced()?'none':'transform .34s cubic-bezier(.2,.9,.3,1.25),opacity .25s ease';el.style.transform=`${base} translateX(0)`;el.style.opacity='';
+   setTimeout(clear,360);onCancel();
+  }
+  dx=0;
+ };
+ el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+ el.addEventListener('click',e=>{if(el.classList.contains('nt-swiping'))e.stopPropagation()},true);
 }
 
 function busyForReaction(){const game=$('#game');return document.hidden||modalOpen()||storyPriorityActive()||!game||game.classList.contains('hidden')}
@@ -238,7 +273,9 @@ function reactionMarkup(item){
  const card=announce(host,item.pup,item.text,mood);if(!card)return null;
  card.classList.add('nt-event-reaction');card.dataset.kind=item.kind;
  const close=document.createElement('button');close.type='button';close.setAttribute('aria-label','Dismiss companion message');close.textContent='×';close.addEventListener('click',()=>removeReaction(card));
- card.append(close);return card;
+ card.append(close);
+ swipeToDismiss(card,{base:'translate(-50%,0)',onStart:()=>clearTimeout(reactionTimer),onCancel:()=>{clearTimeout(reactionTimer);reactionTimer=setTimeout(()=>removeReaction(card),4000)},onDismiss:()=>{clearTimeout(reactionTimer);card.remove()}});
+ return card;
 }
 
 function removeReaction(card){if(!card)return;clearTimeout(reactionTimer);card.classList.remove('is-visible');setTimeout(()=>card.remove(),260)}
