@@ -6,7 +6,7 @@
 // and react to what happens. Art rules: docs/NETWORK-TYCOON-ART-DIRECTION.md.
 // The road logic (lots, weeks, forks, finds, cards) lives in route-view.js; this file only draws it
 // and answers "where is that on screen?" for taps and the fork signs.
-const DV={SEG:200,ROAD:380,CAMH:900,DRAW:220,ZK:30,FORK_D:4200,TRUCK_X:190,CAM_X:110};
+const DV={SEG:200,ROAD:380,CAMH:900,DRAW:220,ZK:22.5,FORK_D:4200,TRUCK_X:190,CAM_X:110};
 DV.depth=1/Math.tan(50*Math.PI/180);DV.PZ=DV.CAMH*DV.depth;
 let dvTint=[1,1,1],dvFogC=[180,215,240],dvFog=0,dvNight=0,dvMute=0,dvSky=[[46,130,228],[176,220,248]],dvHY=300,dvS=370,dvNow=0,dvSkyX=0,dvLastWy=null,dvCN=0,dvCZ=1,dvPN=4,dvLast={};
 let dvBgTheme='hills',dvBgPrev='hills',dvBgBlend=1,dvProj=null,dvTruckScreen=null;
@@ -429,7 +429,7 @@ function rvDraw(t){
    const near=busy?3000:420,off=wide+DV.ROAD+near+h2*(busy?2200:3200);
    if(h<.34)dvTree(X(side*off),y,k,h2,look);else if(h<.46)dvBush(X(side*(wide+DV.ROAD+260+h2*300)),y,k,h2,look);else if(h>.985&&look.theme!=='tropical')dvPine(X(side*off),y,k,h2,look);}
   if(i%8===0&&n>=pn+3)dvPole(X(trunkOff(s,s.wy1)+DV.ROAD+150),y,k,'pole',i%16===0);
-  const wkSeg=Math.round(RV_SEG*DV.ZK/DV.SEG);if(((i%wkSeg)+wkSeg)%wkSeg===0){const wk=Math.round(i/wkSeg),w=((wk%WEEKS_PER_MONTH)+WEEKS_PER_MONTH)%WEEKS_PER_MONTH,cx=trunkOff(s,s.wy1);
+  const wk=Math.ceil(s.wy1/RV_SEG-1e-9);if(wk*RV_SEG<s.wy2){const w=((wk%WEEKS_PER_MONTH)+WEEKS_PER_MONTH)%WEEKS_PER_MONTH,cx=trunkOff(s,s.wy1);
    if(w===0)dvGate(X(cx),y,k,Math.floor(wk/WEEKS_PER_MONTH));else dvWeekPost(X(cx+DV.ROAD+330),y,k,w);}
   for(const it of dvBuckets[n].sort((a,b)=>b.z-a.z)){const p=it.p,lat=it.lot.side*p.off,x=X(lat);
    if(p.k==='board'){dvMute=0;dvBillboard(x,y,k,it.lot);}else if(p.k==='rvan'){dvMute=0;dvRivalVan(x,y,k,it.lot,p.fiber);}else if(p.k==='glint')dvGlint(x,y,k,it.lot);else dvDrawPart(it,x,y,k,look);
