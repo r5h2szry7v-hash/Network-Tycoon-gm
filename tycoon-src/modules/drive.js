@@ -465,8 +465,8 @@ function rvPlaceForkSigns(){
  const panel=rvRoot?.querySelector('.rv-fork');if(!panel||!rvFork)return;const split=rvFork.wy,end=split+RV_SEG*1.4,wy=split+(end-split)*.42,cw=Math.min(118,rvW*0.3-6);
  const signs=[...panel.querySelectorAll('.rv-road-sign')].map(b=>{const lane=Number(b.dataset.rvLane),p=dvScreen(wy,dvBranch(wy,lane),900);return{b,lane,x:p?p.x:rvW/2+(lane-1)*cw,y:p?p.y:rvH*.45};}).sort((a,b)=>a.lane-b.lane);
  // keep the three signs over their roads, but never overlapping and never off screen
- const gap=6,span=signs.length*cw+(signs.length-1)*gap;let left=signs.map(s=>s.x-cw/2);for(let i=1;i<left.length;i++)left[i]=Math.max(left[i],left[i-1]+cw+gap);const shift=Math.min(0,rvW-4-(left.at(-1)+cw))+Math.max(0,4-left[0]);left=left.map(x=>x+shift);if(span>rvW-8)left=signs.map((s,i)=>4+i*(rvW-8-cw)/Math.max(1,signs.length-1));
- signs.forEach((s,i)=>{s.b.style.left=`${left[i]}px`;s.b.style.top=`${Math.max(70,Math.min(rvH-170,s.y-60))}px`;s.b.style.width=`${cw}px`;});
+ const gap=6,span=signs.length*cw+(signs.length-1)*gap;let left=signs.map(s=>s.x-cw/2);for(let i=1;i<left.length;i++)left[i]=Math.max(left[i],left[i-1]+cw+gap);const shift=Math.min(0,rvW-4-(left.at(-1)+cw))+Math.max(0,4-left[0]);left=left.map(x=>x+shift);if(span>rvW-8||left[0]<4||left.at(-1)+cw>rvW-4)left=signs.map((s,i)=>4+i*(rvW-8-cw)/Math.max(1,signs.length-1));
+ signs.forEach((s,i)=>{s.b.style.boxSizing="border-box";s.b.style.left=`${left[i]}px`;s.b.style.top=`${Math.max(70,Math.min(rvH-170,s.y-60))}px`;s.b.style.width=`${cw}px`;});
 }
 // Test hook: make the dogs react on demand (screenshots and QA).
 setTimeout(()=>{if(window.__routeView)window.__routeView.dog=(who,kind)=>dvDogReact(who,kind);},0);
