@@ -275,6 +275,12 @@ function validateLevel(cfg, levelNo) {
 }
 
 levels.forEach((cfg, index) => validateLevel(cfg, index + 1));
+const countWords = { one: 1, single: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+levels.forEach((cfg, index) => {
+  const hint = `${cfg.opening || ''} ${cfg.fail || ''}`.toLowerCase();
+  const said = hint.match(/\b(two|three|four|five|six)\s+(?:\w+\s+)?valves\b/); // "one valve on each branch" is per-branch, so only plural counts are checked
+  if (said && countWords[said[1]] !== (cfg.valves || []).length) errors.push(`Level ${index + 1} (${cfg.title}): hint says "${said[0]}" but the level has ${(cfg.valves || []).length}`);
+});
 if (levels.length !== 250) errors.push(`Campaign has ${levels.length} levels, expected 250`);
 const checkRange = (from, to, predicate, label) => {
   for (let index = from - 1; index < to; index++) if (!predicate(levels[index])) {
