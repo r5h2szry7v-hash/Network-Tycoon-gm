@@ -36,7 +36,7 @@ return [...new Set(out)]}"""
 async def main():
     async with async_playwright() as p:
         b, ctx = await phone(p); found = {}; owners = {}; fixes = {}
-        for save in ['big', 'card', 'pressure']:
+        for save in ['big', 'card', 'pressure', 'tfletter']:
             page = await ctx.new_page(); logs = []; watch(page, logs)
             await page.add_init_script("if(!sessionStorage.getItem('q')){sessionStorage.setItem('q',1);localStorage.setItem(%s,%s);localStorage.setItem('network-tycoon-route-view-v1',JSON.stringify({speed:'quick',hintSeen:true}));localStorage.setItem(%s,%s)}" % (json.dumps(KEY), json.dumps(saves[save]), json.dumps(PREF), json.dumps(json.dumps({'darkMode': MODE == 'dark'}))))
             await page.goto(BASE + '/tycoon/', wait_until='load'); await page.wait_for_timeout(1500)
@@ -59,6 +59,10 @@ async def main():
                 await page.evaluate("id=>window.__routeView.card(id,'rival')", lots[-1]['id'])
                 for line in await page.evaluate(CONTRAST, '.rv-card'): found.setdefault(line, set()).add('road card')
                 await page.evaluate("()=>document.querySelector('[data-rv-card-close]')?.click()")
+            if await page.evaluate("()=>!![...document.querySelectorAll('[data-rv-item]')].find(b=>/[Ll]etter/.test(b.textContent))"):
+                await page.evaluate("()=>[...document.querySelectorAll('[data-rv-item]')].find(b=>/[Ll]etter/.test(b.textContent)).click()"); await page.wait_for_timeout(300)
+                for line in await page.evaluate(CONTRAST, '.rv-letter'): found.setdefault(line, set()).add('letter')
+                await page.evaluate("()=>document.querySelector('[data-tf-close]')?.click()")
             await page.evaluate("()=>document.querySelector('[data-rv-depot]').click()"); await page.wait_for_timeout(600)
             await sweep('depot', '.dp-main', '#route-view')
             for room in ['build', 'money', 'people', 'company']:

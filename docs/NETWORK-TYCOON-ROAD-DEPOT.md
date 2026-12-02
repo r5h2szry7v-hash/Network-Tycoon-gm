@@ -58,6 +58,14 @@ Further work goes on new branches with a preview link; merge only when Gary says
 - Balance check (engine simulation, 10-neighborhood town, 64 months): ignoring a campaign cost about 19% of customers; answering all five cost $20,000 and kept every customer.
 - Also in this branch: a clear highlight for the picked network (Wireless, Coax, Fiber), and contrast fixes across every Depot card and legacy desk (dark 120 → 0, light 86 → 0 failures; `qa/contrast_sweep.py`).
 
+**Townsfolk (step 6, branch `feat/tycoon-townsfolk`)** — `tycoon-src/modules/townsfolk.js`
+- Six named neighbors live in the first twelve neighborhoods (every town has them): Rosa Delgado (North Oaks, video calls with her grandkids), Dev Patel (Cedar Flats, streams games), the Okafor family (East Meadow, homework), Mei Chen (Market Square, bakery), Hank Miller (West Farms, storm radar) and Lena & Theo Novak (Lakeshore, newcomers). Town Hall's cast (Maya Ellis and others) is separate.
+- Life stages follow the network: waiting → connected → thriving (8 good months online at 70+ happiness) → a fiber moment.
+- At most one letter a month lands in the tray: a thank-you when they come online, a request to build, worried letters about outages, slow speed or a rival billboard (each with a one-tap fix: Plan a build, Fix it, Tune-Up, Answer the billboard), and life milestones. Ignoring letters costs nothing; unread ones are filed after three months (at most three waiting).
+- Road: a name tag with a mood face (or ✉️) on each neighbor's home, a "lives here" line on the action card and a "Read their letter" button. Depot: Needs you (only when there is room) and a Neighbors card in People. Story guide: one tip for the first letter.
+- Saves: optional `townsfolk`. A town already under way starts quietly; letters begin three months after load.
+- Analytics: no new events. Opening a letter is `road_choice` (`kind` = letter), a fix button is `road_action` (`kind` = letter), the tip is `story_tip` (`road-letter`).
+
 **Story guide**: one Mack or Pooch tip at a time, pointing at its target.
 - The tips run: road welcome → Depot map → network choice → Back on the road → tap to act → tray → first neighbors online → Needs you → rooms.
 - Chapter-complete tips come back every chapter (on the road, then at the story card).
@@ -113,7 +121,7 @@ Edit `tycoon-src/` directly, rebuild, run the tests, and commit `index.html` wit
 3. **Graduate the source**: done (branch `refactor/tycoon-source`). `tycoon-src/` is the source; the page dropped from 1,447 KB to 1,364 KB (old time controls, the unreachable half of `render()`, 77 statements on removed elements, 19 dead functions, 272 unused CSS rules). Most remaining legacy code is still called by live paths or is rare gameplay (crises, acquisitions, map arcade, bankruptcy, the finale) and was kept on purpose. Next cleanup candidates: move the stand-in click logic into functions, then the old district panel renderers.
 4. **Shrink the page**: done (branch `perf/tycoon-shrink`). Modules embedded as JSON text instead of base64: page 1,364 KB → 1,104 KB, download 421 KB → 297 KB compressed, game ready on a throttled phone 3.6 s → 2.6 s. Measured and skipped: CSS minification (about 1 KB compressed) and JavaScript minification (about 29 KB compressed, but it garbles error stack traces and the Story Mode CI check reads the page's code; revisit with source maps and a CI check that reads `tycoon-src/` instead).
 5. **Late-game pressure on the road**: built (see above). Tune after real play: campaign timing, billboard cap, the neighbor-deal price.
-6. **Recurring townsfolk**: named neighbors whose homes you pass, whose letters land in the tray, and whose lives change with your network.
+6. **Recurring townsfolk**: built (see above). Ideas for later: more neighbors in expansion regions, replies that change a neighbor's path, portraits in the art pass.
 7. **"While you were away"**: a replay drive on open.
 8. **Art pass**: painted roadside tiles that reuse the map's district art, a better truck, day and night.
 
