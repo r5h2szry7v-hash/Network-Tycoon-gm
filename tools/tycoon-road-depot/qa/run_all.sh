@@ -3,7 +3,7 @@
 set -u
 cd /home/claude/work
 (pgrep -f tools/serve.js >/dev/null || (nohup node /home/claude/tools/serve.js /home/claude/build/public 8080 /tmp/bytes-8080.log >/tmp/serve.log 2>&1 &)); sleep 1
-run(){ echo "== $1"; shift; timeout 320 "$@" 2>&1 | grep -E "console|Error|Timeout|district now|after ->|after tune|^later|^end|after \{|continued|S1 after|S3 after|^analytics|^a11y|^road list|^card:|issues:|reduce:|^pacing|beats|^PASS|^FAIL|^oldsaves" ; }
+run(){ echo "== $1"; shift; timeout 320 "$@" 2>&1 | grep -E "console|Error|Timeout|district now|after ->|after tune|^later|^end|after \{|continued|S1 after|S3 after|^analytics|^a11y|^road list|^card:|issues:|reduce:|^pacing|beats|^PASS|^FAIL|^oldsaves|^[1-4] " ; }
 run rooms   python3 dp_test.py
 run people  python3 dp2_test.py big
 run cards   python3 card2_test.py
@@ -24,6 +24,7 @@ run story2  python3 story2_test.py
 run a11y    python3 a11y_test.py
 run dark    python3 theme_shots.py dark
 run reduce  python3 theme_shots.py reduce
+run motion-override python3 motion_override_test.py
 run pacing  python3 pacing_test.py story coax relaxed 45
 # Older saves (about 8 minutes): OLD=1 bash run_all.sh
 [ "${OLD:-0}" = 1 ] && run oldsaves python3 oldsave_test.py
