@@ -5,7 +5,7 @@ Source and tests for the Network Tycoon road + Depot version. See `docs/NETWORK-
 | File | What it is |
 | --- | --- |
 | `route-view.js` | The road, the Depot, action cards, the tray and the Story guide. Appended to the game's `app.js`. |
-| `build.py` | Rebuilds `index.html` from the legacy base (commit `c7f1105`): app.js patches, page slimming, CSS pruning, re-embedding. |
+| `build.py` | Rebuilds `index.html` from the legacy base (`archive/network-tycoon-legacy/index.html`, main at commit `c7f1105`): app.js patches, page slimming, CSS pruning, re-embedding. |
 | `css_prune.py` | Drops CSS rules whose class or id names no longer appear anywhere. |
 | `extract.py` | Writes the embedded modules of an `index.html` to `src/`. |
 | `setup.sh` | Fresh-session setup: QA harness from `chore/qa-harness`, working folder `/home/claude/work`, engine modules, test saves. |

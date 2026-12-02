@@ -12,8 +12,7 @@ python3 -c "import playwright, yaml, bs4, tinycss2" 2>/dev/null || pip install -
 cp $R/tools/tycoon-road-depot/{route-view.js,css_prune.py,build.py,extract.py} $W/
 cp $R/tools/tycoon-road-depot/qa/* $W/
 # 3. Engine modules from the legacy base (for test saves), then test saves
-git -C $R fetch -q --depth=50 origin main || true
-(cd $W && git -C $R show c7f1105:index.html > /tmp/main_index.html && python3 - <<'PY'
+(cd $W && cp $R/archive/network-tycoon-legacy/index.html /tmp/main_index.html && python3 - <<'PY'
 import re,json,base64,os
 h=open('/tmp/main_index.html',encoding='utf-8').read()
 src=json.loads(base64.b64decode(re.search(r"atob\('([A-Za-z0-9+/=]+)'\)",h).group(1)).decode())

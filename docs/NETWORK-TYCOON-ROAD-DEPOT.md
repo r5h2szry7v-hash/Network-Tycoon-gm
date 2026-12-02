@@ -1,7 +1,8 @@
 # Network Tycoon: Road + Depot (handoff)
 
-Status as of 2026-12-02. Branch `feat/tycoon-route-view`, preview
-https://network-tycoon-gm--map-review-hhzc46b9.web.app/tycoon/ (shared preview channel, refreshed on each push, expires 7 days after the last push). Not merged. Merge only when Gary says "merge".
+Status as of 2026-12-02: **merged to main and live at `/tycoon/`**, replacing the legacy Network Tycoon. The legacy game is archived in
+`archive/network-tycoon-legacy/` (not deployed) and on branch `archive/network-tycoon-legacy`; see its README to bring it back.
+Further work goes on new branches with a preview link; merge only when Gary says "merge".
 
 ## Direction (Gary's decisions)
 
@@ -9,7 +10,7 @@ https://network-tycoon-gm--map-review-hhzc46b9.web.app/tycoon/ (shared preview c
 - **The road is the home screen.** Each month is a drive through town; each week is a stretch of road. **Time only moves while driving.**
 - **The Depot is a paused planning stop**: town map, story card, "Needs you", four rooms, and "This month's plan".
 - **Every old mechanic stays playable**, grouped into four rooms: Build, Money, People, Company.
-- **The old game screen is removed** (done). The legacy Network Tycoon will be **retired from the portfolio and replaced by this version**. The legacy ledger fix is parked on `fix/tycoon-ledger-legacy` (low priority, not in the preview list).
+- **The old game screen is removed** (done). The legacy Network Tycoon is **retired and replaced by this version** (archived, see above). The legacy ledger fix is parked on `fix/tycoon-ledger-legacy` (low priority, not in the preview list).
 - **Story mode guide** was rebuilt for the road and the Depot. **Mack is the black dog** (`/images/dog-dark.webp`), **Pooch is the beige dog** (`/images/dog-tan.webp`).
 - **Art is a later phase.** Structure first.
 - Standing rules still apply: work on branches, give a preview link, test headless with phone-size (390×844) screenshots, short summaries, existing saves must keep working, simple playful wording with no industry jargon, keep ntTrack analytics calls and register new events (allow-lists, GTM import, README).
@@ -62,7 +63,7 @@ https://network-tycoon-gm--map-review-hhzc46b9.web.app/tycoon/ (shared preview c
 
 Network Tycoon is one file (`index.html`): HTML, CSS, and a base64 JSON source map of ES modules (`app.js`, `game/*.js`) loaded through blob URLs. The road and Depot live in `tools/tycoon-road-depot/route-view.js`, which is **appended to app.js** at build time.
 
-`tools/tycoon-road-depot/build.py` rebuilds `index.html` from the **legacy base** (`git show c7f1105:index.html`, main before this work):
+`tools/tycoon-road-depot/build.py` rebuilds `index.html` from the **legacy base** (`archive/network-tycoon-legacy/index.html`, main at `c7f1105` before this work):
 1. **Patches app.js**:
    - The month-end hook calls `rvAfterMonth` instead of the pop-up chain.
    - `mobileLayout()` returns true under the shell.
@@ -98,7 +99,7 @@ Edit `route-view.js` (and patches in `build.py`) in `/home/claude/work`, then co
 ## Roadmap (next, in suggested order)
 
 1. **Pre-merge pass**: done, except **a swipe test on a real phone** (Gary) and the GTM re-import and GA4 custom definitions (Gary).
-2. **Replace the old game in the portfolio**: point the portfolio card at this version and retire the legacy entry.
+2. **Replace the old game in the portfolio**: done. The one portfolio card already pointed at `/tycoon/`; its text now describes the road and the Depot.
 3. **Graduate the source**: move the modules out of the patch-on-legacy pipeline into a real source folder that the build only embeds. Then delete the dead legacy renderers and handlers.
 4. **Shrink the page**: embed modules as text instead of base64 (base64 is about +33%), remove dead JS, and trim CSS further. The Tycoon page is about 1.44 MB.
 5. **Late-game pressure on the road**: Speed Waves as weather rolling in; The Rival Returns as rival vans and billboards spreading.

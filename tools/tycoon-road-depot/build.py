@@ -1,7 +1,7 @@
 import re,json,base64,sys
 repo='/home/claude/network-tycoon-gm/index.html'
 import subprocess
-html=subprocess.run(['git','-C','/home/claude/network-tycoon-gm','show','c7f1105:index.html'],capture_output=True,text=True,check=True).stdout
+html=open('/home/claude/network-tycoon-gm/archive/network-tycoon-legacy/index.html',encoding='utf-8').read()  # legacy base (main at c7f1105)
 m=re.search(r"atob\('([A-Za-z0-9+/=]+)'\)",html)
 src=json.loads(base64.b64decode(m.group(1)).decode())
 app=src['app.js']
