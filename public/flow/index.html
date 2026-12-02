@@ -751,6 +751,33 @@ html[data-portfolio-color-mode=dark] #result-modal .retry-broken-heart svg{
 .gate-tile .gate-status-lamp{fill:#e3a64c;stroke:#fff0c6;stroke-width:1.5;transition:fill .28s,filter .28s}
 .gate-tile.gate-open .gate-status-lamp{fill:#55c98b;filter:drop-shadow(0 0 3px #6be0a0)}
 html[data-portfolio-motion=reduce] .gate-tile .gate-leaf,html[data-portfolio-motion=reduce] .gate-tile .gate-status-lamp{transition:none!important}
+
+/* Four compact helper tiles sit above the timer and board. */
+.board-panel{grid-template-rows:auto auto auto auto minmax(0,1fr) auto}
+.helper-actions{display:grid;grid-template-columns:repeat(4,minmax(0,48px));justify-content:center;align-items:center;gap:clamp(6px,2vw,10px);width:100%;margin:1px auto 0}
+.helper-actions .hint-tile{width:48px;height:48px;min-width:48px;border-radius:13px;font-size:1.25rem}
+.pressure-hint{border-color:#80cbd1;background:linear-gradient(145deg,#e1fbff,#b5e9eb);color:#167384}
+.pressure-hint .hint-badge{background:#197d8d}
+.freeze-hint{border-color:#91c6e3;background:linear-gradient(145deg,#e3f7ff,#b9e1f8);color:#2870a0}
+.freeze-hint .hint-badge{background:#3278a6}
+.timer-bottom{justify-self:center;min-width:112px;height:40px;gap:8px;margin:3px auto 5px;padding:6px 14px;border-radius:14px;font-size:1rem;box-shadow:0 3px 0 #30504a18}
+.timer-icon{font-size:1.2rem}
+#timer-count{font-size:1rem;font-weight:1000;font-variant-numeric:tabular-nums;letter-spacing:.03em}
+.board-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:5px;padding:0 4px}
+.board-actions .lives{justify-self:start}
+.board-actions #test-button{justify-self:end;min-width:104px}
+@media(max-width:380px){
+ .helper-actions{grid-template-columns:repeat(4,minmax(0,44px));gap:6px}
+ .helper-actions .hint-tile{width:44px;height:44px;min-width:44px;border-radius:12px;font-size:1.15rem}
+ .timer-bottom{min-width:108px;height:38px;font-size:.96rem;margin:2px auto 4px}
+ #timer-count{font-size:.96rem}
+ .board-actions #test-button{min-width:96px}
+}
+@media(max-height:560px) and (orientation:portrait){
+ .hero-scene{height:42px}
+ .helper-actions .hint-tile{height:40px;width:40px;min-width:40px}
+ .timer-bottom{height:34px;margin:1px auto 2px}
+}
 </style>
 <meta property="og:type" content="website"><meta property="og:site_name" content="Network Tycoon Games"><meta property="og:title" content="Great Flow Expedition"><meta property="og:description" content="Turn colorful pipes, restore storybook places, and uncover the source of the Great Flow. Free in your browser."><meta property="og:url" content="https://networktycoongames.com/flow/"><link rel="canonical" href="https://networktycoongames.com/flow/"><meta property="og:image" content="https://networktycoongames.com/og/flow.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Great Flow Expedition: a phone showing the game beside its title"><meta name="twitter:card" content="summary_large_image"></head>
 <body>
@@ -832,8 +859,15 @@ html[data-portfolio-motion=reduce] .gate-tile .gate-leaf,html[data-portfolio-mot
  <button class="floating-pet pooch-float" type="button" data-avatar="pooch" aria-label="Pooch"><img src="/images/dog-tan.webp" alt=""></button>
 </div>
   <div class="board-top"><div class="move-counter" id="move-counter" aria-label="0 moves"><span class="move-label">MOVES</span><span class="move-glyph" aria-hidden="true">↻</span><span class="move-count" id="move-count">00</span></div><h1 class="visually-hidden" id="level-title">The Thirsty Fountain</h1><div class="coin-pill cookie-center" id="cookie-wallet" aria-label="Cookies earned"><span class="coin cookie-icon" aria-hidden="true">🍪</span><span id="coin-count">0</span></div><div class="level-counter" aria-label="Level 1 of 6" id="level-counter"><span class="level-current" id="level-current">01</span><span class="level-progress" aria-hidden="true"><i></i></span><span class="level-total" id="level-total">06</span></div></div>
+  <div class="helper-actions" role="group" aria-label="Helpers">
+   <button class="hint-tile bulb-hint" id="bulb-hint" type="button" aria-label="Lightbulb hint, 3 remaining" title="Set one pipe to its solution"><span aria-hidden="true">💡</span><b class="hint-badge" id="bulb-count">3</b></button>
+   <button class="hint-tile life-hint" id="life-hint" type="button" aria-label="Extra life hint, 3 remaining" title="Gain an extra life"><span aria-hidden="true">♥+</span><b class="hint-badge" id="life-hint-count">3</b></button>
+   <button class="hint-tile pressure-hint" id="pressure-hint" type="button" aria-label="Pressure test, 0 remaining" title="Reveal a pipe that needs attention"><span aria-hidden="true">💧</span><b class="hint-badge" id="pressure-hint-count">0</b></button>
+   <button class="hint-tile freeze-hint" id="freeze-hint" type="button" aria-label="Time freeze, 0 remaining" title="Pause the timer for 15 seconds"><span aria-hidden="true">❄</span><b class="hint-badge" id="freeze-hint-count">0</b></button>
+  </div>
+  <div class="timer-bottom" id="timer-bottom" role="timer" aria-label="90 seconds remaining"><span class="timer-icon" id="timer-icon" aria-hidden="true">◷</span><span id="timer-count">01:30</span></div>
   <div class="board-wrap"><div class="pipe-grid" id="pipe-grid" role="group" aria-label="Pipe puzzle board"></div><div class="confetti-burst" id="confetti-burst" aria-hidden="true"></div></div>
-  <p class="visually-hidden" id="guide-copy" aria-live="polite"></p><div class="board-actions"><div class="lives" id="lives" aria-label="3 lives remaining"><span class="heart">♥</span><span class="heart">♥</span><span class="heart">♥</span></div><div class="hint-actions" aria-label="Hints"><button class="hint-tile bulb-hint" id="bulb-hint" type="button" aria-label="Lightbulb hint, 3 remaining" title="Lightbulb hint"><span aria-hidden="true">💡</span><b class="hint-badge" id="bulb-count">3</b></button><button class="hint-tile life-hint" id="life-hint" type="button" aria-label="Extra life hint, 3 remaining" title="Extra life"><span aria-hidden="true">♥+</span><b class="hint-badge" id="life-hint-count">3</b></button></div><div class="timer-bottom" id="timer-bottom" role="timer" aria-label="90 seconds remaining"><span class="timer-icon" id="timer-icon" aria-hidden="true">◷</span><span id="timer-count">01:30</span></div><button class="button primary" type="button" id="test-button">Flow!<b class="flow-helper-badge" id="pressure-test-count" hidden></b></button></div>
+  <p class="visually-hidden" id="guide-copy" aria-live="polite"></p><div class="board-actions"><div class="lives" id="lives" aria-label="3 lives remaining"><span class="heart">♥</span><span class="heart">♥</span><span class="heart">♥</span></div><button class="button primary" type="button" id="test-button">Flow!</button></div>
  </section>
 </section>
 </main>
@@ -1701,31 +1735,36 @@ function animatePipeRotation(rotor,quarterTurns=1){
 function fitCookieCounter(){
  const wallet=document.getElementById("cookie-wallet"),count=document.getElementById("coin-count");if(!wallet||!count)return;
  count.style.removeProperty("font-size");
+ if(!wallet.getClientRects().length)return;
  const walletStyle=getComputedStyle(wallet),gap=parseFloat(walletStyle.columnGap||walletStyle.gap)||0;
  const padding=(parseFloat(walletStyle.paddingLeft)||0)+(parseFloat(walletStyle.paddingRight)||0);
- const icon=wallet.querySelector(".coin");
- const fixedWidth=(icon?.getBoundingClientRect().width||0)+gap;
- const available=Math.max(0,wallet.clientWidth-padding-fixedWidth-4),countStyle=getComputedStyle(count),baseSize=parseFloat(countStyle.fontSize)||14,canvas=document.createElement("canvas"),context=canvas.getContext("2d");
- let natural=0;if(context){context.font=countStyle.fontWeight+" "+countStyle.fontSize+" "+countStyle.fontFamily;natural=context.measureText(count.textContent).width+Math.max(0,count.textContent.length-1)*(parseFloat(countStyle.letterSpacing)||0)}
- if(natural>0){const fittedSize=Math.min(baseSize*1.25,baseSize*available/natural*.9);count.style.fontSize=Math.max(5,fittedSize)+"px"}
+ const icon=wallet.querySelector(".coin"),fixedWidth=(icon?.getBoundingClientRect().width||0)+gap;
+ const available=Math.max(0,wallet.clientWidth-padding-fixedWidth-8),countStyle=getComputedStyle(count),baseSize=parseFloat(countStyle.fontSize)||16,canvas=document.createElement("canvas"),context=canvas.getContext("2d");
+ let natural=0;
+ if(context){context.font=countStyle.fontWeight+" "+countStyle.fontSize+" "+countStyle.fontFamily;natural=context.measureText(count.textContent).width+Math.max(0,count.textContent.length-1)*(parseFloat(countStyle.letterSpacing)||0)}
+ if(natural>available&&available>0){const fittedSize=baseSize*(available-2)/natural;if(fittedSize<baseSize)count.style.fontSize=Math.max(11,fittedSize)+"px"}
  wallet.setAttribute("aria-label",count.textContent+" cookies");count.removeAttribute("title");
 }
 function updateHud(){
  const count=document.getElementById("timer-count"),clock=document.getElementById("timer-bottom");
  count.textContent=String(Math.floor(state.seconds/60)).padStart(2,"0")+":"+String(state.seconds%60).padStart(2,"0");
- clock.setAttribute("role",state.timeFreezeHints>0?"button":"timer");clock.setAttribute("tabindex",state.timeFreezeHints>0?"0":"-1");clock.title=state.timeFreezeHints>0?"Tap to freeze time for 15 seconds":"Timer";document.getElementById("timer-icon").textContent=state.timeFreezeHints>0?"❄":"◷";const pressureBadge=document.getElementById("pressure-test-count");pressureBadge.textContent="💧"+state.pressureTestHints;pressureBadge.hidden=state.pressureTestHints<=0;
  count.style.color=state.seconds<=15?"#c64e48":"";
- clock.setAttribute("aria-label",timeFreezeActive?"Timer paused. "+state.seconds+" seconds remain.":state.seconds+" seconds remaining"+(state.timeFreezeHints>0?". Tap to pause for 15 seconds.":""));
+ clock.setAttribute("aria-label",timeFreezeActive?"Timer paused. "+state.seconds+" seconds remain.":state.seconds+" seconds remaining.");
  clock.classList.remove("tick");void clock.offsetWidth;clock.classList.add("tick");
  document.querySelectorAll(".heart").forEach((heart,index)=>{heart.classList.toggle("lost",index>=state.lives);heart.classList.remove("break")});
  document.getElementById("lives").setAttribute("aria-label",state.lives+" lives remaining");
  document.getElementById("move-count").textContent=String(state.moves).padStart(2,"0");
  document.getElementById("move-counter").setAttribute("aria-label",state.moves+" "+(state.moves===1?"move":"moves"));
- const coinDisplay=state.coins.toLocaleString();document.getElementById("coin-count").textContent=coinDisplay;fitCookieCounter();
+ const coinDisplay=state.coins.toLocaleString(),coinCount=document.getElementById("coin-count");
+ if(coinCount.textContent!==coinDisplay){coinCount.textContent=coinDisplay;fitCookieCounter();window.requestAnimationFrame(fitCookieCounter)}
  document.getElementById("bulb-count").textContent=String(state.bulbHints);document.getElementById("bulb-hint").setAttribute("aria-label","Lightbulb hint, "+state.bulbHints+" remaining");
  document.getElementById("life-hint-count").textContent=String(state.extraLifeHints);document.getElementById("life-hint").setAttribute("aria-label","Extra life hint, "+state.extraLifeHints+" remaining");
+ document.getElementById("pressure-hint-count").textContent=String(state.pressureTestHints);document.getElementById("pressure-hint").setAttribute("aria-label","Pressure test, "+state.pressureTestHints+" remaining");
+ document.getElementById("freeze-hint-count").textContent=String(state.timeFreezeHints);document.getElementById("freeze-hint").setAttribute("aria-label","Time freeze, "+state.timeFreezeHints+" remaining");
  document.getElementById("bulb-hint").disabled=state.ended||state.awaitingRetry||state.bulbHints<=0;
  document.getElementById("life-hint").disabled=state.ended||state.awaitingRetry||state.extraLifeHints<=0||state.lives>=3;
+ document.getElementById("pressure-hint").disabled=state.ended||state.awaitingRetry||state.pressureTestHints<=0;
+ document.getElementById("freeze-hint").disabled=state.ended||state.awaitingRetry||state.timeFreezeHints<=0||timeFreezeActive;
  document.getElementById("test-button").disabled=state.ended||state.awaitingRetry;
 }
 function hasCampaignProgress(){return state.firstClear||unlockedLevel>0||levelIndex>0}
@@ -1810,7 +1849,21 @@ function startTimer(){
  timerInterval=window.setInterval(()=>{if(state.ended||document.hidden||timeFreezeActive)return;if(state.seconds>0)state.seconds--;updateHud();if(state.seconds%5===0)save();if(state.seconds<=0){window.clearInterval(timerInterval);timerInterval=0;loseLife("Time ran out. One heart is gone.");}},1000);
 }
 function useTimeFreeze(){if(state.ended||state.awaitingRetry||!state.started||state.timeFreezeHints<=0||timeFreezeActive)return;state.timeFreezeHints--;timeFreezeActive=true;const clock=document.getElementById("timer-bottom");clock.classList.add("time-frozen");updateHud();save();timeFreezeTimeout=window.setTimeout(()=>{timeFreezeActive=false;timeFreezeTimeout=0;clock.classList.remove("time-frozen");updateHud()},15000)}
-function revealPressureIssue(){const solution=LEVELS[levelIndex].solution||{},index=Object.keys(solution).map(Number).find(cell=>tiles[cell]&&(tiles[cell].kind==="gate"?!tiles[cell].open:tiles[cell].rot!==solution[cell]));const target=document.querySelector('.pipe[data-index="'+(index??Object.keys(solution)[0])+'"]');if(!target)return;target.classList.add("pressure-lit");const button=document.getElementById("test-button"),old=button.textContent;button.textContent="Trace the glow";button.setAttribute("aria-label","Pressure test found a pipe that needs attention");if(pressureRevealTimeout)window.clearTimeout(pressureRevealTimeout);pressureRevealTimeout=window.setTimeout(()=>{target.classList.remove("pressure-lit");button.textContent="Flow!";button.removeAttribute("aria-label");pressureRevealTimeout=0},2200)}
+function revealPressureIssue(){
+ const solution=LEVELS[levelIndex].solution||{},index=Object.keys(solution).map(Number).find(cell=>tiles[cell]&&(tiles[cell].kind==="gate"?!tiles[cell].open:tiles[cell].rot!==solution[cell]));
+ if(index===undefined)return false;
+ const target=document.querySelector('.pipe[data-index="'+index+'"]');if(!target)return false;
+ document.querySelectorAll(".pressure-lit").forEach(node=>node.classList.remove("pressure-lit"));target.classList.add("pressure-lit");
+ if(pressureRevealTimeout)window.clearTimeout(pressureRevealTimeout);
+ pressureRevealTimeout=window.setTimeout(()=>{target.classList.remove("pressure-lit");pressureRevealTimeout=0},2200);
+ return true;
+}
+function usePressureTestHint(){
+ if(state.ended||state.awaitingRetry||state.pressureTestHints<=0)return;
+ startTimer();
+ if(!revealPressureIssue()){say("pooch");return}
+ state.pressureTestHints--;updateHud();save();say("pooch");
+}
 function rotateTile(index){
  if(state.ended||state.awaitingRetry||!tiles[index]||tiles[index].kind==="bridge")return;startTimer();state.moves++;
  const counter=document.getElementById("move-counter");counter.classList.remove("bump");void counter.offsetWidth;counter.classList.add("bump");
@@ -1848,7 +1901,6 @@ function testFlow(){
  if(state.ended||state.awaitingRetry)return;startTimer();
  const complete=flowIsComplete();
  if(complete){animateWin(complete);return}
- if(state.pressureTestHints>0){state.pressureTestHints--;updateHud();save();revealPressureIssue();say("pooch");return}
  const hero=document.getElementById("hero-scene"),button=document.getElementById("test-button");
  hero.classList.remove("oops");void hero.offsetWidth;hero.classList.add("oops");
  if(button&&root.dataset.portfolioMotion!=="reduce")button.animate([{transform:"translateX(0) rotate(0)"},{transform:"translateX(-5px) rotate(-2deg)"},{transform:"translateX(5px) rotate(2deg)"},{transform:"translateX(0) rotate(0)"}],{duration:380,easing:"ease-out"});
@@ -1899,7 +1951,7 @@ function startLevel(restoreLives=true){
  stopSuccessAnimalCelebration();
  if(timerInterval){window.clearInterval(timerInterval);timerInterval=0}if(timeFreezeTimeout){window.clearTimeout(timeFreezeTimeout);timeFreezeTimeout=0}timeFreezeActive=false;if(pressureRevealTimeout){window.clearTimeout(pressureRevealTimeout);pressureRevealTimeout=0}document.getElementById("timer-bottom").classList.remove("time-frozen");document.getElementById("test-button").textContent="Flow!";document.getElementById("test-button").removeAttribute("aria-label");
  state.seconds=levelTimeLimit();if(restoreLives)state.lives=3;state.moves=0;state.started=false;state.ended=false;state.awaitingRetry=false;state.won=false;state.runId++;runAvailable=true;
- document.getElementById("game-home").hidden=true;document.getElementById("flow-app").hidden=false;document.querySelector(".portfolio-shell").hidden=false;document.getElementById("result-modal").hidden=true;installLevel();renderBoard();updateHud();save();say("mack",LEVELS[levelIndex].opening);startTimer();window.ntTrack?.("game_start",{level:levelIndex+1});
+ document.getElementById("game-home").hidden=true;document.getElementById("flow-app").hidden=false;document.querySelector(".portfolio-shell").hidden=false;document.getElementById("result-modal").hidden=true;installLevel();renderBoard();updateHud();window.requestAnimationFrame(fitCookieCounter);save();say("mack",LEVELS[levelIndex].opening);startTimer();window.ntTrack?.("game_start",{level:levelIndex+1});
 }
 function resetLevel(){startLevel(true)}
 function retryAttempt(){startLevel(false)}
@@ -1908,8 +1960,8 @@ function advanceLevel(){
  levelIndex++;unlockedLevel=Math.max(unlockedLevel,levelIndex);save();startLevel();
 }
 function replayCurrentLevel(){startLevel(true)}
-document.getElementById("pipe-grid").addEventListener("click",event=>{if(event.target.closest(".pipe"))startTimer()});document.getElementById("timer-bottom").addEventListener("click",useTimeFreeze);document.getElementById("timer-bottom").addEventListener("keydown",event=>{if((event.key==="Enter"||event.key===" ")&&state.timeFreezeHints>0){event.preventDefault();useTimeFreeze()}});
-document.getElementById("test-button").addEventListener("click",testFlow);document.getElementById("bulb-hint").addEventListener("click",useBulbHint);document.getElementById("life-hint").addEventListener("click",useExtraLifeHint);document.querySelectorAll(".floating-pet").forEach(button=>button.addEventListener("click",()=>{say(button.dataset.avatar);if(root.dataset.portfolioMotion!=="reduce")button.animate?.([{transform:"translateY(0) scale(1)"},{transform:"translateY(-8px) scale(1.12)"},{transform:"translateY(0) scale(1)"}],{duration:480,easing:"ease-out"})}));
+document.getElementById("pipe-grid").addEventListener("click",event=>{if(event.target.closest(".pipe"))startTimer()});
+document.getElementById("test-button").addEventListener("click",testFlow);document.getElementById("bulb-hint").addEventListener("click",useBulbHint);document.getElementById("life-hint").addEventListener("click",useExtraLifeHint);document.getElementById("pressure-hint").addEventListener("click",usePressureTestHint);document.getElementById("freeze-hint").addEventListener("click",useTimeFreeze);document.querySelectorAll(".floating-pet").forEach(button=>button.addEventListener("click",()=>{say(button.dataset.avatar);if(root.dataset.portfolioMotion!=="reduce")button.animate?.([{transform:"translateY(0) scale(1)"},{transform:"translateY(-8px) scale(1.12)"},{transform:"translateY(0) scale(1)"}],{duration:480,easing:"ease-out"})}));
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!state.ended&&state.started)updateHud()});
 const shell=await mountPortfolioShell({gameId:"greatFlowExpedition",storageKeys:[SAVE_KEY],title:"Great Flow Expedition",homeUrl:"/",inlineSettings:true});
 const shellNode=document.querySelector(".portfolio-shell"),homeAction=document.createElement("button");homeAction.type="button";homeAction.className="portfolio-shell__game-home";homeAction.textContent="Game home";homeAction.addEventListener("click",showGameHome);document.querySelector(".portfolio-shell__actions")?.append(homeAction);if(shellNode)shellNode.hidden=true;
