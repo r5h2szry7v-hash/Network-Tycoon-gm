@@ -51,6 +51,7 @@ on:
       - perf/tycoon-shrink
       - feat/tycoon-road-pressure
       - feat/tycoon-townsfolk
+      - feat/tycoon-recap
 
 permissions:
   contents: read
