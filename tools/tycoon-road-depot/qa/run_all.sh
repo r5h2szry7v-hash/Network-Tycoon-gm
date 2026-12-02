@@ -29,3 +29,8 @@ run desks   python3 desks_test.py
 run pacing  python3 pacing_test.py story coax relaxed 45
 # Older saves (about 8 minutes): OLD=1 bash run_all.sh
 [ "${OLD:-0}" = 1 ] && run oldsaves python3 oldsave_test.py
+run contrast-dark  python3 contrast_sweep.py dark
+run contrast-light python3 contrast_sweep.py light
+# Every desk in both modes (about 8 minutes): FULL=1 bash run_all.sh
+[ "${FULL:-0}" = 1 ] && run contrast-desks-dark python3 contrast_sweep.py dark --desks
+[ "${FULL:-0}" = 1 ] && run contrast-desks-light python3 contrast_sweep.py light --desks
