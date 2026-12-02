@@ -346,7 +346,7 @@ html[data-portfolio-motion=reduce] .tile.hint-lit,html[data-portfolio-motion=red
 .level-total{grid-column:3;grid-row:2;justify-self:start;font-size:.7rem}
 .cookie-center{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:4px;width:max-content;min-width:112px;max-width:min(44vw,210px);height:42px;padding:4px 9px;border:1px solid #f0c76d;border-radius:14px;background:linear-gradient(110deg,#fff3be,#ffe1b8);color:#6d5429;font-size:.72rem;white-space:nowrap;box-shadow:0 3px 0 #d7aa5a55,0 4px 9px #8b662019}
 .cookie-center .coin{width:20px;height:20px;flex:none;font-size:.74rem}
-.cookie-center #coin-count{font-size:.88rem;font-weight:1000;font-variant-numeric:tabular-nums}
+.cookie-center #coin-count{display:inline-block;min-width:0;flex:0 1 auto;font-size:.88rem;font-weight:1000;font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap}
 .cookie-center>span:last-child{font-size:.6rem;font-weight:900}
 .board-actions{width:100%;min-width:0;box-sizing:border-box;display:grid;grid-template-columns:minmax(68px,1fr) auto auto minmax(74px,1fr);align-items:center;gap:clamp(5px,1.2vw,10px);padding:2px 3px}
 .lives{min-height:46px;min-width:0;margin:0;padding:6px 9px;gap:4px;justify-self:start;display:flex;align-items:center;justify-content:center;border-radius:14px}
@@ -1698,6 +1698,17 @@ function animatePipeRotation(rotor,quarterTurns=1){
  runTurn();
 }
 
+function fitCookieCounter(){
+ const wallet=document.getElementById("cookie-wallet"),count=document.getElementById("coin-count");if(!wallet||!count)return;
+ count.style.removeProperty("font-size");
+ const walletStyle=getComputedStyle(wallet),gap=parseFloat(walletStyle.columnGap||walletStyle.gap)||0;
+ const padding=(parseFloat(walletStyle.paddingLeft)||0)+(parseFloat(walletStyle.paddingRight)||0);
+ const icon=wallet.querySelector(".coin"),label=wallet.lastElementChild;
+ const fixedWidth=(icon?.getBoundingClientRect().width||0)+(label?.getBoundingClientRect().width||0)+(gap*2);
+ const available=Math.max(0,wallet.clientWidth-padding-fixedWidth-4),natural=count.getBoundingClientRect().width,baseSize=parseFloat(getComputedStyle(count).fontSize)||14;
+ if(natural>available&&natural>0)count.style.fontSize=Math.max(5,baseSize*available/natural)+"px";
+ wallet.setAttribute("aria-label",count.textContent+" cookies");count.title=count.textContent+" cookies";
+}
 function updateHud(){
  const count=document.getElementById("timer-count"),clock=document.getElementById("timer-bottom");
  count.textContent=String(Math.floor(state.seconds/60)).padStart(2,"0")+":"+String(state.seconds%60).padStart(2,"0");
@@ -1709,7 +1720,7 @@ function updateHud(){
  document.getElementById("lives").setAttribute("aria-label",state.lives+" lives remaining");
  document.getElementById("move-count").textContent=String(state.moves).padStart(2,"0");
  document.getElementById("move-counter").setAttribute("aria-label",state.moves+" "+(state.moves===1?"move":"moves"));
- const coinDisplay=state.coins.toLocaleString();document.getElementById("coin-count").textContent=coinDisplay;document.getElementById("cookie-wallet").style.setProperty("--cookie-count-ch",Math.max(1,coinDisplay.length)+"ch");
+ const coinDisplay=state.coins.toLocaleString();document.getElementById("coin-count").textContent=coinDisplay;fitCookieCounter();
  document.getElementById("bulb-count").textContent=String(state.bulbHints);document.getElementById("bulb-hint").setAttribute("aria-label","Lightbulb hint, "+state.bulbHints+" remaining");
  document.getElementById("life-hint-count").textContent=String(state.extraLifeHints);document.getElementById("life-hint").setAttribute("aria-label","Extra life hint, "+state.extraLifeHints+" remaining");
  document.getElementById("bulb-hint").disabled=state.ended||state.awaitingRetry||state.bulbHints<=0;
@@ -1904,7 +1915,7 @@ const shellNode=document.querySelector(".portfolio-shell"),homeAction=document.c
 function syncMotion(){const settings=shell.getSettings();const reduce=settings.accessibility.motion==="reduce"||(settings.accessibility.motion==="system"&&matchMedia("(prefers-reduced-motion: reduce)").matches);root.dataset.portfolioMotion=reduce?"reduce":"full"}
 document.addEventListener("portfolio:settings",syncMotion);syncMotion();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js",{scope:"/"}).catch(()=>{}));
-renderBoard();updateHud();updateResumeButton();if(needsEconomySave)save();
+renderBoard();updateHud();updateResumeButton();window.addEventListener("resize",fitCookieCounter,{passive:true});if(needsEconomySave)save();
 function startNewCampaign(){levelIndex=0;unlockedLevel=0;state.firstClear=false;state.bulbHints=3;state.extraLifeHints=3;state.moves=0;savedRun=null;runAvailable=false;startLevel(true)}
 function confirmNewCampaign(){
  const dialog=document.getElementById("new-game-confirm");
