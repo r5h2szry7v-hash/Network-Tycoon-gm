@@ -438,6 +438,59 @@ export function tuneUp(s,id){
  const n=cloneGame(s),d=district(n,id);n.cash=money(n.cash-cost);d.speedWish=0;d.speedShield=Math.max(d.speedShield??0,n.speedWaves?.count??0);d.satisfaction=clamp(d.satisfaction+2,0,100);
  n.alerts.push(`📶 Tuned up ${template(id).name} for $${cost.toLocaleString('en-US')}. Neighbors are happy until the next wave.`);return n;
 }
+// The Rival Returns: a few years in, a rival comes back with a billboard campaign. It is announced
+// three months ahead, starts in a weak neighborhood and spreads to a neighboring one each month for
+// eight months. Billboards raise competitive pressure (more neighbors leave) while they stand. Happy
+// neighborhoods (80+ happiness, no speed complaints) keep them out, and a neighbor deal takes one down.
+export const rivalReturnRules={firstMonth:55,spacing:36,minNeighborhoods:6,heraldMonths:3,campaignMonths:8,
+ maxBillboards:{balanced:5,casual:4},pull:{balanced:.03,casual:.018},answerCost:{balanced:[4000,15],casual:[2500,10]},answerRelief:.08,resist:80};
+function rivalReturnState(n){return n.rivalReturn??={count:0,nextMonth:Math.max(rivalReturnRules.firstMonth,n.month+rivalReturnRules.heraldMonths),heralded:false,active:null};}
+export function rivalReturnRival(s){const r=s.rivalReturn?.active;return r?(s.rivals??[]).find(x=>x.id===r.rivalId)??null:null;}
+export function billboardAnswerCost(s,id){const [base,per]=rivalReturnRules.answerCost[s.mode]??rivalReturnRules.answerCost.balanced;return money(Math.max(base,Math.round(district(s,id).subscribers*per/100)*100));}
+const resistsBillboards=d=>d.satisfaction>=rivalReturnRules.resist&&!['meh','sad'].includes(speedMood(d));
+function advanceRivalReturn(n,events,activeNetwork){
+ const r=rivalReturnState(n),month=n.month+1,rules=rivalReturnRules;n.rivalReturnNotice=null;
+ const a=r.active;
+ if(a){
+  const rival=rivalReturnRival(n),name=rival?.name??'A rival';
+  const placed=a.billboards.length+a.answered.length,cap=rules.maxBillboards[n.mode]??5;
+  if(month>a.endMonth||(!a.billboards.length&&placed>=cap)){
+   const answered=a.answered.length;r.active=null;
+   events.push(a.billboards.length?`🪧 ${name} packed up its billboards.`:`🪧 You answered every billboard. ${name} gave up!`);
+   n.rivalReturnNotice={type:'end',count:r.count,rivalId:a.rivalId,answered,standing:a.billboards.length,month};return;
+  }
+  const pull=rules.pull[n.mode]??rules.pull.balanced;
+  for(const id of a.billboards){const d=n.districts.find(x=>x.id===id);if(d&&d.status==='active')d.competitorBonus=clamp(d.competitorBonus+pull,0,.45);}
+  if(placed<cap&&month>a.startMonth){
+   const near=new Set([...a.billboards,...a.answered].flatMap(id=>template(id).adjacent));
+   const pick=activeNetwork.filter(d=>near.has(d.id)&&!a.billboards.includes(d.id)&&!a.answered.includes(d.id)&&!resistsBillboards(d)).sort((x,y)=>x.satisfaction-y.satisfaction||x.id.localeCompare(y.id))[0];
+   if(pick){a.billboards.push(pick.id);events.push(`🪧 ${name} billboards spread to ${template(pick.id).name}.`);n.rivalReturnNotice={type:'spread',count:r.count,rivalId:a.rivalId,districtId:pick.id,month};}
+  }
+  return;
+ }
+ if(!(n.rivals??[]).length)return;
+ const next=(n.rivals)[r.count%n.rivals.length];
+ if(!r.heralded&&month>=r.nextMonth-rules.heraldMonths&&activeNetwork.length>=rules.minNeighborhoods-1){
+  r.heralded=true;events.push(`🪧 Rumor: ${next.name} is planning a comeback. Happy neighborhoods keep rivals out!`);n.rivalReturnNotice={type:'herald',count:r.count+1,rivalId:next.id,month};
+ }
+ if(month>=r.nextMonth&&activeNetwork.length>=rules.minNeighborhoods){
+  const target=[...activeNetwork].sort((x,y)=>(resistsBillboards(x)-resistsBillboards(y))||x.satisfaction-y.satisfaction||x.id.localeCompare(y.id))[0];
+  r.count++;r.nextMonth=month+rules.spacing;r.heralded=false;
+  const second=activeNetwork.filter(d=>d.id!==target.id&&template(target.id).adjacent.includes(d.id)&&!resistsBillboards(d)).sort((x,y)=>x.satisfaction-y.satisfaction||x.id.localeCompare(y.id))[0];
+  r.active={rivalId:next.id,startMonth:month,endMonth:month+rules.campaignMonths-1,billboards:second?[target.id,second.id]:[target.id],answered:[]};
+  events.push(`🪧 ${next.name} is back! Billboards went up in ${template(target.id).name}${second?` and ${template(second.id).name}`:''}.`);
+  n.rivalReturnNotice={type:'start',count:r.count,rivalId:next.id,districtId:target.id,month};
+ }
+}
+export function answerBillboard(s,id){
+ const a=s.rivalReturn?.active;if(!a||!a.billboards.includes(id))throw Error('No rival billboard there');
+ const cost=billboardAnswerCost(s,id);if(s.cash<cost)throw Error('Not enough cash for a neighbor deal');
+ const n=cloneGame(s),r=n.rivalReturn.active,d=district(n,id),name=rivalReturnRival(n)?.name??'the rival';
+ n.cash=money(n.cash-cost);d.competitorBonus=clamp(d.competitorBonus-rivalReturnRules.answerRelief,0,.45);d.satisfaction=clamp(d.satisfaction+3,0,100);
+ r.billboards=r.billboards.filter(x=>x!==id);r.answered.push(id);
+ n.alerts.push(`Neighbor deal in ${template(id).name}: −$${cost.toLocaleString('en-US')}, ${name}'s billboard came down`);
+ return n;
+}
 function advanceSpeedWaves(n,events,activeNetwork){
  const w=n.speedWaves??={count:0,nextMonth:Math.max(speedWaveRules.firstMonth,n.month+speedWaveRules.heraldMonths),heralded:false};
  const month=n.month+1,rise=speedWaveRules.rise[n.mode]??7;n.speedWaveNotice=null;
@@ -1117,6 +1170,7 @@ export function advanceMonth(s          )           {
   }
   const events         =[...pending];
   advanceSpeedWaves(n,events,n.districts.filter(d=>d.status==='active'||d.status==='upgrading'));
+  advanceRivalReturn(n,events,n.districts.filter(d=>d.status==='active'));
   // Routine board opportunities have a six-month response window. Expiry never
   // interrupts time. Unanswered labor shortages and downturns have consequences.
   n.boardAlerts=(n.boardAlerts??[]).filter(alert=>{
@@ -1375,6 +1429,10 @@ function restoreAcquisitionRecords(s          )      {
 export function deserialize(raw       )           { const s=JSON.parse(raw)             ; if(s.version!==1 || !modes[s.mode] || !Array.isArray(s.districts)) throw Error('Invalid save format');
   // Speed Waves never look backward: a save made before them gets its first wave at least 3 months after load.
   if(!s.speedWaves||!Number.isInteger(s.speedWaves.count)||!Number.isInteger(s.speedWaves.nextMonth))s.speedWaves={count:0,nextMonth:Math.max(speedWaveRules.firstMonth,(s.month??0)+speedWaveRules.heraldMonths),heralded:false};
+  // The Rival Returns never looks backward either: an older save gets its first rumor at least 3 months after load.
+  {const r=s.rivalReturn,ok=r&&Number.isInteger(r.count)&&Number.isInteger(r.nextMonth)&&(r.active===null||(r.active&&Array.isArray(r.active.billboards)&&Array.isArray(r.active.answered)&&Number.isInteger(r.active.endMonth)));
+   if(!ok)s.rivalReturn={count:0,nextMonth:Math.max(rivalReturnRules.firstMonth,(s.month??0)+rivalReturnRules.heraldMonths+3),heralded:false,active:null};
+   else if(r.active){const ids=new Set(s.districts.map(d=>d.id));r.active.billboards=r.active.billboards.filter(x=>ids.has(x));r.active.answered=r.active.answered.filter(x=>ids.has(x));}}
   // Year in Review never looks backward: a loaded save counts every finished year as reviewed.
   s.yearReviewsDone=Number.isInteger(s.yearReviewsDone)?s.yearReviewsDone:Math.floor((s.month??0)/12);if(s.yearPlan&&(!yearPlans[s.yearPlan.focus]||!Number.isInteger(s.yearPlan.startMonth)||!Number.isInteger(s.yearPlan.endMonth)))s.yearPlan=null;
   for(const d of s.districts)d.assetAgeMonths=Number.isFinite(d.assetAgeMonths)?Math.max(0,Math.min(240,Math.floor(d.assetAgeMonths ))):0;

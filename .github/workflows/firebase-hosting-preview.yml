@@ -49,6 +49,7 @@ on:
       - feat/tycoon-route-view
       - refactor/tycoon-source
       - perf/tycoon-shrink
+      - feat/tycoon-road-pressure
 
 permissions:
   contents: read

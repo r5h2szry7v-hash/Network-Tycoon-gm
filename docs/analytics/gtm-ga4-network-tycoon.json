@@ -347,7 +347,7 @@
               {
                 "type": "TEMPLATE",
                 "key": "arg1",
-                "value": "^(game_start|level_complete|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy|year_plan|depot_visit|depot_room|road_choice|road_action|road_find|story_tip)$"
+                "value": "^(game_start|level_complete|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy|year_plan|depot_visit|depot_room|road_choice|road_action|road_find|story_tip|rival_campaign)$"
               }
             ]
           }

@@ -8,6 +8,7 @@ import { victoryProgress } from './game/engine.js';
 import { victoryFinalePending,enterEndlessMode,configureVictoryPreview } from './game/engine.js';
 import { chooseYearPlan, yearPlans } from './game/engine.js';
 import { speedWaveKinds, speedWaveKind, speedMood, speedWishDistricts, tuneUp, tuneUpCost } from './game/engine.js';
+import { answerBillboard, billboardAnswerCost, rivalReturnRival } from './game/engine.js';
 import { campaignScenarios } from './game/engine.js';
 import { headquarters,legacyTracks,legacyKey,normalizeLegacy,updateLegacy,activeHeadquarters,chooseHeadquarters,archiveCompany,legacyScore,legacyAwards } from './game/legacy.js';
 import { showDecisionReveal } from './game/decision-reveal.js';
