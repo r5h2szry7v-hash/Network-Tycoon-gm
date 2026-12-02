@@ -19,7 +19,7 @@ async def main():
         await page.evaluate("()=>{const t=document.querySelector('#city-map .district-tile[data-id=maple]');t.dispatchEvent(new MouseEvent('click',{bubbles:true}))}");await page.wait_for_timeout(400)
         acts=await page.evaluate("()=>[...document.querySelectorAll('[data-dp-dact]')].map(b=>b.textContent+(b.disabled?' (off)':''))");print('maple acts',acts)
         await page.click('[data-dp-dact="0"]');await page.wait_for_timeout(500);print(' add room ->',await page.evaluate(MODAL));await shot(page,'addroom-confirm')
-        await page.evaluate("()=>{const b=[...document.querySelectorAll('#modal button')].find(b=>/Confirm/.test(b.textContent));b&&b.click()}");await page.wait_for_timeout(700);print(' after ->',await page.evaluate(MODAL),await page.evaluate("()=>JSON.parse(localStorage.getItem('network-tycoon-prototype-v2')).districts.find(d=>d.id==='maple').capacity"))
+        await page.evaluate("()=>{const b=[...document.querySelectorAll('#modal button')].find(b=>/Confirm/.test(b.textContent));b&&b.click()}");await page.wait_for_timeout(700);m_after=await page.evaluate(MODAL);cap=await page.evaluate("()=>JSON.parse(localStorage.getItem('network-tycoon-prototype-v2')).districts.find(d=>d.id==='maple')");print(' after ->',m_after,cap.get('capacity'));print('add room:', 'ok' if (m_after and 'UPGRADE' in m_after.upper()) or cap.get('status')=='upgrading' else 'FAIL (no upgrade started)')
         await page.close();page,logs=await open_raw(ctx,saves['big']);await page.tap('[data-rv-depot]')
         for room in ['money','people','company']:
             await page.tap(f'[data-dp-room={room}]');await shot(page,room);await page.tap('[data-dp-close]')
