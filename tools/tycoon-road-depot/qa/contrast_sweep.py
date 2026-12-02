@@ -36,7 +36,7 @@ return [...new Set(out)]}"""
 async def main():
     async with async_playwright() as p:
         b, ctx = await phone(p); found = {}; owners = {}; fixes = {}
-        for save in ['big', 'card']:
+        for save in ['big', 'card', 'pressure']:
             page = await ctx.new_page(); logs = []; watch(page, logs)
             await page.add_init_script("if(!sessionStorage.getItem('q')){sessionStorage.setItem('q',1);localStorage.setItem(%s,%s);localStorage.setItem('network-tycoon-route-view-v1',JSON.stringify({speed:'quick',hintSeen:true}));localStorage.setItem(%s,%s)}" % (json.dumps(KEY), json.dumps(saves[save]), json.dumps(PREF), json.dumps(json.dumps({'darkMode': MODE == 'dark'}))))
             await page.goto(BASE + '/tycoon/', wait_until='load'); await page.wait_for_timeout(1500)

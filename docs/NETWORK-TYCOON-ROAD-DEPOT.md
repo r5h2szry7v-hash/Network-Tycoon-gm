@@ -49,6 +49,15 @@ Further work goes on new branches with a preview link; merge only when Gary says
 - **Older saves**: real saves made by playing five older pages from git history (Nov 14 → today's main), free build and Story, all open on the road, drive a month and open every room with no errors.
 - **Pacing**: before the first neighborhood comes online (crews building, nothing waiting), weeks cruise at 40% of the normal time with "⏩ cruising to opening day" under the date. First neighbors online in Story mode with Classic Coax: 77 s → 31 s of driving at 1×. After that, 12.9 s a month at 1× and about 6 s at 2× (unchanged).
 
+**Late-game pressure (step 5, branch `feat/tycoon-road-pressure`)**
+- **Speed Waves as weather** (presentation only): grey clouds gather along the top of the road while a wave is on its way; during a wave a grey front hangs over town, a cloud sits over each neighborhood that wants more speed, and unhappy ones get a dark cloud with rain. A Tune-Up clears it. Reduce Motion keeps clouds and rain still.
+- **The Rival Returns** (new engine rule, `rivalReturnRules` in `game/engine.js`): rumor at month 52 (three months ahead), first campaign at month 55, then every 36 months (between Speed Waves). The rival opens with billboards in its two weakest neighborhoods and spreads to a neighboring one each month, up to 5 billboards (4 in Casual) over 8 months. Each standing billboard adds competitive pressure (more neighbors leave). Neighborhoods at 80+ happiness with no speed complaints keep billboards out. A **neighbor deal** takes one down ($4,000, or $15 a customer if higher; $2,500 / $10 in Casual): less pressure, +3 happiness. Answer every billboard and the rival gives up early. Rivals take turns.
+- On the road: billboards (“SWITCH & SAVE!” / “GO FIBER!”) with a rival van, tap to answer; a tray item; ribbons for the rumor, start, spread and end. At the Depot: Needs you, a campaign line on the Rivals card, and an answer button in the neighborhood sheet. The screen-reader road list includes billboards.
+- Saves: new optional `rivalReturn`. Saves that predate it get their first rumor at least 3 months after load.
+- Analytics: `rival_campaign` (`kind` = herald, start, spread, answer, end).
+- Balance check (engine simulation, 10-neighborhood town, 64 months): ignoring a campaign cost about 19% of customers; answering all five cost $20,000 and kept every customer.
+- Also in this branch: a clear highlight for the picked network (Wireless, Coax, Fiber), and contrast fixes across every Depot card and legacy desk (dark 120 → 0, light 86 → 0 failures; `qa/contrast_sweep.py`).
+
 **Story guide**: one Mack or Pooch tip at a time, pointing at its target.
 - The tips run: road welcome → Depot map → network choice → Back on the road → tap to act → tray → first neighbors online → Needs you → rooms.
 - Chapter-complete tips come back every chapter (on the road, then at the story card).
@@ -103,7 +112,7 @@ Edit `tycoon-src/` directly, rebuild, run the tests, and commit `index.html` wit
 2. **Replace the old game in the portfolio**: done. The one portfolio card already pointed at `/tycoon/`; its text now describes the road and the Depot.
 3. **Graduate the source**: done (branch `refactor/tycoon-source`). `tycoon-src/` is the source; the page dropped from 1,447 KB to 1,364 KB (old time controls, the unreachable half of `render()`, 77 statements on removed elements, 19 dead functions, 272 unused CSS rules). Most remaining legacy code is still called by live paths or is rare gameplay (crises, acquisitions, map arcade, bankruptcy, the finale) and was kept on purpose. Next cleanup candidates: move the stand-in click logic into functions, then the old district panel renderers.
 4. **Shrink the page**: done (branch `perf/tycoon-shrink`). Modules embedded as JSON text instead of base64: page 1,364 KB → 1,104 KB, download 421 KB → 297 KB compressed, game ready on a throttled phone 3.6 s → 2.6 s. Measured and skipped: CSS minification (about 1 KB compressed) and JavaScript minification (about 29 KB compressed, but it garbles error stack traces and the Story Mode CI check reads the page's code; revisit with source maps and a CI check that reads `tycoon-src/` instead).
-5. **Late-game pressure on the road**: Speed Waves as weather rolling in; The Rival Returns as rival vans and billboards spreading.
+5. **Late-game pressure on the road**: built (see above). Tune after real play: campaign timing, billboard cap, the neighbor-deal price.
 6. **Recurring townsfolk**: named neighbors whose homes you pass, whose letters land in the tray, and whose lives change with your network.
 7. **"While you were away"**: a replay drive on open.
 8. **Art pass**: painted roadside tiles that reuse the map's district art, a better truck, day and night.
