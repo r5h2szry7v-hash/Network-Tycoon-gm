@@ -36,6 +36,18 @@ https://network-tycoon-gm--map-review-hhzc46b9.web.app/tycoon/ (shared preview c
   - Company: Career and big goals card, tool chest, shops, road finds, achievements, reputation, HQ and legacy, challenges, CEO insights, settings, new company
 - **This month's plan**: changes since arriving at the Depot. Announced on the road as "📋 Plan locked in" when leaving.
 
+**Pre-merge pass (done 2026-12-02)**
+- **Analytics**: six new events, all through `sendProgress` (so each also carries month, scenario, mode, stage): `depot_visit` (seconds, changes), `depot_room` (kind), `road_choice` (kind, how = player or mack), `road_action` (kind), `road_find` (kind), `story_tip` (kind). Registered in `public/analytics.js`, the GTM import (trigger regex, three new variables `nt_kind`, `nt_how`, `nt_changes`) and `docs/analytics/README.md`. **Re-import the GTM file (Merge → Overwrite) and add the custom definitions `kind`, `how` (dimensions) and `changes` (metric) in GA4.**
+- **Dark mode**: the Depot background now goes dark (a specificity bug kept it cream), Money card rows, the region pager, the plan label, tray text and offer links are readable. The road scene itself stays a daytime scene until the art pass.
+- **Reduce Motion**: the truck no longer bobs, sparkles don't pulse, and "+N 🏠" pop-ups don't float; the road steps once per week. No CSS animations run.
+- **Accessibility**:
+  - The road canvas has a list of what's on screen ("North Oaks: Online, 180 customers", "Rival van near …", "Pick up the sparkle near …"). Hidden until it gets keyboard focus; screen readers reach it directly. Focus there holds the truck so the list stays put.
+  - Action cards take focus, close with Escape and hand focus back; the fork is a dialog that takes focus; room and neighborhood sheets focus their heading and return focus to the room button.
+  - Tap targets: all road and Depot controls are at least 44 px. Map badges grew from 18 to 29 px (the whole neighborhood tile is also tappable).
+  - Contrast: primary green darkened to `#13805e` (white text 4.9:1, was 3.4:1); two legacy desk labels darkened.
+- **Older saves**: real saves made by playing five older pages from git history (Nov 14 → today's main), free build and Story, all open on the road, drive a month and open every room with no errors.
+- **Pacing**: before the first neighborhood comes online (crews building, nothing waiting), weeks cruise at 40% of the normal time with "⏩ cruising to opening day". First neighbors online in Story mode with Classic Coax: 77 s → 31 s of driving at 1×. After that, 12.9 s a month at 1× and about 6 s at 2× (unchanged).
+
 **Story guide**: one Mack or Pooch tip at a time, pointing at its target.
 - The tips run: road welcome → Depot map → network choice → Back on the road → tap to act → tray → first neighbors online → Needs you → rooms.
 - Chapter-complete tips come back every chapter (on the road, then at the story card).
@@ -77,20 +89,15 @@ Save compatibility: new optional fields `routeFinds` and `storyCampaign.roadTips
 bash /home/claude/network-tycoon-gm/tools/tycoon-road-depot/setup.sh   # harness, sources, engine modules, test saves
 cd /home/claude/network-tycoon-gm && python3 /home/claude/work/build.py
 python3 /home/claude/tools/build.py /home/claude/network-tycoon-gm /home/claude/build   # mirrors the deploy workflow
-bash /home/claude/work/run_all.sh   # rooms, people, cards, native, drive, tray, stuck, story, story2
+bash /home/claude/work/run_all.sh   # rooms, people, cards, native, drive, tray, stuck, story, analytics, story2, a11y, dark, reduce, pacing
+OLD=1 bash /home/claude/work/run_all.sh   # adds the older-save test (about 8 more minutes)
 ```
 
 Edit `route-view.js` (and patches in `build.py`) in `/home/claude/work`, then copy them back into `tools/tycoon-road-depot/` before committing. Screenshots go to `/home/claude/shots`.
 
 ## Roadmap (next, in suggested order)
 
-1. **Pre-merge pass**
-   - Analytics for road and Depot events (ntTrack, allow-lists, GTM import, README).
-   - Dark mode and Reduce Motion screenshots.
-   - Accessibility: canvas alternatives and tap sizes.
-   - A swipe test on a real phone.
-   - Older-save testing.
-   - A road pacing tuning pass.
+1. **Pre-merge pass**: done, except **a swipe test on a real phone** (Gary) and the GTM re-import and GA4 custom definitions (Gary).
 2. **Replace the old game in the portfolio**: point the portfolio card at this version and retire the legacy entry.
 3. **Graduate the source**: move the modules out of the patch-on-legacy pipeline into a real source folder that the build only embeds. Then delete the dead legacy renderers and handlers.
 4. **Shrink the page**: embed modules as text instead of base64 (base64 is about +33%), remove dead JS, and trim CSS further. The Tycoon page is about 1.44 MB.
@@ -104,5 +111,7 @@ Edit `route-view.js` (and patches in `build.py`) in `/home/claude/work`, then co
 - Road and Depot art is simple canvas and CSS (by design for now).
 - Full legacy desks still open as the original pop-ups (styled, working) one tap from each room.
 - Map-bar swipe has only been tap-tested headless.
+- Legacy desks (one tap from each room) were only contrast-checked for the Cash flow desk; the rest get checked when they are rebuilt in step 3.
+- Dark mode keeps the town map art and the road scene in daylight colors.
 - Later Story chapters were tested by save variants, not a full play-through.
 - The companion layer (`tycoon-companions.js`) still reacts to some events with its own cards.

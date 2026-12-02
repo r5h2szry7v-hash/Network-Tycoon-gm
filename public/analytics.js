@@ -14,14 +14,23 @@
      goal_reached    Network Tycoon story chapter, victory track or CEO challenge completed
                                                                            nt_game, nt_goal, nt_month, nt_scenario, nt_mode, nt_stage
      bankruptcy      Network Tycoon company goes bankrupt                 nt_game, nt_month, nt_scenario, nt_mode, nt_stage
+     year_plan       Network Tycoon yearly plan picked (fork in the road)  nt_game, nt_year, nt_plan, nt_month, nt_scenario, nt_mode, nt_stage
+     Network Tycoon road + Depot (each also sends nt_month, nt_scenario, nt_mode, nt_stage):
+     depot_visit     left the Depot for the road                          nt_seconds (time at the Depot), nt_changes (plan lines)
+     depot_room      a Depot room opened                                  nt_kind (build, money, people, company)
+     road_choice     a tray choice handled                                nt_kind (choice type), nt_how (player opened it, or mack defaulted it)
+     road_action     a road action card button used                       nt_kind (decide, fix, tuneup, wrench, rival, build, room, depot)
+     road_find       a roadside sparkle collected                         nt_kind (wrench, marketing, repair, cash)
+     story_tip       a Story guide tip dismissed                          nt_kind (tip id, chapter number dropped)
 
    Games call window.ntTrack(eventName, params). Unknown event names are ignored.
    Players can turn analytics off on /privacy/; a browser Global Privacy Control signal does the same. */
 (() => {
   const MEASUREMENT_ID = "G-7KFBVB9P6D";
   const OPT_OUT_KEY = "nt-analytics-off";
-  const EVENTS = ["game_start", "level_complete", "session_end", "return_visit", "share", "month_reached", "career_stage", "goal_reached", "bankruptcy", "year_plan"];
-  const PARAMS = ["game", "level", "moves", "seconds", "session_seconds", "days_since_first", "days_since_last", "method", "month", "stage", "goal", "scenario", "mode", "year", "plan"];
+  const EVENTS = ["game_start", "level_complete", "session_end", "return_visit", "share", "month_reached", "career_stage", "goal_reached", "bankruptcy", "year_plan",
+    "depot_visit", "depot_room", "road_choice", "road_action", "road_find", "story_tip"];
+  const PARAMS = ["game", "level", "moves", "seconds", "session_seconds", "days_since_first", "days_since_last", "method", "month", "stage", "goal", "scenario", "mode", "year", "plan", "kind", "how", "changes"];
   // Games that call ntTrack("game_start") themselves at the real start of play.
   // Every other game page counts its first tap or key press as the start.
   const EXPLICIT_START = ["flow", "match", "paws"];

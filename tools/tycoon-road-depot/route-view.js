@@ -15,9 +15,17 @@ const rvFindKinds=[
  {id:'wrench',icon:'🔧',name:'Construction Wrench',grant:s=>{s.shop.wrenches=(s.shop.wrenches??0)+1;},line:'Speeds up a build. Added to your tool chest.'},
  {id:'cash',icon:'💵',name:'Lost Wallet Reward',grant:s=>{s.cash=Math.round((s.cash+1000)*100)/100;s.challengeProceedsPending=(s.challengeProceedsPending??0)+1000;},line:'You returned a lost wallet. The owner sent $1,000 as thanks.'},
 ];
-let rvActive=false,rvRoot=null,rvCanvas=null,rvCtx=null,rvFrame=0,rvLast=0,rvDist=0,rvPaused=false,rvSpeed='relaxed',rvW=0,rvH=0,rvDpr=1;
+let rvCardOpener=null,rvStill=false,rvActive=false,rvRoot=null,rvCanvas=null,rvCtx=null,rvFrame=0,rvLast=0,rvDist=0,rvPaused=false,rvSpeed='relaxed',rvW=0,rvH=0,rvDpr=1;
 let rvLots=new Map(),rvSpot=[],rvFloaters=[],rvFork=null,rvTraySeen=new Map(),rvRibbonTimer=null,rvHintShown=false,rvLastGlintWy=-1e9,rvWeekAnchor=0;
 try{const p=JSON.parse(localStorage.getItem(RV_PREF_KEY)||'{}');if(rvSpeeds[p.speed])rvSpeed=p.speed;rvHintShown=!!p.hintSeen;}catch{}
+// Analytics: road and Depot events go through the game's sendProgress (adds scenario, mode, stage, month).
+function ntEvent(name,extra={}){try{if(game)sendProgress(name,game,extra);}catch{}}
+let dpEnteredAt=0;
+// Pacing: before the first neighborhood comes online, with crews building and nothing waiting, the
+// weeks cruise at a faster pace so a new town reaches opening day in about half a minute.
+const RV_CRUISE=0.4;
+function rvCruising(){if(!game||game.bankrupt||rvFork)return false;if(game.districts.some(d=>d.status==='active'||d.status==='upgrading'))return false;if(!game.districts.some(d=>d.status==='building'))return false;return !rvTrayItems().some(x=>x.kind!=='story');}
+function rvWeekMs(){return rvSpeeds[rvSpeed].ms*(rvCruising()?RV_CRUISE:1);}
 function rvSavePref(){try{localStorage.setItem(RV_PREF_KEY,JSON.stringify({speed:rvSpeed,hintSeen:rvHintShown}));}catch{}}
 function rvHash(n){let h=2166136261^(n>>>0);h=Math.imul(h^(h>>>15),2246822507);h=Math.imul(h^(h>>>13),3266489909);return ((h^(h>>>16))>>>0)/4294967296;}
 function rvStyle(){
@@ -26,7 +34,7 @@ body.route-active{overflow:hidden}body.nt-shell-on #game{display:none!important}
 #route-view{position:fixed;inset:0;z-index:35;background:#17323f;color:#173143;font-family:system-ui,-apple-system,sans-serif}
 #route-view .rv-frame{position:relative;max-width:520px;height:100%;margin:0 auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#cfe6b4}
 .rv-top{padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;background:#173143;color:#fff;display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center}
-.rv-depot{border:1px solid #57717e;border-radius:10px;background:#285061;color:#fff;font:800 12px system-ui;padding:8px 10px;cursor:pointer}
+.rv-depot{border:1px solid #57717e;border-radius:10px;background:#285061;color:#fff;font:800 12px system-ui;padding:8px 10px;cursor:pointer;min-height:44px}
 .rv-date{text-align:center;font:800 13px system-ui;letter-spacing:.02em}.rv-date small{display:block;font:600 11px system-ui;color:#a9c7cf;letter-spacing:0;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rv-stats{text-align:right;font:800 13px system-ui;line-height:1.25}.rv-stats small{display:block;font:600 11px system-ui;color:#a9c7cf}
 .rv-scene{position:relative;overflow:hidden;touch-action:manipulation}.rv-scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -42,15 +50,15 @@ body.route-active{overflow:hidden}body.nt-shell-on #game{display:none!important}
 @keyframes rv-sign-in{from{transform:translateY(-18px) scale(.9);opacity:0}}
 .rv-fork-skip{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);pointer-events:auto;border:0;border-radius:10px;background:#ffffffd9;color:#173143;font:700 12px system-ui;padding:8px 12px;cursor:pointer}
 .rv-hint{position:absolute;left:12px;right:12px;bottom:12px;background:#fff;border-radius:16px;padding:14px 14px 12px;box-shadow:0 14px 30px #12322b4d;font:600 13px/1.45 system-ui;color:#173143}
-.rv-hint h3{margin:0 0 6px;font:800 15px system-ui}.rv-hint ul{margin:0 0 10px;padding-left:18px}.rv-hint button{width:100%;border:0;border-radius:10px;background:#1d9e75;color:#fff;font:800 14px system-ui;padding:10px;cursor:pointer}
+.rv-hint h3{margin:0 0 6px;font:800 15px system-ui}.rv-hint ul{margin:0 0 10px;padding-left:18px}.rv-hint button{width:100%;border:0;border-radius:10px;background:#13805e;color:#fff;font:800 14px system-ui;padding:10px;cursor:pointer}
 .rv-bottom{background:#fffdf6;border-top:1px solid #e8dfc6;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px)}
 .rv-tray{display:flex;gap:6px;overflow-x:auto;min-height:44px;align-items:center;scrollbar-width:none}.rv-tray::-webkit-scrollbar{display:none}
-.rv-tray-empty{font:600 12px system-ui;color:#888780;padding:0 4px}
+.rv-tray-empty{font:600 12px system-ui;color:#6b6a64;padding:0 4px}
 .rv-chip{flex:0 0 auto;display:grid;grid-template-columns:auto auto;gap:0 6px;align-items:center;border:1px solid #d8cfb5;border-radius:12px;background:#fff;padding:6px 10px;cursor:pointer;color:#173143;text-align:left;max-width:250px}
 .rv-chip span{grid-row:span 2;font-size:18px}.rv-chip strong{font:800 12px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rv-chip small{font:600 10.5px system-ui;color:#854f0b;white-space:nowrap}
 .rv-chip.new{animation:rv-chip-in .45s cubic-bezier(.2,1.4,.4,1) both}@keyframes rv-chip-in{from{transform:translateY(14px);opacity:0}}
 .rv-controls{display:grid;grid-template-columns:auto auto 1fr;gap:8px;align-items:center;margin-top:8px}
-.rv-controls button{border:1px solid #cfc6aa;border-radius:10px;background:#fff;color:#173143;font:800 13px system-ui;padding:8px 12px;cursor:pointer;min-width:44px;min-height:40px}
+.rv-controls button{border:1px solid #cfc6aa;border-radius:10px;background:#fff;color:#173143;font:800 13px system-ui;padding:8px 12px;cursor:pointer;min-width:44px;min-height:44px}
 .rv-chest{justify-self:end;font:800 12px system-ui;color:#173143}
 .rv-frame[data-screen="road"] .dp-screen,.rv-frame[data-screen="road"] .dp-only,.rv-frame[data-screen="road"] .dp-home,.rv-frame[data-screen="depot"] .rv-scene,.rv-frame[data-screen="depot"] .rv-road-only,.rv-frame[data-screen="depot"] [data-rv-depot]{display:none!important}
 #route-view .rv-frame[data-screen="depot"]{background:#f4f1e8}
@@ -75,31 +83,34 @@ body.route-active{overflow:hidden}body.nt-shell-on #game{display:none!important}
 @keyframes dp-in{from{transform:translateY(24px);opacity:0}}
 .dp-sheet-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:10px;padding:10px 0 8px;background:inherit}
 .dp-sheet-head h2{margin:0;font:800 17px system-ui;color:#173143}
-.dp-back{border:1px solid #cfc6aa;border-radius:10px;background:#fff;color:#173143;font:800 12px system-ui;padding:8px 10px;cursor:pointer;min-height:40px}
+.dp-back{border:1px solid #cfc6aa;border-radius:10px;background:#fff;color:#173143;font:800 12px system-ui;padding:8px 10px;cursor:pointer;min-height:44px}
 .dp-room-lead{margin:0 0 10px;font:600 13px/1.45 system-ui;color:#3d4a52}
 .dp-list{display:grid;gap:6px;margin-bottom:10px}
 .dp-row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;text-align:left;padding:10px 12px;border:1px solid #e0d8c2;border-radius:12px;background:#fff;color:#173143;cursor:pointer;min-height:52px}
 .dp-row strong{display:block;font:800 13.5px system-ui}.dp-row small{display:block;font:600 11.5px system-ui;color:#5f5e5a}.dp-row b{font-size:20px;color:#888780}
-.dp-dot{width:12px;height:12px;border-radius:50%}.dp-on{background:#1d9e75}.dp-open{background:#b4b2a9}.dp-work{background:#ef9f27}.dp-bad{background:#e24b4a}
+.dp-dot{width:12px;height:12px;border-radius:50%}.dp-on{background:#13805e}.dp-open{background:#b4b2a9}.dp-work{background:#ef9f27}.dp-bad{background:#e24b4a}
 .dp-badge{display:inline-block;padding:2px 8px;border-radius:8px;color:#fff;font:800 11px system-ui;vertical-align:1px}.dp-badge.dp-open{color:#173143}
 .dp-tiles{display:grid;gap:8px}
 .dp-tile{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center;text-align:left;width:100%;padding:12px;border:1px solid #e0d8c2;border-radius:14px;background:#fff;color:#173143;cursor:pointer;min-height:60px;margin-bottom:8px}
 .dp-tiles .dp-tile{margin:0}.dp-tile span{grid-row:span 2;font-size:24px}.dp-tile strong{font:800 14px system-ui}.dp-tile small{font:600 11.5px/1.35 system-ui;color:#5f5e5a}
 .dp-tile.off{opacity:.62}.dp-tile:disabled{opacity:.55}
 .dp-prices{cursor:default}.dp-seg{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:8px;padding:3px;border-radius:12px;background:#f1ece0}
-.dp-seg button{border:0;border-radius:9px;background:none;padding:9px 4px;font:800 12.5px system-ui;color:#173143;cursor:pointer;min-height:40px}.dp-seg button.on{background:#145a4c;color:#fff}
+.dp-seg button{border:0;border-radius:9px;background:none;padding:9px 4px;font:800 12.5px system-ui;color:#173143;cursor:pointer;min-height:44px}.dp-seg button.on{background:#145a4c;color:#fff}
 .dp-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 10px}.dp-stats div{padding:8px 6px;border-radius:10px;background:#f1ece0;text-align:center}.dp-stats small{display:block;font:700 10px system-ui;color:#5f5e5a}.dp-stats strong{font:800 15px system-ui;color:#173143}
 .dp-note{margin:0 0 10px;font:600 12.5px/1.45 system-ui;color:#3d4a52}
 .dp-h{margin:4px 0 6px;font:800 13px system-ui;color:#173143}
 .dp-techs{display:grid;gap:6px;margin-bottom:10px}
 .dp-tech{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;text-align:left;padding:10px;border:2px solid #e0d8c2;border-radius:12px;background:#fff;color:#173143;cursor:pointer}
-.dp-tech.on{border-color:#1d9e75;background:#eefaf5}.dp-tech strong{display:block;font:800 13px system-ui}.dp-tech small{font:600 11px system-ui;color:#5f5e5a}.dp-tech b{font:800 13px system-ui}
+.dp-tech.on{border-color:#13805e;background:#eefaf5}.dp-tech strong{display:block;font:800 13px system-ui}.dp-tech small{font:600 11px system-ui;color:#5f5e5a}.dp-tech b{font:800 13px system-ui}
 .dp-acts{display:grid;gap:8px}
 .dp-act{width:100%;min-height:46px;border:1px solid #cfc6aa;border-radius:12px;background:#fff;color:#173143;font:800 14px system-ui;cursor:pointer;padding:10px}
-.dp-act.primary{background:#1d9e75;border-color:#1d9e75;color:#fff}.dp-act:disabled{opacity:.5}
-.dp-drive{width:100%;min-height:50px;margin-top:8px;border:0;border-radius:14px;background:#1d9e75;color:#fff;font:800 16px system-ui;cursor:pointer;box-shadow:0 4px 0 #0f6e56}
-.dp-drive:active{transform:translateY(2px);box-shadow:0 2px 0 #0f6e56}
+.dp-act.primary{background:#13805e;border-color:#13805e;color:#fff}.dp-act:disabled{opacity:.5}
+.dp-drive{width:100%;min-height:50px;margin-top:8px;border:0;border-radius:14px;background:#13805e;color:#fff;font:800 16px system-ui;cursor:pointer;box-shadow:0 4px 0 #0b5a45}
+.dp-drive:active{transform:translateY(2px);box-shadow:0 2px 0 #0b5a45}
 html.dark-mode .rv-frame[data-screen="depot"],html.dark-mode .dp-sheet{background:#15232b}html.dark-mode .dp-room,html.dark-mode .dp-tile,html.dark-mode .dp-row,html.dark-mode .dp-tech,html.dark-mode .dp-act,html.dark-mode .dp-back,html.dark-mode .dp-sheet-district{background:#1f3039;color:#eef4f5;border-color:#34505c}html.dark-mode .dp-room small,html.dark-mode .dp-tile small,html.dark-mode .dp-row small,html.dark-mode .dp-room-lead,html.dark-mode .dp-note,html.dark-mode .dp-paused,html.dark-mode .dp-map-tip{color:#b9c9cf}html.dark-mode .dp-sheet-head h2{color:#eef4f5}html.dark-mode .dp-stats div,html.dark-mode .dp-seg{background:#263a44}html.dark-mode .dp-stats strong,html.dark-mode .dp-seg button{color:#eef4f5}
+html.dark-mode #route-view .rv-frame[data-screen="depot"]{background:#15232b}html.dark-mode .dp-kv{color:#b9c9cf;border-color:#2c3f49}html.dark-mode .dp-kv.total{border-color:#3a515c}html.dark-mode .dp-kv.total span{color:#eef4f5}html.dark-mode .dp-kv.good strong{color:#5fd3a6}html.dark-mode .dp-kv.bad strong{color:#ff9a8f}html.dark-mode .dp-plan strong{color:#9fb2b9}html.dark-mode .rv-tray-empty{color:#a6a49c}html.dark-mode .dp-offer b{color:#5fd3a6}
+#route-view .map-stage #map-expand-toggle{width:44px;height:44px;min-height:44px;margin-bottom:-44px}.dp-hit{fill:transparent;stroke:none}.rv-alt{position:absolute;left:10px;right:10px;top:10px;z-index:4;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}.rv-alt button{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}.rv-alt button:focus{position:static;width:auto;height:auto;margin:0;clip:auto;white-space:normal;pointer-events:auto;min-height:44px;padding:8px 12px;border:2px solid #173143;border-radius:12px;background:#fffdf6;color:#173143;font:800 13px system-ui;box-shadow:0 6px 18px #12322b40}html.dark-mode .rv-alt button:focus{background:#1f3039;color:#eef4f5;border-color:#eef4f5}.rv-card:focus,.rv-fork-head:focus,.dp-sheet h2:focus{outline:none}#route-view button:focus-visible,.nt-coach button:focus-visible{outline:3px solid #3b91dd;outline-offset:2px}
+body.nt-shell-on .cashflow-readout small{font-size:.62rem;color:#4b6461}html:not(.dark-mode) body.nt-shell-on .modal .positive{color:#0a7166}html:not(.dark-mode) body.nt-shell-on .decision-button small{color:#536a6e}
 .rv-frame[data-screen="depot"] .rv-tray{display:none!important}
 .dp-sec{margin:14px 2px 8px;font:800 12px system-ui;letter-spacing:.06em;text-transform:uppercase;color:#5f5e5a}
 .dp-needs .dp-sec{margin-top:4px}
@@ -110,45 +121,45 @@ html.dark-mode .rv-frame[data-screen="depot"],html.dark-mode .dp-sheet{backgroun
 .dp-map .map-stage{height:min(58vh,520px)!important;min-height:300px}
 .dp-mapbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 0;touch-action:pan-y}
 .dp-layers{flex:1;margin:0!important;max-width:260px}
-.dp-seg-sm button{padding:7px 4px;font-size:12px;min-height:36px}
-.dp-pager{display:flex;align-items:center;gap:4px}.dp-pager button{width:36px;height:36px;border:1px solid #cfc6aa;border-radius:10px;background:#fff;font:800 18px system-ui;color:#173143;cursor:pointer}.dp-pager button:disabled{opacity:.35}
+.dp-seg-sm button{padding:7px 4px;font-size:12px;min-height:44px}
+.dp-pager{display:flex;align-items:center;gap:4px}.dp-pager button{width:44px;height:44px;border:1px solid #cfc6aa;border-radius:10px;background:#fff;font:800 18px system-ui;color:#173143;cursor:pointer}.dp-pager button:disabled{opacity:.35}
 .dp-pager span{display:grid;justify-items:center;gap:3px;font:800 11px system-ui;color:#173143;white-space:nowrap}.dp-pager i{display:flex;gap:3px}.dp-pager i b{width:6px;height:6px;border-radius:50%;background:#cfc6aa}.dp-pager i b.on{background:#145a4c}
 .dp-card{margin:0 0 10px;padding:12px;border:1px solid #e0d8c2;border-radius:14px;background:#fff;color:#173143}
 .dp-card h3{margin:0 0 8px;font:800 15px system-ui}.dp-card h4{margin:12px 0 6px;font:800 13px system-ui}
 .dp-line{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #f1ece0}.dp-card h3+.dp-line{border-top:0}
 .dp-line strong{display:block;font:800 13px system-ui}.dp-line small{display:block;font:600 11px/1.35 system-ui;color:#5f5e5a}
-.dp-step{display:flex;gap:6px;flex:0 0 auto}.dp-step button{width:44px;height:44px;border:1px solid #cfc6aa;border-radius:12px;background:#fff;font:800 20px system-ui;color:#173143;cursor:pointer}.dp-step button:last-child{background:#1d9e75;border-color:#1d9e75;color:#fff}.dp-step button:disabled{opacity:.35}
+.dp-step{display:flex;gap:6px;flex:0 0 auto}.dp-step button{width:44px;height:44px;border:1px solid #cfc6aa;border-radius:12px;background:#fff;font:800 20px system-ui;color:#173143;cursor:pointer}.dp-step button:last-child{background:#13805e;border-color:#13805e;color:#fff}.dp-step button:disabled{opacity:.35}
 .dp-fine{margin:4px 0 0;font:600 11.5px/1.4 system-ui;color:#5f5e5a}
 .dp-region{padding:10px 0;border-top:1px solid #f1ece0}.dp-card h3+.dp-region{border-top:0;padding-top:0}
 .dp-region-head strong{display:block;font:800 13px system-ui}.dp-region-head small{display:block;font:600 11px/1.35 system-ui;color:#5f5e5a;margin-bottom:6px}
 .dp-toggles{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
 .dp-toggle{display:grid;text-align:left;padding:8px 10px;border:1px solid #cfc6aa;border-radius:10px;background:#fff;color:#173143;font:800 12px system-ui;cursor:pointer;min-height:44px}.dp-toggle small{font:600 10.5px system-ui;color:#5f5e5a}
-.dp-toggle.on{background:#eefaf5;border-color:#1d9e75}.dp-locked{opacity:.6;cursor:default}
+.dp-toggle.on{background:#eefaf5;border-color:#13805e}.dp-locked{opacity:.6;cursor:default}
 .dp-offer{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;padding:9px 0;border:0;border-top:1px solid #f1ece0;background:none;color:#173143;cursor:pointer}.dp-card h3+.dp-offer{border-top:0}
-.dp-offer span:first-child{font-size:20px}.dp-offer strong{display:block;font:800 12.5px system-ui}.dp-offer small{display:block;font:600 11px system-ui;color:#5f5e5a}.dp-offer b{font:800 12px system-ui;color:#1d9e75;white-space:nowrap}
+.dp-offer span:first-child{font-size:20px}.dp-offer strong{display:block;font:800 12.5px system-ui}.dp-offer small{display:block;font:600 11px system-ui;color:#5f5e5a}.dp-offer b{font:800 12px system-ui;color:#13805e;white-space:nowrap}
 .dp-plan{margin:0 0 2px;padding:8px 10px;border-radius:12px;background:#f1ece0;font:600 12px/1.4 system-ui;color:#3d4a52}.dp-plan strong{display:block;font:800 11px system-ui;letter-spacing:.04em;text-transform:uppercase;color:#5f5e5a}
 .dp-room{min-height:84px}
 html.dark-mode .dp-card,html.dark-mode .dp-toggle,html.dark-mode .dp-step button,html.dark-mode .dp-pager button{background:#1f3039;color:#eef4f5;border-color:#34505c}html.dark-mode .dp-need{background:#33291a;color:#f5eedd}html.dark-mode .dp-plan{background:#263a44;color:#d6e2e6}html.dark-mode .dp-line small,html.dark-mode .dp-fine,html.dark-mode .dp-offer small,html.dark-mode .dp-need small,html.dark-mode .dp-sec{color:#b9c9cf}html.dark-mode .dp-offer,html.dark-mode .dp-pager span{color:#eef4f5}
 .rv-ribbon.tappable{pointer-events:auto;cursor:pointer}
 .rv-card{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;padding:12px;border-radius:16px;background:#fffdf6;box-shadow:0 12px 30px #12322b50;color:#173143;animation:dp-in .2s ease-out both}
 .rv-card-head{display:flex;align-items:center;gap:8px}.rv-card-head strong{font:800 16px system-ui}.rv-card-head b{padding:2px 8px;border-radius:8px;background:#f1ece0;font:800 11px system-ui;color:#5f5e5a}
-.rv-card-x{margin-left:auto;width:36px;height:36px;border:0;border-radius:10px;background:#f1ece0;font:800 18px system-ui;color:#173143;cursor:pointer}
+.rv-card-x{margin-left:auto;width:44px;height:44px;margin-top:-6px;margin-right:-6px;border:0;border-radius:10px;background:#f1ece0;font:800 18px system-ui;color:#173143;cursor:pointer}
 .rv-card p{margin:4px 0 10px;font:600 12.5px system-ui;color:#3d4a52}
-.rv-card-acts{display:grid;gap:6px}.rv-card-acts button{min-height:44px;border:1px solid #cfc6aa;border-radius:12px;background:#fff;color:#173143;font:800 13.5px system-ui;cursor:pointer}.rv-card-acts button.primary{background:#1d9e75;border-color:#1d9e75;color:#fff}.rv-card-acts button:disabled{opacity:.5}
+.rv-card-acts{display:grid;gap:6px}.rv-card-acts button{min-height:44px;border:1px solid #cfc6aa;border-radius:12px;background:#fff;color:#173143;font:800 13.5px system-ui;cursor:pointer}.rv-card-acts button.primary{background:#13805e;border-color:#13805e;color:#fff}.rv-card-acts button:disabled{opacity:.5}
 html.dark-mode .rv-card{background:#1f3039;color:#eef4f5}html.dark-mode .rv-card p{color:#b9c9cf}html.dark-mode .rv-card-acts button{background:#24363f;color:#eef4f5;border-color:#3a515c}
 .rv-stats .neg{color:#ffb3b3}
 .dp-kv{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid #f1ece0;font:600 12.5px system-ui;color:#3d4a52}.dp-card h3+.dp-kv{border-top:0}.dp-kv strong{font:800 13px system-ui;color:#173143}.dp-kv.good strong{color:#0f6e56}.dp-kv.bad strong{color:#a32d2d}.dp-kv.total{border-top:2px solid #e0d8c2;margin-top:2px}.dp-kv.total span{font-weight:800;color:#173143}
-.dp-bars{display:flex;align-items:flex-end;gap:6px;height:48px;margin:10px 0 0;padding:0 2px;border-bottom:1px solid #e0d8c2}.dp-bars i{flex:1;border-radius:4px 4px 0 0}.dp-bars i.up{background:#1d9e75}.dp-bars i.down{background:#e24b4a}
-.dp-goal{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 0;font:700 12px system-ui;color:#173143}.dp-goal i{height:8px;border-radius:4px;background:#f1ece0;overflow:hidden}.dp-goal i b{display:block;height:100%;background:#1d9e75}.dp-goal small{font:800 11px system-ui;color:#5f5e5a}
+.dp-bars{display:flex;align-items:flex-end;gap:6px;height:48px;margin:10px 0 0;padding:0 2px;border-bottom:1px solid #e0d8c2}.dp-bars i{flex:1;border-radius:4px 4px 0 0}.dp-bars i.up{background:#13805e}.dp-bars i.down{background:#e24b4a}
+.dp-goal{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 0;font:700 12px system-ui;color:#173143}.dp-goal i{height:8px;border-radius:4px;background:#f1ece0;overflow:hidden}.dp-goal i b{display:block;height:100%;background:#13805e}.dp-goal small{font:800 11px system-ui;color:#5f5e5a}
 .dp-progress{height:10px;border-radius:5px;background:#f1ece0;overflow:hidden;margin:6px 0 4px}.dp-progress b{display:block;height:100%;background:#ef9f27}
-.dp-card-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.dp-card-links button{border:1px solid #cfc6aa;border-radius:10px;background:#fff;color:#173143;font:800 12px system-ui;padding:8px 10px;cursor:pointer;min-height:40px}
+.dp-card-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.dp-card-links button{border:1px solid #cfc6aa;border-radius:10px;background:#fff;color:#173143;font:800 12px system-ui;padding:8px 10px;cursor:pointer;min-height:44px}
 .dp-step-wide button{width:auto;padding:0 12px;font-size:12.5px}
 .nt-coach{position:fixed;z-index:38;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 150px);width:min(500px,calc(100vw - 24px));display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:start;padding:12px;border:2px solid #86d4b2;border-radius:18px;background:#fff;box-shadow:0 14px 34px #12322b55;color:#173143;animation:dp-in .25s ease-out both}
 .nt-coach.top{bottom:auto;top:calc(env(safe-area-inset-top) + 64px)}
 .nt-coach img{width:56px;height:56px;border-radius:50%;object-fit:cover;background:#eaf6ef}
 .nt-coach small{display:block;font:800 11px system-ui;letter-spacing:.05em;text-transform:uppercase;color:#0f6e56}
 .nt-coach p{margin:2px 0 8px;font:700 14px/1.4 system-ui}
-.nt-coach button{justify-self:start;border:0;border-radius:10px;background:#1d9e75;color:#fff;font:800 13px system-ui;padding:9px 14px;cursor:pointer;min-height:40px}
+.nt-coach button{justify-self:start;border:0;border-radius:10px;background:#13805e;color:#fff;font:800 13px system-ui;padding:9px 14px;cursor:pointer;min-height:44px}
 .nt-coach-target{outline:3px solid #ef9f27!important;outline-offset:3px;border-radius:12px;animation:nt-pulse 1.2s ease-in-out infinite}
 @keyframes nt-pulse{50%{outline-color:#ffd36b}}
 html.dark-mode .dp-kv strong,html.dark-mode .dp-goal{color:#eef4f5}html.dark-mode .nt-coach{background:#1f3039;color:#eef4f5}html.dark-mode .dp-card-links button{background:#24363f;color:#eef4f5;border-color:#3a515c}
@@ -158,7 +169,7 @@ html.dark-mode .rv-bottom{background:#1d2b33;border-color:#2c3f49}html.dark-mode
 function rvBuild(){
  if(rvRoot)return;rvStyle();
  rvRoot=document.createElement('div');rvRoot.id='route-view';rvRoot.className='hidden';rvRoot.setAttribute('aria-label','Route view');
- rvRoot.innerHTML=`<div class="rv-frame" data-screen="road"><header class="rv-top"><button type="button" class="rv-depot" data-rv-depot>🏠 Depot</button><button type="button" class="rv-depot dp-home" data-dp-home aria-haspopup="menu">⌂ Home</button><div class="rv-date"><span data-rv-date>Month 1</span><small data-rv-beat>On the road</small></div><div class="rv-stats"><span data-rv-cash>$0</span><small data-rv-subs>0 customers</small></div></header><div class="dp-home-menu hidden" data-dp-home-menu role="menu"><button type="button" role="menuitem" data-dp-go="tycoon">Tycoon home</button><a role="menuitem" href="/">All games</a><button type="button" role="menuitem" data-dp-go="settings">⚙ Settings</button></div><div class="rv-scene" data-rv-scene><canvas role="img" aria-label="Your service truck driving past your neighborhoods"></canvas><div class="rv-ribbon hide" data-rv-ribbon role="status"></div></div><main class="dp-screen" data-dp-screen aria-label="Depot"></main><footer class="rv-bottom"><div class="rv-tray" data-rv-tray aria-label="Waiting choices"></div><div class="rv-controls rv-road-only"><button type="button" data-rv-play aria-label="Pause">❚❚</button><button type="button" data-rv-speed>1×</button><span class="rv-chest" data-rv-chest>🧰 0 found</span></div><div class="dp-plan dp-only" data-dp-plan aria-live="polite"></div><button type="button" class="dp-drive dp-only" data-dp-drive>🚚 Back on the road</button></footer></div>`;
+ rvRoot.innerHTML=`<div class="rv-frame" data-screen="road"><header class="rv-top"><button type="button" class="rv-depot" data-rv-depot>🏠 Depot</button><button type="button" class="rv-depot dp-home" data-dp-home aria-haspopup="menu">⌂ Home</button><div class="rv-date"><span data-rv-date>Month 1</span><small data-rv-beat>On the road</small></div><div class="rv-stats"><span data-rv-cash>$0</span><small data-rv-subs>0 customers</small></div></header><div class="dp-home-menu hidden" data-dp-home-menu role="menu"><button type="button" role="menuitem" data-dp-go="tycoon">Tycoon home</button><a role="menuitem" href="/">All games</a><button type="button" role="menuitem" data-dp-go="settings">⚙ Settings</button></div><div class="rv-scene" data-rv-scene><canvas role="img" aria-label="Your service truck driving past your neighborhoods"></canvas><div class="rv-alt" data-rv-alt role="group" aria-label="On the road now"></div><div class="rv-ribbon hide" data-rv-ribbon role="status"></div></div><main class="dp-screen" data-dp-screen aria-label="Depot"></main><footer class="rv-bottom"><div class="rv-tray" data-rv-tray aria-label="Waiting choices"></div><div class="rv-controls rv-road-only"><button type="button" data-rv-play aria-label="Pause">❚❚</button><button type="button" data-rv-speed>1×</button><span class="rv-chest" data-rv-chest>🧰 0 found</span></div><div class="dp-plan dp-only" data-dp-plan aria-live="polite"></div><button type="button" class="dp-drive dp-only" data-dp-drive>🚚 Back on the road</button></footer></div>`;
  document.body.append(rvRoot);rvCanvas=rvRoot.querySelector('canvas');rvCtx=rvCanvas.getContext('2d');
  rvRoot.querySelector('[data-rv-depot]').addEventListener('click',()=>ntShow('depot'));
  rvRoot.querySelector('[data-dp-drive]').addEventListener('click',()=>ntShow('road'));
@@ -168,6 +179,7 @@ function rvBuild(){
  rvRoot.querySelector('[data-rv-ribbon]').addEventListener('click',e=>{const id=e.currentTarget.dataset.id;if(id)rvActionCard(id);});
  rvRoot.querySelector('[data-rv-play]').addEventListener('click',()=>{rvPaused=!rvPaused;rvRenderControls();});
  rvRoot.querySelector('[data-rv-speed]').addEventListener('click',()=>{rvSpeed=rvSpeed==='relaxed'?'quick':'relaxed';rvSavePref();rvRenderControls();});
+ rvRoot.querySelector('[data-rv-alt]').addEventListener('click',e=>{const b=e.target.closest('button');if(b){rvCardOpener=b;rvAltItems[Number(b.dataset.i)]?.run();}});
  rvRoot.querySelector('[data-rv-tray]').addEventListener('click',e=>{const b=e.target.closest('[data-rv-item]');if(b)rvOpenItem(b.dataset.rvItem);});
  rvCanvas.addEventListener('pointerup',rvTap);
  window.addEventListener('resize',()=>{if(rvActive)rvResize();});
@@ -181,8 +193,8 @@ function ntClose(){ntCoachHide();rvActive=false;cancelAnimationFrame(rvFrame);rv
 function ntShow(screen){
  if(!game||!rvRoot)return;const frame=rvRoot.querySelector('.rv-frame');
  ntCoachHide();
- if(screen==='road'){const plan=ntScreen==='depot'?dpPlanLines().filter(l=>!/^(Spent|Added) /.test(l)):[];dpCloseSheet();frame.dataset.screen='road';ntScreen='road';rvEnter();if(plan.length)rvRibbon(`📋 Plan locked in: ${plan.slice(0,3).join(' · ')}`);ntCoachCheck();}
- else{rvCloseCard();rvActive=false;cancelAnimationFrame(rvFrame);rvRoot.querySelector('.rv-fork')?.remove();rvRoot.querySelector('.rv-hint')?.remove();frame.dataset.screen='depot';ntScreen='depot';dpPlanBase=dpSnapshot();dpCloseSheet();stopTime();renderWeek();render();save();dpRender();rvRenderHud();rvRenderTray();ntCoachCheck();}
+ if(screen==='road'){const plan=ntScreen==='depot'?dpPlanLines().filter(l=>!/^(Spent|Added) /.test(l)):[];if(ntScreen==='depot'&&dpEnteredAt)ntEvent('depot_visit',{seconds:Math.round((Date.now()-dpEnteredAt)/1000),changes:plan.length});dpEnteredAt=0;dpCloseSheet();frame.dataset.screen='road';ntScreen='road';rvEnter();if(plan.length)rvRibbon(`📋 Plan locked in: ${plan.slice(0,3).join(' · ')}`);ntCoachCheck();}
+ else{if(ntScreen!=='depot')dpEnteredAt=Date.now();rvCloseCard();rvActive=false;cancelAnimationFrame(rvFrame);rvRoot.querySelector('.rv-fork')?.remove();rvRoot.querySelector('.rv-hint')?.remove();frame.dataset.screen='depot';ntScreen='depot';dpPlanBase=dpSnapshot();dpCloseSheet();stopTime();renderWeek();render();save();dpRender();rvRenderHud();rvRenderTray();ntCoachCheck();}
 }
 function rvEnter(){
  if(!game)return;rvCloseCard();stopTime();rvActive=true;rvPaused=false;
@@ -200,11 +212,11 @@ function rvShowHint(){
  const card=document.createElement('div');card.className='rv-hint';
  card.innerHTML=`<h3>🚚 Welcome to the road!</h3><ul><li>Each month is a drive through town. Sit back and watch your neighborhoods grow.</li><li>Small choices wait in the tray at the bottom. Skip one, and Mack picks the safe option at the end of the month.</li><li>Once a year, the road splits. Pick your road for the year ahead.</li><li>Tap ✨ sparkles to find tools for your tool chest.</li><li>Tap any neighborhood, badge or rival van to act on it right here.</li><li>Tap <b>🏠 Depot</b> to stop and plan. Time waits while you’re there.</li></ul><button type="button">Let’s roll</button>`;
  card.querySelector('button').addEventListener('click',()=>{card.remove();rvHintShown=true;rvSavePref();rvPaused=false;rvRenderControls();ntCoachCheck();});
- scene.append(card);
+ scene.append(card);card.querySelector('button').focus({preventScroll:true});
 }
-function rvRenderControls(){if(!rvRoot)return;const play=rvRoot.querySelector('[data-rv-play]');play.textContent=rvPaused?'▶':'❚❚';play.setAttribute('aria-label',rvPaused?'Drive':'Pause');rvRoot.querySelector('[data-rv-speed]').textContent=rvSpeeds[rvSpeed].label;const found=game?.routeFinds?.count??0;rvRoot.querySelector('[data-rv-chest]').textContent=`🧰 ${found} found`;}
+function rvRenderControls(){if(!rvRoot)return;const play=rvRoot.querySelector('[data-rv-play]');play.textContent=rvPaused?'▶':'❚❚';play.setAttribute('aria-label',rvPaused?'Drive':'Pause');rvRoot.querySelector('[data-rv-speed]').textContent=rvSpeeds[rvSpeed].label;rvRoot.querySelector('[data-rv-speed]').setAttribute('aria-label',`Driving speed ${rvSpeeds[rvSpeed].label}. Tap to change.`);const found=game?.routeFinds?.count??0;rvRoot.querySelector('[data-rv-chest]').textContent=`🧰 ${found} found`;}
 function rvWeekNumbers(){const subs0=game.districts.reduce((t,d)=>t+d.subscribers,0),p=weekIndex>0?previewMonth():null;if(!p)return {cash:game.cash,subs:subs0,adds:0};const f=weekIndex/WEEKS_PER_MONTH;return {cash:game.cash+(p.cash-game.cash)*f,subs:Math.round(subs0+(p.subscribers-subs0)*f),adds:[...p.adds.values()].reduce((n,a)=>n+weekShare(a,weekIndex),0)};}
-function rvBeat(){if(game.bankrupt)return 'The company is in trouble';if(game.pendingDecision)return 'A choice is waiting for you';const n=rvWeekNumbers(),builds=game.districts.filter(d=>d.status==='building'||d.status==='upgrading').length;if(!weekIndex)return ntScreen==='depot'?`Planning at the depot in ${game.cityName}`:`Driving through ${game.cityName}`;return n.adds>0?`Week ${weekIndex}: +${n.adds.toLocaleString()} neighbor${n.adds===1?'':'s'} joined`:builds?`Week ${weekIndex}: crews at work in ${builds} neighborhood${builds===1?'':'s'}`:`Week ${weekIndex} in ${game.cityName}`;}
+function rvBeat(){if(game.bankrupt)return 'The company is in trouble';if(game.pendingDecision)return 'A choice is waiting for you';const n=rvWeekNumbers(),builds=game.districts.filter(d=>d.status==='building'||d.status==='upgrading').length;if(!weekIndex)return ntScreen==='depot'?`Planning at the depot in ${game.cityName}`:rvCruising()?'⏩ Crews at work · cruising to opening day':`Driving through ${game.cityName}`;return n.adds>0?`Week ${weekIndex}: +${n.adds.toLocaleString()} neighbor${n.adds===1?'':'s'} joined`:builds?(rvCruising()?`Week ${weekIndex}: crews at work · ⏩ cruising to opening day`:`Week ${weekIndex}: crews at work in ${builds} neighborhood${builds===1?'':'s'}`):`Week ${weekIndex} in ${game.cityName}`;}
 function rvRenderHud(){
  if(!rvRoot||!game)return;const n=game.month+1,year=Math.floor((n-1)/12)+1,ofYear=((n-1)%12)+1,season=seasonForMonth(game.month),nums=rvWeekNumbers();
  rvRoot.querySelector('[data-rv-date]').textContent=`${season.icon} Year ${year} · Month ${ofYear}${weekIndex?` · Week ${weekIndex}`:''}`;
@@ -217,7 +229,7 @@ function ntRefreshSoon(){if(ntRefreshFrame||!rvRoot)return;ntRefreshFrame=reques
 function ntLeanRender(){
  document.body.classList.remove(...appearanceOptions.palette.map(p=>`palette-${p}`));document.body.classList.add(`palette-${game.uiPalette??'harbor'}`);
  $('game').classList.remove('theme-classic','theme-tropical','theme-mountain');$('game').classList.add(`theme-${game.shop.theme}`);
- renderStoryCampaign();drawMap();
+ renderStoryCampaign();drawMap();dpBadgeHits();
  if(game.pendingPeopleMoodNotices?.length){clearTimeout(townMoodPopupTimer);townMoodPopupTimer=setTimeout(()=>{townMoodPopupTimer=null;presentPeopleMoodNotice();},0);}
  ntRefreshSoon();
 }
@@ -250,6 +262,7 @@ function rvRenderTray(){
 }
 function rvOpenItem(key){
  const it=rvTrayItems().find(x=>x.key===key);if(!it)return;
+ if(it.kind!=='story'&&it.kind!=='cash')ntEvent('road_choice',{kind:it.kind==='decision'?(game.pendingDecision?.type??'decision'):it.kind,how:'player'});
  if(it.kind==='decision')showDecision();
  else if(it.kind==='recruit')presentPendingRecruitmentOffer();
  else if(it.kind==='infra')presentPendingInfrastructureUpgradeOffer();
@@ -264,7 +277,7 @@ function rvOpenItem(key){
 function rvApplyDefaults(){
  if(!game)return [];const notes=[],due=key=>{const s=rvTraySeen.get(key);return !s||s.month<game.month||weekIndex>=WEEKS_PER_MONTH-1;};
  const e=game.pendingDecision;
- if(e&&e.type!=='crisis'&&due(rvTrayItems().find(x=>x.kind==='decision')?.key)){
+ if(e&&e.type!=='crisis'&&due(rvTrayItems().find(x=>x.kind==='decision')?.key)){ntEvent('road_choice',{kind:'id' in e?'offer':e.type,how:'mack'});
   const place=e.districtId?byId(e.districtId)?.name??'town':'town';
   if('id' in e){game.pendingDecision=null;notes.push('📋 Mack left that offer on your desk at the depot.');}
   else try{
@@ -274,9 +287,9 @@ function rvApplyDefaults(){
   }catch(err){console.warn('Route default failed',err);}
   if(game.pendingDecision===e)game.pendingDecision=null;
  }
- if(game.pendingRecruitmentOffer&&due('recruit')){try{const r=resolveRecruitmentOffer(game,false);game=r.state;notes.push('🧑‍💼 Mack said “maybe later” to the hiring offer.');}catch{game.pendingRecruitmentOffer=null;}}
- if(game.pendingInfrastructureUpgradeOffer&&due('infra')){try{const r=resolveInfrastructureUpgradeOffer(game,null);game=r.state;notes.push('🛠️ Mack saved the upgrade idea for another day.');}catch{game.pendingInfrastructureUpgradeOffer=null;}}
- if(game.pendingSpeedWave&&due(`speed-${game.pendingSpeedWave.count}`)){game.pendingSpeedWave=null;notes.push('📶 Mack waited out the Speed Wave. Some neighbors are grumbling.');}
+ if(game.pendingRecruitmentOffer&&due('recruit')){ntEvent('road_choice',{kind:'recruit',how:'mack'});try{const r=resolveRecruitmentOffer(game,false);game=r.state;notes.push('🧑‍💼 Mack said “maybe later” to the hiring offer.');}catch{game.pendingRecruitmentOffer=null;}}
+ if(game.pendingInfrastructureUpgradeOffer&&due('infra')){ntEvent('road_choice',{kind:'infra',how:'mack'});try{const r=resolveInfrastructureUpgradeOffer(game,null);game=r.state;notes.push('🛠️ Mack saved the upgrade idea for another day.');}catch{game.pendingInfrastructureUpgradeOffer=null;}}
+ if(game.pendingSpeedWave&&due(`speed-${game.pendingSpeedWave.count}`)){ntEvent('road_choice',{kind:'speed',how:'mack'});game.pendingSpeedWave=null;notes.push('📶 Mack waited out the Speed Wave. Some neighbors are grumbling.');}
  return notes;
 }
 // ----- Month end hook, called from stepMonth instead of the pop-up chain ------------------
@@ -293,10 +306,10 @@ function rvAfterMonth({completed,highlights,metricNotice}){
 function rvMakeFork(){if(rvFork||!game?.yearReviewPending)return;rvFork={year:game.yearReviewPending,wy:rvDist+RV_SEG*1.6,choice:null,chosenAt:null};}
 function rvShowForkPanel(){
  if(!rvFork||rvRoot.querySelector('.rv-fork'))return;const year=rvFork.year,st=yearStats(year),scene=rvRoot.querySelector('[data-rv-scene]');
- const panel=document.createElement('div');panel.className='rv-fork';
+ const panel=document.createElement('div');panel.className='rv-fork';panel.setAttribute('role','dialog');panel.setAttribute('aria-label',`Year ${year} is done. Pick a road.`);
  panel.innerHTML=`<div class="rv-fork-head"><strong>🗓️ Year ${year} is done! Pick a road.</strong><small>${st.grew>=0?'+':'−'}${Math.abs(st.grew).toLocaleString()} customers this year · ${st.neighborhoods} neighborhoods online</small></div>${Object.values(yearPlans).map((p,i)=>`<button type="button" class="rv-road-sign" data-rv-road="${p.id}" data-rv-lane="${i}"><span aria-hidden="true">${p.icon}</span><strong>${escapeHtml(p.name)}</strong><small>${escapeHtml(p.detail)}</small></button>`).join('')}<button type="button" class="rv-fork-skip" data-rv-road="">Keep driving with no plan</button>`;
  panel.querySelectorAll('[data-rv-road]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.rvRoad||null;finishYearReview(id);rvFork.choice=id?Number(b.dataset.rvLane):1;rvFork.chosenAt=rvDist;panel.remove();rvRenderHud();rvRenderTray();if(id)rvRibbon(`${yearPlans[id].icon} Year ${year+1}: ${yearPlans[id].name}. Off we go!`);}));
- scene.append(panel);rvPlaceForkSigns();
+ scene.append(panel);rvPlaceForkSigns();const head=panel.querySelector('.rv-fork-head');head.tabIndex=-1;head.focus({preventScroll:true});
 }
 function rvPlaceForkSigns(){
  const panel=rvRoot?.querySelector('.rv-fork');if(!panel||!rvFork)return;const split=rvFork.wy,end=split+RV_SEG*1.4,u=.55,wy=split+(end-split)*u,y=rvScreenY(wy),cw=Math.min(118,rvW*0.26-6);
@@ -376,10 +389,10 @@ function rvDrawLot(lot,season,t){
  const rivals=rivalsInDistrict(game,lot.id);if(rivals.length){const fiber=rivals[0].rival.id==='fiber',vx=side>0?roadX+22:roadX-22-34,vy=sy-30;lot.van={x:vx-8,y:vy-10,w:50,h:36};rvRect(vx+2,vy+2,34,16,4,'#00000030');rvRect(vx,vy,34,16,4,fiber?'#534ab7':'#d1495b');rvRect(vx+(side>0?24:2),vy+3,8,10,2,'#cfe3f0');rvText('Rival',vx+(side>0?12:21),vy+8,7.5,'#fff');}
  if(lot.fx==='online'){const age=(t-lot.born)/1000;for(let i=0;i<14;i++){const a=i/14*Math.PI*2+age*1.4,r=26+((age*26+i*3)%34);c.fillStyle=['#ffd36b','#5dcaa5','#f4b6c8','#85b7eb'][i%4];c.beginPath();c.arc(x+w/2+Math.cos(a)*r*1.4,y+40+Math.sin(a)*r*.7,3.2,0,Math.PI*2);c.fill();}rvPill(x+w/2,y-12,'🎉 Now online!','#1d9e75','#fff',10.5);}
  if(lot.fx==='alert'&&game.pendingDecision?.districtId===lot.id){const bob=Math.sin(t/250)*3;rvPill(x+w/2,y-12+bob,'❗ Needs a choice','#e24b4a','#fff',10);}
- if(lot.glint&&!lot.glint.taken){const gx=side>0?x-14:x+w+14,gy=y+h-20+lot.glint.dx*.4,pulse=1+Math.sin(t/180)*.25;lot.glint.sx=gx;lot.glint.sy=gy;c.save();c.translate(gx,gy);c.scale(pulse,pulse);c.fillStyle='#fff7c2';c.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,r=i%2?4:13;c.lineTo(Math.cos(a)*r,Math.sin(a)*r);}c.closePath();c.fill();c.restore();rvText('✨',gx,gy,15,'#000');}
+ if(lot.glint&&!lot.glint.taken){const gx=side>0?x-14:x+w+14,gy=y+h-20+lot.glint.dx*.4,pulse=rvStill?1:1+Math.sin(t/180)*.25;lot.glint.sx=gx;lot.glint.sy=gy;c.save();c.translate(gx,gy);c.scale(pulse,pulse);c.fillStyle='#fff7c2';c.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,r=i%2?4:13;c.lineTo(Math.cos(a)*r,Math.sin(a)*r);}c.closePath();c.fill();c.restore();rvText('✨',gx,gy,15,'#000');}
 }
 function rvDrawTruck(t,x,y){
- const c=rvCtx,bob=rvPaused?0:Math.sin(t/90)*0.8;c.save();c.translate(x,y+bob);
+ const c=rvCtx,bob=rvPaused||rvStill?0:Math.sin(t/90)*0.8;c.save();c.translate(x,y+bob);
  c.fillStyle='#00000030';c.beginPath();c.ellipse(3,6,20,30,0,0,Math.PI*2);c.fill();
  rvRect(-16,-30,32,58,8,'#ffffff');rvRect(-16,-30,32,16,8,'#1d9e75');rvRect(-12,-27,24,9,3,'#bfe6f2');
  c.fillStyle='#173143';c.fillRect(-18,-20,3,9);c.fillRect(15,-20,3,9);c.fillRect(-18,12,3,9);c.fillRect(15,12,3,9);
@@ -387,6 +400,7 @@ function rvDrawTruck(t,x,y){
  rvText(game.companyLogo??'⚡',0,-36,13,'#000');c.restore();
 }
 function rvDraw(t){
+ rvStill=shouldReduceMotion();
  const c=rvCtx;c.setTransform(rvDpr,0,0,rvDpr,0,0);const season=seasonForMonth(game.month).id;
  c.fillStyle=rvSeasonGround[season]??'#cfe6b4';c.fillRect(0,0,rvW,rvH);
  for(let wy=Math.floor((rvDist-rvH)/48)*48;wy<rvDist+rvH;wy+=48){if(Math.floor(wy/48)%2){c.fillStyle='#ffffff14';c.fillRect(0,rvScreenY(wy)-48,rvW,48);}}
@@ -415,7 +429,7 @@ function rvDraw(t){
  let tx=rvRoadX(rvDist);if(rvFork&&rvFork.choice!==null){const split=rvFork.wy,end=split+RV_SEG*1.4;if(rvDist>=split&&rvDist<=end){const u=(rvDist-split)/(end-split);tx+=Math.sin(u*Math.PI)*(rvFork.choice-1)*rvW*0.26;}}
  rvDrawTruck(t,tx,rvScreenY(rvDist));
  // floaters
- rvFloaters=rvFloaters.filter(f=>t-f.t0<1600);for(const f of rvFloaters){const a=(t-f.t0)/1600;c.globalAlpha=1-a;rvRect(f.x-26,f.y-a*30-10,52,20,10,f.bg??'#ffffffe0');rvText(f.text,f.x,f.y-a*30,10.5,f.col??'#145a4c');c.globalAlpha=1;}
+ rvFloaters=rvFloaters.filter(f=>t-f.t0<1600);for(const f of rvFloaters){const a=(t-f.t0)/1600,rise=rvStill?0:a*30;c.globalAlpha=rvStill?1:1-a;rvRect(f.x-26,f.y-rise-10,52,20,10,f.bg??'#ffffffe0');rvText(f.text,f.x,f.y-rise,10.5,f.col??'#145a4c');c.globalAlpha=1;}
  if(rvPaused&&!rvRoot.querySelector('.rv-hint')&&!rvRoot.querySelector('.rv-fork')){rvRect(rvW/2-46,rvH*0.5-15,92,30,15,'#173143cc');rvText('Paused',rvW/2,rvH*0.5,12,'#fff');}
 }
 
@@ -424,26 +438,26 @@ let rvCardId=null;
 function rvCardActions(id,focus){
  const d=game.districts.find(x=>x.id===id),tp=byId(id);if(!d||!tp)return null;const acts=[],served=d.status==='active'||d.status==='upgrading';
  const goDepot=()=>{ntShow('depot');dpOpenDistrict(id);};
- if(game.pendingDecision?.districtId===id)acts.push({label:'❗ Decide now',primary:true,run:()=>showDecision()});
- if(d.deferredRepair)acts.push({label:'🛠 Fix it',primary:!acts.length,run:()=>showRepairOptions(id)});
- const mood=served?speedMood(d):null;if(mood&&mood!=='happy'){let cost=null;try{cost=tuneUpCost(game,id);}catch{}if(cost!==null)acts.push({label:`📶 Tune-Up · ${money(cost)}`,primary:!acts.length,disabled:!canFundPurchase(cost),run:()=>doTuneUp(id)});}
- if((d.status==='building'||d.status==='upgrading')&&(game.shop?.wrenches??0)>0&&d.monthsRemaining>1)acts.push({label:`🔧 Use a wrench (${game.shop.wrenches} left)`,primary:!acts.length,run:()=>{try{game=useWrench(game,id);save();render();toast(`🔧 Crews sped up! ${game.districts.find(x=>x.id===id).monthsRemaining} months to go.`);}catch(e){toast(e.message);}}});
- const rivals=rivalsInDistrict(game,id);if(rivals.length&&(focus==='rival'||served))acts.push({label:`⚔️ ${focus==='rival'?'See what the rival is doing':'Rival nearby'}`,primary:focus==='rival'&&!acts.length,run:()=>showRivalPressure()});
- if(d.status==='unserved')acts.push({label:`🏗️ Plan a build · from ${money(projectCost(game,id,'wireless'))}`,primary:!acts.length,run:goDepot});
- else if(served&&d.capacity>0&&d.subscribers/d.capacity>=.88&&d.capacity<tp.premises)acts.push({label:'📦 Add room for more neighbors',primary:!acts.length,run:goDepot});
+ if(game.pendingDecision?.districtId===id)acts.push({key:'decide',label:'❗ Decide now',primary:true,run:()=>showDecision()});
+ if(d.deferredRepair)acts.push({key:'fix',label:'🛠 Fix it',primary:!acts.length,run:()=>showRepairOptions(id)});
+ const mood=served?speedMood(d):null;if(mood&&mood!=='happy'){let cost=null;try{cost=tuneUpCost(game,id);}catch{}if(cost!==null)acts.push({key:'tuneup',label:`📶 Tune-Up · ${money(cost)}`,primary:!acts.length,disabled:!canFundPurchase(cost),run:()=>doTuneUp(id)});}
+ if((d.status==='building'||d.status==='upgrading')&&(game.shop?.wrenches??0)>0&&d.monthsRemaining>1)acts.push({key:'wrench',label:`🔧 Use a wrench (${game.shop.wrenches} left)`,primary:!acts.length,run:()=>{try{game=useWrench(game,id);save();render();toast(`🔧 Crews sped up! ${game.districts.find(x=>x.id===id).monthsRemaining} months to go.`);}catch(e){toast(e.message);}}});
+ const rivals=rivalsInDistrict(game,id);if(rivals.length&&(focus==='rival'||served))acts.push({key:'rival',label:`⚔️ ${focus==='rival'?'See what the rival is doing':'Rival nearby'}`,primary:focus==='rival'&&!acts.length,run:()=>showRivalPressure()});
+ if(d.status==='unserved')acts.push({key:'build',label:`🏗️ Plan a build · from ${money(projectCost(game,id,'wireless'))}`,primary:!acts.length,run:goDepot});
+ else if(served&&d.capacity>0&&d.subscribers/d.capacity>=.88&&d.capacity<tp.premises)acts.push({key:'room',label:'📦 Add room for more neighbors',primary:!acts.length,run:goDepot});
  if(focus==='rival'){const i=acts.findIndex(a=>a.label.startsWith('⚔️'));if(i>0){const [r]=acts.splice(i,1);acts.forEach(a=>a.primary=false);r.primary=true;acts.unshift(r);}}
- acts.push({label:'🏠 More options at the depot',run:goDepot});
+ acts.push({key:'depot',label:'🏠 More options at the depot',run:goDepot});
  const st=dpStatusWord(d),line=served?`${d.subscribers.toLocaleString()} of ${tp.premises.toLocaleString()} homes · ${Math.round(d.satisfaction)}/100 happy${(d.outageMonths??0)>0?' · ⚡ outage':''}`:d.status==='building'?`Crews at work · ${d.monthsRemaining} months to go`:`${tp.premises.toLocaleString()} homes waiting for service`;
  return {title:`${tp.name}`,badge:st,line,acts};
 }
 function rvActionCard(id,focus){
- const info=rvCardActions(id,focus);if(!info)return;rvCloseCard();rvCardId=id;
- const scene=rvRoot.querySelector('[data-rv-scene]'),card=document.createElement('div');card.className='rv-card';card.setAttribute('role','dialog');card.setAttribute('aria-label',info.title);
+ const info=rvCardActions(id,focus);if(!info)return;const opener=rvCardOpener;rvCloseCard();rvCardOpener=opener;rvCardId=id;
+ const scene=rvRoot.querySelector('[data-rv-scene]'),card=document.createElement('div');card.className='rv-card';card.setAttribute('role','dialog');card.setAttribute('aria-label',info.title);card.tabIndex=-1;card.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();rvCloseCard();}});
  card.innerHTML=`<div class="rv-card-head"><strong>${escapeHtml(info.title)}</strong><b>${escapeHtml(info.badge)}</b><button type="button" class="rv-card-x" data-rv-card-close aria-label="Close">×</button></div><p>${escapeHtml(info.line)}</p><div class="rv-card-acts">${info.acts.map((a,i)=>`<button type="button" class="${a.primary?'primary':''}" data-rv-act="${i}"${a.disabled?' disabled':''}>${escapeHtml(a.label)}</button>`).join('')}</div>`;
- card.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.hasAttribute('data-rv-card-close')){rvCloseCard();return;}const a=info.acts[Number(b.dataset.rvAct)];rvCloseCard();try{a?.run();}catch(err){toast(err.message);}});
- scene.append(card);
+ card.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.hasAttribute('data-rv-card-close')){rvCloseCard();return;}const a=info.acts[Number(b.dataset.rvAct)];rvCloseCard();if(a)ntEvent('road_action',{kind:a.key});try{a?.run();}catch(err){toast(err.message);}});
+ scene.append(card);card.focus({preventScroll:true});
 }
-function rvCloseCard(){rvRoot?.querySelector('.rv-card')?.remove();rvCardId=null;}
+function rvCloseCard(){const card=rvRoot?.querySelector('.rv-card'),hadFocus=card?.contains(document.activeElement);card?.remove();rvCardId=null;if(hadFocus&&rvCardOpener?.isConnected&&ntScreen==='road')rvCardOpener.focus({preventScroll:true});rvCardOpener=null;}
 
 // ----- Story guide: Mack & Pooch point the way on the road and at the depot (Story mode only) ---
 const ntPups={Mack:'/images/dog-dark.webp',Pooch:'/images/dog-tan.webp'};
@@ -475,7 +489,7 @@ function ntCoachCheck(){
  if(!tip)return;
  ntCoachShowing=tip.id;const el=document.createElement('div');el.className='nt-coach';el.setAttribute('role','status');
  el.innerHTML=`<img src="${ntPups[tip.pup]}" alt="" loading="lazy"><div><small>${tip.pup} says</small><p>${escapeHtml(tip.line)}</p><button type="button">Got it</button></div>`;
- el.querySelector('button').addEventListener('click',()=>{game.storyCampaign.roadTips??=[];if(!ntSeenTip(tip.id))game.storyCampaign.roadTips.push(tip.id);ntCoachDismissed=tip.id;save();ntCoachHide();ntCoachCheck();});
+ el.querySelector('button').addEventListener('click',()=>{game.storyCampaign.roadTips??=[];if(!ntSeenTip(tip.id)){game.storyCampaign.roadTips.push(tip.id);ntEvent('story_tip',{kind:tip.id.replace(/-\d+$/,'')});}ntCoachDismissed=tip.id;save();ntCoachHide();ntCoachCheck();});
  document.body.append(el);
  const t=tip.target?(rvRoot.querySelector(tip.target)??document.querySelector(tip.target)):null;
  if(t){t.classList.add('nt-coach-target');if(ntScreen==='depot'&&!t.closest('.rv-bottom'))t.scrollIntoView?.({block:'nearest'});}
@@ -500,23 +514,37 @@ function rvWeekStep(){
 function rvLoop(now){
  if(!rvActive)return;const dt=Math.min(80,now-rvLast);rvLast=now;
  if(timeMode!=='paused')stopTime();
- const modalOpen=!$('modal').classList.contains('hidden'),blocked=modalOpen||game.bankrupt||rvRoot.querySelector('.rv-hint')||rvCardId||(ntCoachShowing&&ntScreen==='road');
+ const modalOpen=!$('modal').classList.contains('hidden'),blocked=modalOpen||game.bankrupt||rvRoot.querySelector('.rv-hint')||rvCardId||(ntCoachShowing&&ntScreen==='road')||rvRoot.querySelector('[data-rv-alt]').contains(document.activeElement);
  if(rvFork&&rvFork.choice===null&&rvDist>=rvFork.wy-RV_SEG*.35){rvShowForkPanel();}
  else if(!rvPaused&&!blocked){
-  const target=(game.month*WEEKS_PER_MONTH+weekIndex+1)*RV_SEG,reduce=shouldReduceMotion(),rate=RV_SEG/rvSpeeds[rvSpeed].ms;
-  rvDist=Math.min(target,rvDist+dt*rate*(reduce?0:1));if(reduce){rvWeekAnchor+=dt;if(rvWeekAnchor>=rvSpeeds[rvSpeed].ms){rvWeekAnchor=0;rvDist=target;}}
+  const target=(game.month*WEEKS_PER_MONTH+weekIndex+1)*RV_SEG,reduce=shouldReduceMotion(),weekMs=rvWeekMs(),rate=RV_SEG/weekMs;
+  rvDist=Math.min(target,rvDist+dt*rate*(reduce?0:1));if(reduce){rvWeekAnchor+=dt;if(rvWeekAnchor>=weekMs){rvWeekAnchor=0;rvDist=target;}}
   if(rvDist>=target-0.01){rvDist=target;rvWeekStep();}
  }
  if(rvFork&&rvFork.choice!==null&&rvDist>rvFork.wy+RV_SEG*1.6)rvFork=null;
  if(!rvFork&&yearReviewDue())rvMakeFork();
- rvDraw(now);rvPlaceForkSigns();rvFrame=requestAnimationFrame(rvLoop);
+ rvDraw(now);rvPlaceForkSigns();rvAltSync();rvFrame=requestAnimationFrame(rvLoop);
 }
+function rvCollect(lot){const g=lot.glint;if(!g||g.taken)return;g.taken=true;const kind=g.kind;try{kind.grant(game);}catch{}game.routeFinds??={count:0,byKind:{}};game.routeFinds.count++;game.routeFinds.byKind[kind.id]=(game.routeFinds.byKind[kind.id]??0)+1;save();ntEvent('road_find',{kind:kind.id});rvFloaters.push({x:g.sx,y:g.sy-10,text:`${kind.icon} Found!`,t0:performance.now(),bg:'#fff7c2',col:'#854f0b'});rvRibbon(`${kind.icon} ${kind.name}! ${kind.line}`);rvRenderControls();rvRenderHud();}
+function rvAltSync(){
+ const host=rvRoot?.querySelector('[data-rv-alt]');if(!host)return;
+ const items=[];for(const lot of [...rvLots.values()].sort((a,b)=>b.wy-a.wy)){if(!lot.hit||lot.hit.y<0||lot.hit.y+lot.hit.h>rvH)continue;const d=game.districts.find(x=>x.id===lot.id),tp=byId(lot.id);if(!d||!tp)continue;
+  const st=dpStatusWord(d),extra=game.pendingDecision?.districtId===lot.id?', a choice is waiting':d.deferredRepair?', needs a repair':'';
+  items.push({key:`d:${lot.id}`,label:`${tp.name}: ${st}${d.subscribers?`, ${d.subscribers.toLocaleString()} customers`:''}${extra}`,run:()=>rvActionCard(lot.id)});
+  if(lot.van)items.push({key:`v:${lot.id}`,label:`Rival van near ${tp.name}`,run:()=>rvActionCard(lot.id,'rival')});
+  if(lot.glint&&!lot.glint.taken&&lot.glint.sx!==undefined)items.push({key:`g:${lot.id}`,label:`Pick up the sparkle near ${tp.name}`,run:()=>{rvCollect(lot);rvAltSync();}});}
+ const sig=items.map(x=>x.key+x.label).join('|');if(sig===host.dataset.sig)return;host.dataset.sig=sig;
+ const had=host.contains(document.activeElement)?document.activeElement.dataset.key:null;rvAltItems=items;
+ host.innerHTML=items.map((x,i)=>`<button type="button" data-key="${escapeHtml(x.key)}" data-i="${i}">${escapeHtml(x.label)}</button>`).join('');
+ if(had)(host.querySelector(`[data-key="${CSS.escape(had)}"]`)??host.querySelector('button'))?.focus();
+}
+let rvAltItems=[];
 function rvTap(e){
  if(!rvActive)return;const r=rvCanvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
- for(const lot of rvLots.values()){const g=lot.glint;if(!g||g.taken||g.sx===undefined)continue;if(Math.hypot(g.sx-x,g.sy-y)<30){g.taken=true;const kind=g.kind;try{kind.grant(game);}catch{}game.routeFinds??={count:0,byKind:{}};game.routeFinds.count++;game.routeFinds.byKind[kind.id]=(game.routeFinds.byKind[kind.id]??0)+1;save();rvFloaters.push({x:g.sx,y:g.sy-10,text:`${kind.icon} Found!`,t0:performance.now(),bg:'#fff7c2',col:'#854f0b'});rvRibbon(`${kind.icon} ${kind.name}! ${kind.line}`);rvRenderControls();rvRenderHud();return;}}
+ for(const lot of rvLots.values()){const g=lot.glint;if(!g||g.taken||g.sx===undefined)continue;if(Math.hypot(g.sx-x,g.sy-y)<30){rvCollect(lot);return;}}
  const inside=(r)=>r&&x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
  for(const lot of rvLots.values())if(inside(lot.van)){rvActionCard(lot.id,'rival');return;}
- const now=performance.now();for(const f of rvFloaters){const a=(now-f.t0)/1600,fy=f.y-a*30;if(f.lot&&Math.abs(x-f.x)<34&&Math.abs(y-fy)<18){rvActionCard(f.lot.id);return;}}
+ const now=performance.now();for(const f of rvFloaters){const a=(now-f.t0)/1600,fy=f.y-(rvStill?0:a*30);if(f.lot&&Math.abs(x-f.x)<34&&Math.abs(y-fy)<18){rvActionCard(f.lot.id);return;}}
  for(const lot of rvLots.values())if(inside(lot.hit)){rvActionCard(lot.id);return;}
 }
 
@@ -654,7 +682,8 @@ function dpRenderMapBar(){
  const label=pages?.querySelector('span')?.textContent??'',m=/R(\d+)\/(\d+)/.exec(label),cur=m?Number(m[1]):1,total=m?Number(m[2]):1;
  bar.innerHTML=`<div class="dp-seg dp-seg-sm dp-layers" role="group" aria-label="Map view">${layers.map(b=>`<button type="button" data-dp-layer="${b.dataset.mapLayer}" class="${b.getAttribute('aria-pressed')==='true'?'on':''}" aria-pressed="${b.getAttribute('aria-pressed')}">${escapeHtml(b.textContent)}</button>`).join('')}</div>${total>1?`<div class="dp-pager"><button type="button" data-dp-page="prev" aria-label="Previous region"${prev?.disabled?' disabled':''}>‹</button><span>Region ${cur} of ${total}<i>${[...Array(total)].map((_,i)=>`<b class="${i+1===cur?'on':''}"></b>`).join('')}</i></span><button type="button" data-dp-page="next" aria-label="Next region"${next?.disabled?' disabled':''}>›</button></div>`:''}`;
 }
-function dpPage(dir){const pages=$('district-map-pages'),btns=pages?.querySelectorAll('[data-map-page]');const b=dir==='prev'?btns?.[0]:btns?.[1];if(b&&!b.disabled){b.click();setTimeout(dpRenderMapBar,30);}}
+function dpBadgeHits(){document.querySelectorAll('#route-view .district-map-badge.interactive').forEach(g=>{if(g.querySelector('.dp-hit'))return;const c=g.querySelector('circle');if(!c)return;const h=document.createElementNS('http://www.w3.org/2000/svg','circle');h.setAttribute('class','dp-hit');h.setAttribute('cx',c.getAttribute('cx'));h.setAttribute('cy',c.getAttribute('cy'));h.setAttribute('r','18');g.prepend(h);});}
+function dpPage(dir){const pages=$('district-map-pages'),btns=pages?.querySelectorAll('[data-map-page]');const b=dir==='prev'?btns?.[0]:btns?.[1];if(b&&!b.disabled){b.click();setTimeout(()=>{dpRenderMapBar();dpBadgeHits();},30);}}
 // ----- Plan for this month ----------------------------------------------------------------------
 function dpSnapshot(){return {cash:game.cash,price:game.priceTier,status:Object.fromEntries(game.districts.map(d=>[d.id,{s:d.status,c:d.capacity,t:d.technology}])),staff:game.staff??0,spec:JSON.stringify(game.specialists??{}),loans:activeLoanCount(game),mgr:JSON.stringify(game.regionManagers??{}),crews:JSON.stringify(game.regionMaintenanceCrews??{}),rprice:JSON.stringify(game.regionPrices??{})};}
 function dpPlanLines(){
@@ -692,10 +721,11 @@ function dpRender(){
  dpRenderNeeds();dpRenderMapBar();dpRenderPlan();
  if(dpSheet?.kind==='room')dpOpenRoom(dpSheet.id,true);else if(dpSheet?.kind==='district')dpOpenDistrict(dpSheet.id,true);
 }
-function dpShowSheet(html,kind,id){const el=rvRoot.querySelector('[data-dp-sheet]');const keep=dpSheet&&dpSheet.kind===kind&&dpSheet.id===id?el.scrollTop:0;el.innerHTML=html;el.className=`dp-sheet dp-sheet-${kind}`;el.scrollTop=keep;dpSheet={kind,id};setTimeout(ntCoachCheck,0);}
-function dpCloseSheet(){const el=rvRoot?.querySelector('[data-dp-sheet]');if(el)el.className='dp-sheet hidden';dpSheet=null;setTimeout(ntCoachCheck,0);}
+let dpSheetOpener=null;
+function dpShowSheet(html,kind,id){const el=rvRoot.querySelector('[data-dp-sheet]');const same=dpSheet&&dpSheet.kind===kind&&dpSheet.id===id,keep=same?el.scrollTop:0,refocus=same&&el.contains(document.activeElement)?document.activeElement.outerHTML:null;if(!dpSheet&&!el.contains(document.activeElement))dpSheetOpener=document.activeElement;el.innerHTML=html;el.className=`dp-sheet dp-sheet-${kind}`;el.setAttribute('role','region');el.setAttribute('aria-label',el.querySelector('h2')?.textContent??'Details');el.scrollTop=keep;dpSheet={kind,id};if(!same){const h=el.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true});}}else if(refocus){const m=[...el.querySelectorAll('button')].find(b=>b.outerHTML===refocus);m?.focus({preventScroll:true});}setTimeout(ntCoachCheck,0);}
+function dpCloseSheet(){const el=rvRoot?.querySelector('[data-dp-sheet]'),hadFocus=el?.contains(document.activeElement);if(el)el.className='dp-sheet hidden';dpSheet=null;if(hadFocus&&ntScreen==='depot'){const key=dpSheetOpener?.dataset?.dpRoom;setTimeout(()=>{(key?rvRoot.querySelector(`[data-dp-room="${key}"]`):null)?.focus({preventScroll:true});},0);}dpSheetOpener=null;setTimeout(ntCoachCheck,0);}
 function dpOpenRoom(id,refresh=false){
- const room=dpRooms.find(r=>r.id===id);if(!room)return;dpMountMap();
+ const room=dpRooms.find(r=>r.id===id);if(!room)return;dpMountMap();if(!refresh)ntEvent('depot_room',{kind:id});
  const tiles=dpTiles(id);dpTilesCache=tiles;let body='';
  if(id==='build'){
   const c=dpCounts(),bidInfo=dpBid();

@@ -1,6 +1,6 @@
 # GA4 through Google Tag Manager
 
-The games push ten events to `window.dataLayer` from `public/analytics.js`. Tag Manager
+The games push sixteen events to `window.dataLayer` from `public/analytics.js`. Tag Manager
 container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 **G-7KFBVB9P6D**.
 
@@ -16,6 +16,12 @@ container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 | `goal_reached` | Network Tycoon goal met: `chapter_N` (Story Chapters), `victory_<track>`, `ceo_<challenge>` | `game`, `goal`, `month`, `scenario`, `mode`, `stage` |
 | `bankruptcy` | Network Tycoon company goes bankrupt | `game`, `month`, `scenario`, `mode`, `stage` |
 | `year_plan` | Network Tycoon Year in Review closed at a year end: `plan` is `growth`, `savings`, `neighbors`, or `none` (closed without picking); `year` is the year just finished | `game`, `year`, `plan`, `month`, `scenario`, `mode`, `stage` |
+| `depot_visit` | Network Tycoon player leaves the Depot for the road. `seconds` is time spent at the Depot; `changes` is how many lines "This month's plan" showed | `game`, `seconds`, `changes`, `month`, `scenario`, `mode`, `stage` |
+| `depot_room` | A Depot room is opened: `kind` is `build`, `money`, `people` or `company` | `game`, `kind`, `month`, `scenario`, `mode`, `stage` |
+| `road_choice` | A tray choice is handled. `how` is `player` (opened from the tray or Needs you) or `mack` (Mack's safe default at month's end); `kind` is the choice type (`storm`, `failure`, `competitor`, `opportunity`, `housing`, `contract`, `grant`, `labor`, `downturn`, `offer`, `recruit`, `infra`, `speed`, `recovery`, `acq`, `facility`) | `game`, `kind`, `how`, `month`, `scenario`, `mode`, `stage` |
+| `road_action` | A button on a road action card is used: `kind` is `decide`, `fix`, `tuneup`, `wrench`, `rival`, `build`, `room` or `depot` | `game`, `kind`, `month`, `scenario`, `mode`, `stage` |
+| `road_find` | A roadside sparkle is collected: `kind` is `wrench`, `marketing`, `repair` or `cash` | `game`, `kind`, `month`, `scenario`, `mode`, `stage` |
+| `story_tip` | A Story guide tip from Mack or Pooch is dismissed (once per tip per save): `kind` is the tip (`road-welcome`, `depot-map`, `sheet-tech`, `after-build`, `road-tap`, `road-tray`, `road-online`, `depot-needs`, `depot-rooms`, `chapter-road`, `chapter-depot`) | `game`, `kind`, `month`, `scenario`, `mode`, `stage` |
 
 `game` is the URL slug: `flow`, `match`, `paws`, `rescue`, `starlight`, `tinker`, `tycoon`, `rebuild`.
 
@@ -31,8 +37,8 @@ Both set `window['ga-disable-G-7KFBVB9P6D']` before Tag Manager loads.
 The container already has a Google tag for G-7KFBVB9P6D (it sends page views and enhanced
 measurement), so the import adds only the game events:
 - **GA4 event - Network Tycoon game events**: event name `{{Event}}`, sent to G-7KFBVB9P6D, fired by the
-  custom-event trigger `^(game_start|level_complete|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy|year_plan)$`.
-- Fifteen data layer variables `DLV - nt_*` that fill the event parameters, and the built-in `Event` variable.
+  custom-event trigger `^(game_start|level_complete|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy|year_plan|depot_visit|depot_room|road_choice|road_action|road_find|story_tip)$`.
+- Eighteen data layer variables `DLV - nt_*` that fill the event parameters, and the built-in `Event` variable.
 
 ## 2. Test before publishing
 
@@ -46,8 +52,8 @@ measurement), so the import adds only the game events:
 - **Admin → Data collection and modification → Data collection**: Google signals **off**; ads personalization **off** for all regions.
 - **Admin → Data collection and modification → Data retention**: event data **14 months** (the privacy policy says this).
 - **Admin → Data display → Custom definitions**:
-  - Custom dimensions (event scope): `game`, `level`, `method`, `days_since_first`, `days_since_last`, `goal`, `scenario`, `mode`, `stage`, `month`, `year`, `plan`
-  - Custom metrics (event scope): `session_seconds` (unit: seconds), `seconds` (seconds), `moves` (standard)
+  - Custom dimensions (event scope): `game`, `level`, `method`, `days_since_first`, `days_since_last`, `goal`, `scenario`, `mode`, `stage`, `month`, `year`, `plan`, `kind`, `how`
+  - Custom metrics (event scope): `session_seconds` (unit: seconds), `seconds` (seconds), `moves` (standard), `changes` (standard)
 
 Custom definitions only apply to data collected after they are created, so add them before the soft launch.
 
@@ -56,3 +62,10 @@ Custom definitions only apply to data collected after they are created, so add t
 - **Weekly active players per game**: Explore → Free form, dimension `game`, metric *Total users*, filter *Event name = game_start*, last 7 days.
 - **Day-1 / day-7 return**: count of `return_visit` with `days_since_first` = 1 or 7, divided by new players of that game on the matching earlier day. GA4's built-in **Retention** report gives the portfolio-wide figure.
 - **Average session**: average of `session_seconds` for `session_end`, by `game`.
+
+## Reading the Network Tycoon road + Depot events
+
+- **Does the road feel calm?** `road_choice` by `how`: a high `mack` share means players let the drive run and skip small choices (expected); a high `player` share in the first months means the tray is pulling them in.
+- **Is the Depot used?** `depot_visit` count per player and average `seconds`; `changes` = 0 means they looked but changed nothing.
+- **Which rooms matter?** `depot_room` by `kind`.
+- **Where does Story onboarding stop?** `story_tip` by `kind`, in the order listed above. A big drop between two tips marks the confusing step.
