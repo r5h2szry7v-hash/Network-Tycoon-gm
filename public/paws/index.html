@@ -253,6 +253,9 @@ body.playing #play-screen .game-actions{grid-area:actions;margin:5px 0 0}
  body.playing #play-screen .game-actions .button{min-height:44px}
  body.playing #play-screen .maze{box-shadow:0 1px 0 color-mix(in srgb,var(--game-accent) 18%,transparent),0 -1px 0 color-mix(in srgb,var(--game-accent) 18%,transparent)}
 }
+
+/* 44 px tap targets for the in-game buttons at every width (desktop touchscreens included) */
+.game-actions .button{min-height:44px}
 </style>
 <link rel="stylesheet" href="/disable-text-selection.css">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Network Tycoon Games"><meta property="og:title" content="Pawprint Pursuit"><meta property="og:description" content="Dash through twisty mazes with the pups, collect treats, and outwit three mischievous cats. Free in your browser."><meta property="og:url" content="https://networktycoongames.com/paws/"><link rel="canonical" href="https://networktycoongames.com/paws/"><meta property="og:image" content="https://networktycoongames.com/og/paws.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Pawprint Pursuit: a phone showing the game beside its title"><meta name="twitter:card" content="summary_large_image"></head>
@@ -340,7 +343,9 @@ function buildMaze(){
   for(let y=1;y<height-1;y++)for(let x=1;x<width-1;x++){if(grid[y][x]!==1)continue;const joins=(x%2===0&&grid[y][x-1]===0&&grid[y][x+1]===0)||(y%2===0&&grid[y-1][x]===0&&grid[y+1][x]===0);if(joins&&Math.random()<.13)grid[y][x]=0;}
   player={...START};exit={x:width-2,y:height-2};grid[exit.y][exit.x]=0;items=new Map();
   objective=level%3===1?"treats":level%3===2?"toys":"bells";
-  required=objective==="treats"?Math.min(22,9+Math.floor(level/2)):3;collected=0;
+  // Treat count is set for the phone maze of this stage and scaled to this maze's floor area, so a desktop hunt takes about as long as a phone one.
+  const phoneArea=[121,143,169,195][Math.min(3,Math.floor((level-1)/3))],treatBase=Math.min(22,9+Math.floor(level/2));
+  required=objective==="treats"?Math.max(6,Math.round(treatBase*Math.pow(phoneArea/((width-2)*(height-2)),1.2))):3;collected=0;
   const reserved=new Set([key(1,1),key(2,1),key(1,2),key(exit.x,exit.y)]);
   const floors=[];for(let y=1;y<height-1;y++)for(let x=1;x<width-1;x++)if(!grid[y][x]&&!reserved.has(key(x,y)))floors.push({x,y});
   const spawn=(type,count)=>{for(let i=0;i<count&&floors.length;i++){const j=rand(floors.length);const p=floors.splice(j,1)[0];items.set(key(p.x,p.y),type)}};
@@ -349,7 +354,7 @@ function buildMaze(){
   for(let i=0;i<prizeCount&&floors.length;i++){const j=rand(floors.length),p=floors.splice(j,1)[0];items.set(key(p.x,p.y),prizes[(i+level)%prizes.length])}
   const distances=new Map([[key(1,1),0]]),queue=[{x:1,y:1}];
   for(let q=0;q<queue.length;q++){const p=queue[q],distance=distances.get(key(p.x,p.y));for(const [dx,dy]of [[0,-1],[1,0],[0,1],[-1,0]]){const nx=p.x+dx,ny=p.y+dy,k=key(nx,ny);if(nx>=0&&ny>=0&&nx<width&&ny<height&&!grid[ny][nx]&&!distances.has(k)){distances.set(k,distance+1);queue.push({x:nx,y:ny})}}}
-  cats=[];const safeDistance=Math.min(10,Math.floor((width+height)/4)),catCount=level<4?1:level<7?2:3;
+  cats=[];const safeDistance=Math.min(10,Math.floor((width+height)/4)),catCount=level<5?1:level<8?2:3; // new cats arrive on short toy hunts (levels 5 and 8)
   for(let i=0;i<catCount;i++){let choices=floors.filter(p=>(distances.get(key(p.x,p.y))||0)>=safeDistance&&Math.abs(p.x-exit.x)+Math.abs(p.y-exit.y)>=3&&!cats.some(c=>Math.abs(c.x-p.x)+Math.abs(c.y-p.y)<4));if(!choices.length)choices=floors.filter(p=>(distances.get(key(p.x,p.y))||0)>=safeDistance&&!cats.some(c=>c.x===p.x&&c.y===p.y));if(!choices.length)choices=floors.filter(p=>!cats.some(c=>c.x===p.x&&c.y===p.y));const pos=choices[rand(choices.length)];if(!pos)continue;floors.splice(floors.indexOf(pos),1);cats.push({...pos,id:i,name:CAT_NAMES[i],stunnedUntil:0,nextMoveAt:Date.now()+i*260});}
 }
 function objectiveText(){if(objective==="treats")return "Collect the treats, then find the exit.";if(objective==="toys")return `Find ${required} squeaky toys, then reach the exit.`;return `Ring ${required} bells, then reach the exit.`}
@@ -446,7 +451,7 @@ function useBucket(){if(!running||paused||bucketUsed||Date.now()<collisionLockUn
 function moveCats(){
    if(!running||paused||Date.now()<collisionLockUntil){lastPlayTick=0;return}
    {const t=Date.now();if(lastPlayTick&&t-lastPlayTick<1000)levelPlayMs+=t-lastPlayTick;lastPlayTick=t}
-   const now=Date.now(),base=Math.max(620,1250-Math.min(level,16)*38),distracted=!!toyTarget&&now<toyDistractUntil;let changed=false;
+   const now=Date.now(),base=level<=16?Math.max(620,1250-level*38):Math.max(480,Math.round(642*Math.pow(.98,Math.floor((level-16)/3)))),distracted=!!toyTarget&&now<toyDistractUntil;let changed=false;
    for(const cat of cats){
      if(!distracted&&cat.wasStunned&&now>=cat.stunnedUntil){cat.wasStunned=false;changed=true}
      if((!distracted&&now<cat.stunnedUntil)||now<cat.nextMoveAt)continue;
