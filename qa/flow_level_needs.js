@@ -14,6 +14,7 @@ for(const n of ${JSON.stringify(levels.map(Number))}){const cfg=LEVELS[n-1];rows
  const dir=(x,y)=>y-x===-cols?'N':y-x===1?'E':y-x===cols?'S':'W',needs={};
  for(const route of cfg.routes||[cfg.path])for(let k=1;k<route.length-1;k++){const c=route[k],t=tiles[c];if(!t||t.kind==='bridge')continue;
   const ports=[dir(c,route[k-1]),dir(c,route[k+1])];
+  if(t.kind==='splitter'){const prev=needs[c]?needs[c].ports.split(','):[];needs[c]={kind:'splitter',ports:[...new Set([...prev,...ports])].sort().join()};continue}
   needs[c]=t.kind==='gate'?{kind:'gate',open:true}:t.kind==='valve'?{kind:'valve',inlet:ports[0]}:t.kind==='leak'?{kind:'leak',sealed:true}:{kind:t.kind,ports:ports.sort().join()}}
  result[n]={rows,cols,title:cfg.title,tiles:JSON.parse(JSON.stringify(tiles)),needs}}
 result`);

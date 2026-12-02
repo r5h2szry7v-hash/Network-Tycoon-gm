@@ -27,6 +27,6 @@ json.dump(L,open(PATH,'w'))
 x=np.arange(250); m,c=np.polyfit(x[:200],ta[:200],1)
 print('first',first); print('slope L1-200 %.3f'%m)
 print('relief',len(rel),'spikes',len(spk),spk)
-for b in range(10):
+for b in range(len(L)//25):
     blk=L[b*25:(b+1)*25]; print(b*25+1, round(st.mean(l['diff'] for l in blk),1), 'taps',round(st.mean(l['taps'] for l in blk),1),'path',round(st.mean(l['pathTiles'] for l in blk),1))
 print('L1-12 diff',[l['diff'] for l in L[:14]])

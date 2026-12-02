@@ -19,7 +19,7 @@ OLD = needs_for(old_html, [stale]) if stale else {}
 SOLVE = """async(needs)=>{
  const sleep=ms=>new Promise(r=>setTimeout(r,ms));let taps=0;const stuck=[];
  const ok=(label,n)=>{if(n.kind==='gate')return label.startsWith('Open sluice gate');if(n.kind==='leak')return label.includes('sealed and aligned');
-  if(n.kind==='valve')return label.includes('inlet '+n.inlet+' to');const m=label.match(/orientation ([NESW]) and ([NESW])/);return !!m&&[m[1],m[2]].sort().join()===n.ports};
+  if(n.kind==='valve')return label.includes('inlet '+n.inlet+' to');const m=label.match(/orientation ([NESW](?: and [NESW])+)/);return !!m&&m[1].split(' and ').sort().join()===n.ports};
  for(const [cell,n] of Object.entries(needs)){let done=false;
   for(let r=0;r<5;r++){const b=document.querySelector('.pipe[data-index="'+cell+'"]');if(!b)break;if(ok(b.getAttribute('aria-label')||'',n)){done=true;break}b.click();taps++;await sleep(260)}
   if(!done)stuck.push(cell)}
@@ -54,6 +54,11 @@ async def play(ctx, level, shot_name, run=None, expect_fresh=False):
     if shot_name: await page.screenshot(path=f'{SHOTS}/{shot_name}-win.png')
     dl = await page.evaluate("()=>dataLayer.filter(e=>e.event==='level_complete'||e.event==='game_start').map(e=>({event:e.event,level:e.nt_level,moves:e.nt_moves,seconds:e.nt_seconds}))")
     print('  analytics', dl)
+    button = (await page.text_content('#result-button')).strip()
+    if button == 'Next location':
+        await page.click('#result-button'); await page.wait_for_timeout(900)
+        print(f'  "{button}" ->', 'level', await page.text_content('#level-current'), '|', await page.text_content('.chapter-bar h1, .chapter-name, #chapter-name') if await page.query_selector('.chapter-bar h1, .chapter-name, #chapter-name') else '')
+    else: print(f'  result button: "{button}"')
     print('  console', logs or 'clean')
     await page.close()
     return 'Beautiful' in title or 'complete' in title
@@ -62,12 +67,12 @@ async def main():
     async with async_playwright() as p:
         b, ctx = await phone(p)
         results = []
-        for lv in levels: results.append(await play(ctx, lv, f'flow-prism-L{lv}'))
+        for lv in levels: results.append(await play(ctx, lv, f'flow-L{lv}'))
         if stale:
             old_tiles = OLD[str(stale)]['tiles']
             run = {'levelIndex': stale - 1, 'seconds': 31, 'lives': 2, 'moves': 9, 'tiles': old_tiles}
             print(f'--- stale save: level {stale} run saved on the old {OLD[str(stale)]["rows"]}x{OLD[str(stale)]["cols"]} board ({len(old_tiles)} tiles)')
-            results.append(await play(ctx, stale, f'flow-prism-L{stale}-stale', run=run, expect_fresh=True))
+            results.append(await play(ctx, stale, f'flow-L{stale}-stale', run=run, expect_fresh=True))
         print('ALL WON' if all(results) else 'FAILURES', results)
         await b.close()
 
