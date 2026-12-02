@@ -1,0 +1,28 @@
+name: Living district prototype preview
+
+on:
+  push:
+    branches:
+      - prototype/living-district-journey
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy temporary Firebase Hosting preview
+        id: deploy_preview
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_NETWORK_TYCOON_GM }}
+          projectId: network-tycoon-gm
+          channelId: living-district-prototype
+          expires: 7d
+          disableComment: true
+      - name: Show preview URL
+        env:
+          PREVIEW_URL: ${{ steps.deploy_preview.outputs.details_url }}
+        run: echo "Preview URL: $PREVIEW_URL" >> "$GITHUB_STEP_SUMMARY"
