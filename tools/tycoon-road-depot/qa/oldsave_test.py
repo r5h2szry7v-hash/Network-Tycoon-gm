@@ -72,6 +72,10 @@ async def load_in_new(ctx, sha, save):
         await page.evaluate("()=>document.querySelector('.nt-coach button')?.click()")
         if st['month'] > month0: break
     drove = st['month'] > month0
+    for _ in range(4):
+        await page.wait_for_timeout(300); st2 = await page.evaluate(NEW_ST)
+        if not st2['modal']: break
+        await page.evaluate(MODAL)
     await page.click('[data-rv-depot]'); await page.wait_for_timeout(700)
     rooms = []
     for room in ['build', 'money', 'people', 'company']:

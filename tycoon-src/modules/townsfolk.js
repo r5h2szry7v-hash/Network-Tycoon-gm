@@ -125,7 +125,7 @@ function tfShowLetter(l){
  if(!l){tfCloseLetter();return;}const p=tfPerson(l.who);if(!p)return;tfCloseLetter();rvCloseCard();
  const acts=tfActions(l),more=tfUnread().filter(x=>x.id!==l.id).length,home=byId(p.home)?.name??'';
  const el=document.createElement('div');el.className='rv-card rv-letter';el.setAttribute('role','dialog');el.setAttribute('aria-label',`Letter from ${p.name}`);el.tabIndex=-1;
- el.innerHTML=`<div class="rv-card-head"><span class="rv-letter-from" aria-hidden="true">${p.icon}</span><span><strong>From ${escapeHtml(p.name)}</strong><small>${escapeHtml(home)}</small></span><button type="button" class="rv-card-x" data-tf-close aria-label="Close">×</button></div><p class="rv-letter-text">${escapeHtml(tfLine(l))}</p><div class="rv-card-acts">${acts.map((a,i)=>`<button type="button" class="primary" data-tf-act="${i}"${a.disabled?' disabled':''}>${escapeHtml(a.label)}</button>`).join('')}<button type="button" class="${acts.length?'':'primary'}" data-tf-thanks>${more?`💌 Thanks! Next letter (${more}) ›`:`💌 Thanks, ${escapeHtml(p.short)}!`}</button></div>`;
+ el.innerHTML=`<div class="rv-card-head"><span class="rv-letter-from" aria-hidden="true">${tfFace(p,44)}</span><span><strong>From ${escapeHtml(p.name)}</strong><small>${escapeHtml(home)}</small></span><button type="button" class="rv-card-x" data-tf-close aria-label="Close">×</button></div><p class="rv-letter-text">${escapeHtml(tfLine(l))}</p><div class="rv-card-acts">${acts.map((a,i)=>`<button type="button" class="primary" data-tf-act="${i}"${a.disabled?' disabled':''}>${escapeHtml(a.label)}</button>`).join('')}<button type="button" class="${acts.length?'':'primary'}" data-tf-thanks>${more?`💌 Thanks! Next letter (${more}) ›`:`💌 Thanks, ${escapeHtml(p.short)}!`}</button></div>`;
  el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();tfCloseLetter();}});
  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
   if(b.hasAttribute('data-tf-close')){tfCloseLetter();return;}
@@ -140,7 +140,7 @@ function tfShowLetter(l){
 }
 function tfNeighborsCard(){
  const t=tfState();if(!t)return '';const met=tfPeople.filter(p=>t.people[p.id].stage!=='none');
- const rows=met.map(p=>`<div class="dp-line"><span><strong>${p.icon} ${escapeHtml(p.name)} <em class="tf-mood">${tfMoodFor(p)}</em></strong><small>${escapeHtml(byId(p.home)?.name??'')} · ${escapeHtml(tfStatus(p))}</small></span></div>`).join('');
+ const rows=met.map(p=>`<div class="dp-line"><span><strong>${tfFace(p,26)}${escapeHtml(p.name)} <em class="tf-mood">${tfMoodFor(p)}</em></strong><small>${escapeHtml(byId(p.home)?.name??'')} · ${escapeHtml(tfStatus(p))}</small></span></div>`).join('');
  const unread=tfUnread().length;
  return `<section class="dp-card tf-card"><h3>🏡 Neighbors${met.length?` · ${met.length} of ${tfPeople.length}`:''}</h3>${rows||'<p class="dp-fine">Your neighbors will write to you as your network grows. Letters land in the tray.</p>'}${unread?`<div class="dp-card-links"><button type="button" data-tf-read>✉️ Read ${unread} letter${unread===1?'':'s'}</button></div>`:''}</section>`;
 }

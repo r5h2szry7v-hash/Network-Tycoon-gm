@@ -77,6 +77,18 @@ Further work goes on new branches with a preview link; merge only when Gary says
 - Now the road card, the Depot sheet and its note all say "⚡ outage, N months to fix", and both offer "⚡ Rush the repair": it ends the outage now for 3% of the neighborhood's build cost per month left (at least $2,000; repair upgrades lower it). Engine: `outageRushCost`, `rushOutageRepair`. Outages with a repair bill keep "Fix it" and read "⚡ outage, needs a repair".
 - Analytics: `road_action` with `kind` = `rush` from the road card. Test: `outage_test.py` (save `outage` from `outage_saves.mjs`).
 
+**Art pass (step 8, branch `feat/tycoon-art`)** — `tycoon-src/modules/art.js`
+- Gary's direction: match the depot map's tilted 3D look, but more detailed and hand-drawn. Everything is drawn in code with warm brown outlines (the same ink as the Mack and Pooch art), slightly wobbly lines, hatched shady sides and a pastel palette.
+- Road neighborhoods: gabled houses with chimneys, doors, flower boxes and picket fences; apartment towers with rooftop tanks; shops with striped awnings and signs; a red barn, silo and crop field for farms; a crane on new developments. Each neighborhood shows its depot-map landmark (Oak Commons, Playground, Fountain, Pier and so on) on the far side, with flowers and bunting as it grows. Unserved or broken neighborhoods are drawn grey. Seasons change lawns, roofs (snow), trees (blossom, leaves, bare branches) and the ground. Tropical and Mountain shop themes swap in palms or pines.
+- Scenery: round trees, pines, bushes, rocks and ponds with outlines; a textured road with curbs and moving lane dashes; wooden poles with street lamps and sagging cable.
+- Lots are painted once into an offscreen canvas and reused (`artLotSprite`, up to 48 kept), so driving stays smooth (about 48 frames a second in the headless test).
+- **Day and night: each month is a day.** Week 1 starts at dawn, midday through week 3, golden hour and dusk late in week 3, night through week 4. At night the town darkens and connected homes' windows, street lamps, landmark lights and the truck's headlights glow; unserved neighborhoods stay dark, so you can see your network light up. Labels stay bright. `window.__routeViewDay` (0 to 1) pins the time for screenshots.
+- **Garage** (Depot → Company → Garage): the Bucket Truck is the starter. Five more to buy with progressive prices and customer milestones: Old Faithful pickup $25,000, Fiber Van $60,000 (1,000 customers), Cable Rig $120,000 (2,500), Spark EV $200,000 (5,000, glows at night), Mobile HQ bus $350,000 (8,000). Just for looks. Paid with cash or a loan like the Tycoon Shop. Engine: `vehicleCatalog`, `buyVehicle`, `driveVehicle`, `totalCustomers`. Saves: `shop.vehicles` and `shop.vehicle`; older saves get the Bucket Truck when loaded.
+- Mack and Pooch ride in every vehicle (in the truck bed or at the back window), using the same dog pictures as the Story guide.
+- **Neighbor portraits**: drawn faces for Rosa, Dev, the Okafors, Mei, Hank and the Novaks replace the emoji in letters, the Neighbors card, the road card and the road name tags (`artFaces`, `tfFace`).
+- Analytics: new event `garage` (`kind` = vehicle, `how` = `buy` or `drive`). Re-import the GTM file.
+- Test: `art_test.py` (day and night brightness, portraits, Garage buy, drive, locks and old saves, analytics, frame rate).
+
 **Story guide**: one Mack or Pooch tip at a time, pointing at its target.
 - The tips run: road welcome → Depot map → network choice → Back on the road → tap to act → tray → first neighbors online → Needs you → rooms.
 - Chapter-complete tips come back every chapter (on the road, then at the story card).
@@ -134,7 +146,7 @@ Edit `tycoon-src/` directly, rebuild, run the tests, and commit `index.html` wit
 5. **Late-game pressure on the road**: built (see above). Tune after real play: campaign timing, billboard cap, the neighbor-deal price.
 6. **Recurring townsfolk**: built (see above). Ideas for later: more neighbors in expansion regions, replies that change a neighbor's path, portraits in the art pass.
 7. **"While you were away"**: built (see above).
-8. **Art pass**: painted roadside tiles that reuse the map's district art, a better truck, day and night.
+8. **Art pass**: built (see above). Ideas for later: the depot map and Depot rooms in the same hand-drawn style, weather on the road (rain, snow falling), small perks for vehicles, more neighbors with portraits.
 
 ## Known limitations
 
