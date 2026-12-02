@@ -1,4 +1,4 @@
-// Seeded Tycoon saves for qa/tycoon_clock.py (stdout) and qa/tycoon_tuning.py (../tunesaves.json). Run from a folder holding src/.
+// Seeded Tycoon saves: stdout for qa/tycoon_clock.py, ../tunesaves.json for qa/tycoon_tuning.py, ../wavesaves.json for qa/tycoon_waves.py. Run from a folder holding src/.
 import * as G from './src/game/engine.js';
 const out = {};
 function grow(seed, mode, scenario, months) {
@@ -23,3 +23,22 @@ tune.bootstrap = G.serialize(G.createGame('balanced', 'Cedar Bay', 41, 'Beacon B
 const low = G.createGame('balanced', 'Cedar Bay', 42, 'Beacon Broadband', '⚡', 'classic'); low.cash = 62000; tune.lowcash = G.serialize(low);
 tune.stronghold = G.serialize(G.createGame('balanced', 'Cedar Bay', 43, 'Beacon Broadband', '⚡', 'stronghold'));
 import fs from 'fs'; fs.writeFileSync('../tunesaves.json', JSON.stringify(tune));
+// Saves for qa/tycoon_waves.py: a wave about to land, a wave in progress, and a save from before Speed Waves.
+function network(seed, months, mode = 'balanced') {
+  let s = G.createGame(mode, 'Cedar Bay', seed, 'Beacon Broadband', '⚡', 'classic');
+  for (let i = 0; i < 6; i++) { s.pendingDecision = null; s = G.advanceMonth(s); }
+  s.month = months; s.yearReviewsDone = Math.floor(months / 12); s.history.at(-1).month = months;
+  s.pendingDecision = null; s.pendingRecruitmentOffer = null; s.pendingInfrastructureUpgradeOffer = null; s.acquisitionOffer = null;
+  const techs = ['wireless', 'wireless', 'coax', 'wireless', 'coax', 'fiber', 'fiber'];
+  s.districts.slice(0, 7).forEach((d, i) => { d.status = 'active'; d.technology = techs[i]; d.capacity = 400; d.subscribers = 90 + i * 12; d.satisfaction = 78; d.outageMonths = 0; d.deferredRepair = null; d.competitorBonus = 0; });
+  s.staff = Math.max(s.staff, G.staffNeeded(s)); s.lateGameRisk.lastCrisisMonth = s.month; s.lateGameRisk.sequence = 1; s.lateGameRisk.firstCrisisWarningIssued = true; s.lastIncidentMonth = s.month;
+  s.cash = 260000; if (s.history.length) s.history.at(-1).closingCash = s.cash;
+  s.experience = 'open'; s.pendingAcquisitionReveal = null; s.facilityNotices = []; s.pendingRecoveryNotices = []; s.pendingPeopleMoodNotices = []; s.clockUpdateSeen = true; s.boardAlerts = [];
+  return s;
+}
+const waves = {};
+const pre = network(5101, 36); pre.speedWaves = { count: 0, nextMonth: 37, heralded: true }; waves.wavenext = G.serialize(pre);
+const mid = network(5102, 44); mid.speedWaves = { count: 1, nextMonth: 73, heralded: false, startMonth: 37 };
+mid.districts.slice(0, 7).forEach((d, i) => { if (d.technology === 'wireless') d.speedWish = [82, 74, 0, 50][i] ?? 50; }); mid.districts[1].speedShield = 0; waves.midwave = G.serialize(mid);
+const old = network(5103, 50); delete old.speedWaves; old.districts.forEach(d => { delete d.speedWish; delete d.speedShield; }); waves.oldsave = JSON.stringify(old);
+fs.writeFileSync('../wavesaves.json', JSON.stringify(waves));

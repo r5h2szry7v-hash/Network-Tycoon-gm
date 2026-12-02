@@ -25,5 +25,6 @@ Chrome: `/usr/bin/google-chrome`; Playwright for Python.
 | `tycoon_clock.py <url> <saves.json> [w h]` | Tycoon weekly ticks (4 per month, same month result as +1 mo), Year in Review card and plan choice, season banner, no backward review on old saves; saves from `analysis/tycoon_clock_saves.mjs` |
 | `weekcheck.py <url>` | Which Tycoon labels change on each week tick and during +1 mo (reads ../saves.json and ../clocksaves.json) |
 | `swipe.py <url> <saves.json>` | Mack & Pooch cards: real-touch swipe right dismisses, short drag springs back, vertical drag scrolls, hint bubble swipes away, frame timing; writes `shots/swipe-dismiss.gif` |
+| `tycoon_waves.py <url> <wavesaves.json> [w h]` | Speed Waves: wave card and Tune-Up, map meters, speed pill, neighborhood panel Tune-Up, Next Moves item, heads-up for saves made before waves |
 | `clock_gif.py <url> <saves.json>` | Records the weekly ticks on a phone as `shots/clock-weekly-ticks.gif` |
 | `analysis/tycoon-run.mjs` | Tycoon engine with a scripted operator (too weak to quote; needs a better strategy) |

@@ -83,6 +83,12 @@ function manage(s) {
     const cost = (() => { try { return G.communitySupportCost(s, st.districtId); } catch (_) { return 1e9; } })();
     s = tryDo(s, ...(s.cash >= cost + reserve(s) ? ['support', 'listen', 'decline'] : ['listen', 'decline']).map(c => x => G.resolveCommunityStory(x, st.id, c))) ?? s;
   }
+  // Speed Waves (builds that have them): tune up a neighborhood once its wish shows (😐 or 😟) if cash allows.
+  // WAVES=ignore plays a player who never answers.
+  if (G.tuneUp && process.env.WAVES !== 'ignore') for (const d of s.districts.filter(d => d.status === 'active' && d.speedWish >= 34).sort((a, b) => b.subscribers - a.subscribers)) {
+    let cost; try { cost = G.tuneUpCost(s, d.id); } catch (_) { continue; }
+    if (s.cash >= cost + reserve(s)) { const n = tryDo(s, x => G.tuneUp(x, d.id)); if (n) { s = n; s._tuneUps = (s._tuneUps ?? 0) + 1; } }
+  }
   // Crews
   for (let g = 0; g < 6 && G.staffNeeded(s) > s.staff && s.cash > 8000; g++) { const n = tryDo(s, x => G.hire(x)); if (!n) break; s = n; }
   // Deferred repairs
@@ -176,10 +182,10 @@ function play(scenario, seed) {
     s._chapter = chapter;
     const stage = s.career?.stage ?? 0; if (stageMonth[stage] === undefined) for (let k = 0; k <= stage; k++) stageMonth[k] ??= s.month;
     minCash = Math.min(minCash, s.cash); if (s.cash < 15_000 || s.bankrupt) distress++;
-    log.push({ month: s.month, cash: Math.round(s.cash), ocf: Math.round(l.operatingCashFlow ?? 0), revenue: Math.round(l.revenue ?? 0), subs: stats.customers, active: stats.connected, regions: stats.regions, stage, chapter, rep: s.reputation, districts: s.districts.length, expansion: s.expansion, loans: G.activeLoanCount(s), bankrupt: !!s.bankrupt, achieved: Object.keys(s.victory?.achieved ?? {}).length });
+    log.push({ month: s.month, waves: s.speedWaves?.count ?? 0, wish: s.districts.filter(d => d.speedWish > 0).length, sad: s.districts.filter(d => d.speedWish >= 67 && d.status === 'active').length, cash: Math.round(s.cash), ocf: Math.round(l.operatingCashFlow ?? 0), revenue: Math.round(l.revenue ?? 0), subs: stats.customers, active: stats.connected, regions: stats.regions, stage, chapter, rep: s.reputation, districts: s.districts.length, expansion: s.expansion, loans: G.activeLoanCount(s), bankrupt: !!s.bankrupt, achieved: Object.keys(s.victory?.achieved ?? {}).length });
     if (s.bankrupt) break;
   }
-  return { scenario, seed, mode, style, plans: s._plans ?? [], bankruptMonth: s.bankrupt ? s.month : null, minCash: Math.round(minCash), distressMonths: distress, chapterMonth, stageMonth, victory: s.victory?.achieved ?? {}, errors, log };
+  return { scenario, seed, mode, style, plans: s._plans ?? [], tuneUps: s._tuneUps ?? 0, bankruptMonth: s.bankrupt ? s.month : null, minCash: Math.round(minCash), distressMonths: distress, chapterMonth, stageMonth, victory: s.victory?.achieved ?? {}, errors, log };
 }
 
 const runs = [];
