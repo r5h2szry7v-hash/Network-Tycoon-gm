@@ -22,4 +22,6 @@ Chrome: `/usr/bin/google-chrome`; Playwright for Python.
 | `analysis/flow_prism_gen.js [out.json]` | Seeded generator for the 6×6 prism chapter (201–250); scores layouts with the difficulty index and writes the data embedded as `PRISM_CHAPTER` |
 | `analysis/match_sim.py`, `paws_sim.py` | Player simulations for Match boards and Paws mazes |
 | `analysis/tinker.js` | Tinker generators, levels 1–70 |
+| `tycoon_clock.py <url> <saves.json> [w h]` | Tycoon weekly ticks (4 per month, same month result as +1 mo), Year in Review card and plan choice, season banner, no backward review on old saves; saves from `analysis/tycoon_clock_saves.mjs` |
+| `clock_gif.py <url> <saves.json>` | Records the weekly ticks on a phone as `shots/clock-weekly-ticks.gif` |
 | `analysis/tycoon-run.mjs` | Tycoon engine with a scripted operator (too weak to quote; needs a better strategy) |

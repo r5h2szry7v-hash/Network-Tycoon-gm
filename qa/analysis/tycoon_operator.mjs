@@ -147,6 +147,16 @@ function manage(s) {
   return s;
 }
 
+// Year in Review (builds that have it): at each year end pick one focus for the next 12 months.
+// Careful: save money when cash is thin, keep neighbors happy when satisfaction sags, otherwise grow. Bold: always grow.
+// PLANS=off skips the choice (a player who closes the card).
+function planYear(s) {
+  if (!G.chooseYearPlan || process.env.PLANS === 'off' || s.month === 0 || s.month % 12 || (s.yearReviewsDone ?? 0) >= s.month / 12) return s;
+  const on = s.districts.filter(isOn), sat = on.length ? on.reduce((a, d) => a + d.satisfaction, 0) / on.length : 75;
+  const focus = process.env.PLANFORCE || (style === 'eager' ? 'growth' : s.cash < reserve(s) + 60_000 ? 'savings' : sat < 68 ? 'neighbors' : 'growth');
+  s = tryDo(s, x => G.chooseYearPlan(x, focus)) ?? s; (s._plans ??= []).push(focus); return s;
+}
+
 function play(scenario, seed) {
   rngState = seed;
   let s = G.createGame(mode, 'Cedar Bay', seed, 'Beacon Broadband', '⚡', scenario);
@@ -155,6 +165,7 @@ function play(scenario, seed) {
   for (let m = 1; m <= MONTHS; m++) {
     for (let g = 0; g < 8 && s.pendingDecision; g++) { const n = answerDecision(s); if (!n) break; s = n; }
     s = manage(s);
+    s = planYear(s);
     for (let g = 0; g < 8 && s.pendingDecision; g++) { const n = answerDecision(s); if (!n) break; s = n; }
     if (s.pendingDecision) { errors++; break; }
     try { s = G.advanceMonth(s); } catch (e) { errors++; log.push({ month: m, error: String(e).slice(0, 100) }); break; }
@@ -168,7 +179,7 @@ function play(scenario, seed) {
     log.push({ month: s.month, cash: Math.round(s.cash), ocf: Math.round(l.operatingCashFlow ?? 0), revenue: Math.round(l.revenue ?? 0), subs: stats.customers, active: stats.connected, regions: stats.regions, stage, chapter, rep: s.reputation, districts: s.districts.length, expansion: s.expansion, loans: G.activeLoanCount(s), bankrupt: !!s.bankrupt, achieved: Object.keys(s.victory?.achieved ?? {}).length });
     if (s.bankrupt) break;
   }
-  return { scenario, seed, mode, style, bankruptMonth: s.bankrupt ? s.month : null, minCash: Math.round(minCash), distressMonths: distress, chapterMonth, stageMonth, victory: s.victory?.achieved ?? {}, errors, log };
+  return { scenario, seed, mode, style, plans: s._plans ?? [], bankruptMonth: s.bankrupt ? s.month : null, minCash: Math.round(minCash), distressMonths: distress, chapterMonth, stageMonth, victory: s.victory?.achieved ?? {}, errors, log };
 }
 
 const runs = [];
