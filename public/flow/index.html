@@ -1705,7 +1705,8 @@ function fitCookieCounter(){
  const padding=(parseFloat(walletStyle.paddingLeft)||0)+(parseFloat(walletStyle.paddingRight)||0);
  const icon=wallet.querySelector(".coin"),label=wallet.lastElementChild;
  const fixedWidth=(icon?.getBoundingClientRect().width||0)+(label?.getBoundingClientRect().width||0)+(gap*2);
- const available=Math.max(0,wallet.clientWidth-padding-fixedWidth-4),natural=count.getBoundingClientRect().width,baseSize=parseFloat(getComputedStyle(count).fontSize)||14;
+ const available=Math.max(0,wallet.clientWidth-padding-fixedWidth-4),countStyle=getComputedStyle(count),baseSize=parseFloat(countStyle.fontSize)||14,canvas=document.createElement("canvas"),context=canvas.getContext("2d");
+ let natural=0;if(context){context.font=countStyle.fontWeight+" "+countStyle.fontSize+" "+countStyle.fontFamily;natural=context.measureText(count.textContent).width+Math.max(0,count.textContent.length-1)*(parseFloat(countStyle.letterSpacing)||0)}
  if(natural>available&&natural>0)count.style.fontSize=Math.max(5,baseSize*available/natural)+"px";
  wallet.setAttribute("aria-label",count.textContent+" cookies");count.title=count.textContent+" cookies";
 }
