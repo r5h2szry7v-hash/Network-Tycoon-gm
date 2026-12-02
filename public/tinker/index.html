@@ -281,6 +281,8 @@ html[data-portfolio-color-mode=dark] .mission-icon{background:color-mix(in srgb,
   #game-screen .part{font-size:.59em}
   #game-screen .part-icon{width:20px;height:20px}
 }
+
+#run-button{min-height:44px}
 </style>
 <link rel="stylesheet" href="/disable-text-selection.css">
   <link rel="stylesheet" href="/companion-layer.css">
@@ -496,17 +498,17 @@ const LEVELS = [
     stock: { belt: 5, spring: 0, ramp: 2, gear: 0, switch: 0 }
   },
   {
-    title: "Send a signal upstairs",
-    copy: "Use the switch to turn the marble north, then spring it to the bell.",
-    note: "The switch routes the marble through one open branch. Gears steer through alternating spin and must be used in pairs.",
-    start: 4, goal: 2, walls: [[4, 3], [3, 3], [2, 4]],
-    stock: { belt: 3, spring: 1, ramp: 1, gear: 0, switch: 1 }
+    title: "Switch the marble upstairs",
+    copy: "Use the switch to send the marble north, then turn it toward the bell.",
+    note: "A switch has three openings and sends the marble along one of them. Tap a placed part to rotate it.",
+    start: 4, goal: 2, walls: [[4, 2], [3, 3], [4, 3]],
+    stock: { belt: 5, spring: 0, ramp: 1, gear: 0, switch: 1 }
   }
 ];
 const HINT_BLUEPRINTS = [
   [{ index: 10, type: "belt", rotation: 0 }, { index: 11, type: "belt", rotation: 0 }, { index: 12, type: "spring", rotation: 0 }, { index: 14, type: "belt", rotation: 0 }],
   [{ index: 20, type: "belt", rotation: 0 }, { index: 21, type: "ramp", rotation: 0 }, { index: 16, type: "belt", rotation: 1 }, { index: 11, type: "ramp", rotation: 2 }, { index: 12, type: "belt", rotation: 0 }, { index: 13, type: "belt", rotation: 0 }, { index: 14, type: "belt", rotation: 0 }],
-  [{ index: 20, type: "belt", rotation: 0 }, { index: 21, type: "switch", rotation: 0 }, { index: 16, type: "belt", rotation: 1 }, { index: 11, type: "ramp", rotation: 2 }, { index: 12, type: "belt", rotation: 0 }, { index: 13, type: "spring", rotation: 0 }]
+  [{ index: 20, type: "belt", rotation: 0 }, { index: 21, type: "switch", rotation: 0 }, { index: 16, type: "belt", rotation: 1 }, { index: 11, type: "ramp", rotation: 2 }, { index: 12, type: "belt", rotation: 0 }, { index: 13, type: "belt", rotation: 0 }, { index: 14, type: "belt", rotation: 0 }]
 ];
 const STORE_OFFERS = {
  belt:{name:"Extra belt",type:"belt",quantity:1,price:8},
@@ -579,7 +581,7 @@ try {
     placements = Array(gridSizeForLevel(levelIndex) ** 2).fill(null);
     solved = Array.isArray(save.solved) ? save.solved.filter(n => Number.isInteger(n) && n >= 0) : [];
     const saved = save.layouts && save.layouts[levelIndex];
-    const staleGeneratedLayout = (save.puzzleGenerationVersion || 1) < 2 && levelIndex >= 20;
+    const generation = save.puzzleGenerationVersion || 1, staleGeneratedLayout = (generation < 2 && levelIndex >= 20) || (generation < 3 && (levelIndex === 2 || levelIndex >= 20));
     const activeLayout = staleGeneratedLayout ? null : (save.schemaVersion < 4 ? migrateLegacyLayout(saved, gridSizeForLevel(levelIndex)) : saved);
     if (activeLayout && typeof activeLayout === "object") {
       for (const [key, tile] of Object.entries(activeLayout)) {
@@ -597,9 +599,10 @@ try {
   const save = JSON.parse(localStorage.getItem("tinkerFactory") || "null");
   if (save?.layouts && typeof save.layouts === "object") {
     layouts = {...save.layouts};
-    if ((save.puzzleGenerationVersion || 1) < 2) {
-      for (const key of Object.keys(layouts)) if (Number(key) >= 20) delete layouts[key];
-      hintStepByLevel = Object.fromEntries(Object.entries(hintStepByLevel).filter(([key]) => Number(key) < 20));
+    if ((save.puzzleGenerationVersion || 1) < 3) {
+      // Level 3 and levels 21+ were redesigned; their old part layouts and hint steps no longer fit.
+      for (const key of Object.keys(layouts)) if (Number(key) >= 20 || Number(key) === 2) delete layouts[key];
+      hintStepByLevel = Object.fromEntries(Object.entries(hintStepByLevel).filter(([key]) => Number(key) < 20 && Number(key) !== 2));
     }
     if (save.schemaVersion < 4) {
       for (const [key, savedLayout] of Object.entries(layouts)) {
@@ -616,7 +619,7 @@ function saveGame() {
   placements.forEach((tile, index) => { if (tile) layout[index] = tile; });
   layouts[levelIndex] = layout;
   try {
-    localStorage.setItem("tinkerFactory", JSON.stringify({ schemaVersion: 8, puzzleGenerationVersion: 2, levelIndex, solved, layouts, hintCredits, hintStepByLevel, bolts, purchasedByLevel, purchasedQuantityByLevel, bestMedalsByLevel, soundEnabled }));
+    localStorage.setItem("tinkerFactory", JSON.stringify({ schemaVersion: 8, puzzleGenerationVersion: 3, levelIndex, solved, layouts, hintCredits, hintStepByLevel, bolts, purchasedByLevel, purchasedQuantityByLevel, bestMedalsByLevel, soundEnabled }));
   } catch {}
 }
 function seededRandom(seed) {
@@ -735,7 +738,7 @@ function generatedPuzzle(index) {
   };
 }
 function generatedBranchPuzzle(index) {
- const n=index-20, size=7;
+ const n=index-20, size=7, cycle=Math.floor(n/8);
  const breather=n%9===7;
  const gearChallenge=!breather&&n>=4&&n%8===4;
  const dualBulb=!breather&&n>=2&&n%6===2;
@@ -763,19 +766,24 @@ function generatedBranchPuzzle(index) {
  let start=3,goal=3, signalGoals=[],targets=[],requiredSignalParts=["switch"];
  let requiredSignalPart="switch", signalDir="N", forcedWall=null, title="", copy="", note="";
  let typeName="long-branch", idealPartCount=0;
+ let marbleRow=null, branchSide=0;
  if(gearChallenge){
-  typeName="gear-train"; start=3;goal=4;signalDir="N"; requiredSignalParts=["switch","ramp"];
-  add(3,0,"belt",0);add(3,1,"splitter",0);add(3,2,"gear",0);add(4,2,"gear",0);
-  for(let col=3;col<7;col++)add(4,col,"belt",0);
-  add(2,1,"belt",1);add(1,1,"belt",1);addTurn(0,1,"switch","N","E");
-  for(let col=2;col<=4;col++)add(0,col,"belt",0);
-  addTurn(0,5,"ramp","E","S");
-  signalGoals=[1*size+5];
+  // Four gear-train placements in turn: as built, mirrored top-to-bottom, gears one column later, both.
+  const variant=cycle%4, flip=variant%2===1, gearCol=variant>=2?3:2, R=row=>flip?6-row:row, up=flip?"S":"N", down=flip?"N":"S";
+  typeName="gear-train"; start=3;goal=R(4);signalDir=up; requiredSignalParts=["switch","ramp"];
+  add(3,0,"belt",0);add(3,1,"splitter",flip?2:0);
+  if(gearCol===3)add(3,2,"belt",0);
+  add(3,gearCol,"gear",flip?1:0);add(R(4),gearCol,"gear",0);
+  for(let col=gearCol+1;col<7;col++)add(R(4),col,"belt",0);
+  add(R(2),1,"belt",1);add(R(1),1,"belt",1);addTurn(R(0),1,"switch",up,"E");
+  for(let col=2;col<=4;col++)add(R(0),col,"belt",0);
+  addTurn(R(0),5,"ramp","E",down);
+  signalGoals=[R(1)*size+5];
   title="Interlocking gear train";
   copy="Pair the gears to steer the marble around the workshop. Route the separate fuse through a switch and ramp to the distant bulb, then ring the bell.";
   note="The active marble route needs an even gear pair. The bulb branch needs its own switch and ramp; follow the fuse path to check both connections.";
  } else if(dualBulb){
-  typeName="twin-signals"; start=3;goal=3;signalDir="N";requiredSignalParts=["switch"];
+  typeName="twin-signals"; start=3;goal=3;signalDir="N";requiredSignalParts=["switch"];marbleRow=3;branchSide=-1;
   addMainRow(3,[2,4],{2:0,4:2});
   add(2,2,"belt",1);add(1,2,"belt",1);addTurn(0,2,"switch","N","E");
   for(let col=3;col<=5;col++)add(0,col,"belt",0);
@@ -788,7 +796,7 @@ function generatedBranchPuzzle(index) {
  } else if(springChallenge){
   typeName="spring-gap";start=3;goal=3;
   const forkCol=n%2===0?2:4, horizontal=forkCol===2?1:-1, branchSign=n%3===1?-1:1, branchRow=start+branchSign*2;
-  signalDir=branchSign<0?"N":"S";
+  signalDir=branchSign<0?"N":"S";marbleRow=3;branchSide=branchSign;
   addMainRow(3,[forkCol],{[forkCol]:branchSign<0?0:2});
   add(branchRow-branchSign,forkCol,"belt",1);
   addTurn(branchRow,forkCol,"switch",signalDir,horizontal>0?"E":"W");
@@ -818,7 +826,7 @@ function generatedBranchPuzzle(index) {
   typeName="long-branch";
   const mirror=Math.floor(n/5)%2===1;
   const mainRow=mirror?1:5, branchSign=mirror?1:-1, forkCol=n%2===0?2:4, horizontal=forkCol===2?1:-1;
-  start=mainRow;goal=mainRow;signalDir=branchSign<0?"N":"S";
+  start=mainRow;goal=mainRow;signalDir=branchSign<0?"N":"S";marbleRow=mainRow;branchSide=branchSign;
   addMainRow(mainRow,[forkCol],{[forkCol]:branchSign<0?0:2});
   for(let step=1;step<=3;step++)add(mainRow+branchSign*step,forkCol,"belt",1);
   const switchRow=mainRow+branchSign*4;
@@ -837,18 +845,31 @@ function generatedBranchPuzzle(index) {
    ?"The machine runs the fuse branch first on this puzzle. Connect the switch and ramp route to the bulb before the marble takes the bell route."
    :"The bulb is several cells away from the bell route. Follow the fuse through the switch, around the blocked spaces, and through the ramp.";
  }
+ // From the second cycle the marble route detours one row away from the signal branch (7 -> 9 cells).
+ if(marbleRow!==null&&cycle>=1){
+  const d=-branchSide, toward=d>0?"S":"N", back=d>0?"N":"S", at=(row,col)=>row*size+col;
+  const replaceAt=(row,col,type,incoming,outgoing)=>{const i=solution.findIndex(part=>part.index===at(row,col));if(i>=0){counts[solution[i].type]--;solution.splice(i,1)}addTurn(row,col,type,incoming,outgoing)};
+  replaceAt(marbleRow,5,"ramp","E",toward);addTurn(marbleRow+d,5,"ramp",toward,"E");addTurn(marbleRow+d,6,"ramp","E",back);replaceAt(marbleRow,6,"ramp",back,"E");
+ }
+ // Starred checkpoints on the marble route: one more each cycle, up to three (twin-signals keeps its own).
+ if(!breather&&cycle>=1){
+  const pick=seededRandom(0xC4EC6+index*104729);
+  const marble=solution.filter(part=>part.type!=="splitter"&&part.type!=="gear"&&(marbleRow!==null?(Math.floor(part.index/size)===marbleRow||(cycle>=1&&Math.floor(part.index/size)===marbleRow-branchSide&&part.index%size>=5)):Math.floor(part.index/size)===goal&&part.index%size>2)&&!targets.includes(part.index)).map(part=>part.index);
+  const extra=shuffleWith(marble,pick).slice(0,Math.min(cycle,3));
+  if(extra.length){targets=[...targets,...extra];copy+=" Pass every starred checkpoint on the way.";}
+ }
  const protectedCells=new Set(solution.map(part=>part.index));
  for(const bulb of signalGoals)protectedCells.add(bulb);
  for(const checkpoint of targets)protectedCells.add(checkpoint);
  const random=seededRandom(0xB4A7C2+index*7919);
  const possible=shuffleWith(Array.from({length:size*size},(_,i)=>i).filter(i=>!protectedCells.has(i)),random);
- const wallCount=breather?4:Math.min((dualBulb?11:10)+Math.floor(n/8)+(n%3),15,possible.length);
+ const wallCount=breather?4:Math.min((dualBulb?11:10)+2*cycle+(n%3),20,possible.length);
  const wallKeys=new Set(possible.slice(0,wallCount));
  if(forcedWall)wallKeys.add(forcedWall[0]*size+forcedWall[1]);
  const walls=Array.from(wallKeys).map(i=>[Math.floor(i/size),i%size]);
  const signalGoal=signalGoals[0];
  idealPartCount=solution.length;
- const partBudget=breather?null:idealPartCount+1;
+ const partBudget=breather?null:idealPartCount+(cycle>=3?0:1);
  const stock={...counts};
  const difficulty=breather?"":dualBulb||gearChallenge?"Extremely Hard":springChallenge||sequenceChallenge?"Very Hard":"Hard";
  return {size,start,goal,walls,targets,partBudget,splitterChallenge:true,signalStart:solution.find(part=>part.type==="splitter").index,signalGoal,signalGoals,signalDir,requiredSignalPart,requiredSignalParts,signalOrder,stock,solution,difficulty,title,copy,note,idealPartCount,gearChallenge,branchChallengeType:typeName};
