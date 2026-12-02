@@ -20,8 +20,8 @@
 (() => {
   const MEASUREMENT_ID = "G-7KFBVB9P6D";
   const OPT_OUT_KEY = "nt-analytics-off";
-  const EVENTS = ["game_start", "level_complete", "session_end", "return_visit", "share", "month_reached", "career_stage", "goal_reached", "bankruptcy"];
-  const PARAMS = ["game", "level", "moves", "seconds", "session_seconds", "days_since_first", "days_since_last", "method", "month", "stage", "goal", "scenario", "mode"];
+  const EVENTS = ["game_start", "level_complete", "session_end", "return_visit", "share", "month_reached", "career_stage", "goal_reached", "bankruptcy", "year_plan"];
+  const PARAMS = ["game", "level", "moves", "seconds", "session_seconds", "days_since_first", "days_since_last", "method", "month", "stage", "goal", "scenario", "mode", "year", "plan"];
   // Games that call ntTrack("game_start") themselves at the real start of play.
   // Every other game page counts its first tap or key press as the start.
   const EXPLICIT_START = ["flow", "match", "paws"];

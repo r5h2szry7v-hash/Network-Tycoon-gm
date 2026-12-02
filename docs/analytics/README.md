@@ -1,6 +1,6 @@
 # GA4 through Google Tag Manager
 
-The games push nine events to `window.dataLayer` from `public/analytics.js`. Tag Manager
+The games push ten events to `window.dataLayer` from `public/analytics.js`. Tag Manager
 container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 **G-7KFBVB9P6D**.
 
@@ -15,6 +15,7 @@ container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 | `career_stage` | Network Tycoon company promoted (stage 1 Local ISP … 4 Network Empire) | `game`, `stage`, `month`, `scenario`, `mode` |
 | `goal_reached` | Network Tycoon goal met: `chapter_N` (Story Chapters), `victory_<track>`, `ceo_<challenge>` | `game`, `goal`, `month`, `scenario`, `mode`, `stage` |
 | `bankruptcy` | Network Tycoon company goes bankrupt | `game`, `month`, `scenario`, `mode`, `stage` |
+| `year_plan` | Network Tycoon Year in Review closed at a year end: `plan` is `growth`, `savings`, `neighbors`, or `none` (closed without picking); `year` is the year just finished | `game`, `year`, `plan`, `month`, `scenario`, `mode`, `stage` |
 
 `game` is the URL slug: `flow`, `match`, `paws`, `rescue`, `starlight`, `tinker`, `tycoon`, `rebuild`.
 
@@ -30,8 +31,8 @@ Both set `window['ga-disable-G-7KFBVB9P6D']` before Tag Manager loads.
 The container already has a Google tag for G-7KFBVB9P6D (it sends page views and enhanced
 measurement), so the import adds only the game events:
 - **GA4 event - Network Tycoon game events**: event name `{{Event}}`, sent to G-7KFBVB9P6D, fired by the
-  custom-event trigger `^(game_start|level_complete|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy)$`.
-- Thirteen data layer variables `DLV - nt_*` that fill the event parameters, and the built-in `Event` variable.
+  custom-event trigger `^(game_start|level_complete|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy|year_plan)$`.
+- Fifteen data layer variables `DLV - nt_*` that fill the event parameters, and the built-in `Event` variable.
 
 ## 2. Test before publishing
 
@@ -45,7 +46,7 @@ measurement), so the import adds only the game events:
 - **Admin → Data collection and modification → Data collection**: Google signals **off**; ads personalization **off** for all regions.
 - **Admin → Data collection and modification → Data retention**: event data **14 months** (the privacy policy says this).
 - **Admin → Data display → Custom definitions**:
-  - Custom dimensions (event scope): `game`, `level`, `method`, `days_since_first`, `days_since_last`, `goal`, `scenario`, `mode`, `stage`, `month`
+  - Custom dimensions (event scope): `game`, `level`, `method`, `days_since_first`, `days_since_last`, `goal`, `scenario`, `mode`, `stage`, `month`, `year`, `plan`
   - Custom metrics (event scope): `session_seconds` (unit: seconds), `seconds` (seconds), `moves` (standard)
 
 Custom definitions only apply to data collected after they are created, so add them before the soft launch.
