@@ -752,31 +752,42 @@ html[data-portfolio-color-mode=dark] #result-modal .retry-broken-heart svg{
 .gate-tile.gate-open .gate-status-lamp{fill:#55c98b;filter:drop-shadow(0 0 3px #6be0a0)}
 html[data-portfolio-motion=reduce] .gate-tile .gate-leaf,html[data-portfolio-motion=reduce] .gate-tile .gate-status-lamp{transition:none!important}
 
-/* Four compact helper tiles sit above the timer and board. */
-.board-panel{grid-template-rows:auto auto auto auto minmax(0,1fr) auto}
-.helper-actions{display:grid;grid-template-columns:repeat(4,minmax(0,48px));justify-content:center;align-items:center;gap:clamp(6px,2vw,10px);width:100%;margin:1px auto 0}
-.helper-actions .hint-tile{width:48px;height:48px;min-width:48px;border-radius:13px;font-size:1.25rem}
+/* Keep the original centered board footprint and place controls below it. */
+.board-panel{grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:clamp(3px,.7dvh,6px)}
+.helper-actions{display:flex;align-items:center;justify-content:center;gap:clamp(2px,1vw,5px);width:auto;margin:0;min-width:0}
+.helper-actions .hint-tile{width:36px;height:36px;min-width:36px;border-radius:11px;font-size:1rem}
 .pressure-hint{border-color:#80cbd1;background:linear-gradient(145deg,#e1fbff,#b5e9eb);color:#167384}
 .pressure-hint .hint-badge{background:#197d8d}
 .freeze-hint{border-color:#91c6e3;background:linear-gradient(145deg,#e3f7ff,#b9e1f8);color:#2870a0}
 .freeze-hint .hint-badge{background:#3278a6}
-.timer-bottom{justify-self:center;min-width:112px;height:40px;gap:8px;margin:3px auto 5px;padding:6px 14px;border-radius:14px;font-size:1rem;box-shadow:0 3px 0 #30504a18}
-.timer-icon{font-size:1.2rem}
+.timer-bottom{justify-self:center;min-width:112px;height:38px;gap:8px;margin:1px auto 3px;padding:5px 14px;border-radius:14px;font-size:1rem;box-shadow:0 3px 0 #30504a18}
+.timer-icon{font-size:1.15rem}
 #timer-count{font-size:1rem;font-weight:1000;font-variant-numeric:tabular-nums;letter-spacing:.03em}
-.board-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:5px;padding:0 4px}
-.board-actions .lives{justify-self:start}
-.board-actions #test-button{justify-self:end;min-width:104px}
+.board-actions{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:4px;margin:0;padding:0 3px;width:100%;min-width:0}
+.board-actions .lives{justify-self:start;min-height:36px;padding:0 2px;gap:2px;white-space:nowrap}
+.board-actions .helper-actions{grid-column:2;justify-self:center}
+.board-actions #test-button{justify-self:end;min-width:72px;min-height:40px;margin:0;padding:8px 10px}
 @media(max-width:380px){
- .helper-actions{grid-template-columns:repeat(4,minmax(0,44px));gap:6px}
- .helper-actions .hint-tile{width:44px;height:44px;min-width:44px;border-radius:12px;font-size:1.15rem}
- .timer-bottom{min-width:108px;height:38px;font-size:.96rem;margin:2px auto 4px}
- #timer-count{font-size:.96rem}
- .board-actions #test-button{min-width:96px}
+ .helper-actions{gap:2px}
+ .helper-actions .hint-tile{width:32px;height:32px;min-width:32px;border-radius:10px;font-size:.94rem}
+ .helper-actions .hint-badge{right:-4px;top:-4px;min-width:15px;height:15px;font-size:.5rem}
+ .timer-bottom{min-width:104px;height:36px;margin:1px auto 2px;font-size:.95rem}
+ #timer-count{font-size:.95rem}
+ .board-actions{gap:3px;padding-inline:2px}
+ .board-actions .lives{gap:1px}
+ .board-actions .heart{font-size:1rem}
+ .board-actions #test-button{min-width:66px;min-height:38px;padding:7px 8px;font-size:.72rem}
 }
-@media(max-height:560px) and (orientation:portrait){
- .hero-scene{height:42px}
- .helper-actions .hint-tile{height:40px;width:40px;min-width:40px}
- .timer-bottom{height:34px;margin:1px auto 2px}
+@media(max-height:600px) and (orientation:portrait){
+ .hero-scene{height:40px}
+ .timer-bottom{height:34px;margin:0 auto 1px}
+ .board-actions .helper-actions .hint-tile{width:32px;height:32px;min-width:32px}
+}
+@media(max-width:760px) and (orientation:portrait){
+ .board-panel{grid-template-rows:auto auto minmax(0,1fr) auto auto}
+ .board-top{margin-bottom:0}
+ .board-wrap{width:min(calc(100vw - 40px),calc(100dvh - 340px));height:auto;aspect-ratio:1;max-height:none;min-width:0;max-width:100%;margin:0 auto;align-self:center}
+ .pipe-grid{width:100%;height:100%;aspect-ratio:1}
 }
 </style>
 <meta property="og:type" content="website"><meta property="og:site_name" content="Network Tycoon Games"><meta property="og:title" content="Great Flow Expedition"><meta property="og:description" content="Turn colorful pipes, restore storybook places, and uncover the source of the Great Flow. Free in your browser."><meta property="og:url" content="https://networktycoongames.com/flow/"><link rel="canonical" href="https://networktycoongames.com/flow/"><meta property="og:image" content="https://networktycoongames.com/og/flow.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Great Flow Expedition: a phone showing the game beside its title"><meta name="twitter:card" content="summary_large_image"></head>
@@ -859,15 +870,16 @@ html[data-portfolio-motion=reduce] .gate-tile .gate-leaf,html[data-portfolio-mot
  <button class="floating-pet pooch-float" type="button" data-avatar="pooch" aria-label="Pooch"><img src="/images/dog-tan.webp" alt=""></button>
 </div>
   <div class="board-top"><div class="move-counter" id="move-counter" aria-label="0 moves"><span class="move-label">MOVES</span><span class="move-glyph" aria-hidden="true">↻</span><span class="move-count" id="move-count">00</span></div><h1 class="visually-hidden" id="level-title">The Thirsty Fountain</h1><div class="coin-pill cookie-center" id="cookie-wallet" aria-label="Cookies earned"><span class="coin cookie-icon" aria-hidden="true">🍪</span><span id="coin-count">0</span></div><div class="level-counter" aria-label="Level 1 of 6" id="level-counter"><span class="level-current" id="level-current">01</span><span class="level-progress" aria-hidden="true"><i></i></span><span class="level-total" id="level-total">06</span></div></div>
-  <div class="helper-actions" role="group" aria-label="Helpers">
-   <button class="hint-tile bulb-hint" id="bulb-hint" type="button" aria-label="Lightbulb hint, 3 remaining" title="Set one pipe to its solution"><span aria-hidden="true">💡</span><b class="hint-badge" id="bulb-count">3</b></button>
-   <button class="hint-tile life-hint" id="life-hint" type="button" aria-label="Extra life hint, 3 remaining" title="Gain an extra life"><span aria-hidden="true">♥+</span><b class="hint-badge" id="life-hint-count">3</b></button>
-   <button class="hint-tile pressure-hint" id="pressure-hint" type="button" aria-label="Pressure test, 0 remaining" title="Reveal a pipe that needs attention"><span aria-hidden="true">💧</span><b class="hint-badge" id="pressure-hint-count">0</b></button>
-   <button class="hint-tile freeze-hint" id="freeze-hint" type="button" aria-label="Time freeze, 0 remaining" title="Pause the timer for 15 seconds"><span aria-hidden="true">❄</span><b class="hint-badge" id="freeze-hint-count">0</b></button>
-  </div>
-  <div class="timer-bottom" id="timer-bottom" role="timer" aria-label="90 seconds remaining"><span class="timer-icon" id="timer-icon" aria-hidden="true">◷</span><span id="timer-count">01:30</span></div>
   <div class="board-wrap"><div class="pipe-grid" id="pipe-grid" role="group" aria-label="Pipe puzzle board"></div><div class="confetti-burst" id="confetti-burst" aria-hidden="true"></div></div>
-  <p class="visually-hidden" id="guide-copy" aria-live="polite"></p><div class="board-actions"><div class="lives" id="lives" aria-label="3 lives remaining"><span class="heart">♥</span><span class="heart">♥</span><span class="heart">♥</span></div><button class="button primary" type="button" id="test-button">Flow!</button></div>
+  <div class="timer-bottom" id="timer-bottom" role="timer" aria-label="90 seconds remaining"><span class="timer-icon" id="timer-icon" aria-hidden="true">◷</span><span id="timer-count">01:30</span></div>
+  <p class="visually-hidden" id="guide-copy" aria-live="polite"></p><div class="board-actions"><div class="lives" id="lives" aria-label="3 lives remaining"><span class="heart">♥</span><span class="heart">♥</span><span class="heart">♥</span></div>
+   <div class="helper-actions" role="group" aria-label="Helpers">
+    <button class="hint-tile bulb-hint" id="bulb-hint" type="button" aria-label="Lightbulb hint, 3 remaining" title="Set one pipe to its solution"><span aria-hidden="true">💡</span><b class="hint-badge" id="bulb-count">3</b></button>
+    <button class="hint-tile life-hint" id="life-hint" type="button" aria-label="Extra life hint, 3 remaining" title="Gain an extra life"><span aria-hidden="true">♥+</span><b class="hint-badge" id="life-hint-count">3</b></button>
+    <button class="hint-tile pressure-hint" id="pressure-hint" type="button" aria-label="Pressure test, 0 remaining" title="Reveal a pipe that needs attention"><span aria-hidden="true">💧</span><b class="hint-badge" id="pressure-hint-count">0</b></button>
+    <button class="hint-tile freeze-hint" id="freeze-hint" type="button" aria-label="Time freeze, 0 remaining" title="Pause the timer for 15 seconds"><span aria-hidden="true">❄</span><b class="hint-badge" id="freeze-hint-count">0</b></button>
+   </div>
+   <button class="button primary" type="button" id="test-button">Flow!</button></div>
  </section>
 </section>
 </main>
