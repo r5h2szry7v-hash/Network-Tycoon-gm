@@ -106,15 +106,16 @@ function straightCells(route, avoid) {
 
 // Level plan: [interior pipes per route], valves, gates, leaks, target difficulty.
 function plan(i) {
+  // Sawtooth with a rising floor: each 12-level sub-chapter climbs; chapter starts 64, 66, 70, 80.
   const ch = Math.min(3, Math.floor(i / 12)), w = ch < 3 ? i % 12 : i - 36, relief = i % 4 === 3;
-  const step = w / (ch < 3 ? 11 : 13), r = x => relief ? Math.round(0.74 * x) : x;
+  const step = w / (ch < 3 ? 11 : 13), r = x => relief ? Math.round(0.76 * x) : x;
   let p;
-  if (ch === 0) p = i === 0 ? { L: [8], v: 0, g: 0, lk: 0, target: 44, maxD: 3 }
-    : { L: [relief ? 8 : 8 + Math.round(2 * step)], v: relief ? 1 : 1 + Math.round(2 * step), g: 0, lk: 0, target: 54 + 14 * step, maxD: relief ? 5 : 5 + Math.round(6 * step) };
-  else if (ch === 1) p = { L: [relief ? 9 : 9 + Math.round(2 * step)], v: relief ? 1 : 1 + Math.round(step), g: relief ? 0 : 1 + Math.round(step), lk: 0, target: 64 + 12 * step, maxD: relief ? 8 : 8 + Math.round(3 * step) };
-  else if (ch === 2) p = { L: [relief ? 10 : 10 + Math.round(2 * step)], v: relief ? 1 : 1 + Math.round(step), g: relief ? 0 : Math.round(step), lk: relief ? 0 : 1 + Math.round(step), target: 72 + 13 * step, maxD: relief ? 9 : 10 + Math.round(3 * step) };
+  if (ch === 0) p = i === 0 ? { L: [8], v: 0, g: 0, lk: 0, target: 56, maxD: 7 }
+    : { L: [relief ? 8 : 8 + Math.round(2 * step)], v: relief ? 1 : 1 + Math.round(2 * step), g: 0, lk: 0, target: 64 + 10 * step, maxD: 13 };
+  else if (ch === 1) p = { L: [relief ? 9 : 9 + Math.round(2 * step)], v: relief ? 1 : 1 + Math.round(step), g: relief ? 0 : 1 + Math.round(step), lk: 0, target: 66 + 14 * step, maxD: 13 };
+  else if (ch === 2) p = { L: [relief ? 10 : 10 + Math.round(2 * step)], v: relief ? 1 : 1 + Math.round(step), g: relief ? 0 : Math.round(step), lk: relief ? 0 : 1 + Math.round(step), target: 70 + 16 * step, maxD: 13 };
   else { const L = relief ? 8 : 8 + Math.round(2 * step);
-    p = { L: [L, L], v: relief ? 0 : Math.round(2 * step), g: relief ? 0 : 1 + Math.round(step), lk: relief ? 0 : 1 + Math.round(step), target: 83 + 14 * step, maxD: relief ? 6 : 13 }; }
+    p = { L: [L, L], v: relief ? 0 : Math.round(2 * step), g: relief ? 0 : 1 + Math.round(step), lk: relief ? 0 : 1 + Math.round(step), target: 80 + 16.5 * step, maxD: relief ? 6 : 13 }; }
   p.target = r(p.target); return p;
 }
 
