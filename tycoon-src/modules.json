@@ -1,0 +1,20 @@
+{
+ "embed_order": [
+  "app.js",
+  "game/engine.js",
+  "game/data.js",
+  "game/city-moments.js",
+  "game/world-season.js",
+  "game/landmarks.js",
+  "game/legacy.js",
+  "game/decision-reveal.js",
+  "game/pipe-puzzle.js",
+  "game/greenfield-games.js",
+  "game/map-arcade.js",
+  "game/crisis-games.js"
+ ],
+ "app_parts": [
+  "app.js",
+  "route-view.js"
+ ]
+}

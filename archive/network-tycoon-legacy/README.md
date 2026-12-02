@@ -9,7 +9,7 @@ It is kept here so it can be brought back later. **This folder is not deployed**
 | Git branch | `archive/network-tycoon-legacy` (main at `c7f1105`) |
 | Parked ledger fix (never shipped) | branch `fix/tycoon-ledger-legacy` |
 
-The road + Depot build also uses this file as its base (`tools/tycoon-road-depot/build.py` patches it), so do not edit it.
+The road + Depot version was first built by patching this file; since 2026-12-02 it has its own source in `tycoon-src/`, so this copy is only an archive.
 
 ## Saves
 

@@ -206,7 +206,7 @@ function rvEnter(){
  if(!rvHintShown&&!ntStoryOn())rvShowHint();
  cancelAnimationFrame(rvFrame);rvLast=performance.now();rvFrame=requestAnimationFrame(rvLoop);
 }
-function rvExit(){ntShow('depot');}
+
 function rvShowHint(){
  const scene=rvRoot.querySelector('[data-rv-scene]');rvPaused=true;rvRenderControls();
  const card=document.createElement('div');card.className='rv-hint';
@@ -553,8 +553,7 @@ function rvTap(e){
 // planning desk. Rooms and the neighborhood sheet call the same game functions the old screen
 // used (the old screen stays in the page, hidden, so its working buttons can be reused).
 let dpSheet=null,dpTilesCache=[],dpNeeds=[],dpPlanBase=null;
-const dpText=(sel,inner='strong')=>{const el=typeof sel==='string'?document.querySelector(sel):sel;if(!el)return '';const part=inner?el.querySelector(inner):null;return (part??el).textContent.replace(/\s+/g,' ').trim();};
-const dpVisible=el=>Boolean(el&&!el.closest('.hidden,[hidden]'));
+
 function dpRivalStatus(){const attacks=(game.boardAlerts??[]).filter(e=>e.type==='competitor').length,contested=game.districts.filter(d=>d.competitorBonus>.04||rivalsInDistrict(game,d.id).length).length;return attacks?`${attacks} under attack`:contested?`${contested} contested`:'Quiet';}
 function dpCareerName(){return careerStages[game.career?.stage??0]?.name??'Startup';}
 function dpTrophies(){return `${cabinetCount()} / ${Object.values(metricTargets).reduce((n,t)=>n+t.length,0)} trophies`;}

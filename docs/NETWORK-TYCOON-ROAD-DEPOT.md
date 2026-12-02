@@ -61,20 +61,21 @@ Further work goes on new branches with a preview link; merge only when Gary says
 
 ## Architecture
 
-Network Tycoon is one file (`index.html`): HTML, CSS, and a base64 JSON source map of ES modules (`app.js`, `game/*.js`) loaded through blob URLs. The road and Depot live in `tools/tycoon-road-depot/route-view.js`, which is **appended to app.js** at build time.
+Network Tycoon is one file (`index.html`): HTML, CSS, and a base64 JSON source map of ES modules (`app.js`, `game/*.js`) loaded through blob URLs.
 
-`tools/tycoon-road-depot/build.py` rebuilds `index.html` from the **legacy base** (`archive/network-tycoon-legacy/index.html`, main at `c7f1105` before this work):
-1. **Patches app.js**:
-   - The month-end hook calls `rvAfterMonth` instead of the pop-up chain.
-   - `mobileLayout()` returns true under the shell.
-   - `toggleMobileDistrict` opens the Depot neighborhood sheet.
-   - The ledger fixes (`advanceMonthJournaled`, prize and borrowing journaling).
-   - The story coach early-return.
-   - **Lean render**: `render()` runs `renderCharacters()` (keeps the town mood logic), then `ntLeanRender()` (palette, theme, story card, map, mood notices), then returns.
-   - Story card wording updated for the road.
-2. **Slims the page**: replaces `#game` with the map card and story card only (96 element ids removed). `$()` returns a detached stand-in element **only for those removed ids**, so legacy writes and listeners are harmless and old handlers (for example `$('upgrade-btn').click()`, `$('new-game').click()`) still work.
-3. **Prunes CSS** (`css_prune.py`): drops selectors naming a class or id that appears nowhere (markup, game modules, `public/*.js`, workflow-injected markup). Names built in code are kept by prefix or suffix. 376 KB → 330 KB.
-4. Re-embeds the source map (compact JSON).
+**Source: `tycoon-src/`** (since 2026-12-02; before that the page was built by patching the legacy game).
+- `page.html`: the page (markup and CSS) with a `__TYCOON_MODULES__` marker where the modules go.
+- `modules/app.js`, `modules/route-view.js`: one module scope; the page's `app.js` is these two files joined.
+- `modules/game/*.js`: the engine and mini-games.
+- `modules.json`: embed order.
+- `build.py`: only embeds. `python3 tycoon-src/build.py` writes `index.html`; `--check` fails if `index.html` is stale (the live and preview workflows run it).
+- `tools/css_prune.py`: one-off tool that drops CSS rules naming classes or ids that appear nowhere.
+- `tools/deadcode.mjs`: one-off dead-code tool (acorn): unreachable statements, statements on removed elements, and functions or imports nothing references. Needs `npm i acorn acorn-walk magic-string`.
+
+Things to know in `app.js`:
+- The month-end hook calls `rvAfterMonth` instead of the old pop-up chain; `mobileLayout()` is true under the shell; `toggleMobileDistrict` opens the Depot neighborhood sheet; ledger fixes live in `advanceMonthJournaled`.
+- `render()` runs `renderCharacters()` (town mood logic) then `ntLeanRender()` (palette, theme, story card, map, mood notices).
+- **Stand-ins**: the page no longer has the old game screen or time controls. `$()` returns a detached stand-in element for those ids (`$removedIds`). A few Depot actions still work by clicking a stand-in whose old listener holds the logic: `$('upgrade-btn').click()` (Add room), `$('new-game').click()` (new company), `$('crew-control').click()`. Keep those listeners until that logic moves into proper functions.
 
 Key pieces in `route-view.js`:
 - `rv*` = road. `rvLoop`, `rvWeekStep` (calls `showWeek`/`stepMonth`), `rvApplyDefaults`, `rvAfterMonth`, the fork, the lots, the action cards.
@@ -87,21 +88,21 @@ Save compatibility: new optional fields `routeFinds` and `storyCampaign.roadTips
 ## Rebuild and test (fresh session)
 
 ```
-bash /home/claude/network-tycoon-gm/tools/tycoon-road-depot/setup.sh   # harness, sources, engine modules, test saves
-cd /home/claude/network-tycoon-gm && python3 /home/claude/work/build.py
+bash /home/claude/network-tycoon-gm/tools/tycoon-road-depot/setup.sh   # harness, tests, engine modules, test saves
+cd /home/claude/network-tycoon-gm && python3 tycoon-src/build.py
 python3 /home/claude/tools/build.py /home/claude/network-tycoon-gm /home/claude/build   # mirrors the deploy workflow
-bash /home/claude/work/run_all.sh   # rooms, people, cards, native, drive, tray, stuck, story, analytics, story2, a11y, dark, reduce, pacing
+bash /home/claude/work/run_all.sh   # rooms, people, cards, native, drive, tray, stuck, story, analytics, story2, a11y, dark, reduce, motion-override, desks, pacing
 OLD=1 bash /home/claude/work/run_all.sh   # adds the older-save test (about 8 more minutes)
 ```
 
-Edit `route-view.js` (and patches in `build.py`) in `/home/claude/work`, then copy them back into `tools/tycoon-road-depot/` before committing. Screenshots go to `/home/claude/shots`.
+Edit `tycoon-src/` directly, rebuild, run the tests, and commit `index.html` with the sources. Screenshots go to `/home/claude/shots`.
 
 ## Roadmap (next, in suggested order)
 
 1. **Pre-merge pass**: done, except **a swipe test on a real phone** (Gary) and the GTM re-import and GA4 custom definitions (Gary).
 2. **Replace the old game in the portfolio**: done. The one portfolio card already pointed at `/tycoon/`; its text now describes the road and the Depot.
-3. **Graduate the source**: move the modules out of the patch-on-legacy pipeline into a real source folder that the build only embeds. Then delete the dead legacy renderers and handlers.
-4. **Shrink the page**: embed modules as text instead of base64 (base64 is about +33%), remove dead JS, and trim CSS further. The Tycoon page is about 1.44 MB.
+3. **Graduate the source**: done (branch `refactor/tycoon-source`). `tycoon-src/` is the source; the page dropped from 1,447 KB to 1,364 KB (old time controls, the unreachable half of `render()`, 77 statements on removed elements, 19 dead functions, 272 unused CSS rules). Most remaining legacy code is still called by live paths or is rare gameplay (crises, acquisitions, map arcade, bankruptcy, the finale) and was kept on purpose. Next cleanup candidates: move the stand-in click logic into functions, then the old district panel renderers.
+4. **Shrink the page**: embed modules as text instead of base64 (base64 is about +33%), and trim CSS further. The Tycoon page is about 1.36 MB.
 5. **Late-game pressure on the road**: Speed Waves as weather rolling in; The Rival Returns as rival vans and billboards spreading.
 6. **Recurring townsfolk**: named neighbors whose homes you pass, whose letters land in the tray, and whose lives change with your network.
 7. **"While you were away"**: a replay drive on open.
