@@ -15,7 +15,7 @@ async def run(ctx, name):
     prev = await page.evaluate(SNAP, IDS); print('  start', prev)
     await page.evaluate("()=>document.getElementById('time-play').click()")
     for i in range(5):
-        await page.wait_for_timeout(1500 if i else 1600)
+        await page.wait_for_timeout(1750 if i else 1850)
         now = await page.evaluate(SNAP, IDS)
         print(f'  tick {i+1}', {k: v for k, v in now.items() if v != prev[k]}); prev = now
     await page.close()

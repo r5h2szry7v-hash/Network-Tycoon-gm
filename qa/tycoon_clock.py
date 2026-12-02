@@ -31,7 +31,7 @@ async def weekly(ctx):
     await page.evaluate("()=>document.getElementById('time-play').click()")
     t0 = time.time(); seen = []
     for i in range(1, 9):
-        await page.wait_for_timeout(1500 if i > 1 else 1600)
+        await page.wait_for_timeout(1750 if i > 1 else 1850)
         await hush(page)
         st = await page.evaluate(STATE); st['t'] = round(time.time() - t0, 1); seen.append(st); print(' ', st)
         await page.screenshot(path=f'{SHOTS}/clock{tag}-week-{i}.png')
@@ -43,7 +43,7 @@ async def weekly(ctx):
 async def same_result(ctx):
     # One month by weekly ticks vs one month by "+1 mo": identical saved state.
     page, logs = await open_save(ctx, 'midyear'); await hush(page)
-    await page.evaluate("()=>document.getElementById('next-month').click()"); await page.wait_for_timeout(1800)  # +1 mo plays 4 quick weeks (~1.2 s)
+    await page.evaluate("()=>document.getElementById('next-month').click()"); await page.wait_for_timeout(2400)  # +1 mo plays 4 quick weeks (~1.8 s)
     a = await page.evaluate("()=>{const s=JSON.parse(localStorage.getItem('network-tycoon-prototype-v2'));return {month:s.month,cash:s.cash,subs:s.districts.map(d=>d.subscribers),seed:s.seed}}")
     await page.close()
     page, logs2 = await open_save(ctx, 'midyear'); await hush(page)
