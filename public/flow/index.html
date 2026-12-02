@@ -345,8 +345,8 @@ html[data-portfolio-motion=reduce] .tile.hint-lit,html[data-portfolio-motion=red
 .level-progress{grid-column:2;grid-row:2;width:12px;height:5px}
 .level-total{grid-column:3;grid-row:2;justify-self:start;font-size:.7rem}
 .cookie-center{box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:4px;width:max-content;min-width:112px;max-width:min(44vw,210px);height:42px;padding:4px 9px;border:1px solid #f0c76d;border-radius:14px;background:linear-gradient(110deg,#fff3be,#ffe1b8);color:#6d5429;font-size:.72rem;white-space:nowrap;box-shadow:0 3px 0 #d7aa5a55,0 4px 9px #8b662019}
-.cookie-center .coin{width:20px;height:20px;flex:none;font-size:.74rem}
-.cookie-center #coin-count{display:inline-block;min-width:0;flex:0 1 auto;font-size:.88rem;font-weight:1000;font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap}
+.cookie-center .coin{width:26px;height:26px;flex:none;font-size:.9rem}
+.cookie-center #coin-count{display:inline-block;min-width:0;flex:1 1 auto;text-align:center;font-size:1rem;font-weight:1000;font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap}
 .cookie-center>span:last-child{font-size:.6rem;font-weight:900}
 .board-actions{width:100%;min-width:0;box-sizing:border-box;display:grid;grid-template-columns:minmax(68px,1fr) auto auto minmax(74px,1fr);align-items:center;gap:clamp(5px,1.2vw,10px);padding:2px 3px}
 .lives{min-height:46px;min-width:0;margin:0;padding:6px 9px;gap:4px;justify-self:start;display:flex;align-items:center;justify-content:center;border-radius:14px}
@@ -831,7 +831,7 @@ html[data-portfolio-motion=reduce] .gate-tile .gate-leaf,html[data-portfolio-mot
  <button class="floating-pet mack-float" type="button" data-avatar="mack" aria-label="Mack"><img src="/images/dog-dark.webp" alt=""></button>
  <button class="floating-pet pooch-float" type="button" data-avatar="pooch" aria-label="Pooch"><img src="/images/dog-tan.webp" alt=""></button>
 </div>
-  <div class="board-top"><div class="move-counter" id="move-counter" aria-label="0 moves"><span class="move-label">MOVES</span><span class="move-glyph" aria-hidden="true">↻</span><span class="move-count" id="move-count">00</span></div><h1 class="visually-hidden" id="level-title">The Thirsty Fountain</h1><div class="coin-pill cookie-center" id="cookie-wallet" aria-label="Cookies earned"><span class="coin cookie-icon" aria-hidden="true">🍪</span><span id="coin-count">0</span><span>cookies</span></div><div class="level-counter" aria-label="Level 1 of 6" id="level-counter"><span class="level-current" id="level-current">01</span><span class="level-progress" aria-hidden="true"><i></i></span><span class="level-total" id="level-total">06</span></div></div>
+  <div class="board-top"><div class="move-counter" id="move-counter" aria-label="0 moves"><span class="move-label">MOVES</span><span class="move-glyph" aria-hidden="true">↻</span><span class="move-count" id="move-count">00</span></div><h1 class="visually-hidden" id="level-title">The Thirsty Fountain</h1><div class="coin-pill cookie-center" id="cookie-wallet" aria-label="Cookies earned"><span class="coin cookie-icon" aria-hidden="true">🍪</span><span id="coin-count">0</span></div><div class="level-counter" aria-label="Level 1 of 6" id="level-counter"><span class="level-current" id="level-current">01</span><span class="level-progress" aria-hidden="true"><i></i></span><span class="level-total" id="level-total">06</span></div></div>
   <div class="board-wrap"><div class="pipe-grid" id="pipe-grid" role="group" aria-label="Pipe puzzle board"></div><div class="confetti-burst" id="confetti-burst" aria-hidden="true"></div></div>
   <p class="visually-hidden" id="guide-copy" aria-live="polite"></p><div class="board-actions"><div class="lives" id="lives" aria-label="3 lives remaining"><span class="heart">♥</span><span class="heart">♥</span><span class="heart">♥</span></div><div class="hint-actions" aria-label="Hints"><button class="hint-tile bulb-hint" id="bulb-hint" type="button" aria-label="Lightbulb hint, 3 remaining" title="Lightbulb hint"><span aria-hidden="true">💡</span><b class="hint-badge" id="bulb-count">3</b></button><button class="hint-tile life-hint" id="life-hint" type="button" aria-label="Extra life hint, 3 remaining" title="Extra life"><span aria-hidden="true">♥+</span><b class="hint-badge" id="life-hint-count">3</b></button></div><div class="timer-bottom" id="timer-bottom" role="timer" aria-label="90 seconds remaining"><span class="timer-icon" id="timer-icon" aria-hidden="true">◷</span><span id="timer-count">01:30</span></div><button class="button primary" type="button" id="test-button">Flow!<b class="flow-helper-badge" id="pressure-test-count" hidden></b></button></div>
  </section>
@@ -1703,12 +1703,12 @@ function fitCookieCounter(){
  count.style.removeProperty("font-size");
  const walletStyle=getComputedStyle(wallet),gap=parseFloat(walletStyle.columnGap||walletStyle.gap)||0;
  const padding=(parseFloat(walletStyle.paddingLeft)||0)+(parseFloat(walletStyle.paddingRight)||0);
- const icon=wallet.querySelector(".coin"),label=wallet.lastElementChild;
- const fixedWidth=(icon?.getBoundingClientRect().width||0)+(label?.getBoundingClientRect().width||0)+(gap*2);
+ const icon=wallet.querySelector(".coin");
+ const fixedWidth=(icon?.getBoundingClientRect().width||0)+gap;
  const available=Math.max(0,wallet.clientWidth-padding-fixedWidth-4),countStyle=getComputedStyle(count),baseSize=parseFloat(countStyle.fontSize)||14,canvas=document.createElement("canvas"),context=canvas.getContext("2d");
  let natural=0;if(context){context.font=countStyle.fontWeight+" "+countStyle.fontSize+" "+countStyle.fontFamily;natural=context.measureText(count.textContent).width+Math.max(0,count.textContent.length-1)*(parseFloat(countStyle.letterSpacing)||0)}
- if(natural>available&&natural>0)count.style.fontSize=Math.max(5,baseSize*available/natural)+"px";
- wallet.setAttribute("aria-label",count.textContent+" cookies");count.title=count.textContent+" cookies";
+ if(natural>0){const fittedSize=Math.min(baseSize*1.25,baseSize*available/natural*.9);count.style.fontSize=Math.max(5,fittedSize)+"px"}
+ wallet.setAttribute("aria-label",count.textContent+" cookies");count.removeAttribute("title");
 }
 function updateHud(){
  const count=document.getElementById("timer-count"),clock=document.getElementById("timer-bottom");
