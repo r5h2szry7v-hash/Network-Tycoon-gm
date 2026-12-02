@@ -227,8 +227,12 @@ function dvGlint(x,y,k,lot){
 }
 
 // ----- Neighborhoods: what each lot looks like, laid out along the road --------------------------
+// Each neighborhood is seeded by its id, so it looks the same every time you pass it, on the Depot map
+// and in its sheet.
+function dvSeedOf(id){let h=7;for(const ch of String(id))h=(h*31+ch.charCodeAt(0))%1000003;return h;}
+function dvDistrictParts(id,type){return dvLotParts({id,k:0},type);}
 function dvLotParts(lot,type){
- if(lot.parts&&lot.partsType===type)return lot.parts;const r=artRng(lot.k*131+7),P=[];
+ if(lot.parts&&lot.partsType===type)return lot.parts;const r=artRng(dvSeedOf(lot.id)+(type?.length??0)),P=[];
  if(type==='mdu'){P.push({k:'tower',dz:-1500,off:950,w:720,h:1500+r()*500,s:r(),tank:true},{k:'tower',dz:0,off:1050,w:780,h:1900+r()*700,s:r()},{k:'tower',dz:1500,off:980,w:700,h:1300+r()*600,s:r()},{k:'tree',dz:-600,off:460,s:r()});}
  else if(type==='business'){P.push({k:'shop',dz:-1500,off:820,w:820,h:560,s:r()},{k:'shop',dz:-200,off:860,w:760,h:640,s:r()},{k:'shop',dz:1100,off:840,w:880,h:600,s:r()},{k:'tree',dz:-850,off:420,s:r()},{k:'tree',dz:450,off:420,s:r()});}
  else if(type==='rural'){P.push({k:'silo',dz:-1200,off:2300,s:r()},{k:'barn',dz:-400,off:1550,s:r()},{k:'hay',dz:400,off:760,s:r()},{k:'hay',dz:900,off:1100,s:r()},{k:'tree',dz:1600,off:2600,s:r()});}

@@ -718,6 +718,7 @@ function dpOpenDistrict(id,refresh=false){
   <div class="dp-stats"><div><small>Homes</small><strong>${tp.premises.toLocaleString()}</strong></div><div><small>Customers</small><strong>${d.subscribers.toLocaleString()}</strong></div><div><small>Room for</small><strong>${(d.capacity??0).toLocaleString()}</strong></div><div><small>Happiness</small><strong>${Math.round(d.satisfaction??0)}</strong></div></div>
   ${techName&&(mood&&mood!=='happy'||rivalsInDistrict(game,id).length)?`<p class="dp-note">${mood&&mood!=='happy'?(mood==='sad'?'😟 Unhappy with its speed. ':'😐 Wants more speed. '):''}${rivalsInDistrict(game,id).length?'⚔️ A rival is working here.':''}</p>`:''}
   ${techHtml}<p class="dp-note">${escapeHtml(dpDistrictNote(id))}</p><div class="dp-acts">${dpActs.map((x,i)=>`<button type="button" class="dp-act${x.primary?' primary':''}" data-dp-dact="${i}"${x.disabled?' disabled':''}>${escapeHtml(x.label)}</button>`).join('')}${finds.length?`<button type="button" class="dp-act" data-dp-finds="${id}">🔍 Explore ${finds.length===1?'a local find':`${finds.length} local finds`}</button>`:''}</div>`,'district',id);
+ dyLotView(id);
 }
 function dpAfterChange(msg){save();render();if(msg)toast(msg);dpRender();}
 function dpClick(e){
