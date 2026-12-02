@@ -44,12 +44,20 @@ SKIP_PREFIXES = ("/flow/assets/banners/", "/rebuild/", "/service-worker.js", "/v
 LIMIT_BYTES = 8 * 1024 * 1024
 REF = re.compile(r"""["'(]((?:\.{1,2}/|/)?[A-Za-z0-9_\-./]+\.(?:js|mjs|css|webp|png|svg|jpe?g|gif|woff2|json|webmanifest))(?:\?[^"')]*)?["')]""")
 BLOB = re.compile(r"atob\('([A-Za-z0-9+/=]{200,})'\)")
+JSON_MODULES = re.compile(r'<script type="application/json" id="tycoon-modules">(.*?)</script>', re.S)
 
 
 def texts_in(path: Path):
     text = path.read_text(errors="ignore")
     yield text
-    for blob in BLOB.findall(text):  # Network Tycoon embeds its modules as base64 JSON
+    for raw in JSON_MODULES.findall(text):  # Network Tycoon embeds its modules as JSON text
+        try:
+            modules = json.loads(raw)
+        except Exception:
+            continue
+        if isinstance(modules, dict):
+            yield from (v for v in modules.values() if isinstance(v, str))
+    for blob in BLOB.findall(text):  # older pages embedded them as base64 JSON
         try:
             modules = json.loads(base64.b64decode(blob))
         except Exception:

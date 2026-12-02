@@ -48,6 +48,7 @@ on:
       - feat/tycoon-late-game
       - feat/tycoon-route-view
       - refactor/tycoon-source
+      - perf/tycoon-shrink
 
 permissions:
   contents: read
@@ -168,10 +169,14 @@ jobs:
           import re
           from pathlib import Path
           page = Path("public/tycoon/index.html").read_text()
-          match = re.search(r"atob\('([^']+)'\)", page)
-          if not match:
-              raise SystemExit("Embedded Network Tycoon module map not found")
-          modules = json.loads(base64.b64decode(match.group(1)).decode("utf-8"))
+          match = re.search(r'<script type="application/json" id="tycoon-modules">(.*?)</script>', page, re.S)
+          if match:
+              modules = json.loads(match.group(1))
+          else:
+              match = re.search(r"atob\('([^']+)'\)", page)
+              if not match:
+                  raise SystemExit("Embedded Network Tycoon module map not found")
+              modules = json.loads(base64.b64decode(match.group(1)).decode("utf-8"))
           app = modules["app.js"]
           Path("/tmp/network-tycoon-app.js").write_text(app)
           chapter_match = re.search(r"const storyChapters=\[([\s\S]*?)\];", app)
