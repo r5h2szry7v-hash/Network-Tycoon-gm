@@ -195,12 +195,12 @@ function rvResize(){const r=rvCanvas.getBoundingClientRect();rvDpr=Math.min(2,wi
 let ntScreen=null;
 function ntShellOn(){return document.body.classList.contains('nt-shell-on');}
 function ntOpen(){if(!game)return;tfState();rvBuild();document.body.classList.add('nt-shell-on','route-active');rvRoot.classList.remove('hidden');dpMountMap();ntShow('road');rcMaybeStart();}
-function ntClose(){ntCoachHide();rvActive=false;cancelAnimationFrame(rvFrame);rvRoot?.classList.add('hidden');document.body.classList.remove('nt-shell-on','route-active');ntScreen=null;}
+function ntClose(){dyStop();ntCoachHide();rvActive=false;cancelAnimationFrame(rvFrame);rvRoot?.classList.add('hidden');document.body.classList.remove('nt-shell-on','route-active');ntScreen=null;}
 function ntShow(screen){
  if(!game||!rvRoot)return;if(rcActive)rcEnd();const frame=rvRoot.querySelector('.rv-frame');
  ntCoachHide();
- if(screen==='road'){const plan=ntScreen==='depot'?dpPlanLines().filter(l=>!/^(Spent|Added) /.test(l)):[];if(ntScreen==='depot'&&dpEnteredAt)ntEvent('depot_visit',{seconds:Math.round((Date.now()-dpEnteredAt)/1000),changes:plan.length});dpEnteredAt=0;dpCloseSheet();frame.dataset.screen='road';ntScreen='road';rvEnter();if(plan.length)rvRibbon(`📋 Plan locked in: ${plan.slice(0,3).join(' · ')}`);ntCoachCheck();}
- else{if(ntScreen!=='depot')dpEnteredAt=Date.now();rvCloseCard();rvActive=false;cancelAnimationFrame(rvFrame);rvRoot.querySelector('.rv-fork')?.remove();rvRoot.querySelector('.rv-hint')?.remove();frame.dataset.screen='depot';ntScreen='depot';dpPlanBase=dpSnapshot();dpCloseSheet();stopTime();renderWeek();render();save();dpRender();rvRenderHud();rvRenderTray();ntCoachCheck();}
+ if(screen==='road'){const plan=ntScreen==='depot'?dpPlanLines().filter(l=>!/^(Spent|Added) /.test(l)):[];if(ntScreen==='depot'&&dpEnteredAt)ntEvent('depot_visit',{seconds:Math.round((Date.now()-dpEnteredAt)/1000),changes:plan.length});dpEnteredAt=0;dpCloseSheet();dyStop();frame.dataset.screen='road';ntScreen='road';rvEnter();if(plan.length)rvRibbon(`📋 Plan locked in: ${plan.slice(0,3).join(' · ')}`);ntCoachCheck();}
+ else{if(ntScreen!=='depot')dpEnteredAt=Date.now();rvCloseCard();rvActive=false;cancelAnimationFrame(rvFrame);rvRoot.querySelector('.rv-fork')?.remove();rvRoot.querySelector('.rv-hint')?.remove();frame.dataset.screen='depot';ntScreen='depot';dpPlanBase=dpSnapshot();dpCloseSheet();stopTime();renderWeek();render();save();dpRender();rvRenderHud();rvRenderTray();ntCoachCheck();dyStart();}
 }
 function rvEnter(){
  if(!game)return;rvCloseCard();stopTime();rvActive=true;rvPaused=false;
@@ -556,7 +556,7 @@ function dpCashCard(){
  const last6=h.slice(-6),max=Math.max(1,...last6.map(x=>Math.abs(x.operatingCashFlow)));
  const row=(k,v,cls='')=>`<div class="dp-kv${cls}"><span>${k}</span><strong>${v}</strong></div>`;
  return `<section class="dp-card"><h3>💵 Last month</h3>${row('Money in from customers',money(l.revenue))}${row('Running costs',money(-l.operatingExpenses))}${(l.networkUpkeep??0)?row('Network upkeep',money(-l.networkUpkeep)):''}${row('Cash from operations',money(l.operatingCashFlow),l.operatingCashFlow>=0?' good':' bad')}${(l.interest+l.principal)?row('Loan payments',money(-(l.interest+l.principal))):''}${l.capitalSpending?row('Building and upgrades',money(-l.capitalSpending)):''}${(l.loanProceeds??0)?row('Borrowed',money(l.loanProceeds)):''}${row('Cash at month end',money(l.closingCash),' total')}
- <div class="dp-bars" role="img" aria-label="Cash from operations, last ${last6.length} months">${last6.map(x=>`<i class="${x.operatingCashFlow>=0?'up':'down'}" style="height:${Math.max(6,Math.round(Math.abs(x.operatingCashFlow)/max*44))}px" title="Month ${x.month}: ${money(x.operatingCashFlow)}"></i>`).join('')}</div><p class="dp-fine">Cash from operations, last ${last6.length} month${last6.length===1?'':'s'} · ${l.subscriberAdds.toLocaleString()} joined, ${l.churn.toLocaleString()} left</p></section>`;
+ <div class="dp-bars" role="img" aria-label="Cash from operations, last ${last6.length} months">${last6.map(x=>`<i class="${x.operatingCashFlow>=0?'up':'down'}" title="Month ${x.month}: ${money(x.operatingCashFlow)}"><b style="height:${Math.max(6,Math.round(Math.abs(x.operatingCashFlow)/max*48))}%"></b></i>`).join('')}</div><p class="dp-fine">Cash from operations, last ${last6.length} month${last6.length===1?'':'s'} · ${l.subscriberAdds.toLocaleString()} joined, ${l.churn.toLocaleString()} left</p></section>`;
 }
 function dpRivalCard(){
  const rows=(game.rivals??[]).map(r=>{const spots=[...new Set(r.projects.map(p=>byId(p.districtId)?.name).filter(Boolean))];return `<div class="dp-line"><span><strong>${r.id==='fiber'?'🟣':'🔴'} ${escapeHtml(r.name)}</strong><small>${r.style==='price'?'Wins neighbors with low prices':'Wins neighbors with fast fiber'} · ${spots.length?`in ${spots.slice(0,3).map(escapeHtml).join(', ')}${spots.length>3?` +${spots.length-3}`:''}`:'not in your town yet'}</small></span></div>`;}).join('');
@@ -600,21 +600,21 @@ function dpOffersCard(){
 function dpComputeNeeds(){
  const out=[],push=x=>out.push(x),ds=game.districts;
  const tray=rvTrayItems().filter(x=>x.kind!=='cash'&&x.kind!=='letter');
- for(const it of tray)push({icon:it.icon,title:it.label,detail:it.kind==='story'?'Start the next chapter':it.kind==='billboard'?'Answer them with a neighbor deal':'Waiting for your choice',go:()=>it.kind==='story'?rvRoot.querySelector('.dp-main').scrollTo({top:0,behavior:'smooth'}):rvOpenItem(it.key)});
- const broken=ds.find(d=>d.deferredRepair||((d.outageMonths??0)>0&&d.status==='active'));if(broken)push({icon:'🔧',title:`Fix ${byId(broken.id)?.name}`,detail:'Service is spotty and neighbors are leaving',go:()=>dpOpenDistrict(broken.id)});
- if(game.cash<15000&&!game.bankrupt)push({icon:'💵',title:'Cash is low',detail:`${money(game.cash)} left · check prices or borrow`,go:()=>dpOpenRoom('money')});
+ for(const it of tray)push({icon:it.icon,title:it.label,tone:it.kind==='story'?'good':it.kind==='billboard'?'bad':'gold',detail:it.kind==='story'?'Start the next chapter':it.kind==='billboard'?'Answer them with a neighbor deal':'Waiting for your choice',go:()=>it.kind==='story'?rvRoot.querySelector('.dp-main').scrollTo({top:0,behavior:'smooth'}):rvOpenItem(it.key)});
+ const broken=ds.find(d=>d.deferredRepair||((d.outageMonths??0)>0&&d.status==='active'));if(broken)push({tone:'bad',icon:'🔧',title:`Fix ${byId(broken.id)?.name}`,detail:'Service is spotty and neighbors are leaving',go:()=>dpOpenDistrict(broken.id)});
+ if(game.cash<15000&&!game.bankrupt)push({tone:'bad',icon:'💵',title:'Cash is low',detail:`${money(game.cash)} left · check prices or borrow`,go:()=>dpOpenRoom('money')});
  const need=staffNeeded(game);if((game.staff??0)<need)push({icon:'👷',title:`Hire ${need-game.staff} engineer${need-game.staff===1?'':'s'}`,detail:'Your team is stretched thin',go:()=>dpOpenRoom('people')});
- const sad=speedWishDistricts(game).filter(d=>d.status==='active'&&speedMood(d)==='sad');if(sad.length)push({icon:'📶',title:`${sad.length} neighborhood${sad.length===1?' wants':'s want'} more speed`,detail:'They’re losing customers · a Tune-Up fixes it',go:()=>showSpeedDesk()});
+ const sad=speedWishDistricts(game).filter(d=>d.status==='active'&&speedMood(d)==='sad');if(sad.length)push({tone:'bad',icon:'📶',title:`${sad.length} neighborhood${sad.length===1?' wants':'s want'} more speed`,detail:'They’re losing customers · a Tune-Up fixes it',go:()=>showSpeedDesk()});
  const urgent=(game.boardAlerts??[]).find(a=>game.month-(a.createdMonth??game.month)>=5);if(urgent)push({icon:dpAlertIcons[urgent.type]??'⚑',title:urgent.title,detail:'Last month to decide',go:()=>openBoardAlert(urgent.id)});
  const full=ds.find(d=>d.status==='active'&&d.capacity>0&&d.subscribers/d.capacity>=.88&&d.capacity<(byId(d.id)?.premises??0));if(full)push({icon:'📦',title:`${byId(full.id)?.name} is almost full`,detail:'Add room so more neighbors can join',go:()=>dpOpenDistrict(full.id)});
- const busy=ds.some(d=>d.status==='building');if(!busy){const cands=ds.filter(d=>d.status==='unserved').map(d=>({d,cost:projectCost(game,d.id,'wireless')})).filter(x=>x.cost<=game.cash*.8).sort((a,b)=>a.cost-b.cost);if(cands.length){const pick=cands[0].d;push({icon:'🏗️',title:`Ready to build: ${byId(pick.id)?.name}`,detail:`From ${money(cands[0].cost)} · no crews are busy right now`,go:()=>dpOpenDistrict(pick.id)});}}
- const story=(game.communityStories??[]).find(x=>x.status==='pending');if(story)push({icon:'🏘️',title:'Town Hall invitation',detail:`${story.resident??'A neighbor'} would like a word`,go:()=>showCommunityStories()});
- if(out.length<3&&tfUnread().length){const n=tfUnread();out.push({icon:'✉️',title:n.length===1?`Letter from ${tfPerson(n[0].who).name}`:`${n.length} letters from neighbors`,detail:'From the people you serve',go:()=>tfShowLetter(n[0])});}
+ const busy=ds.some(d=>d.status==='building');if(!busy){const cands=ds.filter(d=>d.status==='unserved').map(d=>({d,cost:projectCost(game,d.id,'wireless')})).filter(x=>x.cost<=game.cash*.8).sort((a,b)=>a.cost-b.cost);if(cands.length){const pick=cands[0].d;push({tone:'good',icon:'🏗️',title:`Ready to build: ${byId(pick.id)?.name}`,detail:`From ${money(cands[0].cost)} · no crews are busy right now`,go:()=>dpOpenDistrict(pick.id)});}}
+ const story=(game.communityStories??[]).find(x=>x.status==='pending');if(story)push({tone:'good',icon:'🏘️',title:'Town Hall invitation',detail:`${story.resident??'A neighbor'} would like a word`,go:()=>showCommunityStories()});
+ if(out.length<3&&tfUnread().length){const n=tfUnread();out.push({tone:'good',icon:'✉️',title:n.length===1?`Letter from ${tfPerson(n[0].who).name}`:`${n.length} letters from neighbors`,detail:'From the people you serve',go:()=>tfShowLetter(n[0])});}
  return out.slice(0,3);
 }
 function dpRenderNeeds(){
  dpNeeds=dpComputeNeeds();const host=rvRoot.querySelector('[data-dp-needs]');
- host.innerHTML=dpNeeds.length?`<h2 class="dp-sec">Needs you</h2>${dpNeeds.map((n,i)=>`<button type="button" class="dp-need" data-dp-need="${i}"><span aria-hidden="true">${n.icon}</span><span><strong>${escapeHtml(n.title)}</strong><small>${escapeHtml(n.detail)}</small></span><b>›</b></button>`).join('')}`:`<p class="dp-allclear">😊 Nothing needs you right now. Plan ahead or hit the road.</p>`;
+ host.innerHTML=dpNeeds.length?`<h2 class="dp-sec">Needs you</h2>${dpNeeds.map((n,i)=>`<button type="button" class="dp-need tone-${n.tone??'gold'}" data-dp-need="${i}"><span aria-hidden="true">${n.icon}</span><span><strong>${escapeHtml(n.title)}</strong><small>${escapeHtml(n.detail)}</small></span><b>›</b></button>`).join('')}`:`<p class="dp-allclear">😊 Nothing needs you right now. Plan ahead or hit the road.</p>`;
 }
 // ----- Map bar: views and regions under the map -----------------------------------------------
 function dpRenderMapBar(){

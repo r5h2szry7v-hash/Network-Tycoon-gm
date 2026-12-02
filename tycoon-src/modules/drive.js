@@ -256,11 +256,12 @@ function dvDrawPart(item,x,y,k,look){
 // Whole-image motion on /images/dog-dark.webp and /images/dog-tan.webp: breathing squish anchored at
 // the paws, plus reactions (hop, bounce, wiggle, tilt, look, duck). Layered art can replace this later.
 const dvDogs={mack:{name:'Mack',period:1.9,off:0,react:null,dir:1},pooch:{name:'Pooch',period:1.35,off:.7,react:null,dir:1}};
+let dvDogMode=null;
 const dvReactDur={hop:.55,bounce:1,wiggle:1.1,tilt:1.6,look:1.3,duck:1.4};
 function dvDogReact(who,kind,o={}){if(shouldReduceMotion())return;const now=performance.now()/1000;for(const id of who==='both'?['mack','pooch']:[who]){const dog=dvDogs[id],cur=dog.react;if(cur&&now<cur.t0+cur.dur&&o.soft)continue;dog.react={kind,t0:now+(o.delay??(who==='both'&&id==='mack'?.12:0)),dur:dvReactDur[kind]??1,dir:o.dir??(id==='mack'?-1:1),amp:o.amp??1};}}
 function dvDogPose(id,lean){
- const dog=dvDogs[id],t=performance.now()/1000,still=rvStill,b=still?0:Math.sin((t/dog.period+dog.off)*Math.PI*2);
- const P={dx:0,dy:0,sx:1-.012*b,sy:1+.028*b,rot:still?0:lean};const r=dog.react;
+ const dog=dvDogs[id],t=performance.now()/1000,still=rvStill,doze=dvDogMode==='doze',b=still?0:Math.sin((t/(dog.period*(doze?2.4:1))+dog.off)*Math.PI*2),amp=doze?1.6:1;
+ const P={dx:0,dy:doze?3:0,sx:1-.012*b*amp,sy:1+.028*b*amp,rot:still?0:lean+(doze?(id==='mack'?-.05:.06):0)};const r=dog.react;
  if(r&&!still){const p=(t-r.t0)/r.dur;if(p>=1)dog.react=null;else if(p>=0){const a=r.amp;
   if(r.kind==='hop'){const j=Math.sin(Math.min(1,p/.8)*Math.PI);P.dy=-j*14*a;if(p<.15){P.sy*=1-.1*(p/.15);P.sx*=1+.06*(p/.15);}else if(p>.8){const q=(p-.8)/.2,sq=Math.sin(q*Math.PI);P.sy*=1-.1*sq;P.sx*=1+.06*sq;}else{P.sy*=1+.06*j;P.sx*=1-.03*j;}}
   else if(r.kind==='bounce'){const q=(p*2)%1,j=Math.sin(q*Math.PI);P.dy=-j*11*a;P.sy*=1+.05*j-(q<.12||q>.88?.07:0);}
