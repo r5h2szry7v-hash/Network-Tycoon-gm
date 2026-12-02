@@ -81,4 +81,5 @@ async def main(vw,vh,tag):
         print('dataLayer',await page.evaluate("()=>dataLayer.filter(e=>e.event&&!String(e.event).startsWith('gtm')).map(e=>[e.event,e.nt_level,e.nt_moves,e.nt_seconds])"))
         print('console',logs)
         await b.close()
-asyncio.run(main(int(sys.argv[1]),int(sys.argv[2]),sys.argv[3]))
+if __name__ == "__main__":
+    asyncio.run(main(int(sys.argv[1]),int(sys.argv[2]),sys.argv[3]))

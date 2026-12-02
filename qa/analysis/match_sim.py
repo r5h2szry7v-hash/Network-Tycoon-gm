@@ -26,22 +26,26 @@ def play(pairs,forget,tap,rng):
         if cards[b]==va: hidden-={a,b}; memory.pop(a);memory.pop(b)
         else: t+=0.54
     return t,moves
+import sys
+RULE=sys.argv[1] if len(sys.argv)>1 else 'block'   # 'random' = launch build, 'block' = tuned
 def shape(level,rng):
     if level<=2: return 8
     if level<=4: return 10
     if level<=6: return 12
     if level<=10: return 15
-    return rng.choice([8,10,12,15,18])
+    if RULE=='random': return rng.choice([8,10,12,15,18])
+    return [15,18,12,18,15][(level-11)%5]
+def star3(pairs): return 40 if RULE=='random' else max(40,-(-35*pairs//10))
 rng=random.Random(7); out={}
 for name,(f,tap) in PROFILES.items():
     for pairs in (8,10,12,15,18):
         ts=[play(pairs,f,tap,rng)[0] for _ in range(1500)]
-        out[(name,pairs)]=dict(mean=round(st.mean(ts),1),p90=round(sorted(ts)[int(.9*len(ts))],1),clear=round(100*sum(t<=120 for t in ts)/len(ts)),three=round(100*sum(t<=40 for t in ts)/len(ts)))
+        out[(name,pairs)]=dict(mean=round(st.mean(ts),1),p90=round(sorted(ts)[int(.9*len(ts))],1),clear=round(100*sum(t<=120 for t in ts)/len(ts)),three=round(100*sum(t<=star3(pairs) for t in ts)/len(ts)))
 for k,v in out.items(): print(k,v)
 # level-by-level expected clear time for the casual player, 40 levels, averaging random sizes
 rows=[]
 for lv in range(1,41):
     sizes=[shape(lv,rng) for _ in range(400)]
-    rows.append(dict(level=lv,pairs=round(st.mean(sizes),1),casual=round(st.mean(out[('casual',p)]['mean'] for p in sizes),1),lo=min(sizes),hi=max(sizes)))
-json.dump({'profiles':{f'{a}|{b}':v for (a,b),v in out.items()},'levels':rows},open('/home/claude/analysis/match.json','w'))
+    rows.append(dict(level=lv,pairs=round(st.mean(sizes),1),casual=round(st.mean(out[('casual',p)]['mean'] for p in sizes),1),clear=round(st.mean(out[('new player',p)]['clear'] for p in sizes),1),three=round(st.mean(out[('casual',p)]['three'] for p in sizes),1),lo=min(sizes),hi=max(sizes)))
+json.dump({'profiles':{f'{a}|{b}':v for (a,b),v in out.items()},'levels':rows},open(f'/home/claude/analysis/match-{RULE}.json','w'))
 print(rows[:12])
