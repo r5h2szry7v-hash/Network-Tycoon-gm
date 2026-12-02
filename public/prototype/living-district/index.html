@@ -140,6 +140,10 @@ $("wrenchSlot").classList.toggle("found",s.wrench);$("shieldSlot").classList.tog
 $("decisionBadge").classList.toggle("show",s.offers.length>0);$("decisionBadge").querySelector("em").textContent=s.offers.length;
 $("collect").classList.toggle("show",s.stop>=1&&!s.wrench);$("collect2").classList.toggle("show",s.stop>=2&&!s.shield);
 if(s.stop>=3){$("walkBtn").textContent="Take another stroll →";$("storyEyebrow").textContent="A week later";$("storyText").textContent="“Look at this place, Gary! Every little choice has become part of the neighborhood.”"}
+if(s.stop===0){$("storyEyebrow").textContent=s.week===1?"Pooch noticed something":"Back on Maple Lane";$("storyText").textContent=s.week===1?"“Maple Lane feels peaceful. Let’s take our time and see what the neighbors need.”":"“A new week, a new little stretch of town. We can check on the neighbors or just enjoy the walk.”"}
+else if(s.stop===1){$("storyEyebrow").textContent="Willow Park";$("storyText").textContent=s.fiber?"“The path by the creek is connected now. I can already see families staying longer.”":"“The park is lovely. A few families asked if their signal could reach the picnic tables.”"}
+else if(s.stop===2){$("storyEyebrow").textContent="Orchard Rise";$("storyText").textContent=s.business?"“That little shop is busy. The owner says folks are coming from all over the district.”":"“Someone’s fixing up the old corner shop. Maybe we can help them get started.”"}
+else{$("storyEyebrow").textContent="A week later";$("storyText").textContent="“Look at this place! The homes are brighter, the shop is open, and the park is full of neighbors.”"}
 }
 function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),2300)}
 function addOffer(id,title,choices){if(s.offers.some(x=>x.id===id)||s[id])return;s.offers.push({id,title,choices});save();format()}
