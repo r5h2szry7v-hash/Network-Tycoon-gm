@@ -18,6 +18,7 @@
   "route-view.js",
   "art.js",
   "drive.js",
+  "depot-look.js",
   "townsfolk.js",
   "recap.js"
  ]
