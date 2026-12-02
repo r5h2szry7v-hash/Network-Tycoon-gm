@@ -8,14 +8,20 @@
      session_end     the page is hidden or closed after play               nt_game, nt_session_seconds (visible seconds)
      return_visit    a player opens a game on a later calendar day         nt_game, nt_days_since_first, nt_days_since_last
      share           a successful navigator.share() call                   nt_game, nt_method
+     month_reached   Network Tycoon reaches month 1, 2, 3, 6, 12, 18, 24, 36, 48, 60, 84, 120, then every 60
+                                                                           nt_game, nt_month, nt_scenario, nt_mode, nt_stage
+     career_stage    Network Tycoon company promoted (stage 1-4)          nt_game, nt_stage, nt_month, nt_scenario, nt_mode
+     goal_reached    Network Tycoon story chapter, victory track or CEO challenge completed
+                                                                           nt_game, nt_goal, nt_month, nt_scenario, nt_mode, nt_stage
+     bankruptcy      Network Tycoon company goes bankrupt                 nt_game, nt_month, nt_scenario, nt_mode, nt_stage
 
    Games call window.ntTrack(eventName, params). Unknown event names are ignored.
    Players can turn analytics off on /privacy/; a browser Global Privacy Control signal does the same. */
 (() => {
   const MEASUREMENT_ID = "G-7KFBVB9P6D";
   const OPT_OUT_KEY = "nt-analytics-off";
-  const EVENTS = ["game_start", "level_complete", "session_end", "return_visit", "share"];
-  const PARAMS = ["game", "level", "moves", "seconds", "session_seconds", "days_since_first", "days_since_last", "method"];
+  const EVENTS = ["game_start", "level_complete", "session_end", "return_visit", "share", "month_reached", "career_stage", "goal_reached", "bankruptcy"];
+  const PARAMS = ["game", "level", "moves", "seconds", "session_seconds", "days_since_first", "days_since_last", "method", "month", "stage", "goal", "scenario", "mode"];
   // Games that call ntTrack("game_start") themselves at the real start of play.
   // Every other game page counts its first tap or key press as the start.
   const EXPLICIT_START = ["flow", "match", "paws"];
