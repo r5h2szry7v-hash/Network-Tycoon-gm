@@ -50,6 +50,7 @@ on:
       - refactor/tycoon-source
       - perf/tycoon-shrink
       - feat/tycoon-road-pressure
+      - feat/tycoon-townsfolk
 
 permissions:
   contents: read

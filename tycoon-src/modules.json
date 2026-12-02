@@ -15,6 +15,7 @@
  ],
  "app_parts": [
   "app.js",
-  "route-view.js"
+  "route-view.js",
+  "townsfolk.js"
  ]
 }
