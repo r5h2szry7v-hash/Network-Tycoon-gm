@@ -6,8 +6,6 @@
 // along the roadside are tools for the tool chest. The engine and saves are unchanged.
 const RV_SEG=220,RV_LOT_GAP=175,RV_PREF_KEY='network-tycoon-route-view-v1';
 const rvSpeeds={relaxed:{label:'1×',ms:3200},quick:{label:'2×',ms:1500}};
-const rvSeasonGround={spring:'#cfe6b4',summer:'#b9dc98',autumn:'#ead2a0',winter:'#e6edf1'};
-const rvSeasonTree={spring:['#7fbf6a','#f4b6c8'],summer:['#4f9a4a','#6bb35a'],autumn:['#d9822b','#c9572e'],winter:['#9fb6a8','#ffffff']};
 const rvFindKinds=[
  {id:'wrench',icon:'🔧',name:'Construction Wrench',grant:s=>{s.shop.wrenches=(s.shop.wrenches??0)+1;},line:'Speeds up a build. Added to your tool chest.'},
  {id:'marketing',icon:'📣',name:'Marketing Boost',grant:s=>{s.shop.marketingMonths=(s.shop.marketingMonths??0)+1;},line:'One month of extra sign-ups. Added to your tool chest.'},
@@ -37,7 +35,7 @@ body.route-active{overflow:hidden}body.nt-shell-on #game{display:none!important}
 .rv-depot{border:1px solid #57717e;border-radius:10px;background:#285061;color:#fff;font:800 12px system-ui;padding:8px 10px;cursor:pointer;min-height:44px;white-space:nowrap}
 .rv-date{text-align:center;font:800 13px system-ui;letter-spacing:.02em}.rv-date small{display:block;font:600 11px system-ui;color:#a9c7cf;letter-spacing:0;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rv-stats{text-align:right;font:800 13px system-ui;line-height:1.25}.rv-stats small{display:block;font:600 11px system-ui;color:#a9c7cf;white-space:nowrap}
-.rv-scene{position:relative;overflow:hidden;touch-action:manipulation}.rv-scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.rv-scene{position:relative;overflow:hidden;touch-action:manipulation}[data-rv-cash],[data-rv-chest]{display:inline-block}.rv-bump{animation:rv-bump .45s cubic-bezier(.3,1.6,.5,1)}@keyframes rv-bump{35%{transform:scale(1.18)}}body.pref-reduced-motion .rv-bump{animation:none}.rv-scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .rv-ribbon{position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:calc(100% - 24px);background:#fff;border:2px solid #86d4b2;border-radius:14px;padding:7px 13px;font:800 13px system-ui;color:#145a4c;box-shadow:0 8px 20px #12322b33;pointer-events:none;transition:opacity .35s;text-align:center}
 .rv-ribbon.hide{opacity:0}
 .rv-fork{position:absolute;inset:0;pointer-events:none}
@@ -325,6 +323,7 @@ function rvApplyDefaults(){
 }
 // ----- Month end hook, called from stepMonth instead of the pop-up chain ------------------
 function rvAfterMonth({completed,highlights,metricNotice}){
+ dvOnMonth(Boolean(completed.length||highlights.length||metricNotice));
  for(const c of completed){rvSpot.push({id:c.district.id,fx:'online'});}
  const msgs=[];if(completed.length)msgs.push(completed.length===1?{t:`🎉 ${byId(completed[0].district.id)?.name} is online! Look for it up the road.`,id:completed[0].district.id}:{t:`🎉 ${completed.length} neighborhoods came online!`});
  for(const h of highlights.slice(0,1))msgs.push({t:`🏆 ${h}`});if(metricNotice&&!highlights.length)msgs.push({t:'🏆 Company milestone reached!'});if(game.pendingDecision?.districtId)msgs.push({t:`❗ ${game.pendingDecision.title} Tap to decide.`,id:game.pendingDecision.districtId});
@@ -341,12 +340,8 @@ function rvShowForkPanel(){
  if(!rvFork||rvRoot.querySelector('.rv-fork'))return;const year=rvFork.year,st=yearStats(year),scene=rvRoot.querySelector('[data-rv-scene]');
  const panel=document.createElement('div');panel.className='rv-fork';panel.setAttribute('role','dialog');panel.setAttribute('aria-label',`Year ${year} is done. Pick a road.`);
  panel.innerHTML=`<div class="rv-fork-head"><strong>🗓️ Year ${year} is done! Pick a road.</strong><small>${st.grew>=0?'+':'−'}${Math.abs(st.grew).toLocaleString()} customers this year · ${st.neighborhoods} neighborhoods online</small></div>${Object.values(yearPlans).map((p,i)=>`<button type="button" class="rv-road-sign" data-rv-road="${p.id}" data-rv-lane="${i}"><span aria-hidden="true">${p.icon}</span><strong>${escapeHtml(p.name)}</strong><small>${escapeHtml(p.detail)}</small></button>`).join('')}<button type="button" class="rv-fork-skip" data-rv-road="">Keep driving with no plan</button>`;
- panel.querySelectorAll('[data-rv-road]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.rvRoad||null;finishYearReview(id);rvFork.choice=id?Number(b.dataset.rvLane):1;rvFork.chosenAt=rvDist;panel.remove();rvRenderHud();rvRenderTray();if(id)rvRibbon(`${yearPlans[id].icon} Year ${year+1}: ${yearPlans[id].name}. Off we go!`);}));
- scene.append(panel);rvPlaceForkSigns();const head=panel.querySelector('.rv-fork-head');head.tabIndex=-1;head.focus({preventScroll:true});
-}
-function rvPlaceForkSigns(){
- const panel=rvRoot?.querySelector('.rv-fork');if(!panel||!rvFork)return;const split=rvFork.wy,end=split+RV_SEG*1.4,u=.55,wy=split+(end-split)*u,y=rvScreenY(wy),cw=Math.min(118,rvW*0.26-6);
- panel.querySelectorAll('.rv-road-sign').forEach(b=>{const lane=Number(b.dataset.rvLane),x=rvRoadX(wy)+Math.sin(u*Math.PI)*(lane-1)*rvW*0.26;b.style.left=`${Math.max(4,Math.min(rvW-cw-4,x-cw/2))}px`;b.style.top=`${Math.max(64,y-60)}px`;b.style.width=`${cw}px`;});
+ panel.querySelectorAll('[data-rv-road]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.rvRoad||null;dvOnForkChosen();finishYearReview(id);rvFork.choice=id?Number(b.dataset.rvLane):1;rvFork.chosenAt=rvDist;panel.remove();rvRenderHud();rvRenderTray();if(id)rvRibbon(`${yearPlans[id].icon} Year ${year+1}: ${yearPlans[id].name}. Off we go!`);}));
+ scene.append(panel);dvOnFork();rvPlaceForkSigns();const head=panel.querySelector('.rv-fork-head');head.tabIndex=-1;head.focus({preventScroll:true});
 }
 // ----- Lots: which neighborhood sits beside each stretch of road ---------------------------
 function rvLotAt(k){
@@ -357,127 +352,6 @@ function rvLotAt(k){
  let glint=null;const r=rvHash(k*7919+(game.seed??1));if(!spot&&r<0.2&&wy-rvLastGlintWy>RV_SEG*3&&wy>rvDist){glint={kind:rvFindKinds[Math.floor(rvHash(k*31+5)*rvFindKinds.length)],taken:false,dx:rvHash(k*13)*40-20};rvLastGlintWy=wy;}
  const lot={k,id,wy,side:k%2?1:-1,fx:spot?.fx??null,glint,born:performance.now()};rvLots.set(k,lot);return lot;
 }
-// ----- Drawing --------------------------------------------------------------------------------
-function rvRoadX(wy){return rvW/2+Math.sin(wy/420)*rvW*0.09+Math.sin(wy/170)*rvW*0.025;}
-function rvScreenY(wy){return rvH*0.74-(wy-rvDist);}
-function rvRect(x,y,w,h,r,fill){const c=rvCtx;c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h);c.fillStyle=fill;c.fill();}
-function rvText(t,x,y,size,color,align='center',weight=800){const c=rvCtx;c.font=`${weight} ${size}px system-ui,-apple-system,sans-serif`;c.textAlign=align;c.textBaseline='middle';c.fillStyle=color;c.fillText(t,x,y);}
-function rvWindow(x,y,w,h,lit,dark){const c=rvCtx;if(lit){c.fillStyle='#ffd36b44';c.beginPath();c.arc(x+w/2,y+h/2,Math.max(w,h)*1.1,0,Math.PI*2);c.fill();}c.fillStyle=lit?'#ffd36b':dark?'#77736b':'#a9bccb';c.fillRect(x,y,w,h);}
-function rvDrawHome(x,y,w,h,roof,litShare,seed,dark,season){
- const c=rvCtx,wall=dark?'#c9c5bb':rvWalls[Math.floor(rvHash(seed)*rvWalls.length)];
- c.fillStyle='#00000024';c.fillRect(x+3,y+4,w,h);c.fillStyle=wall;c.fillRect(x,y,w,h);
- c.fillStyle=dark?'#8d8a84':roof;c.beginPath();c.moveTo(x-4,y+2);c.lineTo(x+w/2,y-h*.62);c.lineTo(x+w+4,y+2);c.closePath();c.fill();
- if(season==='winter'){c.fillStyle='#ffffffd0';c.beginPath();c.moveTo(x-4,y+2);c.lineTo(x+w/2,y-h*.62);c.lineTo(x+w/2,y-h*.42);c.lineTo(x+2,y+2);c.fill();}
- c.fillStyle=dark?'#8d8a84':'#7a4b35';c.fillRect(x+w*.7,y-h*.5,4,8);
- c.fillStyle=dark?'#8d8a84':'#7a4b35';c.fillRect(x+w/2-3,y+h-9,6,9);
- rvWindow(x+3,y+4,w*.28,h*.3,rvHash(seed*3)<litShare,dark);rvWindow(x+w-3-w*.28,y+4,w*.28,h*.3,rvHash(seed*5)<litShare,dark);
-}
-function rvDrawTower(x,y,w,h,roof,litShare,seed,dark){
- const c=rvCtx;c.fillStyle='#00000024';c.fillRect(x+3,y+4,w,h);c.fillStyle=dark?'#bdb9b0':'#e8e2d6';c.fillRect(x,y,w,h);c.fillStyle=dark?'#8d8a84':roof;c.fillRect(x-2,y-4,w+4,6);
- let i=0;for(let r=0;r<4;r++)for(let q=0;q<3;q++){rvWindow(x+4+q*(w-8)/3,y+6+r*(h-10)/4,(w-8)/3-3,(h-10)/4-4,rvHash(seed*31+i++)<litShare,dark);}
- c.fillStyle=dark?'#8d8a84':'#5f6f86';c.fillRect(x+w/2-4,y+h-8,8,8);
-}
-function rvDrawShop(x,y,w,h,roof,litShare,seed,dark){
- const c=rvCtx;c.fillStyle='#00000024';c.fillRect(x+3,y+4,w,h);c.fillStyle=dark?'#c9c5bb':'#f3ead8';c.fillRect(x,y,w,h);
- for(let i=0;i<6;i++){c.fillStyle=dark?(i%2?'#a8a49c':'#d6d2c9'):(i%2?'#ffffff':roof);c.fillRect(x-2+i*(w+4)/6,y+h*.32,(w+4)/6,7);}
- rvWindow(x+4,y+h*.32+10,w-8,h*.4,rvHash(seed)<litShare*1.4,dark);c.fillStyle=dark?'#8d8a84':roof;c.fillRect(x,y,w,h*.22);
-}
-function rvDrawFarm(x,y,w,h,litShare,seed,dark,season){
- const c=rvCtx;c.fillStyle=season==='winter'?'#f4f6f7':season==='autumn'?'#d9b46a':'#9bc46b';c.fillRect(x+w*.45,y-6,w*.6,h+8);c.strokeStyle='#00000018';c.lineWidth=2;for(let i=0;i<5;i++){c.beginPath();c.moveTo(x+w*.45,y-2+i*(h/4));c.lineTo(x+w*1.05,y-2+i*(h/4));c.stroke();}
- c.fillStyle='#00000024';c.fillRect(x+3,y+4,w*.4,h);c.fillStyle=dark?'#a0857a':'#b8442f';c.fillRect(x,y,w*.4,h);c.fillStyle=dark?'#8d8a84':'#7a2a1b';c.beginPath();c.moveTo(x-3,y+2);c.lineTo(x+w*.2,y-h*.45);c.lineTo(x+w*.4+3,y+2);c.fill();
- c.strokeStyle='#ffffffcc';c.lineWidth=1.5;c.strokeRect(x+w*.1,y+h*.45,w*.2,h*.5);c.beginPath();c.moveTo(x+w*.1,y+h*.45);c.lineTo(x+w*.3,y+h*.95);c.moveTo(x+w*.3,y+h*.45);c.lineTo(x+w*.1,y+h*.95);c.stroke();
- rvWindow(x+w*.15,y+h*.12,w*.1,h*.2,rvHash(seed)<litShare,dark);
-}
-function rvCloud(x,y,s,col){const c=rvCtx;c.fillStyle='#00000018';c.beginPath();c.ellipse(x+2,y+9*s,24*s,6*s,0,0,Math.PI*2);c.fill();c.fillStyle=col;c.beginPath();c.arc(x-12*s,y+2*s,9*s,0,Math.PI*2);c.arc(x,y-4*s,12*s,0,Math.PI*2);c.arc(x+13*s,y+2*s,9*s,0,Math.PI*2);c.rect(x-12*s,y+2*s,25*s,9*s);c.fill();}
-function rvPill(x,y,text,bg,fg,size=9.5){const c=rvCtx;c.font=`800 ${size}px system-ui,-apple-system,sans-serif`;const w=c.measureText(text).width+14;rvRect(x-w/2,y-9,w,18,9,bg);rvText(text,x,y,size,fg);return w;}
-function rvLotBox(lot){const sy=rvScreenY(lot.wy),roadX=rvRoadX(lot.wy),x0=lot.side>0?roadX+40:6,x1=lot.side>0?rvW-6:roadX-40;return {x:x0,y:sy-66,w:Math.max(80,x1-x0),h:118,sy,roadX};}
-function rvDrawLot(lot,season,t,pass='all'){
- const d=game.districts.find(x=>x.id===lot.id),tp=byId(lot.id);if(!d||!tp)return;
- const box=rvLotBox(lot),{x,y,w,h,sy,roadX}=box;if(pass!=='labels'){lot.hit=null;lot.van=null;}if(sy<-170||sy>rvH+170)return;const side=lot.side,c=rvCtx;lot.hit={x:x-4,y:y-26,w:w+8,h:h+30};
- const served=d.status==='active'||d.status==='upgrading',building=d.status==='building'||d.status==='upgrading',outage=(d.outageMonths??0)>0;
- if(pass!=='labels'){const sp=artLotSprite(lot,box,d,tp,season);c.drawImage(sp.cv,x-sp.ox,y-sp.oy,sp.cv.width/rvDpr,sp.cv.height/rvDpr);for(const[lx,ly,lr]of sp.lights)rvLights.push([x-sp.ox+lx,y-sp.oy+ly,lr]);if(pass==='art')return;}
- // sign at the lot's road corner
- const label=tp.name,sub=served?`${d.subscribers.toLocaleString()} of ${tp.premises.toLocaleString()} homes`:building?'Crews at work':'No service yet';c.font='800 10.5px system-ui';const lw=Math.max(c.measureText(label).width,c.measureText(sub).width*.88)+16,bx=side>0?x+6:x+w-6-lw,by=y+h-34;
- rvRect(bx+2,by+2,lw,28,7,'#00000025');rvRect(bx,by,lw,28,7,served?'#145a4c':building?'#854f0b':'#5f5e5a');rvText(label,bx+lw/2,by+9,10.5,'#fff');rvText(sub,bx+lw/2,by+20.5,8.5,'#e8f4ef',undefined,700);
- if(served&&tp.premises){const pct=Math.min(1,d.subscribers/tp.premises);rvRect(bx+6,by+27,lw-12,3,2,'#ffffff40');rvRect(bx+6,by+27,(lw-12)*pct,3,2,'#ffd36b');}
- const who=tfPeople.find(p=>p.home===lot.id);if(who){const unread=tfUnread().some(l=>l.who===who.id),txt=`${who.short} ${unread?'✉️':tfMoodFor(who)}`;c.font='800 8.5px system-ui,-apple-system,sans-serif';const pw=c.measureText(txt).width+30,px=bx+lw/2-pw/2,py=by-12;rvRect(px,py-10,pw,20,10,'#fffaf0');const im=artFaceImg(who.id);if(im.complete&&im.naturalWidth)c.drawImage(im,px+2,py-8,16,16);else rvText(who.icon,px+10,py,9,'#000');rvText(txt,px+19+(pw-21)/2,py,8.5,'#5f4a1f');}
- // status flags along the top edge
- let fx=x+w/2;const fy=y+6;
- if(building){rvPill(fx,fy,`🚧 ${d.monthsRemaining} mo to go`,'#fff3d6','#854f0b');for(let i=0;i<3;i++){const cx=x+w/2-18+i*18,cy=y+h-6;c.fillStyle='#f08a24';c.beginPath();c.moveTo(cx-5,cy);c.lineTo(cx,cy-11);c.lineTo(cx+5,cy);c.fill();c.fillStyle='#fff';c.fillRect(cx-2.5,cy-6,5,2);}}
- else if(outage)rvPill(fx,fy,'⚡ Outage','#e24b4a','#fff');
- else if(served&&(d.satisfaction??75)<45)rvPill(fx,fy,'😟 Grumpy · may leave','#fff','#a32d2d');
- else{const mood=speedMood(d);if(served&&mood==='sad')rvPill(fx,fy,'😟 Wants more speed','#fff','#a32d2d');else if(served&&mood==='meh')rvPill(fx,fy,'😐 Wants more speed','#fff','#854f0b');}
- lot.board=null;
- if(rrBoards().includes(lot.id)){const fiber=rrRival()?.id==='fiber';c.font='800 9px system-ui';const bw=Math.max(c.measureText(fiber?'GO FIBER!':'SWITCH & SAVE!').width,c.measureText(rrRival()?.name??'Rival').width*.85)+18,bh=34,bx=side>0?x+w-bw-8:x+8,by=y-40;
-  c.fillStyle='#6b5640';c.fillRect(bx+12,by+bh,3,22);c.fillRect(bx+bw-15,by+bh,3,22);
-  rvRect(bx+2,by+2,bw,bh,6,'#00000030');rvRect(bx,by,bw,bh,6,'#ffffff');rvRect(bx+2,by+2,bw-4,bh-4,5,rrColor());
-  rvText(fiber?'GO FIBER!':'SWITCH & SAVE!',bx+bw/2,by+12,9,'#fff');rvText(rrRival()?.name??'Rival',bx+bw/2,by+24,7.5,'#ffe7ea',undefined,700);
-  rvPill(bx+bw/2,by-8,'🪧 Tap to answer','#fff','#a32d2d',8.5);lot.board={x:bx-6,y:by-18,w:bw+12,h:bh+42};}
- // Speed Wave weather: a cloud over neighborhoods that want more speed; a storm with rain when they are unhappy
- const wmood=served&&d.status==='active'?speedMood(d):null;
- if(wmood==='meh'||wmood==='sad'){const sad=wmood==='sad',sc=lot.board?.85:1,cx=lot.board?(side>0?x+8:x+w-8):x+w*(side>0?.35:.65),cy=lot.board?y-26:y-10;rvCloud(cx,cy,(sad?1.15:1)*sc,sad?'#5d6b78':'#9aa8b3');
-  if(sad){c.strokeStyle='#7fb0d8';c.lineWidth=1.6;const off=rvStill?0:(t/70)%12;for(let i=0;i<5;i++){const rx=cx-18+i*9,ry=cy+10+((off+i*5)%12);c.beginPath();c.moveTo(rx,ry);c.lineTo(rx-3,ry+8);c.stroke();}}}
- const rivals=rivalsInDistrict(game,lot.id);if(!rivals.length&&lot.board){const vx=side>0?roadX+22:roadX-22-34,vy=sy-30;rvRect(vx+2,vy+2,34,16,4,'#00000030');rvRect(vx,vy,34,16,4,rrColor());rvRect(vx+(side>0?24:2),vy+3,8,10,2,'#cfe3f0');rvText('Rival',vx+(side>0?12:21),vy+8,7.5,'#fff');}
- if(rivals.length){const fiber=rivals[0].rival.id==='fiber',vx=side>0?roadX+22:roadX-22-34,vy=sy-30;lot.van={x:vx-8,y:vy-10,w:50,h:36};rvRect(vx+2,vy+2,34,16,4,'#00000030');rvRect(vx,vy,34,16,4,fiber?'#534ab7':'#d1495b');rvRect(vx+(side>0?24:2),vy+3,8,10,2,'#cfe3f0');rvText('Rival',vx+(side>0?12:21),vy+8,7.5,'#fff');}
- if(lot.fx==='online'){const age=(t-lot.born)/1000;for(let i=0;i<14;i++){const a=i/14*Math.PI*2+age*1.4,r=26+((age*26+i*3)%34);c.fillStyle=['#ffd36b','#5dcaa5','#f4b6c8','#85b7eb'][i%4];c.beginPath();c.arc(x+w/2+Math.cos(a)*r*1.4,y+40+Math.sin(a)*r*.7,3.2,0,Math.PI*2);c.fill();}rvPill(x+w/2,y-12,'🎉 Now online!','#1d9e75','#fff',10.5);}
- if(lot.fx==='alert'&&game.pendingDecision?.districtId===lot.id){const bob=Math.sin(t/250)*3;rvPill(x+w/2,y-12+bob,'❗ Needs a choice','#e24b4a','#fff',10);}
- if(lot.glint&&!lot.glint.taken){const gx=side>0?x-14:x+w+14,gy=y+h-20+lot.glint.dx*.4,pulse=rvStill?1:1+Math.sin(t/180)*.25;lot.glint.sx=gx;lot.glint.sy=gy;c.save();c.translate(gx,gy);c.scale(pulse,pulse);c.fillStyle='#fff7c2';c.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,r=i%2?4:13;c.lineTo(Math.cos(a)*r,Math.sin(a)*r);}c.closePath();c.fill();c.restore();rvText('✨',gx,gy,15,'#000');}
-}
-function rvDrawTruck(t,x,y){
- const c=rvCtx,bob=rvPaused||rvStill?0:Math.sin(t/90)*0.6;c.save();c.translate(x,y+bob);rvTruckLights=artVehicle(c,game.shop?.vehicle??'bucket',t,{logo:game.companyLogo??'⚡',night:rvPhase?.dark??0});c.restore();rvTruckAt=[x,y+bob];
-}
-let rvLights=[],rvPhase=null,rvTruckLights=null,rvTruckAt=null;const rvPatterns={};
-function rvGroundPattern(season){const k='g'+season;if(k in rvPatterns)return rvPatterns[k];let p=null;try{const cv=document.createElement('canvas');cv.width=cv.height=96;const c=cv.getContext('2d'),r=artRng(season.length*17);
- c.strokeStyle=season==='winter'?'rgba(150,170,185,.16)':season==='autumn'?'rgba(150,110,50,.16)':'rgba(70,120,50,.16)';c.lineWidth=.8;c.beginPath();for(let i=0;i<14;i++){const x=r()*96,y=r()*96;c.moveTo(x-1.5,y);c.lineTo(x-.5,y-2.4);c.moveTo(x+.5,y);c.lineTo(x+1.5,y-2.4);}c.stroke();
- c.fillStyle=season==='winter'?'rgba(255,255,255,.7)':'rgba(255,255,255,.22)';for(let i=0;i<18;i++){c.beginPath();c.arc(r()*96,r()*96,.9+r(),0,7);c.fill();}
- if(season==='spring'||season==='summer'){for(let i=0;i<5;i++){c.fillStyle=['#f6a5bf','#fff3a6','#ffffff'][i%3];c.beginPath();c.arc(r()*96,r()*96,1.3,0,7);c.fill();}}
- p=rvCtx.createPattern(cv,'repeat');}catch{}return rvPatterns[k]=p;}
-function rvAsphaltPattern(){if('a' in rvPatterns)return rvPatterns.a;let p=null;try{const cv=document.createElement('canvas');cv.width=cv.height=64;const c=cv.getContext('2d'),r=artRng(5);for(let i=0;i<90;i++){c.fillStyle=r()>.5?'rgba(255,255,255,.10)':'rgba(0,0,0,.12)';c.fillRect(r()*64,r()*64,1.2,1.2);}p=rvCtx.createPattern(cv,'repeat');}catch{}return rvPatterns.a=p;}
-function rvDraw(t){
- rvStill=shouldReduceMotion();
- const c=rvCtx;c.setTransform(rvDpr,0,0,rvDpr,0,0);const season=seasonForMonth(game.month).id,theme=game.shop?.theme??'classic';rvLights=[];rvPhase=artDayPhase();
- let ground=rvSeasonGround[season]??'#cfe6b4';if(theme==='tropical'&&season!=='winter')ground=artMix(ground,'#f1dfa8',.3);c.fillStyle=ground;c.fillRect(0,0,rvW,rvH);
- const pat=rvGroundPattern(season);if(pat){pat.setTransform?.(new DOMMatrix([1,0,0,1,0,rvDist%96]));c.fillStyle=pat;c.fillRect(0,0,rvW,rvH);}
- const top=rvDist+rvH*0.74+40,bottom=rvDist-rvH*0.3-40,treeKind=theme==='tropical'?'palm':theme==='mountain'?'pine':null;
- // trees, bushes, rocks and the odd pond between the neighborhoods
- for(let wy=Math.floor(bottom/46)*46;wy<top;wy+=46){const b=Math.floor(wy/46),sy=rvScreenY(wy),rx=rvRoadX(wy);for(const side of [-1,1]){const r=rvHash(b*3+(side>0?1:2)),r2=rvHash(b*7+(side>0?4:9));const edge=side>0?rx+38:rx-38,far=side>0?rvW:0,x=edge+(far-edge)*(.15+.8*r2);
-   if(r<.5)artTree(c,x,sy,11+r2*8,season,b*2+side,treeKind??(r<.16?'pine':'round'));else if(r<.72)artBush(c,x,sy,5+r2*3,season,b+side);else if(r<.8){artBlob(c,x,sy,4+r2*3,3+r2*2,'#b9b2a6',{lw:.9});}else if(r>.97&&season!=='winter'){artBlob(c,x,sy,24,11,'#8cc6e0',{lw:1.1});c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=1;c.beginPath();c.moveTo(x-10,sy-2);c.lineTo(x-2,sy-2);c.moveTo(x+4,sy+3);c.lineTo(x+12,sy+3);c.stroke();}}}
- // road
- c.lineCap='round';c.lineJoin='round';const path=(w,col)=>{c.beginPath();for(let wy=bottom;wy<=top;wy+=10){const x=rvRoadX(wy),y=rvScreenY(wy);wy===bottom?c.moveTo(x,y):c.lineTo(x,y);}c.strokeStyle=col;c.lineWidth=w;c.stroke();};
- if(rvFork){const fy=rvFork.wy,split=fy,end=fy+RV_SEG*1.4;for(let lane=0;lane<3;lane++){const off=(lane-1)*rvW*0.26,chosen=rvFork.choice===lane,faded=rvFork.choice!==null&&!chosen;c.beginPath();for(let wy=split;wy<=end;wy+=8){const u=(wy-split)/(end-split),bend=Math.sin(u*Math.PI)*off,x=rvRoadX(wy)+bend,y=rvScreenY(wy);wy===split?c.moveTo(x,y):c.lineTo(x,y);}c.strokeStyle=faded?'#c8c2b0':'#8c8f96';c.lineWidth=faded?20:34;c.setLineDash(faded?[6,8]:[]);c.stroke();c.setLineDash([]);
-}}
- path(61,'#4b3a2f');path(58,season==='winter'?'#eceae4':'#e6dfcd');path(49,'#c9c1ae');path(44,'#4b3a2f');path(42,'#6f727a');path(34,'#7b7e86');
- const ap=rvAsphaltPattern();if(ap){ap.setTransform?.(new DOMMatrix([1,0,0,1,0,rvDist%64]));path(40,ap);}
- c.lineDashOffset=-(((bottom%26)+26)%26);c.setLineDash([12,14]);path(2.6,'#f3e7b5');c.setLineDash([]);c.lineDashOffset=0;
- if(season==='winter'){c.setLineDash([3,9]);path(52,'rgba(255,255,255,.55)');c.setLineDash([]);}
- // poles with street lamps and the cable between them
- const poles=[];for(let wy=Math.floor(bottom/110)*110;wy<top;wy+=110)poles.push([rvRoadX(wy)+34,rvScreenY(wy)]);
- c.strokeStyle='rgba(47,42,39,.7)';c.lineWidth=1;c.beginPath();poles.forEach(([x,y],i)=>{if(!i)return;const[px,py]=poles[i-1];c.moveTo(px,py-20);c.quadraticCurveTo((px+x)/2+2,(py+y)/2-12,x,y-20);});c.stroke();
- for(const[x,y]of poles){c.fillStyle='rgba(60,50,40,.18)';c.beginPath();c.ellipse(x+3,y+1,4,1.6,0,0,7);c.fill();artPoly(c,[[x-1.6,y],[x+1.6,y],[x+1.3,y-24],[x-1.3,y-24]],'#8a6a45',{lw:.9});artLine(c,[[x-6,y-20],[x+6,y-20]],'#6b5640',1.8);artLine(c,[[x,y-16],[x-9,y-18]],'#5a5a5a',1.4);artPoly(c,[[x-12,y-18.5],[x-7,y-18.5],[x-8,y-16],[x-11,y-16]],'#e8e2cf',{lw:.8});rvLights.push([x-9.5,y-15,0,'lamp']);}
- // lots, then the truck
- const k0=Math.floor(bottom/RV_LOT_GAP),k1=Math.ceil(top/RV_LOT_GAP),shown=[];for(let k=k0;k<=k1;k++){const lot=rvLotAt(k);if(!lot)continue;if(rvFork&&lot.wy>rvFork.wy-RV_SEG*.2&&lot.wy<rvFork.wy+RV_SEG*1.5){lot.hit=null;continue;}rvDrawLot(lot,season,t,'art');shown.push(lot);}
- for(const k of [...rvLots.keys()])if(k<k0-2)rvLots.delete(k);
- let tx=rvRoadX(rvDist);if(rvFork&&rvFork.choice!==null){const split=rvFork.wy,end=split+RV_SEG*1.4;if(rvDist>=split&&rvDist<=end){const u=(rvDist-split)/(end-split);tx+=Math.sin(u*Math.PI)*(rvFork.choice-1)*rvW*0.26;}}
- rvDrawTruck(t,tx,rvScreenY(rvDist));
- // day and night: darken the scene, then let windows, lamps and headlights glow
- artNightOverlay(c,rvPhase);const night=rvPhase.dark/.72;
- if(night>.05){c.globalCompositeOperation='screen';for(const[x,y,r,kind]of rvLights){if(kind==='lamp'){artGlow(c,x,y+10,26,'rgba(255,214,140,A)',.55*night);artGlow(c,x,y,5,'rgba(255,250,220,A)',.95*night);}else{artGlow(c,x,y,r*2.4,'rgba(255,205,110,A)',.6*night);artGlow(c,x,y,r*.7,'rgba(255,240,190,A)',.9*night);}}c.globalCompositeOperation='source-over';
-  if(rvTruckAt)artVehicleLights(c,rvTruckLights??{head:[],tail:[]},rvTruckAt[0],rvTruckAt[1],night);}
- // week posts and month gates
- for(let k=Math.floor(bottom/RV_SEG);k*RV_SEG<top;k++){const wy=k*RV_SEG,y=rvScreenY(wy),x=rvRoadX(wy),w=((k%WEEKS_PER_MONTH)+WEEKS_PER_MONTH)%WEEKS_PER_MONTH;
-  if(w===0){const m=k/WEEKS_PER_MONTH+1,ofYear=((m-1)%12)+1;artPoly(c,[[x-31,y+2],[x-28,y+2],[x-28,y-22],[x-31,y-22]],'#8a6a45',{lw:.8});artPoly(c,[[x+27,y+2],[x+30,y+2],[x+30,y-22],[x+27,y-22]],'#8a6a45',{lw:.8});rvRect(x-34,y-34,68,16,6,'#173143');c.strokeStyle='#4b3a2f';c.lineWidth=1;c.beginPath();c.roundRect(x-34,y-34,68,16,6);c.stroke();rvText(`Month ${ofYear}`,x,y-26,9,'#fff');}
-  else{rvRect(x-26,y-6,9,12,2,'#fff');rvText(String(w),x-21.5,y,8,'#5f5e5a');}}
- if(rvFork&&rvFork.choice===null){const split=rvFork.wy,end=split+RV_SEG*1.4;Object.values(yearPlans).forEach((p,lane)=>{const off=(lane-1)*rvW*0.26,u=.42,wy=split+(end-split)*u,x=rvRoadX(wy)+Math.sin(u*Math.PI)*off,y=rvScreenY(wy);c.fillStyle='#6b5640';c.fillRect(x-1.5,y-8,3,16);rvRect(x-21,y-34,42,26,7,'#fff8e6');rvText(p.icon,x,y-21,15,'#000');});}
- for(const lot of shown)rvDrawLot(lot,season,t,'labels');
- // sky: clouds gather while a Speed Wave is on its way; a grey front hangs over town while one is under way
- const waveDue=game.speedWaves?.heralded,waveOn=Boolean(game.pendingSpeedWave)||game.districts.some(d=>d.status==='active'&&speedMood(d)==='sad');
- if(waveOn){const g=c.createLinearGradient(0,0,0,150);g.addColorStop(0,'rgba(60,76,92,.30)');g.addColorStop(1,'rgba(60,76,92,0)');c.fillStyle=g;c.fillRect(0,0,rvW,150);}
- if(waveDue||waveOn){const drift=rvStill?0:t*.012;for(let i=0;i<5;i++){const x=((i*rvW/4+drift+i*37)%(rvW+120))-60,y=18+(i%2)*14;rvCloud(x,y,waveOn?1.25:1,waveOn?'#8795a1':'#c8d2d9');}}
- // floaters
- rvFloaters=rvFloaters.filter(f=>t-f.t0<1600);for(const f of rvFloaters){const a=(t-f.t0)/1600,rise=rvStill?0:a*30;c.globalAlpha=rvStill?1:1-a;rvRect(f.x-26,f.y-rise-10,52,20,10,f.bg??'#ffffffe0');rvText(f.text,f.x,f.y-rise,10.5,f.col??'#145a4c');c.globalAlpha=1;}
- if(rvPaused&&!rvRoot.querySelector('.rv-hint')&&!rvRoot.querySelector('.rv-fork')){rvRect(rvW/2-46,rvH*0.5-15,92,30,15,'#173143cc');rvText('Paused',rvW/2,rvH*0.5,12,'#fff');}
-}
-
 // ----- Road action cards: tap a neighborhood, badge, rival van or pop-up to act on it ---------
 let rvCardId=null;
 function rvCardActions(id,focus){
@@ -561,7 +435,8 @@ function rvWeekStep(){
   rvRenderTray();rvRenderHud();rvRenderControls();ntCoachCheck();return;
  }
  weekIndex++;showWeek(weekIndex);rvRenderHud();rvRenderTray();
- if(preview){for(const lot of rvLots.values()){const sy=rvScreenY(lot.wy);if(sy<0||sy>rvH)continue;const add=weekShare(preview.adds.get(lot.id)??0,weekIndex);if(add>0)rvFloaters.push({x:rvRoadX(lot.wy)+lot.side*(46+Math.min(150,rvW*.36)/2),y:sy-70,text:`🏠 +${add}`,t0:performance.now(),lot});}}
+ if(preview){let coins=0;for(const lot of rvLots.values()){if(!(lot._k>.045)||lot._bx===undefined||lot._by<0||lot._by>rvH)continue;const add=weekShare(preview.adds.get(lot.id)??0,weekIndex);if(add>0){rvFloaters.push({x:lot._bx,y:lot._by,text:`🏠 +${add}`,t0:performance.now(),lot});if(coins++<2)dvOnAdds(lot);}}}
+ if(game.cash<0&&weekIndex===1)dvDogReact('both','duck');
 }
 function rvLoop(now){
  if(!rvActive)return;const dt=Math.min(80,now-rvLast);rvLast=now;
@@ -578,7 +453,7 @@ function rvLoop(now){
  if(!rvFork&&yearReviewDue())rvMakeFork();
  rvDraw(now);rvPlaceForkSigns();rvAltSync();rvFrame=requestAnimationFrame(rvLoop);
 }
-function rvCollect(lot){const g=lot.glint;if(!g||g.taken)return;g.taken=true;const kind=g.kind;try{kind.grant(game);}catch{}game.routeFinds??={count:0,byKind:{}};game.routeFinds.count++;game.routeFinds.byKind[kind.id]=(game.routeFinds.byKind[kind.id]??0)+1;save();ntEvent('road_find',{kind:kind.id});rvFloaters.push({x:g.sx,y:g.sy-10,text:`${kind.icon} Found!`,t0:performance.now(),bg:'#fff7c2',col:'#854f0b'});rvRibbon(`${kind.icon} ${kind.name}! ${kind.line}`);rvRenderControls();rvRenderHud();}
+function rvCollect(lot){const g=lot.glint;if(!g||g.taken)return;g.taken=true;const kind=g.kind;try{kind.grant(game);}catch{}game.routeFinds??={count:0,byKind:{}};game.routeFinds.count++;game.routeFinds.byKind[kind.id]=(game.routeFinds.byKind[kind.id]??0)+1;save();ntEvent('road_find',{kind:kind.id});dvOnFind(lot);rvFloaters.push({x:g.sx,y:g.sy-10,text:`${kind.icon} Found!`,t0:performance.now(),bg:'#fff7c2',col:'#854f0b'});rvRibbon(`${kind.icon} ${kind.name}! ${kind.line}`);rvRenderControls();rvRenderHud();}
 function rvAltSync(){
  const host=rvRoot?.querySelector('[data-rv-alt]');if(!host)return;
  const items=[];for(const lot of [...rvLots.values()].sort((a,b)=>b.wy-a.wy)){if(!lot.hit||lot.hit.y<0||lot.hit.y+lot.hit.h>rvH)continue;const d=game.districts.find(x=>x.id===lot.id),tp=byId(lot.id);if(!d||!tp)continue;
@@ -597,10 +472,10 @@ function rvTap(e){
  if(!rvActive||rcActive)return;const r=rvCanvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
  for(const lot of rvLots.values()){const g=lot.glint;if(!g||g.taken||g.sx===undefined)continue;if(Math.hypot(g.sx-x,g.sy-y)<30){rvCollect(lot);return;}}
  const inside=(r)=>r&&x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
- for(const lot of rvLots.values())if(inside(lot.board)){rvActionCard(lot.id,'billboard');return;}
- for(const lot of rvLots.values())if(inside(lot.van)){rvActionCard(lot.id,'rival');return;}
+ for(const lot of [...rvLots.values()].sort((a,b)=>a.wy-b.wy))if(inside(lot.board)){rvActionCard(lot.id,'billboard');return;}
+ for(const lot of [...rvLots.values()].sort((a,b)=>a.wy-b.wy))if(inside(lot.van)){rvActionCard(lot.id,'rival');return;}
  const now=performance.now();for(const f of rvFloaters){const a=(now-f.t0)/1600,fy=f.y-(rvStill?0:a*30);if(f.lot&&Math.abs(x-f.x)<34&&Math.abs(y-fy)<18){rvActionCard(f.lot.id);return;}}
- for(const lot of rvLots.values())if(inside(lot.hit)){rvActionCard(lot.id);return;}
+ for(const lot of [...rvLots.values()].sort((a,b)=>a.wy-b.wy))if(inside(lot.hit)){rvActionCard(lot.id);return;}
 }
 
 // ---------------------------------------------------------------------------------------------
