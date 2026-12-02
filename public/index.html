@@ -227,6 +227,15 @@ html.dark-mode .cloud-email-field{border-color:#53666d;background:#14232b;color:
 html.dark-mode .cloud-status{color:#a9e3d0}
 html.dark-mode .cloud-prompt{border-color:#465b64;background:#1c2d36;color:#e5edef}
 @media(prefers-reduced-motion:reduce){.theme-switch,.theme-switch>span{transition:none!important}}
+
+/* Keep the theme switch below the iPhone safe area in normal page flow. */
+.landing-header{padding-top:0}
+.theme-control{position:static;width:max-content;margin:0 0 16px auto;z-index:auto}
+@media(max-width:700px){
+ .page{padding-top:calc(env(safe-area-inset-top) + 14px)}
+ .landing-header{padding-top:0}
+ .theme-control{margin-bottom:14px}
+}
 </style>
 <link rel="stylesheet" href="/disable-text-selection.css">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Network Tycoon Games"><meta property="og:title" content="Network Tycoon Games: seven games, one place to play"><meta property="og:description" content="Free, family-friendly games in your browser: pipe puzzles, memory matching, puppy mazes and more."><meta property="og:url" content="https://networktycoongames.com/"><link rel="canonical" href="https://networktycoongames.com/"><meta property="og:image" content="https://networktycoongames.com/og/home.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Network Tycoon Games: seven games, one place to play: a phone showing the game beside its title"><meta name="twitter:card" content="summary_large_image"></head>
