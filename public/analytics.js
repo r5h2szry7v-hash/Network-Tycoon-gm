@@ -23,6 +23,7 @@
      road_find       a roadside sparkle collected                         nt_kind (wrench, marketing, repair, cash)
      story_tip       a Story guide tip dismissed                          nt_kind (tip id, chapter number dropped)
      rival_campaign  The Rival Returns: herald, start, spread, answer, end  nt_kind (that step)
+     garage          a vehicle bought or picked in the Garage              nt_kind (vehicle id), nt_how (buy or drive)
 
    Games call window.ntTrack(eventName, params). Unknown event names are ignored.
    Players can turn analytics off on /privacy/; a browser Global Privacy Control signal does the same. */
@@ -30,7 +31,7 @@
   const MEASUREMENT_ID = "G-7KFBVB9P6D";
   const OPT_OUT_KEY = "nt-analytics-off";
   const EVENTS = ["game_start", "level_complete", "session_end", "return_visit", "share", "month_reached", "career_stage", "goal_reached", "bankruptcy", "year_plan",
-    "depot_visit", "depot_room", "road_choice", "road_action", "road_find", "story_tip", "rival_campaign"];
+    "depot_visit", "depot_room", "road_choice", "road_action", "road_find", "story_tip", "rival_campaign", "garage"];
   const PARAMS = ["game", "level", "moves", "seconds", "session_seconds", "days_since_first", "days_since_last", "method", "month", "stage", "goal", "scenario", "mode", "year", "plan", "kind", "how", "changes"];
   // Games that call ntTrack("game_start") themselves at the real start of play.
   // Every other game page counts its first tap or key press as the start.

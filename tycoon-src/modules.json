@@ -16,6 +16,7 @@
  "app_parts": [
   "app.js",
   "route-view.js",
+  "art.js",
   "townsfolk.js",
   "recap.js"
  ]

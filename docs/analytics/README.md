@@ -1,6 +1,6 @@
 # GA4 through Google Tag Manager
 
-The games push seventeen events to `window.dataLayer` from `public/analytics.js`. Tag Manager
+The games push eighteen events to `window.dataLayer` from `public/analytics.js`. Tag Manager
 container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 **G-7KFBVB9P6D**.
 
@@ -23,6 +23,7 @@ container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 | `road_find` | A roadside sparkle is collected: `kind` is `wrench`, `marketing`, `repair` or `cash` | `game`, `kind`, `month`, `scenario`, `mode`, `stage` |
 | `story_tip` | A Story guide tip from Mack or Pooch is dismissed (once per tip per save): `kind` is the tip (`road-welcome`, `depot-map`, `sheet-tech`, `after-build`, `road-tap`, `road-tray`, `road-online`, `road-letter`, `depot-needs`, `depot-rooms`, `chapter-road`, `chapter-depot`) | `game`, `kind`, `month`, `scenario`, `mode`, `stage` |
 | `rival_campaign` | Network Tycoon's The Rival Returns campaign: `kind` is `herald` (rumor, 3 months ahead), `start`, `spread`, `answer` (the player answered a billboard) or `end` | `game`, `kind`, `month`, `scenario`, `mode`, `stage` |
+| `garage` | Network Tycoon Garage: `kind` is the vehicle (`bucket`, `pickup`, `van`, `rig`, `ev`, `bus`), `how` is `buy` or `drive` (picked one already owned) | `game`, `kind`, `how`, `month`, `scenario`, `mode`, `stage` |
 
 `game` is the URL slug: `flow`, `match`, `paws`, `rescue`, `starlight`, `tinker`, `tycoon`, `rebuild`.
 
@@ -38,7 +39,7 @@ Both set `window['ga-disable-G-7KFBVB9P6D']` before Tag Manager loads.
 The container already has a Google tag for G-7KFBVB9P6D (it sends page views and enhanced
 measurement), so the import adds only the game events:
 - **GA4 event - Network Tycoon game events**: event name `{{Event}}`, sent to G-7KFBVB9P6D, fired by the
-  custom-event trigger `^(game_start|level_complete|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy|year_plan|depot_visit|depot_room|road_choice|road_action|road_find|story_tip|rival_campaign)$`.
+  custom-event trigger `^(game_start|level_complete|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy|year_plan|depot_visit|depot_room|road_choice|road_action|road_find|story_tip|rival_campaign|garage)$`.
 - Eighteen data layer variables `DLV - nt_*` that fill the event parameters, and the built-in `Event` variable.
 
 ## 2. Test before publishing

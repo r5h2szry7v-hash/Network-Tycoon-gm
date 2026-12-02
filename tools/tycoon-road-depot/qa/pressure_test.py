@@ -93,4 +93,4 @@ async def main():
         print('reduce motion: canvas still', still); ok &= still
         await b.close()
         print('pressure', 'ok' if ok else 'FAIL')
-asyncio.run(main())
+if __name__=="__main__": asyncio.run(main())
