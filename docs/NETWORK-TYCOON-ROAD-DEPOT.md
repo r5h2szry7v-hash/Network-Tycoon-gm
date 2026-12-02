@@ -1,0 +1,118 @@
+# Network Tycoon: Road + Depot (handoff)
+
+Status as of 2026-12-02: **merged to main and live at `/tycoon/`**, replacing the legacy Network Tycoon. The legacy game is archived in
+`archive/network-tycoon-legacy/` (not deployed) and on branch `archive/network-tycoon-legacy`; see its README to bring it back.
+Further work goes on new branches with a preview link; merge only when Gary says "merge".
+
+## Direction (Gary's decisions)
+
+- The game should feel casual but meaningful: watch decisions play out instead of answering a stream of pop-ups.
+- **The road is the home screen.** Each month is a drive through town; each week is a stretch of road. **Time only moves while driving.**
+- **The Depot is a paused planning stop**: town map, story card, "Needs you", four rooms, and "This month's plan".
+- **Every old mechanic stays playable**, grouped into four rooms: Build, Money, People, Company.
+- **The old game screen is removed** (done). The legacy Network Tycoon is **retired and replaced by this version** (archived, see above). The legacy ledger fix is parked on `fix/tycoon-ledger-legacy` (low priority, not in the preview list).
+- **Story mode guide** was rebuilt for the road and the Depot. **Mack is the black dog** (`/images/dog-dark.webp`), **Pooch is the beige dog** (`/images/dog-tan.webp`).
+- **Art is a later phase.** Structure first.
+- Standing rules still apply: work on branches, give a preview link, test headless with phone-size (390×844) screenshots, short summaries, existing saves must keep working, simple playful wording with no industry jargon, keep ntTrack analytics calls and register new events (allow-lists, GTM import, README).
+
+## What exists now
+
+**Road** (canvas, portrait)
+- The truck drives past neighborhoods. They show lit windows for customers, crews and cones while building, outages, a "grumpy" badge, speed moods, and parked rival vans.
+- Weekly "+N 🏠" pop-ups and month gates; seasons tint the ground.
+- **Tray**: waiting choices never stop the truck. Mack applies a safe default at month's end for skipped ones (repairs get a temporary fix, otherwise defer; rival and partnership offers are held; world events are passed or delayed; hiring and upgrade offers are declined; Speed Waves are waited out). Big incidents (crisis) still open.
+- **Yearly fork**: Year in Review becomes a fork in the road with three road signs (plans), plus "keep driving with no plan".
+- **Sparkles**: tap for a wrench, a marketing boost, a repair kit, or $1,000 (journaled as prize money).
+- **Action cards**: tap a neighborhood, badge, rival van, pop-up or banner to act on the road (Decide now, Fix it, Tune-Up, Use a wrench, See the rival, Plan a build, Add room, More options at the depot).
+- Banners queue up; the welcome card shows once (skipped in Story mode, where the guide covers it).
+
+**Depot**
+- **Needs you**: up to three items (waiting choices, repairs, low cash, hiring, unhappy speed, last-chance offers, nearly full neighborhoods, an affordable build when no crews are busy, Town Hall).
+- **Map**: the town map, with a slim bar for map views (Network, Demand, Capacity) and regions (arrows, dots, swipe on the bar).
+- **Neighborhood sheet**: native stats, network choice, Plan build, Add room, Switch to Fast Fiber, Tune-Up, wrench, repair, local finds.
+- **Rooms**:
+  - Build: grouped neighborhoods, region bid, territory opportunities, Speed wishes card
+  - Money: Last month cash card with a 6-month bar chart, prices, full cash flow, borrowing
+  - People: Team card (+/− engineers and specialists), Offers & challenges, Rivals card, Regions card (price, manager, service crew), plus the full desks
+  - Company: Career and big goals card, tool chest, shops, road finds, achievements, reputation, HQ and legacy, challenges, CEO insights, settings, new company
+- **This month's plan**: changes since arriving at the Depot. Announced on the road as "📋 Plan locked in" when leaving.
+
+**Pre-merge pass (done 2026-12-02)**
+- **Analytics**: six new events, all through `sendProgress` (so each also carries month, scenario, mode, stage): `depot_visit` (seconds, changes), `depot_room` (kind), `road_choice` (kind, how = player or mack), `road_action` (kind), `road_find` (kind), `story_tip` (kind). Registered in `public/analytics.js`, the GTM import (trigger regex, three new variables `nt_kind`, `nt_how`, `nt_changes`) and `docs/analytics/README.md`. **Re-import the GTM file (Merge → Overwrite) and add the custom definitions `kind`, `how` (dimensions) and `changes` (metric) in GA4.**
+- **Dark mode**: the Depot background now goes dark (a specificity bug kept it cream), Money card rows, the region pager, the plan label, tray text and offer links are readable. The road scene itself stays a daytime scene until the art pass.
+- **Reduce Motion**: the truck no longer bobs, sparkles don't pulse, and "+N 🏠" pop-ups don't float; the road steps once per week. No CSS animations run. Settings → "Ignore device reduced-motion setting" still brings full motion back (tested with the device asking for less motion, including after a reload).
+- **Accessibility**:
+  - The road canvas has a list of what's on screen ("North Oaks: Online, 180 customers", "Rival van near …", "Pick up the sparkle near …"). Hidden until it gets keyboard focus; screen readers reach it directly. Focus there holds the truck so the list stays put.
+  - Action cards take focus, close with Escape and hand focus back; the fork is a dialog that takes focus; room and neighborhood sheets focus their heading and return focus to the room button.
+  - Tap targets: all road and Depot controls are at least 44 px. Map badges grew from 18 to 29 px (the whole neighborhood tile is also tappable).
+  - Contrast: primary green darkened to `#13805e` (white text 4.9:1, was 3.4:1); two legacy desk labels darkened.
+- **Older saves**: real saves made by playing five older pages from git history (Nov 14 → today's main), free build and Story, all open on the road, drive a month and open every room with no errors.
+- **Pacing**: before the first neighborhood comes online (crews building, nothing waiting), weeks cruise at 40% of the normal time with "⏩ cruising to opening day" under the date. First neighbors online in Story mode with Classic Coax: 77 s → 31 s of driving at 1×. After that, 12.9 s a month at 1× and about 6 s at 2× (unchanged).
+
+**Story guide**: one Mack or Pooch tip at a time, pointing at its target.
+- The tips run: road welcome → Depot map → network choice → Back on the road → tap to act → tray → first neighbors online → Needs you → rooms.
+- Chapter-complete tips come back every chapter (on the road, then at the story card).
+- Tips are stored in `storyCampaign.roadTips`. The drive pauses while a tip is up.
+- Tested:
+  - Chapter 1 → 2 by real play
+  - The end-of-Story-One choice → chapter 4
+  - A chapter-9 save
+  - The finished campaign → free build
+
+## Architecture
+
+Network Tycoon is one file (`index.html`): HTML, CSS, and a base64 JSON source map of ES modules (`app.js`, `game/*.js`) loaded through blob URLs. The road and Depot live in `tools/tycoon-road-depot/route-view.js`, which is **appended to app.js** at build time.
+
+`tools/tycoon-road-depot/build.py` rebuilds `index.html` from the **legacy base** (`archive/network-tycoon-legacy/index.html`, main at `c7f1105` before this work):
+1. **Patches app.js**:
+   - The month-end hook calls `rvAfterMonth` instead of the pop-up chain.
+   - `mobileLayout()` returns true under the shell.
+   - `toggleMobileDistrict` opens the Depot neighborhood sheet.
+   - The ledger fixes (`advanceMonthJournaled`, prize and borrowing journaling).
+   - The story coach early-return.
+   - **Lean render**: `render()` runs `renderCharacters()` (keeps the town mood logic), then `ntLeanRender()` (palette, theme, story card, map, mood notices), then returns.
+   - Story card wording updated for the road.
+2. **Slims the page**: replaces `#game` with the map card and story card only (96 element ids removed). `$()` returns a detached stand-in element **only for those removed ids**, so legacy writes and listeners are harmless and old handlers (for example `$('upgrade-btn').click()`, `$('new-game').click()`) still work.
+3. **Prunes CSS** (`css_prune.py`): drops selectors naming a class or id that appears nowhere (markup, game modules, `public/*.js`, workflow-injected markup). Names built in code are kept by prefix or suffix. 376 KB → 330 KB.
+4. Re-embeds the source map (compact JSON).
+
+Key pieces in `route-view.js`:
+- `rv*` = road. `rvLoop`, `rvWeekStep` (calls `showWeek`/`stepMonth`), `rvApplyDefaults`, `rvAfterMonth`, the fork, the lots, the action cards.
+- `dp*` = Depot. `dpRender`, `dpOpenRoom`, `dpOpenDistrict`, the cards, `dpComputeNeeds`, plan snapshots.
+- `nt*` = shell and guide. `ntOpen`/`ntShow`/`ntClose` follow `#game` visibility via a MutationObserver. `ntCoachCheck` is the Story guide.
+- Test hooks: `window.__routeView.{card,lots,glints}`.
+
+Save compatibility: new optional fields `routeFinds` and `storyCampaign.roadTips`. Road preferences live in `localStorage['network-tycoon-route-view-v1']`. Old saves load; a gap in a stuck month is booked once as prize money.
+
+## Rebuild and test (fresh session)
+
+```
+bash /home/claude/network-tycoon-gm/tools/tycoon-road-depot/setup.sh   # harness, sources, engine modules, test saves
+cd /home/claude/network-tycoon-gm && python3 /home/claude/work/build.py
+python3 /home/claude/tools/build.py /home/claude/network-tycoon-gm /home/claude/build   # mirrors the deploy workflow
+bash /home/claude/work/run_all.sh   # rooms, people, cards, native, drive, tray, stuck, story, analytics, story2, a11y, dark, reduce, pacing
+OLD=1 bash /home/claude/work/run_all.sh   # adds the older-save test (about 8 more minutes)
+```
+
+Edit `route-view.js` (and patches in `build.py`) in `/home/claude/work`, then copy them back into `tools/tycoon-road-depot/` before committing. Screenshots go to `/home/claude/shots`.
+
+## Roadmap (next, in suggested order)
+
+1. **Pre-merge pass**: done, except **a swipe test on a real phone** (Gary) and the GTM re-import and GA4 custom definitions (Gary).
+2. **Replace the old game in the portfolio**: done. The one portfolio card already pointed at `/tycoon/`; its text now describes the road and the Depot.
+3. **Graduate the source**: move the modules out of the patch-on-legacy pipeline into a real source folder that the build only embeds. Then delete the dead legacy renderers and handlers.
+4. **Shrink the page**: embed modules as text instead of base64 (base64 is about +33%), remove dead JS, and trim CSS further. The Tycoon page is about 1.44 MB.
+5. **Late-game pressure on the road**: Speed Waves as weather rolling in; The Rival Returns as rival vans and billboards spreading.
+6. **Recurring townsfolk**: named neighbors whose homes you pass, whose letters land in the tray, and whose lives change with your network.
+7. **"While you were away"**: a replay drive on open.
+8. **Art pass**: painted roadside tiles that reuse the map's district art, a better truck, day and night.
+
+## Known limitations
+
+- Road and Depot art is simple canvas and CSS (by design for now).
+- Full legacy desks still open as the original pop-ups (styled, working) one tap from each room.
+- Map-bar swipe has only been tap-tested headless.
+- Legacy desks (one tap from each room) were only contrast-checked for the Cash flow desk; the rest get checked when they are rebuilt in step 3.
+- Dark mode keeps the town map art and the road scene in daylight colors.
+- Later Story chapters were tested by save variants, not a full play-through.
+- The companion layer (`tycoon-companions.js`) still reacts to some events with its own cards.

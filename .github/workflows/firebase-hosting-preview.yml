@@ -46,6 +46,7 @@ on:
       - feat/custom-domain
       - feat/share-button
       - feat/tycoon-late-game
+      - feat/tycoon-route-view
 
 permissions:
   contents: read
