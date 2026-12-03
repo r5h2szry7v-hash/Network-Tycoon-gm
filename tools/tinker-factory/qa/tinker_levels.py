@@ -14,6 +14,8 @@ async def open_with(ctx, save):
     await page.add_init_script("if(!sessionStorage.getItem('q')){sessionStorage.setItem('q',1);localStorage.setItem('tinkerFactory',%s)}" % json.dumps(json.dumps(save)))
     await page.goto(base + '/tinker/', wait_until='load'); await page.wait_for_timeout(700)
     await page.click('#resume-game-button'); await page.wait_for_timeout(1500)
+    for _ in range(2):  # workshop reward or new-part cards
+        if await page.locator('.home-modal:not([hidden])').count(): await page.keyboard.press('Escape'); await page.wait_for_timeout(200)
     return page, logs
 
 async def main():
