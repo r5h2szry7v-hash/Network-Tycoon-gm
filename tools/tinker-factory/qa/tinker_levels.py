@@ -24,7 +24,7 @@ async def main():
         bad = 0
         for lv in levels:
             r = rows[lv]; idx = lv - 1
-            save = {'schemaVersion': 8, 'puzzleGenerationVersion': 3, 'levelIndex': idx, 'solved': list(range(idx)), 'layouts': {str(idx): r['layout']}, 'hintCredits': 0, 'bolts': 0}
+            save = {'schemaVersion': 9, 'puzzleGenerationVersion': 4, 'levelIndex': idx, 'solved': list(range(idx)), 'layouts': {str(idx): r['layout']}, 'hintCredits': 0, 'bolts': 0}
             page, logs = await open_with(ctx, save)
             title = await page.text_content('#mission-title'); placed = await page.evaluate("()=>document.querySelectorAll('#board .cell[data-type]').length")
             await page.click('#run-button'); await page.wait_for_timeout(4000)

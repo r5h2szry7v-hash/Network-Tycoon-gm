@@ -30,7 +30,8 @@ for (let i = 0; i < +last; i++) {
   const stockOk = TYPES.every(t => ((p.stock || {})[t] || 0) >= counts[t]);
   const g = i - HAND; // generated number used by generatedPuzzle for 4-20
   let template;
-  if (i < HAND) template = 'hand-built';
+  if (p.pattern) template = p.role === 'breather' ? 'breather' : p.pattern;
+  else if (i < HAND) template = 'hand-built';
   else if (i < 20) template = g % 8 === 7 ? 'early breather' : (p.targets || []).length && p.switchChallenge ? 'switch + checkpoints' : (p.targets || []).length ? 'checkpoints' : 'open route';
   else template = p.branchChallengeType + (p.signalOrder === 'fuseFirst' ? ' (fuse first)' : '');
   const taps = sol.length + sol.reduce((a, x) => a + (x.type === 'belt' ? x.rotation % 2 : x.rotation % 4), 0);
@@ -40,7 +41,7 @@ for (let i = 0; i < +last; i++) {
     size: n, parts: sol.length, ...counts, walls: (p.walls || []).length, checkpoints: (p.targets || []).length,
     bulbs: (p.signalGoals || []).length, budget: p.partBudget ?? null, stockTotal,
     stockSlack: stockTotal - sol.length, budgetSlack: p.partBudget == null ? null : p.partBudget - sol.length,
-    route, taps, openCells: n * n - (p.walls || []).length - sol.length, fuseFirst: p.signalOrder === 'fuseFirst',
+    route, taps, role: p.role || '', attempt: p.attempt ?? null, openCells: n * n - (p.walls || []).length - sol.length, fuseFirst: p.signalOrder === 'fuseFirst',
     skeleton, tray: JSON.stringify(p.stock), bulbCells: JSON.stringify(p.signalGoals || []), ends: [p.start, p.goal].join('-'), chk: (p.targets || []).slice().sort((a,b)=>a-b), wallCells: (p.walls || []).map(w => w[0] * n + w[1]).sort((a,b)=>a-b), cells: sol.map(x => `${x.index}:${x.type}:${x.rotation}`),
   });
 }
@@ -53,6 +54,12 @@ rows.forEach((r, i) => {
   r.closest = +best.toFixed(3); r.closestLevel = bestLevel;
   r.sameSolutionAs = firstSeen.has(r.skeleton) ? firstSeen.get(r.skeleton) : null;
   if (!firstSeen.has(r.skeleton)) firstSeen.set(r.skeleton, r.level);
+});
+// Repeat rules: no solution reused within 50 levels; at most half the solution squares shared with any of the 50 before.
+rows.forEach((r, i) => {
+  let worst = 0, worstLevel = null;
+  for (let j = Math.max(0, i - 50); j < i; j++) if (rows[j].size === r.size) { const v = jac(r.cells, rows[j].cells); if (v > worst) { worst = v; worstLevel = rows[j].level; } }
+  r.recentOverlap = +worst.toFixed(3); r.recentOverlapLevel = worstLevel;
 });
 rows.forEach(r => { if (r.sameSolutionAs) { const o = rows[r.sameSolutionAs - 1]; r.sameTray = o.tray === r.tray; r.sameBulbs = o.bulbCells === r.bulbCells; r.sameEnds = o.ends === r.ends; r.chkOverlap = +jac(r.chk.map(String), o.chk.map(String)).toFixed(2); r.wallOverlap = +jac(r.wallCells.map(String), o.wallCells.map(String)).toFixed(2); } });
 rows.forEach(r => delete r.cells);
@@ -70,4 +77,9 @@ for (const [a, b] of edges) {
 const later = rows.filter(r => r.level > 20), counts = {};
 for (const r of later) { const base = r.template.replace(/ \(.*\)$/, ''); counts[base] = (counts[base] || 0) + 1; }
 const top = Object.entries(counts).sort((x, y) => y[1] - x[1])[0];
+const breaking = rows.filter(r => r.level > 3 && r.recentOverlap > .5);
+console.log(`repeat rule (overlap over 50% with one of the previous 50 levels): ${breaking.length} levels${breaking.length ? ': ' + breaking.slice(0, 20).map(r => r.level + '~' + r.recentOverlapLevel + ' ' + Math.round(r.recentOverlap * 100) + '%').join(', ') : ''}`);
+const crowded = [];
+for (let w = 0; w * 10 < rows.length; w++) { const c = {}; rows.slice(w * 10, w * 10 + 10).forEach(r => { if (r.role !== 'breather') c[r.template] = (c[r.template] || 0) + 1; }); const most = Object.entries(c).sort((x, y) => y[1] - x[1])[0]; if (most && most[1] > 4) crowded.push(`workshop ${w + 1}: ${most[0]} x${most[1]}`); }
+console.log(`one pattern in more than 4 slots of a workshop: ${crowded.length ? crowded.join(', ') : 'none'}`);
 if (top) console.log(`largest pattern share after level 20: ${top[0]} ${Math.round(100 * top[1] / later.length)}%; levels reusing an earlier solution: ${rows.filter(r => r.sameSolutionAs).length}`);

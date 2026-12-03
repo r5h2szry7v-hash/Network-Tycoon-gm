@@ -20,18 +20,20 @@ async def main():
         b, ctx = await phone(p, reduced=True)
         lv = 5; idx = lv - 1; sol = rows[lv]['layout']
         wrong = dict(list(sol.items())[:-1])  # one part short: the run fails
-        old = {'schemaVersion': 8, 'puzzleGenerationVersion': 3, 'levelIndex': idx, 'solved': [0, 1, 2, 3], 'layouts': {str(idx): wrong, '1': {'20': {'type': 'belt', 'rotation': 0}}},
-               'hintCredits': 2, 'hintStepByLevel': {'3': 1}, 'bolts': 37, 'purchasedByLevel': {'3': 'ramp'}, 'purchasedQuantityByLevel': {'3': 1}, 'bestMedalsByLevel': {'3': 2}, 'soundEnabled': False}
+        old = {'schemaVersion': 8, 'puzzleGenerationVersion': 3, 'levelIndex': idx, 'solved': [0, 1, 2, 3], 'layouts': {str(idx): {'1': {'type': 'belt', 'rotation': 0}}, '1': {'20': {'type': 'belt', 'rotation': 0}}},
+               'hintCredits': 2, 'hintStepByLevel': {'1': 1, '4': 2}, 'bolts': 37, 'purchasedByLevel': {'3': 'ramp'}, 'purchasedQuantityByLevel': {'3': 1}, 'bestMedalsByLevel': {'3': 2}, 'soundEnabled': False}
         page = await ctx.new_page(); logs = []; watch(page, logs)
         await page.add_init_script("if(!sessionStorage.getItem('q')){sessionStorage.setItem('q',1);localStorage.setItem('tinkerFactory',%s)}" % json.dumps(json.dumps(old)))
         await page.goto(base + '/tinker/', wait_until='load'); await page.wait_for_timeout(700)
         await page.screenshot(path=f'{SHOTS}/tinker-p1-home-light.png')
         await page.click('#resume-game-button'); await page.wait_for_timeout(1200)
         placed = await page.evaluate("()=>document.querySelectorAll('#board .cell[data-type]').length")
-        check('old save resumes on level 5 with its layout', placed == len(wrong), f'{placed} parts on board')
+        check('old generation-3 layout on redesigned level 5 is cleared', placed == 0, f'{placed} parts on board')
+        await page.evaluate("(sol)=>{const s=JSON.parse(localStorage.getItem('tinkerFactory'));s.layouts[String(s.levelIndex)]=sol;localStorage.setItem('tinkerFactory',JSON.stringify(s))}", wrong)
+        await page.reload(wait_until='load'); await page.wait_for_timeout(600); await page.click('#resume-game-button'); await page.wait_for_timeout(1000)
         await page.click('#run-button'); await page.wait_for_timeout(3500)
         s = await page.evaluate(SAVE)
-        check('failed run counted and saved as schema 9', s['schemaVersion'] == 9 and s['levelRuns'] == 1 and idx not in s['solved'], f"schema {s['schemaVersion']} runs {s['levelRuns']}")
+        check('failed run counted and saved as schema 9, generation 4', s['schemaVersion'] == 9 and s['puzzleGenerationVersion'] == 4 and s['levelRuns'] == 1 and idx not in s['solved'], f"schema {s['schemaVersion']} runs {s['levelRuns']}")
         check('no level_complete on a failed run', await page.evaluate(EVENTS) == [])
         # finish the machine through a saved layout, as a player would after fixing it
         await page.evaluate("(sol)=>{const s=JSON.parse(localStorage.getItem('tinkerFactory'));s.layouts[String(s.levelIndex)]=sol;localStorage.setItem('tinkerFactory',JSON.stringify(s))}", sol)
@@ -42,8 +44,8 @@ async def main():
         s = await page.evaluate(SAVE); ev = await page.evaluate(EVENTS)
         check('second run solves level 5', idx in s['solved'], f"solved {s['solved']}")
         check('level_complete first clear: level 5, 2 runs', len(ev) == 1 and ev[0]['level'] == 5 and ev[0]['moves'] == 2 and ev[0]['kind'] == 'first' and ev[0]['game'] == 'tinker' and isinstance(ev[0]['seconds'], int), str(ev))
-        kept = s['bolts'] == 42 and s['hintCredits'] == 3 and s['solved'][:4] == [0, 1, 2, 3] and s['purchasedByLevel'] == {'3': 'ramp'} and s['bestMedalsByLevel'].get('3') == 2 and s['layouts'].get('1') and s['hintStepByLevel'] == {'3': 1}
-        check('old progress kept (bolts +5, hints +1, medals, purchases, layouts)', kept, json.dumps({k: s[k] for k in ['bolts', 'hintCredits', 'bestMedalsByLevel', 'purchasedByLevel']}))
+        kept = s['bolts'] == 42 and s['hintCredits'] == 3 and s['solved'][:4] == [0, 1, 2, 3] and s['purchasedByLevel'] == {'3': 'ramp'} and s['bestMedalsByLevel'].get('3') == 2 and s['layouts'].get('1') and s['hintStepByLevel'] == {'1': 1}
+        check('old progress kept (bolts +5, hints +1, medals, purchases, level-2 layout and hint step)', kept, json.dumps({k: s[k] for k in ['bolts', 'hintCredits', 'bestMedalsByLevel', 'purchasedByLevel']}))
         check('new fields present with defaults', s['workshopRewardsClaimed'] == [] and s['seenMechanics'] == [] and s['endlessSetsCleared'] == 0, json.dumps({k: s[k] for k in ['workshopRewardsClaimed', 'seenMechanics', 'endlessSetsCleared', 'levelRuns']}))
         await page.screenshot(path=f'{SHOTS}/tinker-p1-win-light.png')
         await page.emulate_media(color_scheme='dark'); await page.wait_for_timeout(300)
