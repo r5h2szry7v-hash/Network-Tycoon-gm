@@ -1,0 +1,96 @@
+import {offsetDay, seededRandom, shuffled} from "./puzzles.mjs";
+
+export const SAVE_KEY = "nt-daily-puzzle-pack-v1";
+export const GAMES = [
+  {id: "match", name: "Match Garden", icon: "🌻", detail: "Find matching cards"},
+  {id: "tinker", name: "Tinker Factory", icon: "⚙️", detail: "Build a marble machine"},
+  {id: "paws", name: "Pawprint Pursuit", icon: "🐾", detail: "Collect treats and escape"},
+  {id: "flow", name: "Great Flow Expedition", icon: "💧", detail: "Connect the water route"},
+  {id: "rescue", name: "Critter Rescue", icon: "🦊", detail: "Read clues and clear a trail"}
+];
+
+const CAST = [
+  {id: "mack", name: "Mack", image: "/images/dog-dark.webp"},
+  {id: "pooch", name: "Pooch", image: "/images/dog-tan.webp"},
+  {id: "kitty", name: "Kitty", image: "/paws/images/cat-black-sleek.webp"},
+  {id: "kitn", name: "Kit’n", image: "/paws/images/cat-black-fluffy.webp"},
+  {id: "westley", name: "Westley", image: "/paws/images/cat-gray.webp"}
+];
+export const AVATARS = [
+  {id: "fox", name: "Fox", icon: "🦊"}, {id: "frog", name: "Frog", icon: "🐸"},
+  {id: "owl", name: "Owl", icon: "🦉"}, {id: "bee", name: "Bee", icon: "🐝"},
+  {id: "rabbit", name: "Rabbit", icon: "🐰"}, {id: "otter", name: "Otter", icon: "🦦"},
+  {id: "bear", name: "Bear", icon: "🐻"}, {id: "penguin", name: "Penguin", icon: "🐧"},
+  {id: "hedgehog", name: "Hedgehog", icon: "🦔"}, {id: "raccoon", name: "Raccoon", icon: "🦝"},
+  ...CAST
+];
+const GUESTS = [
+  ["Luna Steps", "🌙"], ["Bolt Button", "🔩"], ["Little Fern", "🌿"], ["Nimbus", "☁️"],
+  ["Maple Dash", "🍁"], ["Pebble Pie", "🪨"], ["Pocket Rocket", "🚀"], ["Berry Scout", "🍓"],
+  ["Bluebell", "🪻"], ["Moon Moth", "🦋"], ["Acorn Ace", "🌰"], ["Starling", "⭐"],
+  ["River Skip", "🐟"], ["Tilly Treetop", "🦉"], ["Waffle Whisk", "🧇"], ["Sunny Button", "🌻"]
+];
+
+export function readProgress(raw) {
+  try {
+    const value = JSON.parse(raw);
+    if (value?.days && typeof value.days === "object" && !Array.isArray(value.days)) {
+      if (!AVATARS.some(avatar => avatar.id === value.avatar)) value.avatar = AVATARS[0].id;
+      return value;
+    }
+  } catch {}
+  return {avatar: AVATARS[0].id, days: {}};
+}
+
+export function recordResult(progress, date, game, {won, cost}) {
+  const day = progress.days[date] ??= {};
+  const previous = day[game];
+  if (previous?.won) return previous;
+  const attempts = (previous?.attempts ?? 0) + 1;
+  const score = won ? Math.max(330, 1000 - Math.min(390, Math.max(0, cost)) - (attempts - 1) * 110) : 0;
+  const medal = !won ? null : score >= 900 ? "Gold" : score >= 700 ? "Silver" : "Bronze";
+  const cookies = {Gold: 3, Silver: 2, Bronze: 1}[medal] ?? 0;
+  return day[game] = {attempts, won, score, medal, cookies};
+}
+
+export function streak(progress, date, game) {
+  let cursor = progress.days[date]?.[game]?.won ? date : offsetDay(date, -1);
+  let count = 0;
+  while (progress.days[cursor]?.[game]?.won) {
+    count++;
+    cursor = offsetDay(cursor, -1);
+  }
+  return count;
+}
+
+export function dayTotals(day) {
+  return GAMES.reduce((total, {id}) => {
+    const result = day?.[id];
+    if (!result) return total;
+    total.played++;
+    total.won += Number(result.won);
+    total.score += result.score;
+    total.cookies += result.cookies;
+    return total;
+  }, {played: 0, won: 0, score: 0, cookies: 0});
+}
+
+export function leaderboard(progress, date) {
+  const random = seededRandom("nt-daily-rivals-v1:" + date);
+  const guests = shuffled(GUESTS, random).slice(0, 5)
+    .map(([name, icon]) => ({id: name, name, icon}));
+  const day = progress.days[date];
+  const avatar = AVATARS.find(entry => entry.id === progress.avatar) ?? AVATARS[0];
+  const rivals = [...CAST, ...guests].map((entry, index) => {
+    const ability = [0.86, 0.75, 0.79, 0.72, 0.68][index] ?? (0.37 + random() * 0.49);
+    let score = 0;
+    for (const {id} of GAMES) {
+      const round = 0.75 + random() * 0.50;
+      if (day?.[id]) score += Math.min(985, Math.round(1000 * ability * round));
+    }
+    return {...entry, score, cast: index < CAST.length, tie: random()};
+  });
+  return [...rivals, {...avatar, id: "you", name: "You", score: dayTotals(day).score, tie: 0.5}]
+    .sort((left, right) => right.score - left.score || right.tie - left.tie)
+    .map((entry, index) => ({...entry, rank: index + 1}));
+}

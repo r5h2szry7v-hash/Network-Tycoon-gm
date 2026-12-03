@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
-<head><link rel="manifest" href="/manifest.webmanifest?v=icons-5"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-v5.png"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=cookie-5"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32-v5.png">
+<head>
+<script src="/daily/native.js"></script><link rel="manifest" href="/manifest.webmanifest?v=icons-5"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-v5.png"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=cookie-5"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32-v5.png">
 <script src="/analytics.js"></script>
 <!-- Google Tag Manager -->
 <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!=='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-TS2V39LR');</script>
@@ -521,6 +522,9 @@ html[data-portfolio-color-mode=dark] .cell.tunnel-cell{background:radial-gradien
 
 <script type="module">
 import { mountPortfolioShell } from "../portfolio-shell.js";
+const daily = window.NTDaily;
+const dailyLevel = daily ? [3, 8, 14, 24, 45, 74, 95][daily.tier] : 0;
+const saveKey = daily?.storage("tinkerFactory") ?? "tinkerFactory";
 
 const PARTS = {
   belt: {
@@ -653,7 +657,7 @@ let removeMode = false;
 let removingPart = false;
 let running = false;
 let solved = [];
-let levelIndex = 0;
+let levelIndex = dailyLevel;
 let introCueLevel = -1;
 let firstPuzzleDemoPlayed = false;
 let firstPuzzleDemoToken = 0;
@@ -695,7 +699,7 @@ let hintCue = null;
 let portfolioShell = null;
 
 try {
-  const save = JSON.parse(localStorage.getItem("tinkerFactory") || "null");
+  const save = JSON.parse(localStorage.getItem(saveKey) || "null");
   if (save && Number.isInteger(save.levelIndex)) {
     hasSavedGame = true;
     hintCredits = Number.isInteger(save.hintCredits) ? Math.max(0, Math.min(99, save.hintCredits)) : 0;
@@ -731,7 +735,7 @@ try {
 
 let layouts = {};
 try {
-  const save = JSON.parse(localStorage.getItem("tinkerFactory") || "null");
+  const save = JSON.parse(localStorage.getItem(saveKey) || "null");
   if (save?.layouts && typeof save.layouts === "object") {
     layouts = {...save.layouts};
     if ((save.puzzleGenerationVersion || 1) < 3) {
@@ -785,7 +789,7 @@ function saveGame() {
   placements.forEach((tile, index) => { if (tile && !tile.fixed) layout[index] = { type: tile.type, rotation: tile.rotation }; });
   layouts[levelIndex] = layout;
   try {
-    localStorage.setItem("tinkerFactory", JSON.stringify({ schemaVersion: 9, puzzleGenerationVersion: 6, levelIndex, solved, layouts, hintCredits, hintStepByLevel, bolts, purchasedByLevel, purchasedQuantityByLevel, bestMedalsByLevel, soundEnabled, workshopRewardsClaimed, seenMechanics, endlessSetsCleared, levelRuns, badgesByLevel }));
+    localStorage.setItem(saveKey, JSON.stringify({ schemaVersion: 9, puzzleGenerationVersion: 6, levelIndex, solved, layouts, hintCredits, hintStepByLevel, bolts, purchasedByLevel, purchasedQuantityByLevel, bestMedalsByLevel, soundEnabled, workshopRewardsClaimed, seenMechanics, endlessSetsCleared, levelRuns, badgesByLevel }));
   } catch {}
 }
 // Workshops finished before workshops existed pay out once; saved when the player opens the board.
@@ -971,9 +975,9 @@ function resolvePattern(name, random, lessonSlot) {
   const baseName = forcedBase || (lessonSlot ? (recipe.lessonBase || "route") : recipe.base[Math.floor(random() * recipe.base.length)]);
   return { ...resolvePattern(baseName, random, lessonSlot), ...recipe, baseName };
 }
-function designPuzzle(index, attempt, patternOverride) {
+function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
   const spec = slotSpec(index), patternName = patternOverride || workshopPatterns(spec.w)[spec.k];
-  const random = seededRandom(0x7C3A91 + index * 7919 + attempt * 104729);
+  const random = seededRandom(0x7C3A91 + index * 7919 + attempt * 104729 + seedOffset);
   const lessonSlot = spec.role === "teach" || spec.role === "breather";
   const recipeName = patternName.split("@")[0], pattern = resolvePattern(patternName, random, lessonSlot), baseName = pattern.baseName || patternName;
   const relax = attempt >= 30 ? 2 : 0;
@@ -1409,9 +1413,27 @@ function fallbackPuzzle(index) {
 }
 const GENERATED_PUZZLE_CACHE = new Map();
 function puzzleAt(index) {
+  if (typeof daily !== "undefined" && daily && index === dailyLevel) {
+    if (!GENERATED_PUZZLE_CACHE.has(index)) GENERATED_PUZZLE_CACHE.set(index, buildDailyTinker(index));
+    return GENERATED_PUZZLE_CACHE.get(index);
+  }
   if (LEVELS[index]) return LEVELS[index];
   if (!GENERATED_PUZZLE_CACHE.has(index)) GENERATED_PUZZLE_CACHE.set(index, generatedPuzzle(index));
   return GENERATED_PUZZLE_CACHE.get(index);
+}
+function buildDailyTinker(index) {
+  const recipe = ["route", "springHop", "longHaul", "sideBranch", "fuseFirst", "tunnelShortcut", "fuseGate"][daily.tier];
+  const seed = daily.seed("workbench");
+  const shape = puzzle => JSON.stringify([puzzle.start, puzzle.goal,
+    puzzle.walls.map(cell => cell.join()).sort(), puzzle.solution.map(part => [part.index, part.type, part.rotation]).sort()]);
+  const campaignShape = shape(generatedPuzzle(index));
+  for (const pattern of [recipe, "longHaul"]) {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const puzzle = designPuzzle(index, attempt, pattern, seed);
+      if (puzzle && passesWinCheck(puzzle, index) && shape(puzzle) !== campaignShape) return puzzle;
+    }
+  }
+  throw new Error("Unable to certify the daily workbench");
 }
 function level() { return puzzleUnderTest || puzzleAt(levelIndex); }
 function keyOf(row, col) { return row * gridSizeForLevel(levelIndex) + col; }
@@ -1945,6 +1967,7 @@ app.addEventListener("animationend", event => {
 });
 async function runMachine() {
   if (running) return;
+  daily?.begin();
   stopFirstPuzzleDemo();
   running = true;
   clearTrace();
@@ -2004,6 +2027,7 @@ async function runMachine() {
   if (current.splitterChallenge && current.signalOrder!=="fuseFirst") await animateSignalPaths();
   const firstClear = result.success && !solved.includes(levelIndex);
   const partCount = playerPartCount();
+  daily?.report(result.success, Math.max(0, partCount - current.idealPartCount) * 55);
   lastRunMedals = result.success && current.partBudget != null
     ? (partCount <= current.idealPartCount ? 3 : partCount <= current.idealPartCount + 1 ? 2 : 1)
     : 0;
@@ -2099,6 +2123,7 @@ resetButton.addEventListener("click", () => {
 document.getElementById("home-button").addEventListener("change", event => {
   const destination = event.currentTarget.value;
   if (!destination) return;
+  if (daily) { daily.back(); return; }
   if (destination === "/") { window.location.assign("/"); return; }
   if (running) { event.currentTarget.value = ""; return; }
   document.getElementById("game-screen").hidden = true;
@@ -2127,7 +2152,7 @@ function showGame() {
   } else maybeShowMechanicIntro();
 }
 function startNewGame() {
-  levelIndex = 0;
+  levelIndex = dailyLevel;
   introCueLevel = -1;
   firstPuzzleDemoPlayed = false;
   stopFirstPuzzleDemo();
@@ -2240,6 +2265,7 @@ function showVictorySplash(firstClear) {
   window.setTimeout(() => layer.replaceChildren(), 1400);
 }
 function advancePuzzle() {
+  if (daily) { daily.back(); return; }
   if (!solved.includes(levelIndex)) return;
   document.getElementById("win-modal").hidden = true;
   levelIndex++;
@@ -2279,6 +2305,7 @@ function frontierLevel() {
 }
 function canOpenLevel(index) { return index >= 0 && (solved.includes(index) || index === frontierLevel() || index === levelIndex); }
 function goToLevel(index) {
+  if (daily && index !== dailyLevel) return;
   if (running || !canOpenLevel(index)) return;
   closeModal("workshops-modal");
   if (index !== levelIndex) {
@@ -2543,6 +2570,7 @@ const themes = [
   { id: "ember", label: "Ember glow", tokens: { "--game-accent": "#bf5540", "--game-accent-2": "#d09334", "--game-accent-ink": "#1d2522" } }
 ];
 portfolioShell = await mountPortfolioShell({
+  daily,
   gameId: "tinkerFactory",
   storageKeys: ["tinkerFactory"],
   title: "Tinker Factory",
@@ -2574,6 +2602,15 @@ homeScreenButton.hidden = true;
 if (topActions) {
   topActions.prepend(shellSettingsButton);
   topActions.insertBefore(homeScreenButton, shellSettingsButton.nextSibling);
+}
+if (daily) {
+  document.getElementById("win-next").textContent = "Daily Pack";
+  nextButton.textContent = "Daily Pack";
+  document.getElementById("workshops-button").hidden = true;
+  levelIndex = dailyLevel;
+  loadPlacementsFor(levelIndex);
+  render();
+  showGame();
 }
 </script>
 <script>

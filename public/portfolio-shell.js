@@ -157,13 +157,14 @@ export async function mountPortfolioShell(options = {}) {
   const gameId = String(options.gameId || "");
   if (!/^[a-z][A-Za-z0-9-]{1,39}$/.test(gameId)) throw new Error("A valid portfolio gameId is required.");
   const host = options.mount || document.body;
+  const daily = options.daily;
   const themes = Array.isArray(options.themes) ? options.themes.filter(theme =>
     theme && /^[a-z][a-z0-9-]{0,47}$/.test(theme.id) && typeof theme.label === "string") : [];
   installStyles();
 
   const shell = element("header", { className: "portfolio-shell", "aria-label": "Game portfolio bar" });
   const brand = element("div", { className: "portfolio-shell__brand" });
-  const home = element("a", { className: "portfolio-shell__home", href: options.homeUrl || "/", "aria-label": "Game portfolio", title: "Game portfolio" });
+  const home = element("a", { className: "portfolio-shell__home", href: daily ? daily.view() : options.homeUrl || "/", "aria-label": daily ? "Back to Daily Pack" : "Game portfolio", title: daily ? "Back to Daily Pack" : "Game portfolio" });
   home.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.8l8.5 6.7v8.2a1.4 1.4 0 0 1-1.4 1.4h-4.3v-6.3H9.2v6.3H4.9a1.4 1.4 0 0 1-1.4-1.4z"/></svg>';
   brand.append(home);
   brand.append(element("span", { className: "portfolio-shell__title" }, options.title || gameId));
@@ -211,6 +212,11 @@ export async function mountPortfolioShell(options = {}) {
   document.addEventListener("keydown", escapeClose);
 
   let current = readLocalSettings().settings;
+  if (daily) current = normalizeSettings({
+    ...current,
+    appearance: {...current.appearance, colorMode: daily.colorMode},
+    accessibility: {...current.accessibility, motion: daily.motion}
+  });
   let disposed = false;
   let authUnsubscribe = () => {};
   let cloudConnected = false;
@@ -234,6 +240,10 @@ export async function mountPortfolioShell(options = {}) {
       appearance: { ...current.appearance, ...(patch.appearance || {}) },
       accessibility: { ...current.accessibility, ...(patch.accessibility || {}) }
     });
+    if (daily) {
+      publish(next);
+      return current;
+    }
     const updatedAtMs = Date.now();
     const user = CLOUD?.AUTH.currentUser || null;
     current = writeLocalSettings(next, user?.uid || null, updatedAtMs);
@@ -284,8 +294,10 @@ export async function mountPortfolioShell(options = {}) {
     return cloudConnectPromise;
   };
   const onlineHandler = () => { void connectCloud(); };
-  window.addEventListener("online", onlineHandler);
-  void connectCloud();
+  if (!daily) {
+    window.addEventListener("online", onlineHandler);
+    void connectCloud();
+  }
 
   const media = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   const mediaHandler = () => {

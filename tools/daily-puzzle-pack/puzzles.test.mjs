@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {dayKey, dayTier, offsetDay} from "../../public/daily/puzzles.mjs";
+import {AVATARS, dayTotals, leaderboard, readProgress, recordResult, streak} from "../../public/daily/progress.mjs";
+import {flowFixture, matchFixture, nativeMode, pawsFixture, rescueFixture, tinkerFixture} from "./native-fixtures.mjs";
+
+const MONDAY = "2026-11-30";
+
+test("Eastern calendar, weekday tiers, and native seeds agree", () => {
+  assert.equal(dayKey(new Date("2026-03-08T04:59:59Z")), "2026-03-07");
+  assert.equal(dayKey(new Date("2026-03-08T05:00:00Z")), "2026-03-08");
+  assert.equal(dayKey(new Date("2026-11-02T04:59:59Z")), "2026-11-01");
+  assert.equal(dayKey(new Date("2026-11-02T05:00:00Z")), "2026-11-02");
+  for (let index = 0; index < 7; index++) {
+    const date = offsetDay(MONDAY, index);
+    const mode = nativeMode("match", date);
+    assert.equal(dayTier(date), mode.tier);
+    assert.equal(mode.tier, index);
+    assert.equal(mode.random("deck")(), nativeMode("match", date).random("deck")());
+    assert.notEqual(mode.seed("deck"), nativeMode("match", offsetDay(date, 1)).seed("deck"));
+  }
+  assert.equal(nativeMode("match", "2026-02-30"), undefined);
+  assert.equal(nativeMode("starlight", MONDAY), undefined);
+});
+
+function reachablePaws(puzzle) {
+  const {grid, player, exit, items, cats} = puzzle;
+  const key = ({x,y}) => x + "," + y;
+  const seen = new Set([key(player)]);
+  const queue = [player];
+  for (const {x,y} of queue) {
+    for (const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0]]) {
+      const next = {x:x+dx,y:y+dy};
+      if (grid[next.y]?.[next.x] !== 0 || seen.has(key(next))) continue;
+      seen.add(key(next));
+      queue.push(next);
+    }
+  }
+  assert.ok(seen.has(key(exit)));
+  assert.ok(items.every(([cell]) => seen.has(cell)));
+  assert.ok(cats.every(cat => seen.has(key(cat))));
+}
+
+test("native generators certify unique native decks, pipes, workbenches, mazes, and rescue trails over 52 weeks", () => {
+  const seen = new Map();
+  for (let day = 0; day < 364; day++) {
+    const date = offsetDay(MONDAY, day);
+    const match = matchFixture(date);
+    const counts = new Map();
+    for (const face of match.faces) counts.set(face, (counts.get(face) ?? 0) + 1);
+    assert.ok([...counts.values()].every(count => count === 2), "Match " + date);
+    assert.equal(counts.size, Math.floor(match.cols * match.rows / 2));
+    const flow = flowFixture(date);
+    const tinker = tinkerFixture(date);
+    const paws = pawsFixture(date, true);
+    const desktopPaws = pawsFixture(date, false);
+    const rescue = rescueFixture(date);
+    assert.ok(flow.solvable && !flow.startsSolved, "Flow " + date);
+    assert.ok(tinker.solvable, "Tinker " + date);
+    assert.ok(rescue?.solvable, "Rescue " + date);
+    reachablePaws(paws);
+    reachablePaws(desktopPaws);
+    const workbench = tinker.puzzle;
+    const entries = [
+      ["match", match.faces],
+      ["flow", [flow.cfg.rows, flow.cfg.cols, flow.cfg.path]],
+      ["tinker", [workbench.size, workbench.start, workbench.goal, workbench.walls.map(cell=>cell.join()).sort(),
+        workbench.solution.map(part=>[part.index,part.type,part.rotation]).sort()]],
+      ["paws", [paws.grid, paws.items, paws.cats]],
+      ["desktop-paws", [desktopPaws.grid, desktopPaws.items, desktopPaws.cats]],
+      ["rescue", [rescue.start, rescue.grid.map(cell => cell.hazard), rescue.animals]]
+    ];
+    for (const [game, board] of entries) {
+      const signature = game + ":" + JSON.stringify(board);
+      assert.ok(!seen.has(signature), date + " repeats " + game + " from " + seen.get(signature));
+      seen.set(signature, date);
+    }
+  }
+});
+
+test("results award points once and retain independent streaks and cast", () => {
+  const progress = readProgress("broken storage");
+  const place = () => leaderboard(progress, MONDAY).find(entry => entry.id === "you").rank;
+  const starting = place();
+  assert.equal(recordResult(progress, MONDAY, "tinker", {won: false}).score, 0);
+  assert.ok(place() > starting);
+  const won = recordResult(progress, MONDAY, "tinker", {won: true, cost: 0});
+  assert.ok(place() < 11);
+  assert.equal(won.medal, "Silver");
+  assert.equal(won.attempts, 2);
+  assert.deepEqual(recordResult(progress, MONDAY, "tinker", {won: true, cost: 0}), won);
+  assert.deepEqual(dayTotals(progress.days[MONDAY]), {played: 1, won: 1, score: 890, cookies: 2});
+  const tuesday = offsetDay(MONDAY, 1);
+  assert.equal(streak(progress, tuesday, "tinker"), 1);
+  recordResult(progress, tuesday, "tinker", {won: true, cost: 0});
+  assert.equal(streak(progress, tuesday, "tinker"), 2);
+  assert.equal(streak(progress, tuesday, "match"), 0);
+  assert.equal(streak(progress, offsetDay(tuesday, 2), "tinker"), 0);
+  assert.equal(AVATARS.length, 15);
+  const leaders = leaderboard({...progress, avatar: "westley"}, MONDAY);
+  assert.deepEqual(leaders.filter(entry => entry.cast).map(entry => entry.name).sort(), ["Kitty", "Kit’n", "Mack", "Pooch", "Westley"].sort());
+  assert.equal(leaders.filter(entry => !entry.cast && entry.id !== "you").length, 5);
+});
