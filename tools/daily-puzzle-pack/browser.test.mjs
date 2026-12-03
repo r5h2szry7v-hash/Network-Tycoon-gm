@@ -54,6 +54,30 @@ async function audit(page, name) {
   });
   assert.ok(sizing.scrollWidth <= sizing.viewport + 1, `${name}: horizontal overflow ${JSON.stringify(sizing)}`);
   assert.deepEqual(sizing.undersize, [], `${name}: controls below WCAG 2.5.8 minimum`);
+  if (await page.locator(".dp-maze-board").count()) {
+    const maze = await page.locator(".dp-maze-board").evaluate(element => {
+      const colors = getComputedStyle(element);
+      const luminance = color => [0, 2, 4].map(offset => {
+        const component = parseInt(color.trim().slice(offset + 1, offset + 3), 16) / 255;
+        return component <= .04045 ? component / 12.92 : ((component + .055) / 1.055) ** 2.4;
+      }).reduce((sum, component, index) => sum + component * [.2126, .7152, .0722][index], 0);
+      const ratio = (foreground, background) => {
+        const tones = [foreground, background].map(token => luminance(colors.getPropertyValue(token))).sort((a, b) => a - b);
+        return (tones[1] + .05) / (tones[0] + .05);
+      };
+      return {
+        wallPattern: getComputedStyle(element.querySelector(".dp-wall")).backgroundImage,
+        wall: ratio("--dp-line", "--dp-surface"),
+        patrol: ratio("--dp-negative", "--dp-negative-bg"),
+        treats: ratio("--dp-gold", "--dp-gold-bg"),
+        exit: ratio("--dp-positive", "--dp-positive-bg")
+      };
+    });
+    assert.match(maze.wallPattern, /repeating-linear-gradient/);
+    for (const [marker, contrast] of Object.entries(maze)) {
+      if (marker !== "wallPattern") assert.ok(contrast >= 3, `${name}: ${marker} contrast was ${contrast}`);
+    }
+  }
   if (!axePath) return;
   if (!await page.evaluate(() => !!window.axe)) await page.addScriptTag({path: resolve(axePath)});
   const violations = await page.evaluate(async () => {

@@ -293,10 +293,15 @@ button.dp-cell:not([aria-disabled="true"]) { cursor: pointer; }
   line-height: 1;
   font-size: clamp(.67rem, 2.5vw, 1rem);
 }
-.dp-maze-cell.dp-wall { background: var(--dp-surface); }
+.dp-maze-cell.dp-wall {
+  background: repeating-linear-gradient(135deg, var(--dp-surface) 0 4px, var(--dp-line) 4px 5px);
+}
 .dp-maze-cell.dp-treat { color: var(--dp-gold); background: var(--dp-gold-bg); }
 .dp-maze-cell.dp-exit { color: var(--dp-positive); background: var(--dp-positive-bg); font-weight: 940; }
-.dp-maze-cell.dp-patrol { background: var(--dp-negative-bg); }
+.dp-maze-cell.dp-patrol {
+  background: var(--dp-negative-bg);
+  box-shadow: inset 0 0 0 1px var(--dp-negative);
+}
 .dp-maze-cell img { display: block; width: 83%; height: 83%; object-fit: contain; }
 .dp-maze-cell .dp-avatar { width: 90%; height: 90%; line-height: 1; font-size: inherit; }
 .dp-maze-cell.dp-runner { background: var(--dp-positive-bg); }
@@ -319,7 +324,7 @@ button.dp-cell:not([aria-disabled="true"]) { cursor: pointer; }
 .dp-rescue-grid .dp-clue { font-size: clamp(.7rem, 2vw, .95rem); }
 .dp-cell.is-flagged { color: var(--dp-gold); background: var(--dp-gold-bg); }
 .dp-cell.is-hazard { color: var(--dp-negative); background: var(--dp-negative-bg); }
-.dp-announcement:empty { display: none; }
+.dp-announcement:empty { padding: 0; }
 .dp-announcement {
   color: var(--dp-muted);
   font-size: .86rem;
