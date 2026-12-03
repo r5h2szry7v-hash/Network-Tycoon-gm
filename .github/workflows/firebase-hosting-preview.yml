@@ -280,7 +280,7 @@ jobs:
         with:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_NETWORK_TYCOON_GM }}
           projectId: network-tycoon-gm
-          channelId: map-review
+          channelId: ${{ github.ref_name == 'feat/daily-puzzle-pack' && 'daily-puzzle-pack' || 'map-review' }}
           expires: 7d
           disableComment: true
       - name: Add preview URL to workflow summary
