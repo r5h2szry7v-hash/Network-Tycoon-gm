@@ -3,7 +3,7 @@
 set -u
 cd /home/claude/work
 (pgrep -f tools/serve.js >/dev/null || (nohup node /home/claude/tools/serve.js /home/claude/build/public 8080 /tmp/bytes-8080.log >/tmp/serve.log 2>&1 &)); sleep 1
-run(){ echo "== $1"; shift; timeout 320 "$@" 2>&1 | grep -E "console|Error|Timeout|district now|after ->|after tune|^later|^end|after \{|continued|S1 after|S3 after|^analytics|^a11y|^road list|^card:|issues:|reduce:|^pacing|beats|^PASS|^FAIL|^oldsaves|^[1-4] |^desks|new company|^add room|^contrast|^   [0-9]|^pressure|^road:|^answer:|^herald|^reduce motion|^townsfolk|^new game:|^mid-game:|^older save:|^recap|^away|^home menu|^skip:|^new town|^card|^repair card|^after rush|^depot|^day/night|^portrait|^old save shop|^company tile|^garage|^after buy|^drive bucket|^analytics garage|^frames|^art:|^popup contrast|^   glare" ; }
+run(){ echo "== $1"; shift; timeout 320 "$@" 2>&1 | grep -E "console|Error|Timeout|district now|after ->|after tune|^later|^end|after \{|continued|S1 after|S3 after|^analytics|^a11y|^road list|^card:|issues:|reduce:|^pacing|beats|^PASS|^FAIL|^oldsaves|^[1-4] |^desks|new company|^add room|^contrast|^   [0-9]|^pressure|^road:|^answer:|^herald|^reduce motion|^townsfolk|^new game:|^mid-game:|^older save:|^recap|^away|^home menu|^skip:|^new town|^card|^repair card|^after rush|^depot|^day/night|^portrait|^old save shop|^company tile|^garage|^after buy|^drive bucket|^analytics garage|^frames|^art:|^popup contrast|^   glare|^late game|^analytics herald|^analytics beaten|^story tip" ; }
 run rooms   python3 dp_test.py
 run people  python3 dp2_test.py big
 run cards   python3 card2_test.py
@@ -39,4 +39,5 @@ run pressure python3 pressure_test.py
 run townsfolk python3 townsfolk_test.py
 run recap python3 recap_test.py
 run outage python3 outage_test.py
+run late-game python3 late_game_test.py
 run art python3 art_test.py

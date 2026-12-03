@@ -443,7 +443,7 @@ export function tuneUp(s,id){
 // eight months. Billboards raise competitive pressure (more neighbors leave) while they stand. Happy
 // neighborhoods (80+ happiness, no speed complaints) keep them out, and a neighbor deal takes one down.
 export const rivalReturnRules={firstMonth:55,spacing:36,minNeighborhoods:6,heraldMonths:3,campaignMonths:8,
- maxBillboards:{balanced:5,casual:4},pull:{balanced:.03,casual:.018},answerCost:{balanced:[4000,15],casual:[2500,10]},answerRelief:.08,resist:80};
+ maxBillboards:{balanced:5,casual:4},pull:{balanced:.03,casual:.018},pullCap:{balanced:.2,casual:.16},answerCost:{balanced:[4000,15],casual:[2500,10]},answerRelief:.08,resist:80};
 function rivalReturnState(n){return n.rivalReturn??={count:0,nextMonth:Math.max(rivalReturnRules.firstMonth,n.month+rivalReturnRules.heraldMonths),heralded:false,active:null};}
 export function rivalReturnRival(s){const r=s.rivalReturn?.active;return r?(s.rivals??[]).find(x=>x.id===r.rivalId)??null:null;}
 export function billboardAnswerCost(s,id){const [base,per]=rivalReturnRules.answerCost[s.mode]??rivalReturnRules.answerCost.balanced;return money(Math.max(base,Math.round(district(s,id).subscribers*per/100)*100));}
@@ -459,8 +459,8 @@ function advanceRivalReturn(n,events,activeNetwork){
    events.push(a.billboards.length?`🪧 ${name} packed up its billboards.`:`🪧 You answered every billboard. ${name} gave up!`);
    n.rivalReturnNotice={type:'end',count:r.count,rivalId:a.rivalId,answered,standing:a.billboards.length,month};return;
   }
-  const pull=rules.pull[n.mode]??rules.pull.balanced;
-  for(const id of a.billboards){const d=n.districts.find(x=>x.id===id);if(d&&d.status==='active')d.competitorBonus=clamp(d.competitorBonus+pull,0,.45);}
+  const pull=(rules.pull[n.mode]??rules.pull.balanced)*(activeYearPlan(n,month)==='neighbors'?.5:1),pullCap=rules.pullCap[n.mode]??rules.pullCap.balanced;
+  for(const id of a.billboards){const d=n.districts.find(x=>x.id===id);if(d&&d.status==='active'&&d.competitorBonus<pullCap)d.competitorBonus=Math.min(pullCap,d.competitorBonus+pull);}
   if(placed<cap&&month>a.startMonth){
    const near=new Set([...a.billboards,...a.answered].flatMap(id=>template(id).adjacent));
    const pick=activeNetwork.filter(d=>near.has(d.id)&&!a.billboards.includes(d.id)&&!a.answered.includes(d.id)&&!resistsBillboards(d)).sort((x,y)=>x.satisfaction-y.satisfaction||x.id.localeCompare(y.id))[0];
@@ -493,7 +493,7 @@ export function answerBillboard(s,id){
 }
 function advanceSpeedWaves(n,events,activeNetwork){
  const w=n.speedWaves??={count:0,nextMonth:Math.max(speedWaveRules.firstMonth,n.month+speedWaveRules.heraldMonths),heralded:false};
- const month=n.month+1,rise=speedWaveRules.rise[n.mode]??7;n.speedWaveNotice=null;
+ const month=n.month+1,rise=(speedWaveRules.rise[n.mode]??7)*(activeYearPlan(n,month)==='neighbors'?.67:1);n.speedWaveNotice=null;
  if(!w.heralded&&month>=w.nextMonth-speedWaveRules.heraldMonths&&activeNetwork.length>=speedWaveRules.minNeighborhoods-1){
   const next=speedWaveKind(w.count+1);w.heralded=true;events.push(`📶 Psst! Neighbors are buzzing about ${next.name.replace(' Wave','')}. A Speed Wave is coming soon.`);n.speedWaveNotice={type:'herald',count:w.count+1,kind:next.id,month};
  }
@@ -510,7 +510,7 @@ function advanceSpeedWaves(n,events,activeNetwork){
   if(d.status==='upgrading'){d.speedWish=Math.min(d.speedWish,34);continue;}
   if(d.status!=='active'){d.speedWish=0;continue;}
   d.speedWish=clamp(d.speedWish+rise,0,100);
-  if(d.speedWish>=67)d.competitorBonus=clamp(d.competitorBonus+(speedWaveRules.rivalPull[n.mode]??.008),0,.45);
+  if(d.speedWish>=67){const pullCap=rivalReturnRules.pullCap[n.mode]??rivalReturnRules.pullCap.balanced;if(d.competitorBonus<pullCap)d.competitorBonus=Math.min(pullCap,d.competitorBonus+(speedWaveRules.rivalPull[n.mode]??.008));}
  }
 }
 
@@ -518,7 +518,7 @@ function advanceSpeedWaves(n,events,activeNetwork){
 export const yearPlans={
  growth:{id:'growth',icon:'🌱',name:'Grow the town',detail:'More neighbors sign up. Flyers cost a little each month.'},
  savings:{id:'savings',icon:'🐷',name:'Save money',detail:'Monthly costs shrink. Sign-ups slow a little.'},
- neighbors:{id:'neighbors',icon:'😊',name:'Happy neighbors',detail:'Fewer customers leave and smiles grow. A thank-you program costs a little.'},
+ neighbors:{id:'neighbors',icon:'😊',name:'Happy neighbors',detail:'Fewer customers leave. Rivals and speed wishes bite less.'},
 };
 export function activeYearPlan(s,month=s.month+1){const p=s.yearPlan;return p&&yearPlans[p.focus]&&month>=p.startMonth&&month<=p.endMonth?p.focus:null;}
 export function chooseYearPlan(s,focus){
@@ -1177,7 +1177,7 @@ export function advanceMonth(s          )           {
   const n=cloneGame(s), openingCash=n.cash, pending=n.alerts.splice(0), config=modes[n.mode],previousRegionCount=activeRegionCount(s);
   n.lateGameRisk??={lastCrisisMonth:-100,sequence:0,firstCrisisWarningIssued:false,malwareRecoveryMonths:0,poachingRecoveryMonths:0,poachingHireCap:0,poachingHiresThisMonth:0,retentionPremiumMonthly:0,retentionPremiumMonths:0};
   const savingsActive=Boolean(n.downturnSavingsMonths);
-  const plan=activeYearPlan(n,n.month+1),planGrowth=plan==='growth'?1.12:plan==='savings'?.94:1,planChurn=plan==='neighbors'?.85:1,planCheer=plan==='neighbors'?.6:0;
+  const plan=activeYearPlan(n,n.month+1),planGrowth=plan==='growth'?1.15:plan==='savings'?.9:1,planChurn=plan==='neighbors'?.78:1,planCheer=plan==='neighbors'?.6:0;
   const scenario=campaignScenarios[n.scenario??'classic'];
   let adds=0,churn=0,revenue=0,networkUpkeep=0,opex=(850*config.operatingMultiplier+s.staff*2400*config.operatingMultiplier+specialistPayroll(n))*scenario.operatingFactor+(n.payrollPremiumMonths?1500:0)+(n.lateGameRisk.retentionPremiumMonths?n.lateGameRisk.retentionPremiumMonthly:0)+(n.readyCrewPlan?readyCrewPlans[n.readyCrewPlan].monthlyCost*config.operatingMultiplier:0);
   for(let region=0;region<Math.ceil(n.districts.length/regionSize);region++){
@@ -1358,7 +1358,7 @@ export function advanceMonth(s          )           {
   if(n.mode==='casual'&&n.month>=48&&revenue>0){const share=casualOverheadShare*Math.min(1,(n.month-47)/36);opex+=revenue*share;if(n.month===48)events.push(`📈 Regional overhead begins: billing, support and compliance now cost a share of revenue, rising to ${Math.round(casualOverheadShare*100)}% by year 7.`);}
   if(savingsActive){opex*=.85;networkUpkeep*=.85;}
   // Year plan: growth pays for neighborhood flyers, happy neighbors pays for a thank-you program, savings trims costs.
-  if(plan==='growth')opex+=revenue*.01;else if(plan==='neighbors')opex+=revenue*.008;else if(plan==='savings')opex*=.97;
+  if(plan==='growth')opex+=revenue*.007;else if(plan==='neighbors')opex+=revenue*.005;else if(plan==='savings')opex*=.95;
   const operatingExpenses=money(opex), operatingCashFlow=money(revenue-operatingExpenses);
   n.cash=money(n.cash+operatingCashFlow-interest-principalPaid);
   n.month++;

@@ -2210,6 +2210,7 @@ const speedFaces={happy:'😊',meh:'😐',sad:'😟'},speedWords={happy:'Happy w
 function speedKindById(id){return speedWaveKinds.find(k=>k.id===id)??speedWaveKinds[0];}
 function noteSpeedWave(){
  const notice=game.speedWaveNotice;if(!notice)return;
+ ntEvent('speed_wave',{kind:notice.type==='wave'?notice.kind:'herald'});
  if(notice.type==='wave')game.pendingSpeedWave={count:notice.count,kind:notice.kind,month:notice.month};
  else if(notice.type==='herald'){const k=speedKindById(notice.kind);setTimeout(()=>toast(`📶 Mack: “Neighbors are buzzing about ${k.name.replace(' Wave','')}. A Speed Wave is coming soon. Keep some cash ready!”`),400);}
 }

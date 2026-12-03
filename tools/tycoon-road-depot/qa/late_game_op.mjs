@@ -1,0 +1,209 @@
+// Late-game copy of the QA harness operator (analysis/tycoon_operator.mjs) that also answers The Rival Returns
+// billboards (RIVAL=ignore never answers) and logs late-game decisions, billboards and customers.
+// Network Tycoon: a competent scripted operator that plays the real engine month by month, per campaign
+// scenario, and records the difficulty curve (cash headroom, distress, bankruptcies, career stages, story
+// chapters, victory tracks).
+// Run from a folder holding src/ made by `python3 tycoon_src.py extract index.html src`
+// (with {"type":"module"} in src/package.json):
+//   node tycoon_operator.mjs <out.json> [seeds=20] [months=120] [mode=balanced] [style=competent]
+// style "competent": keeps a cash reserve, builds the best-value reachable district, adds capacity at 85% use,
+// converts to fiber when rich, bids for greenfield regions once the map is built out, answers every event with
+// the sensible option, borrows through the real lender odds when cash runs low.
+// style "eager": same, but builds whenever it can pay (small reserve) — a keen new player.
+import fs from 'fs';
+import path from 'path';
+import { pathToFileURL } from 'url';
+// SRC=<folder> picks which extracted build to play (default ./src), so before/after builds can be compared.
+const SRC = path.resolve(process.env.SRC || './src');
+const G = await import(pathToFileURL(path.join(SRC, 'game/engine.js')).href);
+const { districtTemplates: DT } = await import(pathToFileURL(path.join(SRC, 'game/data.js')).href);
+
+const [out = 'tycoon-op.json', seedsArg = '20', monthsArg = '120', mode = 'balanced', style = 'competent'] = process.argv.slice(2);
+const SEEDS = Array.from({ length: +seedsArg }, (_, i) => 1009 + i * 7919);
+const MONTHS = +monthsArg;
+const SCENARIOS = Object.keys(G.campaignScenarios);
+
+const CHAPTERS = [
+  ['connected', 1], ['customers', 250], ['connected', 4], ['connected', 6], ['reputation', 75], ['regions', 2], ['fiber', 2],
+  ['connected', 10], ['customers', 2000], ['regions', 3], ['profitStreak', 6], ['connected', 16], ['customers', 5000],
+  ['regions', 4], ['fiber', 8], ['profitStreak', 12], ['connected', 24], ['lifetimeRevenue', 5_000_000],
+];
+
+let rngState = 1;
+const rand = () => { rngState = (rngState * 1103515245 + 12345) % 2147483648; return rngState / 2147483648; };
+const tryDo = (s, ...fns) => { for (const f of fns) { try { const r = f(s); if (r) return r.state ?? r; } catch (_) { } } return null; };
+const isOn = d => d.status === 'active' || d.status === 'upgrading';
+const activeCount = s => s.districts.filter(isOn).length;
+const subs = s => s.districts.reduce((a, d) => a + d.subscribers, 0);
+
+const payment = (balance, annualRate = 0.08, months = 36) => { const r = annualRate / 12; return months <= 0 ? balance : r ? balance * r / (1 - (1 + r) ** -months) : balance / months; };
+const debtService = s => s.loans.filter(l => l.balance > 0).reduce((a, l) => a + payment(l.balance, l.annualRate, l.remainingMonths), 0);
+const fixedCost = s => (850 + 2400 * s.staff) * (s.mode === 'casual' ? 0.8 : 1) * G.campaignScenarios[s.scenario].operatingFactor;
+function reserve(s) {
+  const last = s.history.at(-1);
+  const burn = last ? Math.max(0, -(last.operatingCashFlow ?? 0)) : 0;
+  return style === 'eager' ? 5_000 + 2 * burn : 12_000 + 4 * burn + 1500 * s.staff + 3 * debtService(s);
+}
+
+function answerDecision(s) {
+  const e = s.pendingDecision, R = reserve(s);
+  switch (e.type) {
+    case 'storm': case 'failure': {
+      const cost = G.repairRecoveryCost(s, e.cost);
+      return s.cash >= cost + R / 2 ? tryDo(s, x => G.resolveDecision(x, 'fix'), x => G.resolveDecision(x, 'temporary'))
+        : tryDo(s, x => G.resolveDecision(x, 'temporary'), x => G.resolveDecision(x, 'ignore'));
+    }
+    case 'competitor':
+      return tryDo(s, ...(s.cash >= 5000 + R ? ['rebate', 'marketing', 'hold'] : s.cash >= 6000 + R / 2 ? ['marketing', 'hold'] : ['hold']).map(a => x => G.resolveStrategicDecision(x, a)));
+    case 'opportunity':
+      return tryDo(s, ...(s.cash >= 3500 + R ? ['outreach', 'hold'] : ['hold']).map(a => x => G.resolveStrategicDecision(x, a)));
+    case 'housing': return tryDo(s, ...(s.cash >= 9000 + R ? ['premium', 'pass'] : s.cash >= 4000 + R ? ['modest', 'pass'] : ['pass']).map(a => x => G.resolveWorldEvent(x, a)));
+    case 'contract': return tryDo(s, ...(s.cash >= 6500 + R ? ['premium', 'pass'] : s.cash >= 2500 + R / 2 ? ['standard', 'pass'] : ['pass']).map(a => x => G.resolveWorldEvent(x, a)));
+    case 'labor': return tryDo(s, ...(s.cash >= 9000 + R ? ['contractors', 'wages'] : ['wages', 'delay']).map(a => x => G.resolveWorldEvent(x, a)));
+    case 'downturn': return tryDo(s, ...(s.cash >= 4000 + R / 2 ? ['efficiency', 'steady'] : ['steady']).map(a => x => G.resolveWorldEvent(x, a)));
+    case 'grant': {
+      const amb = G.grantOdds(s, true) * 100_000 > G.grantOdds(s, false) * 50_000;
+      return tryDo(s, ...(s.cash >= 2500 ? [amb ? 'ambitious' : 'safe', 'pass'] : ['pass']).map(a => x => G.resolveWorldEvent(x, a)));
+    }
+    case 'crisis': {
+      let plans = []; try { plans = G.crisisPlans(s); } catch (_) { }
+      // Balanced response when it leaves the reserve intact, else the cheapest.
+      const order = [plans[1], plans[2], plans[0]].filter(Boolean).filter(p => s.cash - p.cost >= R / 2);
+      const pick = (order[0] ?? plans.at(-1));
+      return pick ? tryDo(s, x => G.resolveCrisis(x, pick.action, 0)) : null;
+    }
+    default: return null;
+  }
+}
+
+function manage(s) {
+  // Offers and stories
+  if (s.pendingRecruitmentOffer) s = tryDo(s, x => G.resolveRecruitmentOffer(x, x.cash > reserve(x) + 10_000, Math.max(1, G.staffNeeded(x) - x.staff)), x => G.resolveRecruitmentOffer(x, false, 0)) ?? s;
+  if (s.pendingInfrastructureUpgradeOffer) s = tryDo(s, x => G.resolveInfrastructureUpgradeOffer(x, [])) ?? s;
+  if (s.acquisitionOffer && !s.pendingDecision) s = tryDo(s, x => G.resolveAcquisition(x, 'pass')) ?? s;
+  for (const st of (s.communityStories ?? []).filter(x => x.status === 'pending')) {
+    const cost = (() => { try { return G.communitySupportCost(s, st.districtId); } catch (_) { return 1e9; } })();
+    s = tryDo(s, ...(s.cash >= cost + reserve(s) ? ['support', 'listen', 'decline'] : ['listen', 'decline']).map(c => x => G.resolveCommunityStory(x, st.id, c))) ?? s;
+  }
+  // Speed Waves (builds that have them): tune up a neighborhood once its wish shows (😐 or 😟) if cash allows.
+  // WAVES=ignore plays a player who never answers.
+  if (G.tuneUp && process.env.WAVES !== 'ignore') for (const d of s.districts.filter(d => d.status === 'active' && d.speedWish >= 34).sort((a, b) => b.subscribers - a.subscribers)) {
+    let cost; try { cost = G.tuneUpCost(s, d.id); } catch (_) { continue; }
+    if (s.cash >= cost + reserve(s)) { const n = tryDo(s, x => G.tuneUp(x, d.id)); if (n) { s = n; s._tuneUps = (s._tuneUps ?? 0) + 1; } }
+  }
+  // The Rival Returns: answer standing billboards, biggest neighborhood first, if cash allows. RIVAL=ignore never does.
+  if (G.answerBillboard && process.env.RIVAL !== 'ignore') for (const id of [...(s.rivalReturn?.active?.billboards ?? [])].sort((a, b) => (s.districts.find(d => d.id === b)?.subscribers ?? 0) - (s.districts.find(d => d.id === a)?.subscribers ?? 0))) {
+    let cost; try { cost = G.billboardAnswerCost(s, id); } catch (_) { continue; }
+    if (s.cash >= cost + reserve(s)) { const n = tryDo(s, x => G.answerBillboard(x, id)); if (n) { s = n; s._answers = (s._answers ?? 0) + 1; s._answerSpend = (s._answerSpend ?? 0) + cost; } }
+  }
+  // Crews
+  for (let g = 0; g < 6 && G.staffNeeded(s) > s.staff && s.cash > 8000; g++) { const n = tryDo(s, x => G.hire(x)); if (!n) break; s = n; }
+  // Deferred repairs
+  for (const d of s.districts.filter(d => d.deferredRepair)) {
+    const cost = G.repairRecoveryCost(s, d.deferredRepair.cost);
+    if (s.cash >= cost + reserve(s)) s = tryDo(s, x => G.completeDeferredRepair(x, d.id)) ?? s;
+  }
+  // Capacity where the network is nearly full
+  for (const d of s.districts.filter(d => d.status === 'active' && d.capacity > 0 && d.subscribers / d.capacity >= 0.85)) {
+    const cost = G.projectCost(s, d.id, d.technology) * 0.45;
+    if (s.cash >= cost + reserve(s)) s = tryDo(s, x => G.upgrade(x, d.id)) ?? s;
+  }
+  // New builds: best customers-per-dollar first
+  const building = s.districts.filter(d => d.status === 'building').length;
+  const maxBuilds = style === 'eager' ? 4 : 2;
+  const options = s.districts.filter(d => G.canBuild(s, d.id)).map(d => {
+    const t = DT.find(t => t.id === d.id);
+    const quotes = ['fiber', 'coax', 'wireless'].map(tech => ({ tech, cost: (() => { try { return G.quoteConstruction(s, d.id, tech, false).cost; } catch (_) { return Infinity; } })() }));
+    const value = t ? t.premises * t.baseAdoption * (1 - (t.competitorShare ?? 0)) : 1;
+    return { id: d.id, quotes, value, score: value / quotes[1].cost };
+  }).sort((a, b) => b.score - a.score);
+  let started = building;
+  for (const o of options) {
+    if (started >= maxBuilds || s.pendingDecision) break;
+    const R = reserve(s);
+    // Until revenue flows, the company must also carry its fixed costs through construction (+3 months).
+    const months = tech => ({ wireless: 3, coax: 6, fiber: 9 })[tech] + 3;
+    const runway = tech => activeCount(s) ? 0 : (style === 'eager' ? 0 : fixedCost(s) * months(tech));
+    const fits = q => s.cash >= q.cost + R + runway(q.tech);
+    const choice = o.quotes.find(q => q.tech === 'fiber' && fits(q) && s.cash >= q.cost + R + 120_000) ?? o.quotes.find(q => q.tech === 'coax' && fits(q)) ?? o.quotes.find(q => q.tech === 'wireless' && fits(q));
+    if (!choice) continue;
+    const n = tryDo(s, x => G.build(x, o.id, choice.tech)); if (n) { s = n; started++; }
+  }
+  // Growth loan: a profitable company borrows (through the real lender odds) to fund the next good build.
+  const last = s.history.at(-1);
+  if (!s.pendingDecision && started === building && options.length && last && (last.operatingCashFlow ?? 0) > 0 && G.activeLoanCount(s) < (style === 'eager' ? 3 : 2) && s.cash >= G.loanApplicationFee) {
+    const need = options[0].quotes[1].cost + reserve(s) - s.cash, amount = G.loanAmounts(s).find(a => a >= need);
+    if (need > 0 && amount && (style === 'eager' || (last.operatingCashFlow ?? 0) - debtService(s) >= 1.3 * payment(amount))) { const r = tryDo(s, x => G.applyFinancingOutcome(x, rand(), amount)); if (r) s = r; }
+  }
+  // Fiber conversions once comfortable
+  for (const d of s.districts.filter(d => d.status === 'active' && d.technology !== 'fiber')) {
+    let q; try { q = G.quoteConstruction(s, d.id, 'fiber', true); } catch (_) { continue; }
+    if (s.cash >= q.cost + reserve(s) + 150_000) s = tryDo(s, x => G.upgradeTechnology(x, d.id)) ?? s;
+  }
+  // Greenfield regions once the reachable map is built out
+  // ...or, with a healthy surplus, at most once a year while the current map is still being built.
+  const surplus = s.cash >= reserve(s) + 250_000 && s.month - (s._lastBid ?? -99) >= 12;
+  // A story player whose current chapter asks for another region bids as soon as it can afford one.
+  const storyNeedsRegion = s.scenario === 'chapters' && CHAPTERS[s._chapter ?? 0]?.[0] === 'regions' && s.month - (s._lastBid ?? -99) >= 1;
+  if (((!options.length && !building) || surplus || storyNeedsRegion) && s.expansion < 20 && !s.bankrupt) {
+    for (const count of storyNeedsRegion ? [6, 4, 2] : [4, 2]) {
+      let cost; try { cost = G.greenfieldBidCost(s.expansion, count); } catch (_) { continue; }
+      if (s.cash >= cost + reserve(s) + (storyNeedsRegion ? 0 : 100_000) && (s.greenfieldRetryMonth ?? 0) <= s.month) { const n = tryDo(s, x => G.expandFrontier(x, count)); if (n) { s = n; s._lastBid = s.month; break; } }
+    }
+  }
+  // Borrow through the real lender odds when cash is thin
+  if (s.cash < 20_000 && !s.bankrupt && G.activeLoanCount(s) < 3 && s.cash >= G.loanApplicationFee) {
+    const amounts = G.loanAmounts(s);
+    const r = tryDo(s, x => G.applyFinancingOutcome(x, rand(), amounts[0]));
+    if (r) s = r;
+  }
+  return s;
+}
+
+// Year in Review (builds that have it): at each year end pick one focus for the next 12 months.
+// Careful: save money when cash is thin, keep neighbors happy when satisfaction sags, otherwise grow. Bold: always grow.
+// PLANS=off skips the choice (a player who closes the card).
+function planYear(s) {
+  if (!G.chooseYearPlan || process.env.PLANS === 'off' || s.month === 0 || s.month % 12 || (s.yearReviewsDone ?? 0) >= s.month / 12) return s;
+  const on = s.districts.filter(isOn), sat = on.length ? on.reduce((a, d) => a + d.satisfaction, 0) / on.length : 75;
+  const focus = process.env.PLANFORCE || (style === 'eager' ? 'growth' : s.cash < reserve(s) + 60_000 ? 'savings' : sat < 68 ? 'neighbors' : 'growth');
+  s = tryDo(s, x => G.chooseYearPlan(x, focus)) ?? s; (s._plans ??= []).push(focus); return s;
+}
+
+function play(scenario, seed) {
+  rngState = seed;
+  let s = G.createGame(mode, 'Cedar Bay', seed, 'Beacon Broadband', '⚡', scenario);
+  const log = [], chapterMonth = [], stageMonth = { 0: 0 };
+  let profitStreak = 0, chapter = 0, minCash = s.cash, distress = 0, errors = 0;
+  for (let m = 1; m <= MONTHS; m++) {
+    const before = { d: !!s.pendingDecision, rec: !!s.pendingRecruitmentOffer, inf: !!s.pendingInfrastructureUpgradeOffer, acq: !!s.acquisitionOffer, story: (s.communityStories ?? []).some(x => x.status === 'pending'), wave: !!s.speedWaveNotice && s.speedWaveNotice.type !== 'herald', wish: s.districts.some(d => d.status === 'active' && d.speedWish >= 34), rival: !!s.rivalReturnNotice && s.rivalReturnNotice.type !== 'herald' && s.rivalReturnNotice.type !== 'end', board: (s.rivalReturn?.active?.billboards.length ?? 0) > 0, year: s.month > 0 && s.month % 12 === 0, board_alert: (s.boardAlertSeq ?? 0) > (s._seenAlerts ?? 0) };
+    s._seenAlerts = s.boardAlertSeq ?? 0;
+    const decided = Object.entries(before).filter(([, v]) => v).map(([k]) => k);
+    for (let g = 0; g < 8 && s.pendingDecision; g++) { const n = answerDecision(s); if (!n) break; s = n; }
+    s = manage(s);
+    s = planYear(s);
+    for (let g = 0; g < 8 && s.pendingDecision; g++) { const n = answerDecision(s); if (!n) break; s = n; }
+    if (s.pendingDecision) { errors++; break; }
+    try { s = G.advanceMonth(s); } catch (e) { errors++; log.push({ month: m, error: String(e).slice(0, 100) }); break; }
+    const l = s.history.at(-1);
+    profitStreak = (l.operatingCashFlow ?? 0) > 0 ? profitStreak + 1 : 0;
+    const stats = { connected: activeCount(s), customers: subs(s), regions: G.activeRegionCount(s), fiber: s.districts.filter(d => isOn(d) && d.technology === 'fiber').length, reputation: s.reputation, profitStreak, lifetimeRevenue: s.history.reduce((a, h) => a + (h.revenue ?? 0), 0) };
+    while (chapter < CHAPTERS.length && stats[CHAPTERS[chapter][0]] >= CHAPTERS[chapter][1]) { chapterMonth.push(s.month); chapter++; }
+    s._chapter = chapter;
+    const stage = s.career?.stage ?? 0; if (stageMonth[stage] === undefined) for (let k = 0; k <= stage; k++) stageMonth[k] ??= s.month;
+    minCash = Math.min(minCash, s.cash); if (s.cash < 15_000 || s.bankrupt) distress++;
+    log.push({ month: s.month, waves: s.speedWaves?.count ?? 0, wish: s.districts.filter(d => d.speedWish > 0).length, sad: s.districts.filter(d => d.speedWish >= 67 && d.status === 'active').length, cash: Math.round(s.cash), ocf: Math.round(l.operatingCashFlow ?? 0), revenue: Math.round(l.revenue ?? 0), subs: stats.customers, active: stats.connected, regions: stats.regions, stage, chapter, rep: s.reputation, districts: s.districts.length, expansion: s.expansion, loans: G.activeLoanCount(s), bankrupt: !!s.bankrupt, decided, boards: s.rivalReturn?.active?.billboards.length ?? 0, campaigns: s.rivalReturn?.count ?? 0, achieved: Object.keys(s.victory?.achieved ?? {}).length });
+    if (s.bankrupt) break;
+  }
+  return { scenario, seed, mode, style, plans: s._plans ?? [], tuneUps: s._tuneUps ?? 0, answers: s._answers ?? 0, answerSpend: s._answerSpend ?? 0, bankruptMonth: s.bankrupt ? s.month : null, minCash: Math.round(minCash), distressMonths: distress, chapterMonth, stageMonth, victory: s.victory?.achieved ?? {}, errors, log };
+}
+
+const runs = [];
+for (const sc of SCENARIOS) for (const seed of SEEDS) runs.push(play(sc, seed));
+fs.writeFileSync(out, JSON.stringify(runs));
+const med = a => { const v = a.filter(x => x != null).sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : null; };
+for (const sc of SCENARIOS) {
+  const r = runs.filter(x => x.scenario === sc);
+  const at = m => med(r.map(x => x.log.find(l => l.month === m)?.cash ?? (x.bankruptMonth ? -1 : null)));
+  console.log(`${sc.padEnd(10)} bankrupt ${r.filter(x => x.bankruptMonth).length}/${r.length} (median month ${med(r.map(x => x.bankruptMonth)) ?? '-'}) | distress months ${med(r.map(x => x.distressMonths))} | min cash ${med(r.map(x => x.minCash))} | cash m6 ${at(6)} m12 ${at(12)} m24 ${at(24)} m60 ${at(60)} | stage1-4 months ${[1, 2, 3, 4].map(k => med(r.map(x => x.stageMonth[k])) ?? '-').join('/')} | chapters done ${med(r.map(x => x.chapterMonth.length))} | victory tracks ${med(r.map(x => Object.keys(x.victory).length))} | errors ${r.reduce((a, x) => a + x.errors, 0)}`);
+}

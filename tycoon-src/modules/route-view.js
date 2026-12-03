@@ -257,7 +257,7 @@ function rrAnswer(id){
 }
 function rrNotice(){
  const n=game?.rivalReturnNotice;if(!n||n.month!==game.month)return null;const rival=(game.rivals??[]).find(r=>r.id===n.rivalId),name=rival?.name??'A rival';
- ntEvent('rival_campaign',{kind:n.type});
+ ntEvent('rival_campaign',n.type==='end'?{kind:'end',how:n.standing?'left':'beaten'}:{kind:n.type});
  if(n.type==='herald')return {t:`🪧 Rumor: ${name} is planning a comeback. Happy neighborhoods keep rivals out!`};
  if(n.type==='start')return {t:`🪧 ${name} is back! Billboards are going up. Tap one to answer it.`,id:n.districtId};
  if(n.type==='spread')return {t:`🪧 ${name} billboards spread to ${byId(n.districtId)?.name}.`,id:n.districtId};
@@ -401,7 +401,7 @@ function ntTips(){
   {id:'road-tap',when:()=>ntScreen==='road'&&built,pup:'Mack',line:'Tap any neighborhood, badge or rival van to act on it right here on the road.',target:'[data-rv-scene]',top:true},
   {id:'road-tray',when:()=>ntScreen==='road'&&rvTrayItems().some(x=>x.kind!=='story'&&x.kind!=='cash'),pup:'Pooch',line:'Choices wait down here. Skip one and Mack picks the safe option at the end of the month.',target:'[data-rv-tray]',top:true},
   {id:'road-letter',when:()=>ntScreen==='road'&&tfUnread().length>0,pup:'Pooch',line:'A neighbor wrote to you! Letters show how people’s lives change with your network. Tap the letter to read it.',target:'[data-rv-tray]',top:true},
-  {id:'road-online',when:()=>ntScreen==='road'&&online,pup:'Mack',line:'Our first neighbors are online! Watch the windows light up as more homes join each week.',target:null,top:true},
+  {id:'road-wave',when:()=>ntScreen==='road'&&speedWishDistricts(game).some(d=>d.status==='active'),pup:'Mack',line:'A Speed Wave! Clouds mean neighbors want more speed. Tap a cloudy neighborhood for a quick Tune-Up, or switch it to Fast Fiber.',target:'[data-rv-scene]',top:true},   {id:'road-rival',when:()=>ntScreen==='road'&&(game.rivalReturn?.active?.billboards?.length??0)>0,pup:'Pooch',line:'A rival put up billboards! Tap one to answer it with a neighbor deal. Happy neighborhoods keep billboards out.',target:'[data-rv-scene]',top:true},   {id:'road-online',when:()=>ntScreen==='road'&&online,pup:'Mack',line:'Our first neighbors are online! Watch the windows light up as more homes join each week.',target:null,top:true},
   {id:'depot-needs',when:()=>ntScreen==='depot'&&!dpSheet&&dpNeeds.length>0&&built,pup:'Pooch',line:'“Needs you” shows the most useful things to do right now. Start there when you’re not sure.',target:'.dp-needs',top:true},
   {id:'depot-rooms',when:()=>ntScreen==='depot'&&!dpSheet&&online,pup:'Mack',line:'Rooms hold everything else: building, money, people and your company. Time stays paused while you look around.',target:'.dp-rooms',top:true},
  ];
