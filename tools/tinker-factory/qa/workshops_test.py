@@ -35,7 +35,7 @@ async def main():
             if not dark:
                 s = await page.evaluate(SAVE)
                 check('finished workshops rewarded on first load', vis and s['bolts'] == 80 and s['hintCredits'] == 4 and s['workshopRewardsClaimed'] == [1, 2], f"{title} bolts {s['bolts']} hints {s['hintCredits']} claimed {s['workshopRewardsClaimed']}")
-                check('splitter counted as seen for a player past it', 'splitter' in s['seenMechanics'], str(s['seenMechanics']))
+                check('stars and splitter counted as seen for a player past them', 'splitter' in s['seenMechanics'] and 'star' in s['seenMechanics'] and 'gear' not in s['seenMechanics'], str(s['seenMechanics']))
                 await page.click('#workshop-reward-modal [data-close-modal]:not(.home-dialog-close)'); await page.wait_for_timeout(300)
                 line = await page.text_content('#workshop-line')
                 check('workshop line on the level screen', line == 'Workshop 3 · Signal Room · 3 of 10', line)
@@ -72,7 +72,7 @@ async def main():
             await page.close()
         # 3. Finishing workshop 3 on a win pays its reward and says so.
         lv = 30; idx = lv - 1
-        save = {'schemaVersion': 9, 'puzzleGenerationVersion': 3, 'levelIndex': idx, 'solved': list(range(idx)), 'layouts': {str(idx): rows[lv]['layout']}, 'hintCredits': 0, 'bolts': 10, 'workshopRewardsClaimed': [1, 2], 'seenMechanics': ['splitter', 'gear'], 'endlessSetsCleared': 0, 'levelRuns': 0}
+        save = {'schemaVersion': 9, 'puzzleGenerationVersion': 4, 'levelIndex': idx, 'solved': list(range(idx)), 'layouts': {str(idx): rows[lv]['layout']}, 'hintCredits': 0, 'bolts': 10, 'workshopRewardsClaimed': [1, 2], 'seenMechanics': ['star', 'splitter', 'twoBulbs', 'gear', 'fuseFirst'], 'endlessSetsCleared': 0, 'levelRuns': 0}
         page = await open_with(ctx, save, logs)
         await page.click('#run-button'); await page.wait_for_timeout(4500)
         s = await page.evaluate(SAVE); wl = await page.text_content('#win-workshop'); shown = await page.is_visible('#win-workshop')
@@ -81,8 +81,8 @@ async def main():
         await page.click('#win-next'); await page.wait_for_timeout(800)
         line = await page.text_content('#workshop-line'); check('next puzzle opens workshop 4', line == 'Workshop 4 · Spring Loft · 1 of 10', line)
         await page.close()
-        # 4. New-part card the first time gears appear.
-        save = {'schemaVersion': 9, 'puzzleGenerationVersion': 3, 'levelIndex': 24, 'solved': list(range(24)), 'layouts': {}, 'hintCredits': 0, 'bolts': 10, 'workshopRewardsClaimed': [1, 2], 'seenMechanics': ['splitter'], 'endlessSetsCleared': 0, 'levelRuns': 0}
+        # 4. New-part card the first time gears appear (level 41, workshop 5).
+        save = {'schemaVersion': 9, 'puzzleGenerationVersion': 4, 'levelIndex': 40, 'solved': list(range(40)), 'layouts': {}, 'hintCredits': 0, 'bolts': 10, 'workshopRewardsClaimed': [1, 2, 3, 4], 'seenMechanics': ['star', 'splitter', 'twoBulbs'], 'endlessSetsCleared': 0, 'levelRuns': 0}
         for dark in (False, True):
             page = await open_with(ctx, save, logs, dark)
             vis = await page.is_visible('#intro-modal'); title = await page.text_content('#intro-title')

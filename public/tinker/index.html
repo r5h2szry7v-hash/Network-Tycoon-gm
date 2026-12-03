@@ -250,12 +250,12 @@ html[data-portfolio-color-mode=dark] .mission-icon{background:color-mix(in srgb,
   #game-screen .bolt-chip strong{font-size:1.08em}
   #game-screen .bolt-chip span{font-size:.62em}
   #game-screen .layout{gap:4px!important}
-  #game-screen .workbench{padding:7px;border-radius:14px}
+  #game-screen .workbench{padding:7px 4px;border-radius:14px}
   #game-screen .mission{gap:7px;padding:7px 8px;margin-bottom:5px;border-radius:11px}
   #game-screen .mission-icon{width:29px;height:29px;font-size:16px}
   #game-screen .mission p{font-size:.76em;line-height:1.18}
   #game-screen .board-heading{margin-bottom:4px}
-  #game-screen .board-wrap{padding:5px 2px;border-radius:11px}
+  #game-screen .board-wrap{padding:5px 1px;border-radius:11px}
   #game-screen .board-grid{width:100%;gap:2px}
   #game-screen .board-head,#game-screen .board-row{gap:2px}
   #game-screen .gate{width:18px;height:20px;font-size:12px}
@@ -306,6 +306,7 @@ html[data-portfolio-color-mode=dark] .mission-icon{background:color-mix(in srgb,
 .workshop-reward{margin-top:-4px}
 .intro-part{display:grid;place-items:center;width:64px;height:64px;margin:4px auto 10px;border-radius:18px;border:1px solid var(--game-line);background:color-mix(in srgb,var(--game-accent-2) 12%,var(--game-surface))}
 .intro-part .part-icon{width:46px;height:46px}
+.intro-part{font-size:30px;line-height:1;color:#d89a34}
 .intro-lines{margin:0 0 16px;padding-left:20px;color:var(--game-ink)}
 .intro-lines li{margin:0 0 6px}
 </style>
@@ -582,9 +583,14 @@ const WORKSHOPS = [
   { name: "Fuse Lab", blurb: "Light the bulb before the bell" },
   ...Array.from({ length: 14 }, () => ({ name: "Mixed workshop", blurb: "Everything you have learned so far" }))
 ];
+// "New in the workshop" cards, shown the first time a puzzle uses each idea. "from" is the first level (index) that
+// teaches it, so a player already past that point is not shown the card again.
 const MECHANIC_INTROS = {
-  splitter: { title: "New part: the splitter", lines: ["The splitter sends the marble on to the bell and a glowing fuse down its side path.", "Lead the fuse to the bulb. The bell and the bulb both have to work."] },
-  gear: { title: "New part: gears", lines: ["Gears only work in pairs on the marble's path.", "Each gear spins the other way from the one before, steering the marble."] }
+  star: { from: 10, icon: "★", title: "New: starred squares", lines: ["A star marks a square the marble must roll through.", "Pass every star, in any order, then ring the bell.", "The tray now has a part limit. Fewer parts earn more medals."] },
+  splitter: { from: 20, title: "New part: the splitter", lines: ["The splitter sends the marble on to the bell and a glowing fuse down its side path.", "Lead the fuse to the bulb. The bell and the bulb both have to work."] },
+  twoBulbs: { from: 30, icon: "💡💡", title: "New: two bulbs", lines: ["Each bulb needs its own splitter and its own fuse.", "Light both bulbs and ring the bell to finish."] },
+  gear: { from: 40, title: "New part: gears", lines: ["Gears only work in pairs on the marble's path.", "Each gear spins the other way from the one before, steering the marble."] },
+  fuseFirst: { from: 50, icon: "⚡", title: "New: the fuse goes first", lines: ["On these machines the fuse runs before the marble.", "Build both routes as usual; only the order changes."] }
 };
 const MEDAL_SYMBOL = "⚙";
 const DIRS = ["E", "S", "W", "N"];
@@ -608,7 +614,7 @@ let levelIndex = 0;
 let introCueLevel = -1;
 let firstPuzzleDemoPlayed = false;
 let firstPuzzleDemoToken = 0;
-function gridSizeForLevel(index) { return index < 5 ? 5 : index < 12 ? 6 : 7; }
+function gridSizeForLevel(index) { return index < LEVELS.length ? 5 : slotSpec(index).size; }
 function migrateLegacyLayout(layout, size) {
   if (!layout || size <= 5 || typeof layout !== "object") return layout;
   const migrated = {};
@@ -662,7 +668,7 @@ try {
     placements = Array(gridSizeForLevel(levelIndex) ** 2).fill(null);
     solved = Array.isArray(save.solved) ? save.solved.filter(n => Number.isInteger(n) && n >= 0) : [];
     const saved = save.layouts && save.layouts[levelIndex];
-    const generation = save.puzzleGenerationVersion || 1, staleGeneratedLayout = (generation < 2 && levelIndex >= 20) || (generation < 3 && (levelIndex === 2 || levelIndex >= 20));
+    const generation = save.puzzleGenerationVersion || 1, staleGeneratedLayout = (generation < 2 && levelIndex >= 20) || (generation < 3 && (levelIndex === 2 || levelIndex >= 20)) || (generation < 4 && levelIndex >= LEVELS.length);
     const activeLayout = staleGeneratedLayout ? null : (save.schemaVersion < 4 ? migrateLegacyLayout(saved, gridSizeForLevel(levelIndex)) : saved);
     if (activeLayout && typeof activeLayout === "object") {
       for (const [key, tile] of Object.entries(activeLayout)) {
@@ -684,6 +690,11 @@ try {
       // Level 3 and levels 21+ were redesigned; their old part layouts and hint steps no longer fit.
       for (const key of Object.keys(layouts)) if (Number(key) >= 20 || Number(key) === 2) delete layouts[key];
       hintStepByLevel = Object.fromEntries(Object.entries(hintStepByLevel).filter(([key]) => Number(key) < 20 && Number(key) !== 2));
+    }
+    if ((save.puzzleGenerationVersion || 1) < 4) {
+      // Generation 4 redesigned every generated level (4 onward); their old layouts and hint steps no longer fit.
+      for (const key of Object.keys(layouts)) if (Number(key) >= LEVELS.length) delete layouts[key];
+      hintStepByLevel = Object.fromEntries(Object.entries(hintStepByLevel).filter(([key]) => Number(key) < LEVELS.length));
     }
     if (save.schemaVersion < 4) {
       for (const [key, savedLayout] of Object.entries(layouts)) {
@@ -716,7 +727,7 @@ function saveGame() {
   placements.forEach((tile, index) => { if (tile) layout[index] = tile; });
   layouts[levelIndex] = layout;
   try {
-    localStorage.setItem("tinkerFactory", JSON.stringify({ schemaVersion: 9, puzzleGenerationVersion: 3, levelIndex, solved, layouts, hintCredits, hintStepByLevel, bolts, purchasedByLevel, purchasedQuantityByLevel, bestMedalsByLevel, soundEnabled, workshopRewardsClaimed, seenMechanics, endlessSetsCleared, levelRuns }));
+    localStorage.setItem("tinkerFactory", JSON.stringify({ schemaVersion: 9, puzzleGenerationVersion: 4, levelIndex, solved, layouts, hintCredits, hintStepByLevel, bolts, purchasedByLevel, purchasedQuantityByLevel, bestMedalsByLevel, soundEnabled, workshopRewardsClaimed, seenMechanics, endlessSetsCleared, levelRuns }));
   } catch {}
 }
 // Workshops finished before workshops existed pay out once; saved when the player opens the board.
@@ -730,248 +741,397 @@ function shuffleWith(items, random) {
   for (let i = result.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [result[i], result[j]] = [result[j], result[i]]; }
   return result;
 }
-function generatedPuzzle(index) {
-  if(index>=20) return generatedBranchPuzzle(index);
-  const generatedNumber = index - LEVELS.length;
-  const size = gridSizeForLevel(index);
-  const random = seededRandom(0x71A9C3 + generatedNumber * 7919);
-  const breather = generatedNumber % 8 === 7;
-  const precisionBuild = generatedNumber >= 4 && !breather;
-  const checkpointCount = breather ? 0 : generatedNumber >= 12 ? 3 : generatedNumber >= 4 ? 2 : 0;
-  const switchChallenge = generatedNumber >= 8 && !breather;
-  const stage = Math.floor(Math.max(0, index - 5) / 7);
-  const minLength = breather ? size : Math.min(size + 2 + stage * 2, size * size - 2);
-  const maxLength = breather ? size + 2 : Math.min(size * 2 + stage * 3, size * size - 1);
-  const minTurns = breather ? 0 : Math.min(1 + stage, 5);
-  const maxTurns = breather ? 1 : Math.min(3 + stage, 8);
-  let route = null;
-  for (let attempt = 0; attempt < 18 && !route; attempt++) {
-    const start = Math.floor(random() * size);
-    const goal = breather ? start : Math.floor(random() * size);
-    const path = [{ row: start, col: 0 }];
-    const visited = new Set([start * size]);
-    let budget = 6000;
-    function walk(previousDir, turns) {
-      if (--budget < 0) return false;
-      const at = path[path.length - 1];
-      if (at.col === size - 1 && at.row === goal) {
-        if (path.length >= minLength && path.length <= maxLength && turns >= minTurns && turns <= maxTurns) return true;
-        return false;
-      }
-      if (path.length >= maxLength) return false;
-      const options = shuffleWith(DIRS.map(dir => ({dir, vector: VECTORS[dir]})), random);
-      for (const option of options) {
-        if (path.length === 1 && option.dir !== "E") continue;
-        const row = at.row + option.vector[0], col = at.col + option.vector[1];
-        if (row < 0 || row >= size || col < 0 || col >= size) continue;
-        const key = row * size + col;
-        if (visited.has(key)) continue;
-        if (row === goal && col === size - 1 && path.length + 1 < minLength) continue;
-        const nextTurns = turns + (option.dir === previousDir ? 0 : 1);
-        if (nextTurns > maxTurns) continue;
-        visited.add(key); path.push({row, col});
-        if (walk(option.dir, nextTurns)) return true;
-        path.pop(); visited.delete(key);
-      }
-      return false;
-    }
-    if (walk("E", 0)) route = path.map(point => ({...point}));
+// ---- Puzzle design (generation version 4): workshops of ten, slot roles, pattern recipes ----
+// Every generated puzzle is built from its level number alone, then checked with the game's own win check
+// (findPath + findSignalPaths) before it is used; a failed design is thrown away and rebuilt from the next seed.
+var puzzleUnderTest = null;
+function slotSpec(index) {
+  const w = Math.floor(index / 10), k = index % 10;
+  const role = k === 0 ? "teach" : k <= 2 ? "practise" : k <= 5 ? "combine" : k === 6 ? "breather" : k <= 8 ? "stretch" : "foreman";
+  let spec;
+  if (w === 0) {
+    // Starter Bench: levels 1-3 are hand-built; 4-10 stay small and have no part limit.
+    spec = [null, null, null,
+      { size: 5, parts: [6, 8], turns: [1, 3], spare: 2, walls: [2, 3] },
+      { size: 5, parts: [7, 9], turns: [2, 4], spare: 2, walls: [2, 4] },
+      { size: 6, parts: [8, 11], turns: [2, 4], spare: 2, walls: [3, 5] },
+      { size: 5, parts: [5, 7], turns: [1, 2], spare: 2, walls: [0, 2] },
+      { size: 6, parts: [9, 12], turns: [3, 5], spare: 1, walls: [4, 6] },
+      { size: 6, parts: [10, 13], turns: [3, 6], spare: 1, walls: [4, 7] },
+      { size: 6, parts: [10, 12], turns: [4, 6], spare: 1, walls: [5, 7] }][k];
+    spec = { ...spec, stars: [0, 0], budget: false };
+  } else {
+    spec = {
+      teach: { size: 5, parts: [5, 8], turns: [w === 2 ? 0 : 1, 2], spare: 2, stars: w === 1 ? [1, 1] : [0, 0], walls: [1, 3] },
+      practise: { size: 6, parts: [8, 11], turns: [1, 4], spare: 2, stars: [0, 1], walls: [3, 6] },
+      combine: { size: 7, parts: [12, 14], turns: [2, 6], spare: 1, stars: [1, 2], walls: [7, 11] },
+      breather: { size: w <= 2 ? 5 : 6, parts: w <= 2 ? [5, 7] : [6, 7], turns: [1, 3], spare: 2, stars: [0, 0], walls: [1, 3] },
+      stretch: { size: 7, parts: [14, 16], turns: [3, 7], spare: k === 7 ? 1 : 0, stars: [2, 3], walls: [9, 13] },
+      foreman: { size: 7, parts: [15, 17], turns: [4, 8], spare: 0, stars: [3, 3], walls: [11, 15] }
+    }[role];
+    if (w === 3 && role === "teach") spec = { ...spec, size: 6, parts: [8, 11] }; // two bulbs need a little more room
+    // Combine, stretch and foreman machines grow a little with each workshop up to workshop 10, then hold steady.
+    const grow = ["combine", "stretch", "foreman"].includes(role) ? Math.round(Math.max(0, Math.min(w, 9) - 1) * .75) : 0;
+    spec = { ...spec, parts: [spec.parts[0] + grow, spec.parts[1] + grow], turns: [spec.turns[0], spec.turns[1] + Math.ceil(grow / 2)] };
+    spec = { ...spec, budget: role !== "breather" };
   }
-  if (!route) {
-    const row = Math.floor(random() * size);
-    route = Array.from({length:size}, (_, col) => ({row, col}));
-  }
-  const solution = [];
-  const counts = {belt:0, ramp:0, gear:0, switch:0, spring:0};
-  let turns = 0;
-  const directionBetween = (a, b) => DIRS.find(dir => { const v=VECTORS[dir]; return a.row+v[0]===b.row && a.col+v[1]===b.col; });
-  let forcedSwitchAt = -1;
-  if (switchChallenge) {
-    forcedSwitchAt = route.findIndex((point, i) => i > 0 && i < route.length - 1
-      && directionBetween(route[i-1], point) !== directionBetween(point, route[i+1]));
-  }
-  for (let i=0; i<route.length; i++) {
-    const incoming = i === 0 ? "E" : directionBetween(route[i-1], route[i]);
-    const outgoing = i === route.length-1 ? "E" : directionBetween(route[i], route[i+1]);
-    const indexAt = route[i].row * size + route[i].col;
-    let type, rotation;
-    if (incoming === outgoing) {
-      const gearRoll = random();
-      if (!breather && gearRoll < Math.min(.08 + stage*.025, .18)) { type="belt"; rotation=(incoming === "N" || incoming === "S") ? 1 : 0; }
-      else { type="belt"; rotation=(incoming === "N" || incoming === "S") ? 1 : 0; }
-    } else {
-      turns++;
-      const entry = opposite(incoming);
-      if (!breather && (i === forcedSwitchAt || random() < .14)) {
-        type="switch";
-        const possible=[];
-        for (let r=0; r<4; r++) { const ports=PARTS.switch.ports.map(dir=>rotate(dir,r)); if (ports.includes(entry) && ports.includes(outgoing)) possible.push(r); }
-        rotation=possible[Math.floor(random()*possible.length)];
-      } else if (!breather && random() < .10) {
-        type="ramp";
-        for (let r=0; r<4; r++) { const ports=PARTS.ramp.ports.map(dir=>rotate(dir,r)); if (ports.includes(entry) && ports.includes(outgoing)) { rotation=r; break; } }
-      } else {
-        type="ramp";
-        for (let r=0; r<4; r++) { const ports=PARTS.ramp.ports.map(dir=>rotate(dir,r)); if (ports.includes(entry) && ports.includes(outgoing)) { rotation=r; break; } }
-      }
-    }
-    solution.push({index:indexAt,type,rotation}); counts[type]++;
-  }
-  const routeSet = new Set(route.map(point=>point.row*size+point.col));
-  const empty = shuffleWith(Array.from({length:size*size},(_,i)=>i).filter(i=>!routeSet.has(i)), random);
-  const wallCount = breather ? 0 : Math.min(Math.floor(size*.7) + stage*2 + Math.floor(generatedNumber%3), Math.floor(size*1.5), empty.length);
-  const walls = empty.slice(0,wallCount).map(i=>[Math.floor(i/size),i%size]);
-  const difficulty = route.length >= size*2.5 && turns >= 5 ? "Extremely Hard" : route.length >= size*1.8 && turns >= 3 ? "Very Hard" : route.length >= size+2 || turns >= 2 ? "Hard" : "";
-  const targets = Array.from({length: checkpointCount}, (_, i) => {
-    const routePosition = Math.round((i + 1) * (route.length - 1) / (checkpointCount + 1));
-    return route[routePosition].row * size + route[routePosition].col;
-  });
-  const idealPartCount = solution.length;
-  const partBudget = precisionBuild ? idealPartCount + 2 : null;
-  return {
-    size,
-    title: breather ? "A lighter turn at the workbench" : ["Wind through the workshop", "Route around the clutter", "Build a clever chain", "Tangle and untangle"][Math.min(3,stage)],
-    copy: breather ? "A shorter route gives you room to experiment before the next challenge." : targets.length ? "Route the marble through every marked checkpoint, then reach the bell. Parts are limited on this precision build." : switchChallenge ? "Choose a switch branch carefully to carry the marble to the bell." : "Find a route through the blocked squares and carry the marble to the bell.",
-    note: breather ? "This is a shorter puzzle. Try a different part or route just for fun." : targets.length ? "Visit each starred checkpoint before the bell. Your total part limit is shown below the tray; fewer parts earn more workshop medals." : switchChallenge ? "This route requires a switch. It can send the marble along either open branch, so rotate it to send the marble toward the bell." : "Use the openings in the board. Rotate parts to match each turn; the parts guide explains their capabilities.",
-    start: route[0].row, goal: route[route.length-1].row, walls, targets, partBudget, switchChallenge, stock: Object.fromEntries(Object.keys(counts).map(type=>[type, type === "belt" && precisionBuild ? counts[type] + 2 : Math.max(counts[type], type==="belt" ? 3 : 0)])), idealPartCount, solution, difficulty
-  };
+  return { ...spec, w, k, role };
 }
-function generatedBranchPuzzle(index) {
- const n=index-20, size=7, cycle=Math.floor(n/8);
- const breather=n%9===7;
- const gearChallenge=!breather&&n>=4&&n%8===4;
- const dualBulb=!breather&&n>=2&&n%6===2;
- const springChallenge=!breather&&!gearChallenge&&!dualBulb&&n%6===1;
- const sequenceChallenge=!breather&&!dualBulb&&n%6===5;
- const signalOrder=sequenceChallenge?"fuseFirst":"marbleFirst";
- const solution=[];
- const counts={belt:0,ramp:0,gear:0,switch:0,spring:0,splitter:0};
- const add=(row,col,type,rotation=0)=>{solution.push({index:row*size+col,type,rotation});counts[type]++;};
- const rotationFor=(type,incoming,outgoing)=>{
-  const entry=opposite(incoming);
-  for(let rotation=0;rotation<4;rotation++){
-   const ports=PARTS[type].ports.map(dir=>rotate(dir,rotation));
-   if(ports.includes(entry)&&ports.includes(outgoing))return rotation;
+const PATTERNS = {
+  route: { bulbs: 0 }, springHop: { bulbs: 0, marbleSpring: true }, longHaul: { bulbs: 0, extraTurns: 2 },
+  sideBranch: { bulbs: 1, fuse: [2, 3], fuseTurns: [1, 1] }, longBranch: { bulbs: 1, fuse: [4, 6], fuseTurns: [2, 3] },
+  starThenBulb: { bulbs: 1, fuse: [2, 4], fuseTurns: [1, 2], starsFirst: true },
+  twoBulbs: { bulbs: 2, fuse: [2, 3], fuseTurns: [1, 1] }, springFuse: { bulbs: 1, fuse: [4, 5], fuseTurns: [0, 1], fuseSpring: true },
+  gearJog: { bulbs: 0, gears: true }, gearSignal: { bulbs: 1, gears: true, fuse: [2, 3], fuseTurns: [1, 1] },
+  fuseFirst: { bulbs: 1, fuse: [3, 5], fuseTurns: [1, 2], fuseFirst: true }
+};
+function workshopPatterns(w) {
+  const random = seededRandom(0x5EED5 + w * 977);
+  const pools = [["route", "springHop", "longHaul"], ["route", "springHop", "longHaul"],
+    ["route", "springHop", "longHaul", "sideBranch", "longBranch", "starThenBulb"]];
+  const pool = w < 3 ? pools[w] : w === 3 ? [...pools[2], "twoBulbs", "springFuse"] : w === 4 ? [...pools[2], "twoBulbs", "springFuse", "gearJog", "gearSignal"] : [...pools[2], "twoBulbs", "springFuse", "gearJog", "gearSignal", "fuseFirst"];
+  const fresh = [[], ["route", "springHop"], ["sideBranch", "longBranch"], ["twoBulbs", "springFuse"], ["gearJog", "gearSignal"], ["fuseFirst", "fuseFirst"]][w] || [];
+  const plan = Array(10).fill(null), count = {};
+  const put = (k, name) => { plan[k] = name; count[name] = (count[name] || 0) + 1; };
+  if (w >= 1 && w <= 5) {
+    put(0, w === 1 ? "route" : fresh[0]); put(1, fresh[0]); put(2, fresh[1]);
+    put(6, w === 1 ? "route" : w === 4 ? "gearJog" : "sideBranch");
+    put(9, w === 1 ? "longHaul" : w === 3 ? "twoBulbs" : w === 4 ? "gearSignal" : w === 5 ? "fuseFirst" : "longBranch");
+  } else if (w === 0) {
+    put(3, "route"); put(4, "springHop"); put(6, "route"); put(9, "longHaul");
+  } else {
+    // Master and Endless sets: two or three ideas per set, the biggest machine last.
+    const picks = shuffleWith(pool, random).slice(0, 3);
+    put(0, ["route", "springHop", "longHaul", "sideBranch", "gearJog"].includes(picks[0]) ? picks[0] : "sideBranch"); // a gentle opener on the small board put(6, "route");
+    put(9, ["twoBulbs", "gearSignal", "longBranch", "fuseFirst"][Math.floor(random() * 4)]);
+    for (const k of [1, 2]) put(k, picks[(k + Math.floor(random() * 3)) % 3]);
+  }
+  for (let k = 0; k < 10; k++) {
+    if (plan[k] || (w === 0 && k < 3)) continue;
+    const weighted = pool.flatMap(name => fresh.includes(name) ? [name, name, name] : [name]).filter(name => (count[name] || 0) < 4);
+    put(k, weighted[Math.floor(random() * weighted.length)]);
+  }
+  return plan;
+}
+const directionBetween = (a, b) => DIRS.find(dir => a.row + VECTORS[dir][0] === b.row && a.col + VECTORS[dir][1] === b.col);
+function rotationFor(type, entryDir, exitDir, random) {
+  const options = [];
+  for (let r = 0; r < 4; r++) { const ports = PARTS[type].ports.map(dir => rotate(dir, r)); if (ports.includes(entryDir) && ports.includes(exitDir)) options.push(r); }
+  return options.length ? options[random ? Math.floor(random() * options.length) : 0] : 0;
+}
+// Random self-avoiding walk that never runs alongside itself (only the previous square may touch the next one).
+function walkCells(size, random, { from, firstDirs, length, turns, done, blocked, budget = 4000 }) {
+  const path = [from], keyOfCell = cell => cell.row * size + cell.col, used = new Set([keyOfCell(from)]);
+  let tries = budget;
+  const touches = (cell) => DIRS.some(dir => { const r = cell.row + VECTORS[dir][0], c = cell.col + VECTORS[dir][1]; const key = r * size + c; return used.has(key) && key !== keyOfCell(path[path.length - 1]); });
+  function step(previousDir, turnCount) {
+    if (--tries < 0) return false;
+    const at = path[path.length - 1];
+    if (path.length >= length[0] && turnCount >= turns[0] && done(at, path)) return true;
+    if (path.length >= length[1]) return false;
+    for (const dir of shuffleWith(path.length === 1 ? firstDirs : DIRS, random)) {
+      if (previousDir && dir === opposite(previousDir)) continue;
+      const next = { row: at.row + VECTORS[dir][0], col: at.col + VECTORS[dir][1] };
+      if (next.row < 0 || next.row >= size || next.col < 0 || next.col >= size) continue;
+      const key = keyOfCell(next);
+      if (used.has(key) || blocked(next) || touches(next)) continue;
+      const nextTurns = turnCount + (previousDir && dir !== previousDir ? 1 : 0);
+      if (nextTurns > turns[1]) continue;
+      used.add(key); path.push(next);
+      if (step(dir, nextTurns)) return true;
+      path.pop(); used.delete(key);
+    }
+    return false;
+  }
+  return step(null, 0) ? path : null;
+}
+// Fewest squares a route can use between two squares; a spring may hop one square sideways, once per spring available.
+function fewestCells(size, from, to, isOpen, hops) {
+  const start = from.row * size + from.col, end = to.row * size + to.col, id = (cell, used) => cell * 8 + used;
+  const previous = new Map([[id(start, 0), -1]]), queue = [id(start, 0)];
+  let found = -1;
+  for (let q = 0; q < queue.length; q++) {
+    const state = queue[q], at = state >> 3, used = state & 7;
+    if (at === end) { found = state; break; }
+    const row = Math.floor(at / size), col = at % size;
+    const moves = DIRS.map(dir => [row + VECTORS[dir][0], col + VECTORS[dir][1], used]);
+    if (used < hops) moves.push([row, col + 2, used + 1], [row, col - 2, used + 1]);
+    for (const [r, c, u] of moves) {
+      if (r < 0 || r >= size || c < 0 || c >= size) continue;
+      const key = r * size + c, next = id(key, u);
+      if (previous.has(next) || (key !== end && !isOpen(key))) continue;
+      previous.set(next, state); queue.push(next);
+    }
+  }
+  if (found < 0) return null;
+  const cells = [];
+  for (let state = found; state !== -1; state = previous.get(state)) cells.unshift(state >> 3);
+  return cells;
+}
+function permutations(items) { return items.length <= 1 ? [items] : items.flatMap((item, i) => permutations([...items.slice(0, i), ...items.slice(i + 1)]).map(rest => [item, ...rest])); }
+function designPuzzle(index, attempt, patternOverride) {
+  const spec = slotSpec(index), patternName = patternOverride || workshopPatterns(spec.w)[spec.k], pattern = PATTERNS[patternName];
+  const random = seededRandom(0x7C3A91 + index * 7919 + attempt * 104729);
+  const relax = attempt >= 30 ? 2 : 0;
+  const size = spec.size;
+  const partsRange = [spec.parts[0] - relax, spec.parts[1] + relax];
+  const fuseSpecs = Array.from({ length: pattern.bulbs }, () => {
+    const short = spec.role === "teach" || spec.role === "breather";
+    const length = short ? [1, 2] : pattern.fuse;
+    return { length: length[0] + Math.floor(random() * (length[1] - length[0] + 1)), turns: short ? [0, 1] : pattern.fuseTurns };
+  });
+  const fuseTotal = fuseSpecs.reduce((sum, f) => sum + f.length + (pattern.fuseSpring ? 1 : 0), 0);
+  let marbleTarget = Math.max(size, partsRange[0] + Math.floor(random() * (partsRange[1] - partsRange[0] + 1)) - fuseTotal + (pattern.marbleSpring ? 1 : 0));
+  const turns = [Math.max(pattern.gears ? 2 : 0, spec.turns[0] + (pattern.extraTurns || 0)), spec.turns[1] + (pattern.extraTurns || 0) + relax];
+  if (turns[0] >= 1) marbleTarget = Math.max(marbleTarget, size + 1);
+  // The bell row must be reachable in the route length; a straight row cannot hold any turns.
+  const reach = Math.max(0, marbleTarget + 1 - size), startRow = Math.floor(random() * size);
+  const shifts = Array.from({ length: 2 * reach + 1 }, (_, i) => i - reach).filter(d => startRow + d >= 0 && startRow + d < size && (d !== 0 || turns[0] === 0 || marbleTarget + 1 >= size + 2));
+  if (!shifts.length) return null;
+  const goalRow = startRow + shifts[Math.floor(random() * shifts.length)];
+  const marble = walkCells(size, random, { from: { row: startRow, col: 0 }, firstDirs: ["E", "N", "S"], length: [Math.max(size, marbleTarget - 1), marbleTarget + 1], turns,
+    done: at => at.col === size - 1 && at.row === goalRow, blocked: () => false });
+  if (!marble) return null;
+  const forcedWalls = new Set(), keyAt = cell => cell.row * size + cell.col;
+  // A spring on the marble route hops a blocked square on a sideways straight run.
+  if (pattern.marbleSpring) {
+    const spots = [];
+    for (let i = 0; i + 2 < marble.length; i++) {
+      const a = marble[i], b = marble[i + 1], c = marble[i + 2], dir = directionBetween(a, b);
+      const into = i === 0 ? "E" : directionBetween(marble[i - 1], a);
+      if ((dir === "E" || dir === "W") && directionBetween(b, c) === dir && into === dir) spots.push(i);
+    }
+    if (!spots.length) return null;
+    const i = spots[Math.floor(random() * spots.length)];
+    forcedWalls.add(keyAt(marble[i + 1])); marble[i].spring = true; marble.splice(i + 1, 1); marble[i + 1].landing = true;
+  }
+  const marbleKeys = new Set(marble.map(keyAt));
+  const incomingAt = i => i === 0 ? "E" : marble[i].landing ? (marble[i].col > marble[i - 1].col ? "E" : "W") : directionBetween(marble[i - 1], marble[i]);
+  const outgoingAt = i => i === marble.length - 1 ? "E" : marble[i].spring ? (marble[i + 1].col > marble[i].col ? "E" : "W") : directionBetween(marble[i], marble[i + 1]);
+  // Fuse branches: a splitter on a straight square of the marble route, a fuse walk to a bulb.
+  const fuses = [], near = new Set();
+  const markNear = cell => DIRS.forEach(dir => near.add((cell.row + VECTORS[dir][0]) * size + cell.col + VECTORS[dir][1]));
+  marble.forEach(markNear);
+  for (const fuseSpec of fuseSpecs) {
+    const candidates = [];
+    marble.forEach((cell, i) => {
+      if (i === 0 || i === marble.length - 1 || cell.spring || cell.landing || marble[i + 1]?.landing) return;
+      const into = incomingAt(i), out = outgoingAt(i);
+      if (into !== out || fuses.some(f => Math.abs(f.at - i) < 2)) return;
+      for (const side of [rotate(into, 1), rotate(into, 3)]) candidates.push({ i, side });
+    });
+    let placed = null;
+    for (const choice of shuffleWith(candidates, random)) {
+      const splitter = marble[choice.i], first = { row: splitter.row + VECTORS[choice.side][0], col: splitter.col + VECTORS[choice.side][1] };
+      if (first.row < 0 || first.row >= size || first.col < 0 || first.col >= size) continue;
+      const firstKey = keyAt(first);
+      if (marbleKeys.has(firstKey) || forcedWalls.has(firstKey) || fuses.some(f => f.keys.has(firstKey) || f.near.has(firstKey))) continue;
+      if (DIRS.some(dir => { const r = first.row + VECTORS[dir][0], c = first.col + VECTORS[dir][1]; return marbleKeys.has(r * size + c) && r * size + c !== keyAt(splitter); })) continue;
+      const extra = pattern.fuseSpring ? 1 : 0;
+      const cells = walkCells(size, random, { from: first, firstDirs: DIRS.filter(d => d !== opposite(choice.side)), length: [fuseSpec.length + 1 + extra, fuseSpec.length + 1 + extra], turns: fuseSpec.turns,
+        done: () => true, blocked: cell => { const key = keyAt(cell); return marbleKeys.has(key) || near.has(key) || forcedWalls.has(key) || fuses.some(f => f.keys.has(key) || f.near.has(key)); }, budget: 1500 });
+      if (!cells) continue;
+      if (directionBetween(splitter, cells[0]) !== choice.side) continue;
+      if (pattern.fuseSpring) {
+        const spots = [];
+        for (let j = 0; j + 3 < cells.length; j++) {
+          const into = j === 0 ? choice.side : directionBetween(cells[j - 1], cells[j]), dir = directionBetween(cells[j], cells[j + 1]);
+          if ((dir === "E" || dir === "W") && into === dir && directionBetween(cells[j + 1], cells[j + 2]) === dir) spots.push(j);
+        }
+        if (!spots.length) continue;
+        const j = spots[Math.floor(random() * spots.length)];
+        forcedWalls.add(keyAt(cells[j + 1])); cells[j].spring = true; cells.splice(j + 1, 1); cells[j + 1].landing = true;
+      }
+      const fuseCells = cells.slice(0, -1), bulb = cells[cells.length - 1];
+      placed = { at: choice.i, side: choice.side, cells: fuseCells, bulb, keys: new Set(cells.map(keyAt)), near: new Set() };
+      cells.forEach(cell => DIRS.forEach(dir => placed.near.add((cell.row + VECTORS[dir][0]) * size + cell.col + VECTORS[dir][1])));
+      break;
+    }
+    if (!placed) return null;
+    fuses.push(placed);
+  }
+  // Parts along the marble route.
+  const solution = [], addPart = (cell, type, rotation) => solution.push({ index: keyAt(cell), type, rotation });
+  const turnsOnRoute = [];
+  marble.forEach((cell, i) => {
+    const into = incomingAt(i), out = outgoingAt(i), fuse = fuses.find(f => f.at === i);
+    if (fuse) { addPart(cell, "splitter", [0, 1, 2, 3].find(r => { const ports = PARTS.splitter.ports.map(d => rotate(d, r)); return ports.includes(opposite(into)) && ports.includes(out) && ports.includes(fuse.side); })); return; }
+    if (cell.spring) { addPart(cell, "spring", 0); return; }
+    if (into === out) { addPart(cell, "belt", into === "N" || into === "S" ? 1 : 0); return; }
+    turnsOnRoute.push({ i, sense: out === rotate(into, 1) ? 1 : -1 });
+    const useSwitch = spec.w === 0 ? spec.k >= 5 && random() < .25 : random() < .15;
+    addPart(cell, useSwitch ? "switch" : "ramp", rotationFor(useSwitch ? "switch" : "ramp", opposite(into), out, random));
+  });
+  if (pattern.gears) {
+    const pairs = [];
+    for (let a = 0; a < turnsOnRoute.length; a++) for (let b = a + 1; b < turnsOnRoute.length && b <= a + 2; b++) if (turnsOnRoute[a].sense !== turnsOnRoute[b].sense) pairs.push([turnsOnRoute[a], turnsOnRoute[b]]);
+    if (!pairs.length) return null;
+    const [first, second] = pairs[Math.floor(random() * pairs.length)];
+    solution[first.i] = { index: keyAt(marble[first.i]), type: "gear", rotation: first.sense > 0 ? 0 : 1 };
+    solution[second.i] = { index: keyAt(marble[second.i]), type: "gear", rotation: second.sense > 0 ? 0 : 1 };
+  }
+  // Parts along each fuse; the first turn is a switch, so every fuse is switch-controlled outside the first lessons.
+  const lesson = spec.role === "teach" || (spec.role === "breather" && spec.w <= 3);
+  const needs = [];
+  fuses.forEach(fuse => {
+    const path = fuse.cells, need = new Set();
+    const into = j => j === 0 ? fuse.side : path[j].landing ? (path[j].col > path[j - 1].col ? "E" : "W") : directionBetween(path[j - 1], path[j]);
+    const out = j => { const next = j === path.length - 1 ? fuse.bulb : path[j + 1]; return path[j].spring ? (next.col > path[j].col ? "E" : "W") : directionBetween(path[j], next); };
+    const firstTurn = path.findIndex((cell, j) => !cell.spring && into(j) !== out(j));
+    const lastPlain = path.map((cell, j) => j).filter(j => !path[j].spring).pop();
+    const switchAt = lesson ? -1 : firstTurn >= 0 ? firstTurn : lastPlain;
+    path.forEach((cell, j) => {
+      const type = cell.spring ? "spring" : j === switchAt ? "switch" : into(j) === out(j) ? "belt" : "ramp";
+      const rotation = type === "spring" ? 0 : type === "belt" ? (into(j) === "N" || into(j) === "S" ? 1 : 0) : rotationFor(type, opposite(into(j)), out(j), random);
+      solution.push({ index: keyAt(cell), type, rotation });
+      if (type !== "belt") need.add(type);
+    });
+    needs.push(need);
+  });
+  const required = needs.length ? ["switch", "spring", "ramp"].filter(type => needs.every(need => need.has(type))) : [];
+  const fuseKeys = new Set(fuses.flatMap(f => f.cells.map(keyAt))), bulbs = fuses.map(f => keyAt(f.bulb));
+  // Starred checkpoints spread along the marble route (before the first splitter for "stars, then a spark").
+  const starCount = spec.stars[0] + Math.floor(random() * (spec.stars[1] - spec.stars[0] + 1));
+  const starPool = marble.map((cell, i) => i).filter(i => i > 0 && i < marble.length - 1 && solution.find(p => p.index === keyAt(marble[i]))?.type !== "splitter" && solution.find(p => p.index === keyAt(marble[i]))?.type !== "gear" && (!pattern.starsFirst || !fuses.length || i < fuses[0].at));
+  if (starPool.length < starCount) return null;
+  const targets = Array.from({ length: starCount }, (_, s) => starPool[Math.min(starPool.length - 1, Math.floor((s + .5 + (random() - .5) * .5) * starPool.length / starCount))])
+    .filter((v, i, list) => list.indexOf(v) === i).map(i => keyAt(marble[i]));
+  if (targets.length !== starCount) return null;
+  // Tray: the solution's parts plus spares.
+  const counts = { belt: 0, ramp: 0, gear: 0, switch: 0, spring: 0 };
+  if (fuses.length) counts.splitter = 0;
+  for (const part of solution) counts[part.type]++;
+  const spareCount = spec.spare + (relax ? 1 : 0), spares = [];
+  for (let s = 0; s < spareCount; s++) {
+    const unused = ["switch", "spring"].filter(type => !counts[type] && !spares.includes(type));
+    spares.push(s === 1 && unused.length && random() < .6 ? unused[Math.floor(random() * unused.length)] : random() < .5 ? "belt" : "ramp");
+  }
+  const stock = { ...counts };
+  for (const type of spares) stock[type]++;
+  // Walls: first close every shortcut, so the intended build is the shortest marble route and the shortest fuse,
+  // then add clutter up to the slot's wall count.
+  const walls = new Set(forcedWalls), protectedCells = new Set([...marbleKeys, ...fuseKeys, ...bulbs]);
+  const marbleSprings = marble.filter(c => c.spring).length, fuseSprings = fuses.reduce((n, f) => n + f.cells.filter(c => c.spring).length, 0);
+  const marbleHops = Math.min(7, Math.max(0, stock.spring - fuseSprings)), fuseHops = Math.min(7, Math.max(0, stock.spring - marbleSprings));
+  const open = key => !walls.has(key) && !bulbs.includes(key) && !fuseKeys.has(key);
+  const startCell = marble[0], endCell = marble[marble.length - 1];
+  for (let guard = 0; guard < 40; guard++) {
+    let shortcut = null;
+    let bestLength = Infinity, bestCells = null;
+    for (const order of permutations(targets)) {
+      const stops = [startCell, ...order.map(key => ({ row: Math.floor(key / size), col: key % size })), endCell];
+      let total = 0, cells = [];
+      for (let s = 0; s + 1 < stops.length; s++) { const leg = fewestCells(size, stops[s], stops[s + 1], open, marbleHops); if (!leg) { total = Infinity; break; } total += leg.length - (s ? 1 : 0); cells = cells.concat(leg); }
+      if (total < bestLength) { bestLength = total; bestCells = cells; }
+    }
+    if (bestLength < marble.length) shortcut = bestCells;
+    if (!shortcut) for (const fuse of fuses) {
+      const own = new Set(fuse.cells.map(keyAt));
+      const leg = fewestCells(size, fuse.cells[0], fuse.bulb, key => !walls.has(key) && !bulbs.includes(key) && !marbleKeys.has(key) && (own.has(key) || !fuseKeys.has(key)), fuseHops);
+      if (leg && leg.length - 1 < fuse.cells.length) { shortcut = leg; break; }
+    }
+    if (!shortcut) break;
+    const blockable = shortcut.filter(key => !protectedCells.has(key) && !walls.has(key));
+    if (!blockable.length) return null;
+    walls.add(blockable[Math.floor(random() * blockable.length)]);
+    if (guard === 39) return null;
+  }
+  const wallTarget = spec.walls[0] + Math.floor(random() * (spec.walls[1] - spec.walls[0] + 1));
+  const free = shuffleWith(Array.from({ length: size * size }, (_, i) => i).filter(i => !protectedCells.has(i) && !walls.has(i)), random);
+  while (walls.size < Math.min(wallTarget, 20) && free.length) walls.add(free.pop());
+  if (walls.size > 20) return null;
+  const idealPartCount = solution.length;
+  if (idealPartCount < partsRange[0] || idealPartCount > partsRange[1]) return null;
+  // Words for the player.
+  const w = spec.w, role = spec.role, bulbsCount = fuses.length;
+  const teachTitles = { 1: "Pass the star", 2: "Meet the splitter", 3: "Two bulbs at once", 4: "A pair of gears", 5: "The fuse goes first" };
+  const titles = {
+    route: ["Wind through the workshop", "Route around the clutter", "Find the open lane", "Thread the workbench"], springHop: ["Hop the gap", "Spring over the crate", "Bounce across"],
+    longHaul: ["The long way round", "Snake through the shop", "Twists and turns"], sideBranch: ["Light the little bulb", "A fuse on the side", "Split and shine"],
+    longBranch: ["Route to the far bulb", "The long fuse", "Around the corner glow"], starThenBulb: ["Stars, then a spark", "Check in, then light up"],
+    twoBulbs: ["Light both bulbs", "Two fuses, one marble", "Double glow"], springFuse: ["Springboard signal", "Hop the fuse across", "Leap to the light"],
+    gearJog: ["Gears in step", "A gear pair jog", "Turn, turn back"], gearSignal: ["Gears and a glow", "Geared for light"], fuseFirst: ["Fuse first, then marble", "Spark before the bell", "Light it first"]
+  };
+  const pick = list => list[Math.floor(random() * list.length)];
+  let title = role === "teach" && teachTitles[w] ? teachTitles[w] : role === "breather" ? pick(["A lighter turn at the workbench", "A quick little machine", "Room to breathe"]) : pick(titles[patternName === "starThenBulb" && !targets.length ? "sideBranch" : patternName]);
+  if (role === "foreman") title = "Foreman's machine: " + title.charAt(0).toLowerCase() + title.slice(1);
+  const hasGears = solution.some(p => p.type === "gear"), marbleSpring = marble.some(c => c.spring), fuseSpring = fuses.some(f => f.cells.some(c => c.spring));
+  let copy = bulbsCount === 0 ? "Carry the marble from the start to the bell." : bulbsCount === 1 ? "Ring the bell and split off a fuse to light the bulb." : "Ring the bell and send a fuse to each bulb.";
+  if (pattern.fuseFirst) copy += " This time the fuse runs before the marble.";
+  if (targets.length) copy += targets.length === 1 ? " Pass the starred square on the way." : " Pass every starred square on the way.";
+  if (marbleSpring) copy += " A spring can hop the marble over a blocked square.";
+  if (fuseSpring) copy += " The fuse needs a spring to hop its gap.";
+  if (hasGears) copy += " Steer with a pair of gears.";
+  if (spec.budget) copy += spares.length ? " The fewest parts earn three medals." : " Every part in the tray is needed.";
+  const notes = [];
+  if (hasGears) notes.push("Gears work in pairs: the first turns the marble one way, the next turns it back.");
+  if (marbleSpring || fuseSpring) notes.push("A spring works left to right or right to left and jumps exactly one square.");
+  if (bulbsCount) notes.push(required.includes("switch") ? "The splitter sends the marble on and the fuse out of its side. Each fuse needs a switch on its way to the bulb." : "The splitter sends the marble on and a fuse out of its side. Lead the fuse to the bulb.");
+  if (targets.length) notes.push("Starred squares must be on the marble's route.");
+  if (!notes.length) notes.push("Rotate parts to match each turn. The parts guide explains every part.");
+  const difficulty = (w <= 1 ? { combine: "Hard", stretch: "Hard", foreman: "Very Hard" } : { practise: "Hard", combine: "Very Hard", stretch: "Very Hard", foreman: "Extremely Hard" })[role] || "";
+  const puzzle = {
+    size, start: startRow, goal: goalRow, walls: [...walls].map(key => [Math.floor(key / size), key % size]), targets, stock, solution, idealPartCount,
+    partBudget: spec.budget ? idealPartCount + spares.length : null, difficulty, title, copy, note: notes.join(" "),
+    pattern: patternName, role, workshop: w + 1, gearChallenge: hasGears
+  };
+  if (bulbsCount) Object.assign(puzzle, { splitterChallenge: true, signalGoals: bulbs, signalGoal: bulbs[0], signalStart: keyAt(marble[fuses[0].at]), signalDir: fuses[0].side,
+    requiredSignalParts: [...new Set(required)], requiredSignalPart: required[0] || "", signalOrder: pattern.fuseFirst ? "fuseFirst" : "marbleFirst", branchChallengeType: patternName });
+  return puzzle;
+}
+// Levels whose first design would repeat a puzzle from the 50 before it start from a later seed
+// (found by tools/tinker-factory/qa/tinker_review.js, which checks the repeat rules for levels 1-1000).
+var REPEAT_SEED_SHIFTS = {"10":80,"90":80,"136":160,"139":80,"232":80,"251":160,"285":80,"297":80,"426":80,"440":80,"458":80,"471":80,"506":80,"536":80,"600":80,"631":160,"642":80,"671":80,"718":80,"746":80,"753":80,"860":80,"916":80,"933":80,"946":80};
+function passesWinCheck(puzzle, index) {
+  const keepIndex = levelIndex, keepPlacements = placements;
+  try {
+    puzzleUnderTest = puzzle; levelIndex = index;
+    placements = Array(puzzle.size * puzzle.size).fill(null);
+    for (const part of puzzle.solution) placements[part.index] = { type: part.type, rotation: part.rotation };
+    const enough = Object.entries(puzzle.solution.reduce((n, p) => ({ ...n, [p.type]: (n[p.type] || 0) + 1 }), {})).every(([type, n]) => (puzzle.stock[type] || 0) >= n);
+    const main = findPath();
+    return enough && main.success && findSignalPaths(main.path).success;
+  } finally { puzzleUnderTest = null; levelIndex = keepIndex; placements = keepPlacements; }
+}
+function tapsToBuild(puzzle) { const parts = puzzle.solution || []; return parts.length + parts.reduce((t, p) => t + (p.type === "belt" ? p.rotation % 2 : p.rotation % 4), 0); }
+// How far a design is over its slot's limit within the workshop (0 = fits): the foreman's machine takes at most
+// 1.3 times the taps of the workshop's combine puzzles, a breather at most 60% of the workshop's usual part count.
+function overWorkshopLimit(puzzle, index) {
+  const first = Math.floor(index / 10) * 10;
+  if (puzzle.role === "foreman") {
+    const combine = [3, 4, 5].map(k => tapsToBuild(puzzleAt(first + k)));
+    return Math.max(0, tapsToBuild(puzzle) - 1.3 * combine.reduce((a, b) => a + b) / 3);
+  }
+  if (puzzle.role === "breather") {
+    const parts = [0, 1, 2, 3, 4, 5, 7, 8, 9].map(k => first + k < LEVELS.length ? HINT_BLUEPRINTS[first + k].length : puzzleAt(first + k).solution.length);
+    return Math.max(0, puzzle.solution.length - .6 * parts.reduce((a, b) => a + b) / parts.length);
   }
   return 0;
- };
- const addTurn=(row,col,type,incoming,outgoing)=>add(row,col,type,rotationFor(type,incoming,outgoing));
- const addMainRow=(row,splitterColumns,splitterRotations={})=>{
-  for(let col=0;col<size;col++){
-   if(splitterColumns.includes(col))add(row,col,"splitter",splitterRotations[col]||0);
-   else add(row,col,"belt",0);
+}
+function generatedPuzzle(index) {
+  const first = REPEAT_SEED_SHIFTS[index] || 0;
+  let closest = null;
+  for (let attempt = first; attempt < first + 80; attempt++) {
+    const puzzle = designPuzzle(index, attempt);
+    if (!puzzle || !passesWinCheck(puzzle, index)) continue;
+    const over = overWorkshopLimit(puzzle, index);
+    if (!over) return { ...puzzle, attempt };
+    if (!closest || over < closest.over) closest = { ...puzzle, attempt, over };
   }
- };
- let start=3,goal=3, signalGoals=[],targets=[],requiredSignalParts=["switch"];
- let requiredSignalPart="switch", signalDir="N", forcedWall=null, title="", copy="", note="";
- let typeName="long-branch", idealPartCount=0;
- let marbleRow=null, branchSide=0;
- if(gearChallenge){
-  // Four gear-train placements in turn: as built, mirrored top-to-bottom, gears one column later, both.
-  const variant=cycle%4, flip=variant%2===1, gearCol=variant>=2?3:2, R=row=>flip?6-row:row, up=flip?"S":"N", down=flip?"N":"S";
-  typeName="gear-train"; start=3;goal=R(4);signalDir=up; requiredSignalParts=["switch","ramp"];
-  add(3,0,"belt",0);add(3,1,"splitter",flip?2:0);
-  if(gearCol===3)add(3,2,"belt",0);
-  add(3,gearCol,"gear",flip?1:0);add(R(4),gearCol,"gear",0);
-  for(let col=gearCol+1;col<7;col++)add(R(4),col,"belt",0);
-  add(R(2),1,"belt",1);add(R(1),1,"belt",1);addTurn(R(0),1,"switch",up,"E");
-  for(let col=2;col<=4;col++)add(R(0),col,"belt",0);
-  addTurn(R(0),5,"ramp","E",down);
-  signalGoals=[R(1)*size+5];
-  title="Interlocking gear train";
-  copy="Pair the gears to steer the marble around the workshop. Route the separate fuse through a switch and ramp to the distant bulb, then ring the bell.";
-  note="The active marble route needs an even gear pair. The bulb branch needs its own switch and ramp; follow the fuse path to check both connections.";
- } else if(dualBulb){
-  typeName="twin-signals"; start=3;goal=3;signalDir="N";requiredSignalParts=["switch"];marbleRow=3;branchSide=-1;
-  addMainRow(3,[2,4],{2:0,4:2});
-  add(2,2,"belt",1);add(1,2,"belt",1);addTurn(0,2,"switch","N","E");
-  for(let col=3;col<=5;col++)add(0,col,"belt",0);
-  signalGoals.push(6);
-  add(4,4,"belt",1);add(5,4,"belt",1);addTurn(6,4,"switch","S","E");add(6,5,"belt",0);
-  signalGoals.push(48);targets=[3*size+3];
-  title="Light both signal branches";
-  copy="Pass the starred checkpoint, ring the bell, and light both bulbs. Each splitter must feed its own switch-controlled fuse route.";
-  note="There are two separate fuse routes. Both need a switch and must reach their own bulb; the starred checkpoint is part of the marble route.";
- } else if(springChallenge){
-  typeName="spring-gap";start=3;goal=3;
-  const forkCol=n%2===0?2:4, horizontal=forkCol===2?1:-1, branchSign=n%3===1?-1:1, branchRow=start+branchSign*2;
-  signalDir=branchSign<0?"N":"S";marbleRow=3;branchSide=branchSign;
-  addMainRow(3,[forkCol],{[forkCol]:branchSign<0?0:2});
-  add(branchRow-branchSign,forkCol,"belt",1);
-  addTurn(branchRow,forkCol,"switch",signalDir,horizontal>0?"E":"W");
-  add(branchRow,forkCol+horizontal,"belt",0);
-  const springCol=forkCol+2*horizontal, gapCol=forkCol+3*horizontal, bulbCol=forkCol+4*horizontal;
-  add(branchRow,springCol,"spring",0);
-  signalGoals=[branchRow*size+bulbCol];
-  forcedWall=[branchRow,gapCol];
-  requiredSignalParts=["switch","spring"];
-  title="Springboard signal";
-  copy="The bulb is separated from the splitter by a blocked square. Route the fuse through a switch and spring, then ring the bell.";
-  note="The spring jumps over exactly one square. The fuse must pass through the branch switch and spring to reach the bulb.";
- } else if(breather){
-  typeName="breather";start=3;goal=3;
-  const forkCol=n%2===0?2:4, horizontal=forkCol===2?1:-1, branchSign=n%2===0?-1:1, branchRow=start+branchSign*2;
-  signalDir=branchSign<0?"N":"S";
-  addMainRow(3,[forkCol],{[forkCol]:branchSign<0?0:2});
-  add(branchRow-branchSign,forkCol,"belt",1);
-  addTurn(branchRow,forkCol,"switch",signalDir,horizontal>0?"E":"W");
-  add(branchRow,forkCol+horizontal,"belt",0);
-  add(branchRow,forkCol+2*horizontal,"belt",0);
-  signalGoals=[branchRow*size+forkCol+3*horizontal];
-  title="A lighter signal run";
-  copy="Build a short but separate switch-controlled fuse branch to the bulb, then carry the marble to the bell.";
-  note="This is an easier board with fewer blocked squares. The bulb still needs its own switch-controlled branch.";
- } else {
-  typeName="long-branch";
-  const mirror=Math.floor(n/5)%2===1;
-  const mainRow=mirror?1:5, branchSign=mirror?1:-1, forkCol=n%2===0?2:4, horizontal=forkCol===2?1:-1;
-  start=mainRow;goal=mainRow;signalDir=branchSign<0?"N":"S";marbleRow=mainRow;branchSide=branchSign;
-  addMainRow(mainRow,[forkCol],{[forkCol]:branchSign<0?0:2});
-  for(let step=1;step<=3;step++)add(mainRow+branchSign*step,forkCol,"belt",1);
-  const switchRow=mainRow+branchSign*4;
-  addTurn(switchRow,forkCol,"switch",signalDir,horizontal>0?"E":"W");
-  add(switchRow,forkCol+horizontal,"belt",0);
-  add(switchRow,forkCol+2*horizontal,"belt",0);
-  const rampCol=forkCol+3*horizontal;
-  addTurn(switchRow,rampCol,"ramp",horizontal>0?"E":"W",signalDir);
-  signalGoals=[(switchRow+branchSign)*size+rampCol];
-  requiredSignalParts=["switch","ramp"];
-  title=sequenceChallenge?"Fuse first, then marble":mirror?"Route to the far signal dock":"Turn through the signal workshop";
-  copy=sequenceChallenge
-   ?"Light the distant bulb first, then send the marble to the bell. The separate fuse route requires both a switch and a ramp."
-   :"Send the marble to the bell and the fuse through a long switch-and-ramp branch to the distant bulb.";
-  note=sequenceChallenge
-   ?"The machine runs the fuse branch first on this puzzle. Connect the switch and ramp route to the bulb before the marble takes the bell route."
-   :"The bulb is several cells away from the bell route. Follow the fuse through the switch, around the blocked spaces, and through the ramp.";
- }
- // From the second cycle the marble route detours one row away from the signal branch (7 -> 9 cells).
- if(marbleRow!==null&&cycle>=1){
-  const d=-branchSide, toward=d>0?"S":"N", back=d>0?"N":"S", at=(row,col)=>row*size+col;
-  const replaceAt=(row,col,type,incoming,outgoing)=>{const i=solution.findIndex(part=>part.index===at(row,col));if(i>=0){counts[solution[i].type]--;solution.splice(i,1)}addTurn(row,col,type,incoming,outgoing)};
-  replaceAt(marbleRow,5,"ramp","E",toward);addTurn(marbleRow+d,5,"ramp",toward,"E");addTurn(marbleRow+d,6,"ramp","E",back);replaceAt(marbleRow,6,"ramp",back,"E");
- }
- // Starred checkpoints on the marble route: one more each cycle, up to three (twin-signals keeps its own).
- if(!breather&&cycle>=1){
-  const pick=seededRandom(0xC4EC6+index*104729);
-  const marble=solution.filter(part=>part.type!=="splitter"&&part.type!=="gear"&&(marbleRow!==null?(Math.floor(part.index/size)===marbleRow||(cycle>=1&&Math.floor(part.index/size)===marbleRow-branchSide&&part.index%size>=5)):Math.floor(part.index/size)===goal&&part.index%size>2)&&!targets.includes(part.index)).map(part=>part.index);
-  const extra=shuffleWith(marble,pick).slice(0,Math.min(cycle,3));
-  if(extra.length){targets=[...targets,...extra];copy+=" Pass every starred checkpoint on the way.";}
- }
- const protectedCells=new Set(solution.map(part=>part.index));
- for(const bulb of signalGoals)protectedCells.add(bulb);
- for(const checkpoint of targets)protectedCells.add(checkpoint);
- const random=seededRandom(0xB4A7C2+index*7919);
- const possible=shuffleWith(Array.from({length:size*size},(_,i)=>i).filter(i=>!protectedCells.has(i)),random);
- const wallCount=breather?4:Math.min((dualBulb?11:10)+2*cycle+(n%3),20,possible.length);
- const wallKeys=new Set(possible.slice(0,wallCount));
- if(forcedWall)wallKeys.add(forcedWall[0]*size+forcedWall[1]);
- const walls=Array.from(wallKeys).map(i=>[Math.floor(i/size),i%size]);
- const signalGoal=signalGoals[0];
- idealPartCount=solution.length;
- const partBudget=breather?null:idealPartCount+(cycle>=3?0:1);
- const stock={...counts};
- const difficulty=breather?"":dualBulb||gearChallenge?"Extremely Hard":springChallenge||sequenceChallenge?"Very Hard":"Hard";
- return {size,start,goal,walls,targets,partBudget,splitterChallenge:true,signalStart:solution.find(part=>part.type==="splitter").index,signalGoal,signalGoals,signalDir,requiredSignalPart,requiredSignalParts,signalOrder,stock,solution,difficulty,title,copy,note,idealPartCount,gearChallenge,branchChallengeType:typeName};
+  if (closest) return closest;
+  // A recipe that will not fit this slot's size gives way to a winding route of the same size.
+  for (let attempt = first; attempt < first + 40; attempt++) {
+    const puzzle = designPuzzle(index, attempt, "longHaul");
+    if (puzzle && passesWinCheck(puzzle, index)) return { ...puzzle, attempt: attempt + 1000 };
+  }
+  return fallbackPuzzle(index);
+}
+// A plain straight run that always works, used only if every design attempt failed.
+function fallbackPuzzle(index) {
+  const size = slotSpec(index).size, row = index % size;
+  const solution = Array.from({ length: size }, (_, col) => ({ index: row * size + col, type: "belt", rotation: 0 }));
+  return { size, start: row, goal: row, walls: [], targets: [], stock: { belt: size + 1, ramp: 1, gear: 0, switch: 0, spring: 0 }, solution, idealPartCount: size, partBudget: null,
+    difficulty: "", title: "A quick little machine", copy: "Carry the marble from the start to the bell.", note: "Rotate parts to match each turn.", pattern: "fallback", role: slotSpec(index).role, workshop: Math.floor(index / 10) + 1 };
 }
 const GENERATED_PUZZLE_CACHE = new Map();
 function puzzleAt(index) {
@@ -979,7 +1139,7 @@ function puzzleAt(index) {
   if (!GENERATED_PUZZLE_CACHE.has(index)) GENERATED_PUZZLE_CACHE.set(index, generatedPuzzle(index));
   return GENERATED_PUZZLE_CACHE.get(index);
 }
-function level() { return puzzleAt(levelIndex); }
+function level() { return puzzleUnderTest || puzzleAt(levelIndex); }
 function keyOf(row, col) { return row * gridSizeForLevel(levelIndex) + col; }
 function playTone(kind = "tap") {
   if (!soundEnabled) return;
@@ -1182,7 +1342,7 @@ function render() {
   const size = current.size || gridSizeForLevel(levelIndex);
   document.getElementById("board-size").textContent = size + " × " + size + " grid";
   board.replaceChildren();
-  const railWidth = window.matchMedia("(max-width: 540px)").matches ? 20 : 26;
+  const railWidth = window.matchMedia("(max-width: 540px)").matches ? 18 : 26;
   const header = document.createElement("div");
   header.className = "board-head";
   header.append(document.createElement("span"));
@@ -1790,14 +1950,16 @@ function goToLevel(index) {
   maybeShowMechanicIntro();
 }
 function mechanicsAt(index) {
-  const stock = puzzleAt(index).stock || {};
-  return Object.keys(MECHANIC_INTROS).filter(type => (stock[type] || 0) > 0);
+  const puzzle = puzzleAt(index), stock = puzzle.stock || {};
+  const has = { star: (puzzle.targets || []).length > 0, twoBulbs: (puzzle.signalGoals || []).length > 1, fuseFirst: puzzle.signalOrder === "fuseFirst" };
+  return Object.keys(MECHANIC_INTROS).filter(name => has[name] ?? (stock[name] || 0) > 0);
 }
 function markMechanicsOfSolvedLevelsSeen() {
   // A player upgrading from an older save has already met the parts in every puzzle they solved.
   if (!markSolvedMechanicsSeen) return false;
   markSolvedMechanicsSeen = false;
-  for (const index of solved) for (const type of mechanicsAt(index)) if (!seenMechanics.includes(type)) seenMechanics.push(type);
+  const furthest = Math.max(-1, ...solved);
+  for (const [name, intro] of Object.entries(MECHANIC_INTROS)) if (furthest >= intro.from && !seenMechanics.includes(name)) seenMechanics.push(name);
   return true;
 }
 function maybeShowMechanicIntro() {
@@ -1808,7 +1970,8 @@ function maybeShowMechanicIntro() {
   saveGame();
   const intro = MECHANIC_INTROS[type];
   document.getElementById("intro-title").textContent = intro.title;
-  document.getElementById("intro-part").innerHTML = PARTS[type].symbol;
+  const icon = document.getElementById("intro-part");
+  if (intro.icon) icon.textContent = intro.icon; else icon.innerHTML = PARTS[type].symbol;
   const list = document.getElementById("intro-lines");
   list.replaceChildren(...intro.lines.map(text => { const item = document.createElement("li"); item.textContent = text; return item; }));
   openModal("intro-modal");

@@ -9,6 +9,7 @@ on:
       - tune/rescue-tinker-city
       - feat/tinker-groundwork
       - feat/tinker-workshops
+      - feat/tinker-generator
       - feat/tycoon-progression
       - fix/load-speed
       - fix/layout-accessibility
