@@ -13,5 +13,6 @@ Test tooling for Network Tycoon (the source is in `tycoon-src/`). See `docs/NETW
 | `qa/oldsave_test.py` | Plays older pages from git history to make real saves, then loads them in this build. |
 | `qa/desks_test.py` | Opens every Depot desk, presses its buttons, runs every neighborhood action and the new-company flow. |
 | `qa/pacing_test.py` | New game, first build, times the first-session beats at the default speed. |
+| `qa/home_test.py` | Home page: new and returning player, Keep driving, How to play, Settings and Hall of Fame, contrast in light and dark, tap sizes, Reduce Motion. |
 
 Workflow: edit `tycoon-src/`, run `python3 tycoon-src/build.py`, run `run_all.sh`, commit the sources with `index.html`.

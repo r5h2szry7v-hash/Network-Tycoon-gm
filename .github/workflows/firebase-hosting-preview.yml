@@ -58,6 +58,7 @@ on:
       - feat/tycoon-depot-part2
       - tune/tycoon-drive-pace
       - fix/tycoon-drive-stretch-pace
+      - feat/tycoon-home
 
 permissions:
   contents: read
