@@ -1,5 +1,5 @@
 import {DAYS, TIERS, dayKey, dayTier} from "./puzzles.mjs";
-import {AVATARS, GAMES, SAVE_KEY, dayTotals, leaderboard, packStreak, readProgress, streak} from "./progress.mjs";
+import {AVATARS, CLOUD_ID, GAMES, SAVE_KEY, dayTotals, leaderboard, packStreak, readProgress, streak} from "./progress.mjs";
 
 const pack = document.querySelector("#daily-pack");
 const avatarDialog = pack.querySelector("#daily-avatar-dialog");
@@ -186,6 +186,7 @@ avatarDialog.addEventListener("click", async event => {
   const save = () => {
     const progress = readProgress(local(SAVE_KEY));
     progress.avatar = option.dataset.avatar;
+    progress.avatarUpdatedAt = Date.now();
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(progress)); } catch {}
   };
   if (navigator.locks) await navigator.locks.request(SAVE_KEY, save);
@@ -206,6 +207,7 @@ window.addEventListener("storage", event => {
   if (event.key === MOTION_KEY) motionPicker.value = event.newValue || "system";
   if (event.key === MOTION_KEY || event.key === SETTINGS_KEY) applyMotion();
 });
+window.addEventListener("daily:cloud-restore", () => render());
 reducedMotion.addEventListener("change", applyMotion);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
 window.addEventListener("pageshow", event => { if (event.persisted) render({consumeResult: true}); });
@@ -218,6 +220,7 @@ window.setInterval(() => {
 applyTheme();
 applyMotion();
 render({consumeResult: true});
+import("/cloud-save.js?v=portfolio-cloud-v1").then(({startCloudSync}) => startCloudSync(CLOUD_ID)).catch(() => {});
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("/service-worker.js", {scope: "/"}).catch(() => {}));

@@ -17,9 +17,11 @@ import {
   doc,
   getDoc,
   getFirestore,
+  runTransaction,
   serverTimestamp,
   setDoc
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import { CLOUD_ID as DAILY_ID, SAVE_KEY as DAILY_KEY, mergeProgress, readProgress } from "./daily/progress.mjs";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBhsKlogLmtsL92MvrCWV8ER4IA4hJ-pKk",
@@ -61,7 +63,8 @@ const gameStorage = {
     "critterRescue.cluePalette",
     "critterRescue.boardSize",
     "critterRescue.palette"
-  ]
+  ],
+  [DAILY_ID]: [DAILY_KEY]
 };
 function registerCloudSaveGame(id, keys) {
   if (!/^[a-z][A-Za-z0-9-]{1,39}$/.test(String(id))) throw new Error("Invalid cloud-save game ID.");
@@ -78,6 +81,7 @@ const isExistingAccountError = error => existingAccountCodes.includes(error?.cod
 const secondPassMessage = "That Google account already has saved games, and we could not switch to it automatically. Choose Google once more to sign in to it. Your progress on this device stays here while we check which save to use.";
 let gameId = null;
 let portfolioMode = false;
+let showAccountControl = true;
 let activeUid = null;
 let ready = false;
 let suppress = false;
@@ -308,7 +312,7 @@ function watchSyncTone() {
   document.addEventListener("portfolio:settings", queue);
 }
 function ensureButton() {
-  if (button || (!gameId && !portfolioMode)) return;
+  if (!showAccountControl || button || (!gameId && !portfolioMode)) return;
   mountStyles();
   renderSyncSlots();
   watchSyncTone();
@@ -345,6 +349,7 @@ function showChoice(title, message, choices) {
     overlay.className = "cloud-overlay";
     overlay.innerHTML = '<section class="cloud-card" role="dialog" aria-modal="true"></section>';
     const card = overlay.firstElementChild;
+    card.setAttribute("aria-label", title);
     card.innerHTML = `<h2>${title}</h2><p>${message}</p><div class="cloud-conflict-actions"></div>`;
     const actions = card.querySelector(".cloud-conflict-actions");
     for (const choice of choices) {
@@ -358,18 +363,70 @@ function showChoice(title, message, choices) {
     document.body.appendChild(overlay);
   });
 }
-async function writeCloud(uid, id, payload) {
-  const modifiedAtMs = Date.now();
-  await setDoc(saveRef(uid, id), {
+function cloudDocument(id, payload, modifiedAtMs = Date.now()) {
+  return {
     schemaVersion: 1,
     gameId: id,
     payload,
     updatedAtMs: modifiedAtMs,
     updatedAt: serverTimestamp()
-  });
+  };
+}
+async function writeCloud(uid, id, payload) {
+  const modifiedAtMs = Date.now();
+  await setDoc(saveRef(uid, id), cloudDocument(id, payload, modifiedAtMs));
   putMeta(id, { ownerUid: uid, modifiedAtMs, syncedCloudMs: modifiedAtMs });
   clearRestoreReload(uid, id);
   setStatus("Progress synced to your account.");
+}
+function mergeDailyPayload(device, account) {
+  const local = device[DAILY_KEY], remote = account[DAILY_KEY];
+  if (typeof local !== "string" && typeof remote !== "string") return {};
+  return { [DAILY_KEY]: JSON.stringify(mergeProgress(readProgress(local), readProgress(remote))) };
+}
+async function syncDaily(uid) {
+  const user = auth.currentUser;
+  if (user?.uid !== uid) return;
+  const meta = parseMeta(DAILY_ID);
+  let keepDevice = true;
+  if (meta.ownerUid && meta.ownerUid !== uid && meta.ownerAnonymous === false && hasPayload(localPayload(DAILY_ID))) {
+    if (user.isAnonymous || !showAccountControl) return;
+    keepDevice = await showChoice(
+      "Which Daily Pack progress should be used?",
+      "This device has Daily Pack progress from another account.",
+      [
+        { label: "Use this account’s progress", value: "account", primary: true },
+        { label: "Merge this device’s progress", value: "merge" }
+      ]
+    ) === "merge";
+  }
+  if (auth.currentUser?.uid !== uid) return;
+  const ref = saveRef(uid, DAILY_ID);
+  // Retry against the latest cloud copy if another device commits first.
+  const synced = await runTransaction(db, async transaction => {
+    const snap = await transaction.get(ref);
+    if (auth.currentUser?.uid !== uid) return {};
+    const cloud = snap.data()?.payload || {};
+    const device = keepDevice ? localPayload(DAILY_ID) : {};
+    const merged = mergeDailyPayload(device, cloud);
+    if (!equalPayload(merged, cloud)) transaction.set(ref, cloudDocument(DAILY_ID, merged));
+    return merged;
+  });
+  const apply = () => {
+    if (auth.currentUser?.uid !== uid) return;
+    // A puzzle can finish while Firestore is responding. Preserve that
+    // local result and let the storage watcher's queued sync upload it.
+    const device = localPayload(DAILY_ID);
+    const merged = mergeDailyPayload(keepDevice ? device : {}, synced);
+    if (!equalPayload(merged, device)) {
+      setLocalPayload(DAILY_ID, merged);
+      window.dispatchEvent(new Event("daily:cloud-restore"));
+    }
+    putMeta(DAILY_ID, { ownerUid: uid, ownerAnonymous: user.isAnonymous });
+    setStatus("Daily Pack progress synced.");
+  };
+  if (navigator.locks) await navigator.locks.request(DAILY_KEY, apply);
+  else apply();
 }
 async function restoreCloud(uid, id, payload, timestampMs, { force = false } = {}) {
   const nextPayload = payload || {};
@@ -407,6 +464,7 @@ async function restoreCloud(uid, id, payload, timestampMs, { force = false } = {
 }
 async function syncGameInternal(uid, id) {
   if (!uid || !id) return;
+  if (id === DAILY_ID) return syncDaily(uid);
   if (heldCloudSaves.has(id)) {
     setStatus("Saved on this device. Choose which progress to keep to resume cloud sync.");
     return;
@@ -639,10 +697,12 @@ function installStorageWatcher() {
     originalSet.call(this, key, value);
     const changedGame = Object.keys(gameStorage).find(id => gameStorage[id].includes(changedKey));
     if (this !== localStorage || suppress || !changedGame || (!portfolioMode && changedGame !== gameId) || previousValue === nextValue) return;
-    // Timestamp every device change, including saves made while sync is still
-    // starting, so the device copy is never mistaken for an older one.
-    const meta = parseMeta(changedGame);
-    putMeta(changedGame, { ...meta, ownerUid: auth.currentUser?.uid || meta.ownerUid || null, modifiedAtMs: Date.now() });
+    // Timestamp campaign saves for conflict resolution. Daily Pack merges
+    // individual results and keeps its last confirmed account owner.
+    if (changedGame !== DAILY_ID) {
+      const meta = parseMeta(changedGame);
+      putMeta(changedGame, { ...meta, ownerUid: auth.currentUser?.uid || meta.ownerUid || null, modifiedAtMs: Date.now() });
+    }
     if (!ready) { dirtyDuringBoot = true; return; }
     if (heldCloudSaves.has(changedGame)) return;
     clearTimeout(syncTimer);
@@ -683,7 +743,7 @@ function openAccountModal() {
   overlay.innerHTML = `
     <section class="cloud-card" role="dialog" aria-modal="true" aria-labelledby="cloud-title">
       <h2 id="cloud-title">${portfolioMode ? "Sync your game portfolio" : "Save across devices"}</h2>
-      <p>${portfolioMode ? "Sync Great Flow Expedition, Network Tycoon, Match Garden, Critter Rescue, Starlight Tracer, Tinker Factory, and Pawprint Pursuit with one account." : "Guest play keeps progress on this device. Link an account to continue the same games on another device."}</p>
+      <p>${portfolioMode ? "Sync your seven games and Daily Puzzle Pack with one account." : "Guest play keeps progress on this device. Link an account to continue the same games on another device."}</p>
       <div class="cloud-account-name" data-cloud-account>Guest · this device</div>
       <div class="cloud-provider-list">
         <button type="button" class="cloud-primary" data-provider="google">Continue with Google</button>
@@ -754,9 +814,10 @@ async function sendEmailLink() {
     setStatus("Check your email. Open the link on this device to carry over its guest save.");
   } catch (error) { setStatus(friendlyError(error)); }
 }
-function startCloudSync(id) {
+function startCloudSync(id, { showAccount = true } = {}) {
   if (cloudStartPromise && cloudStartId === id) return cloudStartPromise;
   cloudStartId = id;
+  showAccountControl = showAccount;
   cloudStartPromise = startCloudSyncInternal(id);
   cloudStartPromise.catch(() => {
     if (cloudStartId === id) {
@@ -847,7 +908,7 @@ async function startCloudSyncInternal(id) {
       .catch(() => setStatus("Saved on this device. Cloud sync will retry when available.")), 500);
   }
   updateButton();
-  if (redirectError) openAccountModal();
+  if (redirectError && showAccountControl) openAccountModal();
   onAuthStateChanged(auth, async next => {
     updateButton();
     if (!ready || !next || next.uid === activeUid) return;

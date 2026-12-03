@@ -1,10 +1,45 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {dayKey, dayTier, offsetDay} from "../../public/daily/puzzles.mjs";
-import {AVATARS, GAMES, dayTotals, leaderboard, packStreak, readProgress, recordResult, streak} from "../../public/daily/progress.mjs";
+import {AVATARS, GAMES, dayTotals, leaderboard, mergeProgress, packStreak, readProgress, recordResult, streak} from "../../public/daily/progress.mjs";
 import {flowFixture, matchFixture, nativeMode, pawsFixture, rescueFixture, tinkerFixture} from "./native-fixtures.mjs";
 
 const MONDAY = "2026-11-30";
+
+test("cloud merges preserve wins, one award per puzzle, streaks, and the latest avatar", () => {
+  const device = readProgress(null), cloud = readProgress(null);
+  const tuesday = offsetDay(MONDAY, 1);
+  for (const {id} of GAMES) {
+    recordResult(device, MONDAY, id, {won:true, cost:0});
+    recordResult(id === "match" ? device : cloud, tuesday, id, {won:true, cost:0});
+  }
+  recordResult(cloud, tuesday, "match", {won:false, cost:0});
+  recordResult(cloud, tuesday, "match", {won:true, cost:100});
+  recordResult(device, MONDAY, "flow", {won:false, cost:0});
+  device.avatar = "owl";
+  cloud.avatar = "mack";
+  cloud.avatarUpdatedAt = 100;
+  const merged = mergeProgress(device, cloud);
+  assert.deepEqual(merged, mergeProgress(cloud, device));
+  assert.equal(packStreak(merged, tuesday), 2);
+  assert.deepEqual(dayTotals(merged.days[tuesday]), {won:5, played:5, cookies:15, score:5000});
+  assert.equal(merged.avatar, "mack");
+  assert.equal(mergeProgress(device, readProgress(null)).avatar, "owl");
+  device.avatar = "fox";
+  device.avatarUpdatedAt = 200;
+  assert.equal(mergeProgress(device, merged).avatar, "fox");
+  assert.deepEqual(merged, mergeProgress(merged, merged));
+
+  const wednesday = offsetDay(tuesday, 1);
+  const loss = recordResult(cloud, wednesday, "match", {won:false, cost:0});
+  recordResult(device, wednesday, "match", {won:false, cost:0});
+  recordResult(device, wednesday, "match", {won:false, cost:0});
+  assert.equal(loss.attempts, 1);
+  const retry = mergeProgress(device, cloud);
+  assert.equal(retry.days[wednesday].match.attempts, 2);
+  const win = recordResult(retry, wednesday, "match", {won:true, cost:0});
+  assert.deepEqual(mergeProgress(cloud, retry).days[wednesday].match, win);
+});
 
 test("Eastern calendar, weekday tiers, and native seeds agree", () => {
   assert.equal(dayKey(new Date("2026-03-08T04:59:59Z")), "2026-03-07");
