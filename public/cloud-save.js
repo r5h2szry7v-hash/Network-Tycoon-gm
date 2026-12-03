@@ -8,6 +8,7 @@ import {
   onAuthStateChanged,
   sendSignInLinkToEmail,
   signInAnonymously,
+  signInWithCredential,
   signInWithEmailLink,
   signInWithRedirect,
   signOut
@@ -72,6 +73,9 @@ function registerCloudSaveGame(id, keys) {
 const emailKey = "firebaseCloudPendingEmail";
 const pendingProviderKey = "firebaseCloudPendingProvider";
 const pendingProviderSignInKey = "firebaseCloudProviderSignIn";
+const existingAccountCodes = ["auth/credential-already-in-use", "auth/account-exists-with-different-credential", "auth/email-already-in-use"];
+const isExistingAccountError = error => existingAccountCodes.includes(error?.code);
+const secondPassMessage = "That Google account already has saved games, and we could not switch to it automatically. Choose Google once more to sign in to it. Your progress on this device stays here while we check which save to use.";
 let gameId = null;
 let portfolioMode = false;
 let activeUid = null;
@@ -155,7 +159,7 @@ function friendlyError(error) {
     "auth/invalid-action-code": "This email sign-in link expired or was already used. Request a new link.",
     "permission-denied": "Firestore rules are not allowing this save yet.",
     "auth/email-already-in-use": "An account already uses this email. Sign in with its existing provider instead of creating another account.",
-    "auth/credential-already-in-use": "This Google account is already registered. Choose Google again to sign in to that account and sync your saves.",
+    "auth/credential-already-in-use": "That Google account already has saved games. Choose Google once more to sign in to it and sync your saves.",
     "auth/account-exists-with-different-credential": "This email already belongs to an account using a different sign-in method. Use that existing method to continue."
   };
   return messages[code] || error?.message || "The cloud save could not be completed.";
@@ -729,10 +733,9 @@ async function connectProvider(id) {
     else await linkWithRedirect(current, provider);
   } catch (error) {
     localStorage.removeItem(pendingProviderKey);
-    const existingAccount = ["auth/credential-already-in-use", "auth/account-exists-with-different-credential", "auth/email-already-in-use"].includes(error.code);
-    if (existingAccount && !signInExisting) {
+    if (isExistingAccountError(error) && !signInExisting) {
       localStorage.setItem(pendingProviderSignInKey, id);
-      setStatus("This Google account is already registered, so Firebase could not attach it to the temporary guest profile. Choose Google again to sign in to the existing account. Your device save stays here while we check which cloud save to use.");
+      setStatus(secondPassMessage);
     } else {
       setStatus(friendlyError(error));
     }
@@ -789,6 +792,22 @@ async function startCloudSyncInternal(id) {
   let redirectError = null;
   try { redirectResult = await getRedirectResult(auth); }
   catch (error) { redirectError = error; }
+  // A guest who picks a Google account that already has saves cannot be linked to it.
+  // The error still carries that Google sign-in, so switch to the existing account now
+  // instead of sending the player through Google a second time.
+  if (redirectError && isExistingAccountError(redirectError) && localStorage.getItem(pendingProviderKey) === "google.com") {
+    const credential = GoogleAuthProvider.credentialFromError(redirectError);
+    if (credential) {
+      try {
+        redirectResult = await signInWithCredential(auth, credential);
+        redirectError = null;
+        localStorage.removeItem(pendingProviderKey);
+        localStorage.removeItem(pendingProviderSignInKey);
+      } catch (error) {
+        console.warn("Could not switch to the existing Google account:", error);
+      }
+    }
+  }
   let user = await getInitialUser();
   try {
     const completedLink = await completeEmailLink();
@@ -808,9 +827,9 @@ async function startCloudSyncInternal(id) {
       setStatus("Google sign-in complete. Your progress is syncing.");
     } else if (redirectError) {
       const pendingProvider = localStorage.getItem(pendingProviderKey);
-      if (pendingProvider && ["auth/credential-already-in-use", "auth/account-exists-with-different-credential", "auth/email-already-in-use"].includes(redirectError.code)) {
+      if (pendingProvider && isExistingAccountError(redirectError)) {
         localStorage.setItem(pendingProviderSignInKey, pendingProvider);
-        setStatus("This Google account is already registered, so Firebase could not attach it to the temporary guest profile. Choose Google again to sign in to the existing account. Your device save stays here while we check which cloud save to use.");
+        setStatus(secondPassMessage);
       } else {
         setStatus(friendlyError(redirectError));
       }
