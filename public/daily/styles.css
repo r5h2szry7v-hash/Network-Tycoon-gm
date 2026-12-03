@@ -387,26 +387,29 @@ html.dark-mode .dp-dashboard { background: #191526; color-scheme: dark; }
   position: absolute;
 }
 .dp-star-glint {
+  --size: 19px;
   background: #ffe48a;
   clip-path: polygon(50% 0, 61% 38%, 100% 50%, 61% 62%, 50% 100%, 39% 62%, 0 50%, 39% 38%);
-  height: 19px;
-  left: var(--x);
+  height: var(--size);
+  left: 50%;
   opacity: .78;
   position: absolute;
-  top: var(--y);
-  width: 19px;
+  top: 70px;
+  transform: translate(var(--x), var(--y));
+  translate: -50% -50%;
+  width: var(--size);
 }
-.dp-star-glint:nth-of-type(1) { --x: 12%; --y: 27%; --delay: .08s; }
-.dp-star-glint:nth-of-type(2) { --x: 25%; --y: 13%; --delay: .35s; width: 12px; height: 12px; }
-.dp-star-glint:nth-of-type(3) { --x: 76%; --y: 18%; --delay: .55s; }
-.dp-star-glint:nth-of-type(4) { --x: 86%; --y: 53%; --delay: .15s; width: 13px; height: 13px; }
-.dp-star-glint:nth-of-type(5) { --x: 17%; --y: 63%; --delay: .65s; }
-.dp-star-glint:nth-of-type(6) { --x: 74%; --y: 70%; --delay: .73s; width: 14px; height: 14px; }
+.dp-star-glint:nth-of-type(1) { --x: -83px; --y: -24px; --delay: .06s; }
+.dp-star-glint:nth-of-type(2) { --x: -51px; --y: -54px; --delay: .17s; --size: 12px; }
+.dp-star-glint:nth-of-type(3) { --x: 63px; --y: -42px; --delay: .1s; }
+.dp-star-glint:nth-of-type(4) { --x: 90px; --y: 12px; --delay: .02s; --size: 13px; }
+.dp-star-glint:nth-of-type(5) { --x: -74px; --y: 39px; --delay: .21s; }
+.dp-star-glint:nth-of-type(6) { --x: 61px; --y: 51px; --delay: .13s; --size: 14px; }
 .dp-completion-title { font-size: .82rem; font-weight: 740; }
 .dp-completion-streak { font-size: 1.23rem; font-weight: 900; }
 .daily-pack[data-motion="full"] [data-celebrate] .dp-star { animation: dp-star-spin 2.5s cubic-bezier(.19,.6,.3,1); }
 .daily-pack[data-motion="full"] [data-celebrate] .dp-star-face::after { animation: dp-star-shine 2.3s ease-out; }
-.daily-pack[data-motion="full"] [data-celebrate] .dp-star-glint { animation: dp-star-glimmer 1.65s var(--delay) ease-in-out both; }
+.daily-pack[data-motion="full"] [data-celebrate] .dp-star-glint { animation: dp-star-burst 1.15s var(--delay) cubic-bezier(.2,.6,.35,1) both; }
 @keyframes dp-star-spin {
   from { transform: scale(.64) rotateY(0deg) rotate(-13deg); }
   62% { transform: scale(1.10) rotateY(328deg) rotate(8deg); }
@@ -417,8 +420,8 @@ html.dark-mode .dp-dashboard { background: #191526; color-scheme: dark; }
   72% { transform: translateX(46%); }
   100% { transform: translateX(0); }
 }
-@keyframes dp-star-glimmer {
-  0% { opacity: 0; transform: scale(.3) rotate(-15deg); }
-  49% { opacity: 1; transform: scale(1.3) rotate(14deg); }
-  100% { opacity: .78; transform: scale(1) rotate(0); }
+@keyframes dp-star-burst {
+  0% { opacity: 0; transform: translate(0, 0) rotate(-45deg) scale(.25); }
+  48% { opacity: 1; transform: translate(calc(var(--x) * .77), calc(var(--y) * .77)) rotate(23deg) scale(1.35); }
+  100% { opacity: .78; transform: translate(var(--x), var(--y)) rotate(0) scale(1); }
 }
