@@ -7,6 +7,8 @@ on:
       - feat/flow-500
       - tune/launch-games
       - tune/rescue-tinker-city
+      - feat/tinker-groundwork
+      - feat/tinker-workshops
       - feat/tycoon-progression
       - fix/load-speed
       - fix/layout-accessibility

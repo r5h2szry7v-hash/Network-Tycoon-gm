@@ -35,3 +35,15 @@ Make later puzzles reward planning, routing, and efficient construction while pr
 - Budget limits can be recovered from by removing a part; the player is not forced to restart.
 - Medal bests are monotonic: replaying with a lower score cannot erase a previous best.
 - Breather puzzles keep the difficulty curve from becoming a long uninterrupted sequence of strict constraints.
+
+## Next: workshops, variety and late-game mechanics (approved December 2026)
+
+A review of levels 1–200 found the difficulty curve flat after about level 50 and only 38 different solutions in 200 levels (every level from 50 on reused an earlier solution). The approved plan:
+
+1. **Groundwork:** Tinker sends `level_complete` (Runs pressed, seconds, first clear or replay); save schema 9 adds workshop rewards, mechanics seen, Endless sets cleared and the Run count; measurement tools in `tools/tinker-factory/`.
+2. **Workshops:** levels grouped in tens (teach, practise, combine, breather, stretch, foreman), a Workshops screen, milestone rewards of 15 bolts, 1 hint and a badge.
+3. **Generator rebuild:** pattern recipes with random geometry, spare parts in the tray, purposeful walls, no solution reused within 50 levels; generation version 4.
+4. **Repair Shop and Tunnel Yard (61–80):** bolted-down parts, tunnels.
+5. **Crossroads and Gatehouse (81–100):** crossing bridge (sold in the Parts Store at 14 bolts), buttons and gates; master workshops 101–200; an Endless workshop past 200; optional badges.
+
+Movable blockers, one-use parts and boards larger than 7×7 are out of scope for now.
