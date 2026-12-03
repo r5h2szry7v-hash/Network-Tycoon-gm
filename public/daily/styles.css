@@ -341,6 +341,18 @@ html.dark-mode .dp-dashboard { background: #191526; color-scheme: dark; }
 .dp-dashboard .dp-topbar h2 { font-size: clamp(1.2rem, 3vw, 1.65rem); }
 .dp-dashboard .dp-game { min-height: 72px; }
 .dp-dashboard .dp-rival.is-you { z-index: 1; }
+.dp-dashboard :is(.cloud-card, .cloud-email-field) { box-sizing: border-box; }
+html.dark-mode .dp-dashboard .cloud-card { background: #231e31; border-color: #9e89ad; color: #f8efff; }
+html.dark-mode .dp-dashboard .cloud-card :is(p, .cloud-status) { color: #dac8e3; }
+html.dark-mode .dp-dashboard .cloud-card .cloud-account-name { background: #163d31; color: #b7f0d3; }
+html.dark-mode .dp-dashboard .cloud-card :is(button, .cloud-email-field) {
+  background: #302640;
+  border-color: #9e89ad;
+  color: #f8efff;
+}
+html.dark-mode .dp-dashboard .cloud-card button:hover { background: #3a2b50; }
+html.dark-mode .dp-dashboard .cloud-card .cloud-primary { background: #e5c3fa; color: #2b173d; }
+html.dark-mode .dp-dashboard .cloud-card .cloud-primary:hover { background: #f0d6ff; }
 
 .dp-pack-complete {
   background: radial-gradient(ellipse at 50% 30%, var(--dp-gold-bg), var(--dp-paper) 78%);

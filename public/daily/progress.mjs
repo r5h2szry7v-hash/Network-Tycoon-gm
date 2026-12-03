@@ -1,6 +1,7 @@
 import {offsetDay, seededRandom, shuffled} from "./puzzles.mjs";
 
 export const SAVE_KEY = "nt-daily-puzzle-pack-v1";
+export const CLOUD_ID = "dailyPuzzlePack";
 export const GAMES = [
   {id: "match", name: "Match Garden", icon: "🌻", detail: "Find matching cards"},
   {id: "tinker", name: "Tinker Factory", icon: "⚙️", detail: "Build a marble machine"},
@@ -40,6 +41,35 @@ export function readProgress(raw) {
     }
   } catch {}
   return {avatar: AVATARS[0].id, days: {}};
+}
+
+export function mergeProgress(device, account) {
+  const deviceTime = Number(device.avatarUpdatedAt) || 0;
+  const accountTime = Number(account.avatarUpdatedAt) || 0;
+  const useDeviceAvatar = deviceTime > accountTime ||
+    (!deviceTime && !accountTime && account.avatar === AVATARS[0].id);
+  const merged = {avatar: useDeviceAvatar ? device.avatar : account.avatar, days: {}};
+  const avatarTime = Math.max(deviceTime, accountTime);
+  if (avatarTime) merged.avatarUpdatedAt = avatarTime;
+  const dates = new Set([...Object.keys(device.days), ...Object.keys(account.days)]);
+  for (const date of [...dates].sort()) {
+    const day = {};
+    for (const {id} of GAMES) {
+      const local = device.days[date]?.[id], remote = account.days[date]?.[id];
+      if (!local || !remote) {
+        if (local || remote) day[id] = local || remote;
+        continue;
+      }
+      // Preserve wins and keep one award per puzzle. Keep the larger retry
+      // count for unsolved puzzles without counting shared attempts twice.
+      const preferLocal = local.won !== remote.won ? local.won :
+        local.score !== remote.score ? local.score > remote.score :
+        local.won ? local.attempts < remote.attempts : local.attempts > remote.attempts;
+      day[id] = preferLocal ? local : remote;
+    }
+    if (Object.keys(day).length) merged.days[date] = day;
+  }
+  return merged;
 }
 
 export function recordResult(progress, date, game, {won, cost}) {

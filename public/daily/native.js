@@ -82,6 +82,8 @@
   };
   root.dataset.dailyGame = game;
   root.classList.toggle("dark-mode", dark);
+  import("/cloud-save.js?v=portfolio-cloud-v1")
+    .then(({startCloudSync}) => startCloudSync("dailyPuzzlePack", {showAccount: false})).catch(() => {});
   document.addEventListener("DOMContentLoaded", () => {
     for (const home of document.querySelectorAll('a[href="/"]:not([data-nt-share])')) {
       home.href = "/daily/";
