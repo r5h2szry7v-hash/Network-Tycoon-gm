@@ -10,6 +10,7 @@ on:
       - feat/tinker-groundwork
       - feat/tinker-workshops
       - feat/tinker-generator
+      - feat/tinker-repair-tunnels
       - feat/tycoon-progression
       - fix/load-speed
       - fix/layout-accessibility
