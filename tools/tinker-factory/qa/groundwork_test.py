@@ -33,7 +33,7 @@ async def main():
         await page.reload(wait_until='load'); await page.wait_for_timeout(600); await page.click('#resume-game-button'); await page.wait_for_timeout(1000)
         await page.click('#run-button'); await page.wait_for_timeout(3500)
         s = await page.evaluate(SAVE)
-        check('failed run counted and saved as schema 9, generation 4', s['schemaVersion'] == 9 and s['puzzleGenerationVersion'] == 4 and s['levelRuns'] == 1 and idx not in s['solved'], f"schema {s['schemaVersion']} runs {s['levelRuns']}")
+        check('failed run counted and saved as schema 9, generation 5', s['schemaVersion'] == 9 and s['puzzleGenerationVersion'] == 5 and s['levelRuns'] == 1 and idx not in s['solved'], f"schema {s['schemaVersion']} runs {s['levelRuns']}")
         check('no level_complete on a failed run', await page.evaluate(EVENTS) == [])
         # finish the machine through a saved layout, as a player would after fixing it
         await page.evaluate("(sol)=>{const s=JSON.parse(localStorage.getItem('tinkerFactory'));s.layouts[String(s.levelIndex)]=sol;localStorage.setItem('tinkerFactory',JSON.stringify(s))}", sol)

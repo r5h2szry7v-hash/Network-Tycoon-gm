@@ -14,7 +14,7 @@ const code = [
   cut('function level()', '\nfunction playTone'),
   cut('function portsFor', '\nfunction iconFor'),
   `function inspect(i){levelIndex=i;const p=level();const n=p.size||gridSizeForLevel(i);placements=Array(n*n).fill(null);
-   const sol=p.solution||(i<LEVELS.length?HINT_BLUEPRINTS[i]:[]);for(const part of sol)placements[part.index]={type:part.type,rotation:part.rotation};
+   const sol=p.solution||(i<LEVELS.length?HINT_BLUEPRINTS[i]:[]);for(const part of [...(p.fixedParts||[]),...sol])placements[part.index]={type:part.type,rotation:part.rotation};
    const main=findPath();const sig=findSignalPaths(main.path);return {p,sol,n,win:!!(main.success&&sig.success),route:main.path.length};}`,
 ].join('\n');
 const stub = { querySelectorAll: () => [], getElementById: () => null, querySelector: () => null, addEventListener: () => {} };
@@ -25,7 +25,8 @@ const TYPES = ['belt', 'ramp', 'switch', 'spring', 'gear', 'splitter'];
 const rows = [];
 for (let i = 0; i < +last; i++) {
   const { p, sol, n, win, route } = ctx.inspect(i);
-  const counts = Object.fromEntries(TYPES.map(t => [t, sol.filter(x => x.type === t).length]));
+  const fixed = new Set((p.fixedParts || []).map(x => x.index)), own = sol.filter(x => !fixed.has(x.index));
+  const counts = Object.fromEntries(TYPES.map(t => [t, own.filter(x => x.type === t).length]));
   const stockTotal = Object.values(p.stock || {}).reduce((a, b) => a + b, 0);
   const stockOk = TYPES.every(t => ((p.stock || {})[t] || 0) >= counts[t]);
   const g = i - HAND; // generated number used by generatedPuzzle for 4-20
@@ -34,13 +35,13 @@ for (let i = 0; i < +last; i++) {
   else if (i < HAND) template = 'hand-built';
   else if (i < 20) template = g % 8 === 7 ? 'early breather' : (p.targets || []).length && p.switchChallenge ? 'switch + checkpoints' : (p.targets || []).length ? 'checkpoints' : 'open route';
   else template = p.branchChallengeType + (p.signalOrder === 'fuseFirst' ? ' (fuse first)' : '');
-  const taps = sol.length + sol.reduce((a, x) => a + (x.type === 'belt' ? x.rotation % 2 : x.rotation % 4), 0);
+  const taps = own.length + own.reduce((a, x) => a + (x.type === 'belt' ? x.rotation % 2 : x.rotation % 4), 0);
   const skeleton = JSON.stringify([n, p.start, p.goal, sol.map(x => x.index + x.type + x.rotation).sort()]);
   rows.push({
     level: i + 1, source: i < HAND ? 'hand-built' : i < 20 ? 'early generator' : 'branch generator', template, win: win && stockOk,
-    size: n, parts: sol.length, ...counts, walls: (p.walls || []).length, checkpoints: (p.targets || []).length,
+    size: n, parts: own.length, ...counts, walls: (p.walls || []).length, checkpoints: (p.targets || []).length,
     bulbs: (p.signalGoals || []).length, budget: p.partBudget ?? null, stockTotal,
-    stockSlack: stockTotal - sol.length, budgetSlack: p.partBudget == null ? null : p.partBudget - sol.length,
+    stockSlack: stockTotal - own.length, bolted: sol.length - own.length, tunnels: (p.tunnels || []).length, budgetSlack: p.partBudget == null ? null : p.partBudget - own.length,
     route, taps, role: p.role || '', attempt: p.attempt ?? null, openCells: n * n - (p.walls || []).length - sol.length, fuseFirst: p.signalOrder === 'fuseFirst',
     skeleton, tray: JSON.stringify(p.stock), bulbCells: JSON.stringify(p.signalGoals || []), ends: [p.start, p.goal].join('-'), chk: (p.targets || []).slice().sort((a,b)=>a-b), wallCells: (p.walls || []).map(w => w[0] * n + w[1]).sort((a,b)=>a-b), cells: sol.map(x => `${x.index}:${x.type}:${x.rotation}`),
   });
