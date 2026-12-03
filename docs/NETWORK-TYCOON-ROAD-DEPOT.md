@@ -59,6 +59,25 @@ Further work goes on new branches with a preview link; merge only when Gary says
 - Balance check (engine simulation, 10-neighborhood town, 64 months): ignoring a campaign cost about 19% of customers; answering all five cost $20,000 and kept every customer.
 - Also in this branch: a clear highlight for the picked network (Wireless, Coax, Fiber), and contrast fixes across every Depot card and legacy desk (dark 120 → 0, light 86 → 0 failures; `qa/contrast_sweep.py`).
 
+**Late-game tuning and release (phase 5, branch `tune/tycoon-late-game`)**
+- Plan status: phase 0 (weekly clock, Year in Review), Speed Waves and The Rival Returns (as billboard campaigns on the road) are built. This round is the tuning and release step. Still parked for after real play: months moving faster in quiet stretches, and a guided first year (the road's "cruising to opening day" already covers the very start).
+- Measured with `qa/late_game_op.mjs` (the QA harness's scripted player, now also answering or ignoring billboards) and `qa/late_game_summary.mjs`: 5 scenarios × 20 seeds × 120 months per line, careful player unless noted.
+- **Ceiling on rival pressure** (`rivalReturnRules.pullCap`: 0.2 Balanced, 0.16 Casual). Billboards and 😟 speed wishes both add rival pressure; it used to stack with no ceiling, so a player who ignored both lost the company. Ignoring both now still costs about 60% of customers by month 120 in Balanced, but bankruptcies dropped from 19 to 2 in 100 runs.
+- **Year plans each have a job now** (Balanced, 60 seeds per scenario):
+
+| Plan | Before: cash / customers at month 120 | After |
+| --- | --- | --- |
+| 🌱 Grow the town | $204k / 1,716 | $226k / **1,860** (most customers) |
+| 🐷 Save money | **$220k** / 1,684 | **$229k** / 1,714 (most cash) |
+| 😊 Happy neighbors | $199k / 1,635 | $197k / 1,763, plus protection below |
+
+  Grow: sign-ups +15% (was +12%), flyers 0.7% of revenue (was 1%). Save: costs −5% (was −3%), sign-ups −10% (was −6%). Happy neighbors: churn −22% (was −15%), costs 0.5% of revenue (was 0.8%), and **while it runs, billboards pull half as hard and speed wishes grow a third slower**. Sign text: "Fewer customers leave. Rivals and speed wishes bite less."
+- **Targets** (Balanced, careful, answering): a decision at least every 5–6 months after year 4 (counting tray choices, waves, billboards, letters and the yearly fork); 0 bankruptcies; ignoring the rival costs about 11% of customers, ignoring waves about 30%, ignoring both about 60%. Casual stays gentle: ignoring both costs about 7% of customers and nobody goes bankrupt.
+- **Not met: Casual end cash.** A careful Casual player still ends around $2.2–2.5M at month 120 (the target was "noticeably below $2–3M"). The waves and the rival cost Casual players only tens of thousands, so getting there needs a bigger late-game money sink. Gary to decide (see the branch summary).
+- **Analytics:** new event `speed_wave` (`kind` = `herald` or the wave), and `rival_campaign` `end` now carries `how` = `beaten` or `left`. Registered in `public/analytics.js`, the GTM import and `docs/analytics/README.md`. **Re-import the GTM file (Merge → Overwrite).**
+- **Story guide:** two new tips, `road-wave` (Mack, first Speed Wave clouds) and `road-rival` (Pooch, first rival billboards).
+- Test: `qa/late_game_test.py` (wave and rumor analytics by driving, "rival beaten", both Story tips).
+
 **Townsfolk (step 6, branch `feat/tycoon-townsfolk`)** — `tycoon-src/modules/townsfolk.js`
 - Six named neighbors live in the first twelve neighborhoods (every town has them): Rosa Delgado (North Oaks, video calls with her grandkids), Dev Patel (Cedar Flats, streams games), the Okafor family (East Meadow, homework), Mei Chen (Market Square, bakery), Hank Miller (West Farms, storm radar) and Lena & Theo Novak (Lakeshore, newcomers). Town Hall's cast (Maya Ellis and others) is separate.
 - Life stages follow the network: waiting → connected → thriving (8 good months online at 70+ happiness) → a fiber moment.
@@ -144,7 +163,7 @@ Edit `tycoon-src/` directly, rebuild, run the tests, and commit `index.html` wit
 2. **Replace the old game in the portfolio**: done. The one portfolio card already pointed at `/tycoon/`; its text now describes the road and the Depot.
 3. **Graduate the source**: done (branch `refactor/tycoon-source`). `tycoon-src/` is the source; the page dropped from 1,447 KB to 1,364 KB (old time controls, the unreachable half of `render()`, 77 statements on removed elements, 19 dead functions, 272 unused CSS rules). Most remaining legacy code is still called by live paths or is rare gameplay (crises, acquisitions, map arcade, bankruptcy, the finale) and was kept on purpose. Next cleanup candidates: move the stand-in click logic into functions, then the old district panel renderers.
 4. **Shrink the page**: done (branch `perf/tycoon-shrink`). Modules embedded as JSON text instead of base64: page 1,364 KB → 1,104 KB, download 421 KB → 297 KB compressed, game ready on a throttled phone 3.6 s → 2.6 s. Measured and skipped: CSS minification (about 1 KB compressed) and JavaScript minification (about 29 KB compressed, but it garbles error stack traces and the Story Mode CI check reads the page's code; revisit with source maps and a CI check that reads `tycoon-src/` instead).
-5. **Late-game pressure on the road**: built (see above). Tune after real play: campaign timing, billboard cap, the neighbor-deal price.
+5. **Late-game pressure on the road**: built and tuned (see above). Open: Casual end cash, and timing after real play (campaign timing, billboard cap, the neighbor-deal price).
 6. **Recurring townsfolk**: built (see above). Ideas for later: more neighbors in expansion regions, replies that change a neighbor's path, portraits in the art pass.
 7. **"While you were away"**: built (see above).
 8. **Art pass**: built (see above). Ideas for later: the depot map and Depot rooms in the same hand-drawn style, weather on the road (rain, snow falling), small perks for vehicles, more neighbors with portraits.

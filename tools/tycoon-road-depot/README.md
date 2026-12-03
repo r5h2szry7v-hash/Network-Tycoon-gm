@@ -13,5 +13,7 @@ Test tooling for Network Tycoon (the source is in `tycoon-src/`). See `docs/NETW
 | `qa/oldsave_test.py` | Plays older pages from git history to make real saves, then loads them in this build. |
 | `qa/desks_test.py` | Opens every Depot desk, presses its buttons, runs every neighborhood action and the new-company flow. |
 | `qa/pacing_test.py` | New game, first build, times the first-session beats at the default speed. |
+| `qa/late_game_test.py` | Speed Wave and rival analytics by driving, "rival beaten", the Story tips for the first wave and billboards. |
+| `qa/late_game_op.mjs`, `qa/late_game_summary.mjs` | Scripted player for late-game tuning (answers or ignores waves and billboards: `WAVES=ignore`, `RIVAL=ignore`, `PLANFORCE=growth`). Run from a folder with `src/` (engine modules): `node late_game_op.mjs out.json 20 120 balanced competent`, then `node late_game_summary.mjs out.json`. |
 
 Workflow: edit `tycoon-src/`, run `python3 tycoon-src/build.py`, run `run_all.sh`, commit the sources with `index.html`.

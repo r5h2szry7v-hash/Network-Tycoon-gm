@@ -22,7 +22,8 @@
      road_action     a road action card button used                       nt_kind (decide, fix, tuneup, wrench, rival, build, room, depot)
      road_find       a roadside sparkle collected                         nt_kind (wrench, marketing, repair, cash)
      story_tip       a Story guide tip dismissed                          nt_kind (tip id, chapter number dropped)
-     rival_campaign  The Rival Returns: herald, start, spread, answer, end  nt_kind (that step)
+     rival_campaign  The Rival Returns: herald, start, spread, answer, end  nt_kind (that step), nt_how (end only: beaten or left)
+     speed_wave      a Speed Wave is announced or arrives                  nt_kind (herald, or the wave: game-night, movie-marathon, smart-home)
      garage          a vehicle bought or picked in the Garage              nt_kind (vehicle id), nt_how (buy or drive)
 
    Games call window.ntTrack(eventName, params). Unknown event names are ignored.
@@ -31,7 +32,7 @@
   const MEASUREMENT_ID = "G-7KFBVB9P6D";
   const OPT_OUT_KEY = "nt-analytics-off";
   const EVENTS = ["game_start", "level_complete", "session_end", "return_visit", "share", "month_reached", "career_stage", "goal_reached", "bankruptcy", "year_plan",
-    "depot_visit", "depot_room", "road_choice", "road_action", "road_find", "story_tip", "rival_campaign", "garage"];
+    "depot_visit", "depot_room", "road_choice", "road_action", "road_find", "story_tip", "rival_campaign", "garage", "speed_wave"];
   const PARAMS = ["game", "level", "moves", "seconds", "session_seconds", "days_since_first", "days_since_last", "method", "month", "stage", "goal", "scenario", "mode", "year", "plan", "kind", "how", "changes"];
   // Games that call ntTrack("game_start") themselves at the real start of play.
   // Every other game page counts its first tap or key press as the start.

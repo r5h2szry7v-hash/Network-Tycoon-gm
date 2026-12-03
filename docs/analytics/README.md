@@ -21,8 +21,9 @@ container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 | `road_choice` | A tray choice is handled. `how` is `player` (opened from the tray or Needs you) or `mack` (Mack's safe default at month's end); `kind` is the choice type (`storm`, `failure`, `competitor`, `opportunity`, `housing`, `contract`, `grant`, `labor`, `downturn`, `offer`, `recruit`, `infra`, `speed`, `recovery`, `acq`, `facility`, `billboard`, `letter` (a neighbor's letter was opened)) | `game`, `kind`, `how`, `month`, `scenario`, `mode`, `stage` |
 | `road_action` | A button on a road action card is used: `kind` is `decide`, `fix`, `tuneup`, `rush` (rush an outage repair), `wrench`, `rival`, `build`, `room`, `depot`, `billboard`, `letter` (a fix button on a neighbor's letter), or the recap: `recap` (shown on return), `recap_open` (from the Home menu), `recap_skip`, `recap_done` (Let's roll) | `game`, `kind`, `month`, `scenario`, `mode`, `stage` |
 | `road_find` | A roadside sparkle is collected: `kind` is `wrench`, `marketing`, `repair` or `cash` | `game`, `kind`, `month`, `scenario`, `mode`, `stage` |
-| `story_tip` | A Story guide tip from Mack or Pooch is dismissed (once per tip per save): `kind` is the tip (`road-welcome`, `depot-map`, `sheet-tech`, `after-build`, `road-tap`, `road-tray`, `road-online`, `road-letter`, `depot-needs`, `depot-rooms`, `chapter-road`, `chapter-depot`) | `game`, `kind`, `month`, `scenario`, `mode`, `stage` |
-| `rival_campaign` | Network Tycoon's The Rival Returns campaign: `kind` is `herald` (rumor, 3 months ahead), `start`, `spread`, `answer` (the player answered a billboard) or `end` | `game`, `kind`, `month`, `scenario`, `mode`, `stage` |
+| `story_tip` | A Story guide tip from Mack or Pooch is dismissed (once per tip per save): `kind` is the tip (`road-welcome`, `depot-map`, `sheet-tech`, `after-build`, `road-tap`, `road-tray`, `road-online`, `road-letter`, `road-wave` (first Speed Wave), `road-rival` (first rival billboards), `depot-needs`, `depot-rooms`, `chapter-road`, `chapter-depot`) | `game`, `kind`, `month`, `scenario`, `mode`, `stage` |
+| `rival_campaign` | Network Tycoon's The Rival Returns campaign: `kind` is `herald` (rumor, 3 months ahead), `start`, `spread`, `answer` (the player answered a billboard) or `end`; on `end`, `how` is `beaten` (every billboard answered, the rival gave up) or `left` (the campaign ran out with billboards still up) | `game`, `kind`, `how`, `month`, `scenario`, `mode`, `stage` |
+| `speed_wave` | Network Tycoon Speed Wave: `kind` is `herald` (announced 3 months ahead) or the wave that arrived (`game-night`, `movie-marathon`, `smart-home`) | `game`, `kind`, `month`, `scenario`, `mode`, `stage` |
 | `garage` | Network Tycoon Garage: `kind` is the vehicle (`bucket`, `pickup`, `van`, `rig`, `ev`, `bus`), `how` is `buy` or `drive` (picked one already owned) | `game`, `kind`, `how`, `month`, `scenario`, `mode`, `stage` |
 
 `game` is the URL slug: `flow`, `match`, `paws`, `rescue`, `starlight`, `tinker`, `tycoon`, `rebuild`.
@@ -39,7 +40,7 @@ Both set `window['ga-disable-G-7KFBVB9P6D']` before Tag Manager loads.
 The container already has a Google tag for G-7KFBVB9P6D (it sends page views and enhanced
 measurement), so the import adds only the game events:
 - **GA4 event - Network Tycoon game events**: event name `{{Event}}`, sent to G-7KFBVB9P6D, fired by the
-  custom-event trigger `^(game_start|level_complete|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy|year_plan|depot_visit|depot_room|road_choice|road_action|road_find|story_tip|rival_campaign|garage)$`.
+  custom-event trigger `^(game_start|level_complete|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy|year_plan|depot_visit|depot_room|road_choice|road_action|road_find|story_tip|rival_campaign|garage|speed_wave)$`.
 - Eighteen data layer variables `DLV - nt_*` that fill the event parameters, and the built-in `Event` variable.
 
 ## 2. Test before publishing
@@ -70,5 +71,6 @@ Custom definitions only apply to data collected after they are created, so add t
 - **Does the road feel calm?** `road_choice` by `how`: a high `mack` share means players let the drive run and skip small choices (expected); a high `player` share in the first months means the tray is pulling them in.
 - **Is the Depot used?** `depot_visit` count per player and average `seconds`; `changes` = 0 means they looked but changed nothing.
 - **Which rooms matter?** `depot_room` by `kind`.
-- **Do players fight back?** `rival_campaign` with `kind` = `answer` per `start`.
+- **Do players fight back?** `rival_campaign` with `kind` = `answer` per `start`; `end` with `how` = `beaten` per `start`.
+- **Do Speed Waves reach players?** `speed_wave` by `kind`, against `road_action` `tuneup`.
 - **Where does Story onboarding stop?** `story_tip` by `kind`, in the order listed above. A big drop between two tips marks the confusing step.
