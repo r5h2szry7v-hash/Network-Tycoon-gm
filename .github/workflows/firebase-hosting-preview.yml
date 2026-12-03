@@ -5,6 +5,7 @@ on:
     branches:
       - feat/seo
       - feat/flow-500
+      - feat/daily-puzzle-pack
       - tune/launch-games
       - tune/rescue-tinker-city
       - feat/tinker-groundwork
@@ -79,6 +80,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate Great Flow puzzle solvability
         run: node scripts/validate-flow-levels.js
+      - name: Validate Daily Puzzle Pack
+        run: node --test tools/daily-puzzle-pack/puzzles.test.mjs
       - name: Check Network Tycoon index.html matches tycoon-src
         run: python3 tycoon-src/build.py --check
       - name: Stage Network Tycoon under its game route
