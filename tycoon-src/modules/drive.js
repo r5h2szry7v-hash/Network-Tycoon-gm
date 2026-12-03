@@ -6,8 +6,8 @@
 // and react to what happens. Art rules: docs/NETWORK-TYCOON-ART-DIRECTION.md.
 // The road logic (lots, weeks, forks, finds, cards) lives in route-view.js; this file only draws it
 // and answers "where is that on screen?" for taps and the fork signs.
-const DV={SEG:200,ROAD:380,CAMH:900,DRAW:220,ZK:22.5,FORK_D:4200,TRUCK_X:190,CAM_X:110};
-DV.depth=1/Math.tan(50*Math.PI/180);DV.PZ=DV.CAMH*DV.depth;
+const DV={SEG:200,ROAD:380,CAMH:900,DRAW:220,ZK:16.875,FORK_D:4200,TRUCK_X:190,CAM_X:110};
+DV.depth=1/Math.tan(50*Math.PI/180);DV.LS=DV.ZK/30;DV.PZ=DV.CAMH*DV.depth;
 let dvTint=[1,1,1],dvFogC=[180,215,240],dvFog=0,dvNight=0,dvMute=0,dvSky=[[46,130,228],[176,220,248]],dvHY=300,dvS=370,dvNow=0,dvSkyX=0,dvLastWy=null,dvCN=0,dvCZ=1,dvPN=4,dvLast={};
 let dvBgTheme='hills',dvBgPrev='hills',dvBgBlend=1,dvProj=null,dvTruckScreen=null;
 const dvSegs=Array.from({length:DV.DRAW},()=>({})),dvBuckets=Array.from({length:DV.DRAW},()=>[]),dvLights=[],dvParts=[],dvFlyers=[];
@@ -30,7 +30,7 @@ function dvLight(x,y,r,c,a,sq){if(dvLights.length<180&&r>1&&a>.01)dvLights.push(
 function dvHash(n){n=Math.sin(n*127.1+311.7)*43758.5453;return n-Math.floor(n);}
 // Road shape: smooth noise, so it is the same road wherever the drive starts.
 function dvCurve(i){const a=Math.sin(i*.019+1.3)*Math.sin(i*.0071+.4)*.9+Math.sin(i*.043+2.2)*.25,m=Math.abs(a);return m<.16?0:Math.sign(a)*(m-.16)*.85;}
-function dvHill(i){return 520*Math.sin(i*.0131)+260*Math.sin(i*.0337+2);}
+function dvHill(i){return 210*Math.sin(i*.0131)+90*Math.sin(i*.0337+2);}
 function dvBranch(wy,lane){if(!rvFork)return 0;const split=rvFork.wy,end=split+RV_SEG*1.4;if(wy<=split||wy>=end)return 0;return Math.sin((wy-split)/(end-split)*Math.PI)*(lane-1)*DV.FORK_D;}
 function dvTruckLane(wy){return rvFork&&rvFork.choice!==null?dvBranch(wy,rvFork.choice):0;}
 
@@ -361,7 +361,7 @@ function dvDrawLights(){const c=rvCtx;c.save();c.globalCompositeOperation='light
 function dvPill(x,y,text,bg,fg,size){const c=rvCtx;c.font=`800 ${size}px system-ui,-apple-system,sans-serif`;const w=c.measureText(text).width+size*1.4,h=size*1.9;dvRR(x-w/2,y-h/2,w,h,h/2);c.fillStyle=bg;c.fill();c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.fillText(text,x,y+.5);c.textBaseline='alphabetic';return w;}
 function dvLabels(lots,t){
  const c=rvCtx;
- for(const lot of lots){const st=lot._st;if(!st||lot._sx===undefined||!(lot._k>0))continue;const k=lot._k,al=dvClamp((k-.03)/.016,0,1);if(al<=0||lot._sy<70||lot._sy>dvHY+dvS*.62)continue;
+ for(const lot of lots){const st=lot._st;if(!st||lot._sx===undefined||!(lot._k>0))continue;const k=lot._k,al=dvClamp((k-.03)/.016,0,1);if(al<=0||lot._sy<70||lot._sy>dvHY+dvS*.62||lot._sx<-10||lot._sx>rvW+10)continue;
   const q=dvClamp(k*6.5,.8,1),{d,tp,served,building,outage}=st;c.globalAlpha=al;
   // weather over unhappy neighborhoods
   const wm=served&&d.status==='active'?speedMood(d):null;if((wm==='meh'||wm==='sad')&&lot._r){const sad=wm==='sad',cx=(lot._r[0]+lot._r[2])/2,cy=lot._r[1]-20*q,s=q*(sad?1.15:1);c.fillStyle=sad?'#5d6b78':'#9aa8b3';dvCirc(cx-14*s,cy+2*s,10*s);dvCirc(cx,cy-4*s,13*s);dvCirc(cx+14*s,cy+2*s,10*s);c.fillRect(cx-14*s,cy+2*s,28*s,10*s);
@@ -394,7 +394,8 @@ function dvLabels(lots,t){
 let dvPrevT=0,dvDustT=0;
 function rvDraw(t){
  rvStill=shouldReduceMotion();const dt=Math.min(.08,Math.max(0,(t-dvPrevT)/1000));dvPrevT=t;dvNow=t/1000;
- const c=rvCtx,W=rvW,H=rvH;c.setTransform(rvDpr,0,0,rvDpr,0,0);dvHY=Math.round(H*.4);dvS=H*.845-dvHY;dvInitBG();
+ if(Math.abs(rvCanvas.clientWidth-rvW)>.5||Math.abs(rvCanvas.clientHeight-rvH)>.5)rvResize();
+ const c=rvCtx,W=rvW,H=rvH;c.setTransform(rvDpr,0,0,rvDpr,0,0);c.globalAlpha=1;dvHY=Math.round(H*.4);dvS=H*.845-dvHY;dvInitBG();
  const look=dvLook(),ph=artDayPhase(),tod=dvTod(ph.u);
  dvSky=dvSkyAt(tod);const e=Math.sin((tod-.25)*6.2832),dayF=dvEase(dvClamp((e+.1)/.38,0,1));dvNight=1-dayF;const warm=Math.exp(-Math.pow(e/.22,2))*.75;
  const tint=dvMixA([.42,.46,.66],[1,1,1],dayF);dvTint=[tint[0],tint[1]*dvLerp(1,.86,warm),tint[2]*dvLerp(1,.72,warm)];dvFogC=dvMixA(dvSky[1],dvSky[0],.12);
@@ -410,30 +411,32 @@ function rvDraw(t){
   if(rvFork&&lot.wy>rvFork.wy-RV_SEG*.2&&lot.wy<rvFork.wy+RV_SEG*1.5)continue;
   const st=dvLotState(lot,look);lot._st=st;if(!st)continue;lots.push(lot);const lz=dvZ(lot.wy),type=st.tp.type;
   if(!nearType&&lz>dvZ(rvDist))nearType=type;
-  const town=type==='mdu'||type==='business',farm=type==='rural';if(town||farm)pads.push({wy0:lot.wy-2400/DV.ZK,wy1:lot.wy+2000/DV.ZK,side:lot.side,col:town?dvPads.town:(dvPads.farm[look.season]??dvPads.farm.summer),farm});
-  for(const p of dvLotParts(lot,type)){const n=Math.floor((lz+p.dz)/DV.SEG)-bi;if(n>=1&&n<DV.DRAW)dvBuckets[n].push({p,lot,st,z:lz+p.dz});}
+  const town=type==='mdu'||type==='business',farm=type==='rural';if(town||farm)pads.push({wy0:lot.wy-2400*DV.LS/DV.ZK,wy1:lot.wy+2000*DV.LS/DV.ZK,side:lot.side,col:town?dvPads.town:(dvPads.farm[look.season]??dvPads.farm.summer),farm});
+  for(const p of dvLotParts(lot,type)){const z=lz+p.dz*DV.LS,n=Math.floor(z/DV.SEG)-bi;if(n>=1&&n<DV.DRAW)dvBuckets[n].push({p,lot,st,z});}
   const rivals=rivalsInDistrict(game,lot.id),boards=rrBoards().includes(lot.id);
-  if(boards){const n=Math.floor((lz-2900)/DV.SEG)-bi;if(n>=1&&n<DV.DRAW)dvBuckets[n].push({p:{k:'board',off:600},lot,st,z:lz-2900});}
-  if(rivals.length||boards){const n=Math.floor((lz-1500)/DV.SEG)-bi;if(n>=1&&n<DV.DRAW)dvBuckets[n].push({p:{k:'rvan',off:DV.ROAD+40,fiber:rivals[0]?.rival?.id==='fiber'||(!rivals.length&&rrRival()?.id==='fiber')},lot,st,z:lz-1500});}
-  if(lot.glint&&!lot.glint.taken){const n=Math.floor((lz-3400)/DV.SEG)-bi;if(n>=1&&n<DV.DRAW)dvBuckets[n].push({p:{k:'glint',off:DV.ROAD+70+lot.glint.dx*3},lot,st,z:lz-3400});}
+  if(boards){const z=lz-2900*DV.LS,n=Math.floor(z/DV.SEG)-bi;if(n>=1&&n<DV.DRAW)dvBuckets[n].push({p:{k:'board',off:600},lot,st,z});}
+  if(rivals.length||boards){const z=lz-1500*DV.LS,n=Math.floor(z/DV.SEG)-bi;if(n>=1&&n<DV.DRAW)dvBuckets[n].push({p:{k:'rvan',off:DV.ROAD+40,fiber:rivals[0]?.rival?.id==='fiber'||(!rivals.length&&rrRival()?.id==='fiber')},lot,st,z});}
+  if(lot.glint&&!lot.glint.taken){const z=lz-3400*DV.LS,n=Math.floor(z/DV.SEG)-bi;if(n>=1&&n<DV.DRAW)dvBuckets[n].push({p:{k:'glint',off:DV.ROAD+70+lot.glint.dx*3},lot,st,z});}
  }
  for(const k of [...rvLots.keys()])if(k<k0-2)rvLots.delete(k);
  const bg=nearType==='mdu'||nearType==='business'?'town':nearType==='rural'?'farm':nearType?'hills':dvBgTheme;if(bg!==dvBgTheme){dvBgPrev=dvBgTheme;dvBgTheme=bg;dvBgBlend=0;}if(dvBgBlend<1)dvBgBlend=rvStill?1:Math.min(1,dvBgBlend+dt/2);
  dvDrawSky(tod,weather);dvDrawBG(look);
  // ground and sprites, far to near (sprites two segments behind the ground so hills still hide them)
  dvLast={};const pn=dvPN,trunkOff=(s,wy)=>dvBranch(wy,rvFork?.choice??1);
- const drawSeg=n=>{const s=dvSegs[n];if(!s.ok)return;dvCN=n;dvCZ=s.cz;dvFog=dvFogAt(n);const k=s.k1,y=s.y1,X=lat=>rvW/2+k*(lat+s.cx1),inFork=dvLanes(s)!==null,wide=inFork?DV.FORK_D+DV.ROAD:0;
+ const drawSeg=n=>{const s=dvSegs[n];if(!s.ok)return;c.globalAlpha=1;dvCN=n;dvCZ=s.cz;dvFog=dvFogAt(n);const k=s.k1,y=s.y1,X=lat=>rvW/2+k*(lat+s.cx1),inFork=dvLanes(s)!==null,wide=inFork?DV.FORK_D+DV.ROAD:0;
   // scenery: same road, same trees, wherever the drive starts
-  const i=s.i;if(n>=pn+4)for(const side of[-1,1]){const h=dvHash(i*3+(side>0?1:2)),h2=dvHash(i*7+(side>0?4:9));let busy=false;for(const p of pads)if(p.side===side&&s.wy1>=p.wy0-20&&s.wy1<=p.wy1+20)busy=true;
-   for(const lot of lots)if(lot.side===side&&Math.abs(s.wy1-lot.wy)<2600/DV.ZK)busy=true;
+  const i=s.i;if(n>=pn+9)for(const side of[-1,1]){const h=dvHash(i*3+(side>0?1:2)),h2=dvHash(i*7+(side>0?4:9));let busy=false;for(const p of pads)if(p.side===side&&s.wy1>=p.wy0-20&&s.wy1<=p.wy1+20)busy=true;
+   for(const lot of lots)if(lot.side===side&&Math.abs(s.wy1-lot.wy)<2600*DV.LS/DV.ZK)busy=true;
    const near=busy?3000:420,off=wide+DV.ROAD+near+h2*(busy?2200:3200);
    if(h<.34)dvTree(X(side*off),y,k,h2,look);else if(h<.46)dvBush(X(side*(wide+DV.ROAD+260+h2*300)),y,k,h2,look);else if(h>.985&&look.theme!=='tropical')dvPine(X(side*off),y,k,h2,look);}
   if(i%8===0&&n>=pn+3)dvPole(X(trunkOff(s,s.wy1)+DV.ROAD+150),y,k,'pole',i%16===0);
   const wk=Math.ceil(s.wy1/RV_SEG-1e-9);if(wk*RV_SEG<s.wy2){const w=((wk%WEEKS_PER_MONTH)+WEEKS_PER_MONTH)%WEEKS_PER_MONTH,cx=trunkOff(s,s.wy1);
    if(w===0)dvGate(X(cx),y,k,Math.floor(wk/WEEKS_PER_MONTH));else dvWeekPost(X(cx+DV.ROAD+330),y,k,w);}
+  const near=n<pn+8?dvClamp((n-pn-1)/7,0,1):1;if(near<=0)return;c.globalAlpha=near;
   for(const it of dvBuckets[n].sort((a,b)=>b.z-a.z)){const p=it.p,lat=it.lot.side*p.off,x=X(lat);
    if(p.k==='board'){dvMute=0;dvBillboard(x,y,k,it.lot);}else if(p.k==='rvan'){dvMute=0;dvRivalVan(x,y,k,it.lot,p.fiber);}else if(p.k==='glint')dvGlint(x,y,k,it.lot);else dvDrawPart(it,x,y,k,look);
    if(p.k==='sign'){const lot=it.lot;lot._bx=x;lot._by=y-300*k;}}
+  c.globalAlpha=1;
  };
  for(let n=DV.DRAW-1;n>=1;n--){const s=dvSegs[n];if(s.ok&&s.vis&&s.y2<H+2){dvFog=dvFogAt(n);dvDrawGround(s,look,pads);}const m=n+2;if(m<DV.DRAW&&m>=pn)drawSeg(m);}
  for(let m=Math.min(2,DV.DRAW-1);m>=1;m--)if(m>=pn)drawSeg(m);
