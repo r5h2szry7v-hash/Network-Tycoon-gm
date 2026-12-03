@@ -15,3 +15,11 @@ Test tooling for Network Tycoon (the source is in `tycoon-src/`). See `docs/NETW
 | `qa/pacing_test.py` | New game, first build, times the first-session beats at the default speed. |
 
 Workflow: edit `tycoon-src/`, run `python3 tycoon-src/build.py`, run `run_all.sh`, commit the sources with `index.html`.
+
+| `qa/drive25d_test.py` | 2.5D road: all six vehicles, seasons, day and night, dog reactions (shots `d25-*`). |
+| `qa/film_test.py` | Strip of road frames while driving, to spot stretching. `film_test.py big film 16 1200` |
+| `qa/pace_test.py` | Week cadence while driving at 1x. |
+| `qa/stretch_test.py` | Checks the road canvas buffer keeps up with its on-screen size. |
+| `qa/depot_shots.py`, `qa/map_shot.py`, `qa/lot_shots.py` | Depot yard, town map, neighborhood portraits. |
+| `qa/mood_shot.py` | Town mood card in dark or light mode, with a text contrast audit of the open pop-up. |
+| `qa/css_dark_audit.py` | Lists CSS classes that paint a light background with no dark-mode override. |
