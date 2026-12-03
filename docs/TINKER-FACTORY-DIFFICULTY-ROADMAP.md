@@ -36,7 +36,7 @@ Make later puzzles reward planning, routing, and efficient construction while pr
 - Medal bests are monotonic: replaying with a lower score cannot erase a previous best.
 - Breather puzzles keep the difficulty curve from becoming a long uninterrupted sequence of strict constraints.
 
-## Next: workshops, variety and late-game mechanics (approved December 2026)
+## Workshops, variety and late-game mechanics (shipped December 2026)
 
 A review of levels 1–200 found the difficulty curve flat after about level 50 and only 38 different solutions in 200 levels (every level from 50 on reused an earlier solution). The approved plan:
 
@@ -47,3 +47,5 @@ A review of levels 1–200 found the difficulty curve flat after about level 50 
 5. **Crossroads and Gatehouse (81–100):** crossing bridge (sold in the Parts Store at 14 bolts), buttons and gates; master workshops 101–200; an Endless workshop past 200; optional badges.
 
 Movable blockers, one-use parts and boards larger than 7×7 are out of scope for now.
+
+Status: all five phases shipped. Generation version 6. Optional badges use three goals that every level can meet (first Run, no hint, no store parts). Tools and test suites: `tools/tinker-factory/`.
