@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Daily Puzzle Pack · Network Tycoon Games</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/daily/styles.css">
+<script type="module" src="/daily/app.mjs"></script>
+</head>
+<body class="dp-dashboard">
+<main id="daily-pack" class="daily-pack" aria-labelledby="daily-pack-title">
+  <div class="dp-banner">
+    <div class="dp-banner-copy">
+      <h1 id="daily-pack-title">Daily Puzzle Pack</h1>
+      <p>Five fresh puzzles every day.</p>
+      <a class="dp-button" href="/">All games</a>
+    </div>
+    <div class="dp-banner-art" aria-hidden="true">
+      <img src="/images/dog-dark.webp" alt="" width="600" height="548">
+      <img src="/images/dog-tan.webp" alt="" width="600" height="548">
+      <span>✦</span>
+    </div>
+  </div>
+  <div id="daily-panel" class="dp-panel">
+    <div class="dp-topbar">
+      <div><h2 id="daily-date" tabindex="-1"></h2><p id="daily-summary"></p><p>New puzzles at midnight Eastern time.</p></div>
+      <div class="dp-settings">
+        <button id="daily-avatar" class="dp-button" type="button" aria-haspopup="dialog">Choose avatar</button>
+        <label class="dp-motion-setting" for="daily-motion">Motion
+        <select id="daily-motion">
+          <option value="system">Follow settings</option>
+          <option value="reduce">Reduced</option>
+          <option value="full">Full animation</option>
+        </select></label>
+      </div>
+    </div>
+    <div class="dp-columns">
+      <div>
+        <div id="daily-games" class="dp-game-list" role="group" aria-label="Daily puzzles"></div>
+        <div id="daily-result" class="dp-result"></div>
+      </div>
+      <aside class="dp-leaders" aria-labelledby="daily-leaders-title">
+        <h3 id="daily-leaders-title">Daily leaderboard</h3>
+        <p>Simulated contenders play the same games as you.</p>
+        <p id="daily-rank" role="status"></p>
+        <ol id="daily-leaderboard"></ol>
+      </aside>
+    </div>
+  </div>
+  <dialog id="daily-avatar-dialog" class="dp-avatar-dialog" aria-labelledby="daily-avatar-title">
+    <div class="dp-dialog-head">
+      <h3 id="daily-avatar-title">Choose your avatar</h3>
+      <form method="dialog"><button type="submit" class="dp-button">Close</button></form>
+    </div>
+    <div class="dp-avatar-choices"></div>
+  </dialog>
+</main>
+</body>
+</html>

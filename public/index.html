@@ -256,7 +256,7 @@ html.dark-mode .cloud-prompt{border-color:#465b64;background:#1c2d36;color:#e5ed
 @media(prefers-reduced-motion:reduce){.games-heading{animation:none;transform:none}}
 </style>
 <link rel="stylesheet" href="/daily/styles.css">
-<script type="module" src="/daily/app.mjs"></script>
+<script type="module" src="/daily/open.mjs"></script>
 </head>
 <body>
 <!-- Google Tag Manager (noscript) -->
@@ -282,7 +282,7 @@ html.dark-mode .cloud-prompt{border-color:#465b64;background:#1c2d36;color:#e5ed
     <div class="dp-banner-copy">
       <h2 id="daily-pack-title">Daily Puzzle Pack</h2>
       <p>Five fresh puzzles every day.</p>
-      <button id="daily-open" class="dp-button dp-primary" type="button" aria-controls="daily-panel" aria-expanded="false"><span>Open daily pack</span></button>
+      <a id="daily-open" class="dp-button dp-primary" href="/daily/" target="_blank" rel="noopener">Open daily pack<span class="dp-sr-only"> (opens a new window)</span></a>
     </div>
     <div class="dp-banner-art" aria-hidden="true">
       <img src="/images/dog-dark.webp" alt="" width="600" height="548">
@@ -290,41 +290,6 @@ html.dark-mode .cloud-prompt{border-color:#465b64;background:#1c2d36;color:#e5ed
       <span>✦</span>
     </div>
   </div>
-  <div id="daily-panel" class="dp-panel" hidden>
-    <div class="dp-topbar">
-      <div><h2 id="daily-date" tabindex="-1"></h2><p id="daily-summary"></p><p>New puzzles at midnight Eastern time.</p></div>
-      <div class="dp-settings">
-        <button id="daily-avatar" class="dp-button" type="button" aria-haspopup="dialog">Choose avatar</button>
-        <label class="dp-motion-setting" for="daily-motion">Motion
-        <select id="daily-motion">
-          <option value="system">Follow settings</option>
-          <option value="reduce">Reduced</option>
-          <option value="full">Full animation</option>
-        </select></label>
-      </div>
-    </div>
-    <div class="dp-columns">
-      <div>
-        <div id="daily-games" class="dp-game-list" role="group" aria-label="Daily puzzles"></div>
-        <div id="daily-round" class="dp-round"></div>
-        <p id="daily-announcement" class="dp-announcement" role="status"></p>
-        <div id="daily-result" class="dp-result"></div>
-      </div>
-      <aside class="dp-leaders" aria-labelledby="daily-leaders-title">
-        <h3 id="daily-leaders-title">Daily leaderboard</h3>
-        <p>Simulated contenders play the same games as you.</p>
-        <p id="daily-rank" role="status"></p>
-        <ol id="daily-leaderboard"></ol>
-      </aside>
-    </div>
-  </div>
-  <dialog id="daily-avatar-dialog" class="dp-avatar-dialog" aria-labelledby="daily-avatar-title">
-    <div class="dp-dialog-head">
-      <h3 id="daily-avatar-title">Choose your avatar</h3>
-      <form method="dialog"><button type="submit" class="dp-button">Close</button></form>
-    </div>
-    <div class="dp-avatar-choices"></div>
-  </dialog>
 </section>
 <nav class="games" aria-label="Choose a game">
 <h2 class="games-heading" id="start-here">Start here</h2>

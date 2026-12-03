@@ -2,10 +2,10 @@ import {offsetDay, seededRandom, shuffled} from "./puzzles.mjs";
 
 export const SAVE_KEY = "nt-daily-puzzle-pack-v1";
 export const GAMES = [
-  {id: "match", name: "Match Garden", icon: "🌻", detail: "Pair seeds and blooms"},
+  {id: "match", name: "Match Garden", icon: "🌻", detail: "Find matching cards"},
   {id: "tinker", name: "Tinker Factory", icon: "⚙️", detail: "Build a marble machine"},
   {id: "paws", name: "Pawprint Pursuit", icon: "🐾", detail: "Collect treats and escape"},
-  {id: "flow", name: "Great Flow Expedition", icon: "💧", detail: "Connect a route through relays"},
+  {id: "flow", name: "Great Flow Expedition", icon: "💧", detail: "Connect the water route"},
   {id: "rescue", name: "Critter Rescue", icon: "🦊", detail: "Read clues and clear a trail"}
 ];
 
@@ -20,6 +20,8 @@ export const AVATARS = [
   {id: "fox", name: "Fox", icon: "🦊"}, {id: "frog", name: "Frog", icon: "🐸"},
   {id: "owl", name: "Owl", icon: "🦉"}, {id: "bee", name: "Bee", icon: "🐝"},
   {id: "rabbit", name: "Rabbit", icon: "🐰"}, {id: "otter", name: "Otter", icon: "🦦"},
+  {id: "bear", name: "Bear", icon: "🐻"}, {id: "penguin", name: "Penguin", icon: "🐧"},
+  {id: "hedgehog", name: "Hedgehog", icon: "🦔"}, {id: "raccoon", name: "Raccoon", icon: "🦝"},
   ...CAST
 ];
 const GUESTS = [

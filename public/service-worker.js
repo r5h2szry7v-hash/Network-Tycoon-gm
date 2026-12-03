@@ -59,13 +59,14 @@ async function cacheGroups(cache, names, sources) {
   await Promise.all(Array.from({ length: Math.min(FETCH_CONCURRENCY, entries.length) }, worker));
   await writeMeta(cache, { hashes, groups: names });
 }
-function gameForPath(pathname) {
+function groupsForPath(pathname) {
   const first = pathname.split("/").filter(Boolean)[0] || "";
-  return first !== "core" && PRECACHE[first] ? first : "";
+  if (first === "daily") return ["match", "tinker", "paws", "flow", "rescue"];
+  return first !== "core" && PRECACHE[first] ? [first] : [];
 }
 async function openGames() {
   const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-  return windows.map(client => gameForPath(new URL(client.url).pathname)).filter(Boolean);
+  return windows.flatMap(client => groupsForPath(new URL(client.url).pathname));
 }
 // Add groups this release does not hold yet (a game just opened, or the rest of the portfolio).
 let filling = Promise.resolve();
@@ -111,8 +112,8 @@ self.addEventListener("message", event => {
   } else if (message.type === "PORTFOLIO_GET_VERSION" && event.ports && event.ports[0]) {
     event.ports[0].postMessage({ version: DEPLOYMENT_VERSION });
   } else if (message.type === "PORTFOLIO_CACHE_GAME") {
-    const game = gameForPath("/" + String(message.game || "") + "/");
-    if (game) event.waitUntil(ensureGroups(["core", game]));
+    const groups = groupsForPath("/" + String(message.game || "") + "/");
+    if (groups.length) event.waitUntil(ensureGroups(["core", ...groups]));
   } else if (message.type === "PORTFOLIO_CACHE_ALL") {
     event.waitUntil(ensureGroups(Object.keys(PRECACHE)));
   }

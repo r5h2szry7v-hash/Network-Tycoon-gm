@@ -1,0 +1,98 @@
+// Loaded before the standalone engines. Campaign URLs receive no Daily mode object.
+(() => {
+  const date = new URLSearchParams(location.search).get("pack");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? "")) return;
+  const utc = new Date(date + "T12:00:00Z");
+  if (!Number.isFinite(+utc) || utc.toISOString().slice(0, 10) !== date) return;
+  const game = location.pathname.split("/")[1];
+  if (!["match", "tinker", "paws", "flow", "rescue"].includes(game)) return;
+
+  const root = document.documentElement;
+  let resultPending = Promise.resolve();
+  let reported = false;
+  function local(key) {
+    try { return localStorage.getItem(key); } catch { return null; }
+  }
+  function parse(key) {
+    try { return JSON.parse(local(key)); } catch { return null; }
+  }
+  const prefs = parse("network-tycoon-player-preferences-v1");
+  const settings = parse("portfolio.settings.v1");
+  const motion = local("nt-daily-motion-v1");
+  const preference = motion && motion !== "system" ? motion : settings?.accessibility?.motion ?? "system";
+  const colorMode = typeof prefs?.darkMode === "boolean" ? (prefs.darkMode ? "dark" : "light") :
+    settings?.appearance?.colorMode ?? "system";
+  const dark = colorMode === "dark" || (colorMode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+
+  function seed(salt = "") {
+    let hash = 2166136261;
+    for (const character of `nt-native-v1:${date}:${game}:${salt}`) {
+      hash = Math.imul(hash ^ character.charCodeAt(0), 16777619);
+    }
+    return hash >>> 0;
+  }
+  function random(salt) {
+    let state = seed(salt);
+    return () => {
+      state = (state + 0x6d2b79f5) | 0;
+      let mixed = Math.imul(state ^ (state >>> 15), state | 1);
+      mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
+      return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shuffle(items, rng) {
+    const values = [...items];
+    for (let i = values.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [values[i], values[j]] = [values[j], values[i]];
+    }
+    return values;
+  }
+
+  window.NTDaily = {
+    date, game, dark, colorMode, motion: preference, seed, random, shuffle,
+    tier: (utc.getUTCDay() + 6) % 7,
+    storage(key) { return `nt-daily-native:${game}:${date}:${key}`; },
+    view() { return "/daily/"; },
+    begin() { reported = false; },
+    report(won, cost = 0) {
+      if (reported) return;
+      reported = true;
+      resultPending = resultPending.then(async () => {
+        const {SAVE_KEY, leaderboard, readProgress, recordResult} = await import("/daily/progress.mjs");
+        const save = () => {
+          const progress = readProgress(local(SAVE_KEY));
+          if (progress.days[date]?.[game]?.won) return;
+          const before = leaderboard(progress, date);
+          const result = recordResult(progress, date, game, {won, cost});
+          try { localStorage.setItem(SAVE_KEY, JSON.stringify(progress)); } catch {}
+          try {
+            const key = "nt-daily-result";
+            const previous = JSON.parse(sessionStorage.getItem(key));
+            sessionStorage.setItem(key, JSON.stringify({
+              date, game, result, before: previous?.date === date ? previous.before : before
+            }));
+          } catch {}
+        };
+        if (navigator.locks) await navigator.locks.request(SAVE_KEY, save);
+        else save();
+      }).catch(error => console.error("The Daily result could not be saved.", error));
+    },
+    back() { void resultPending.finally(() => location.assign("/daily/")); }
+  };
+  root.dataset.dailyGame = game;
+  root.classList.toggle("dark-mode", dark);
+  document.addEventListener("DOMContentLoaded", () => {
+    for (const home of document.querySelectorAll('a[href="/"]:not([data-nt-share])')) {
+      home.href = "/daily/";
+      home.setAttribute("aria-label", "Back to Daily Pack");
+      home.textContent = "← Daily Pack";
+    }
+  });
+  document.addEventListener("click", event => {
+    const link = event.target.closest('a[href="/daily/"]');
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    window.NTDaily.back();
+  });
+})();

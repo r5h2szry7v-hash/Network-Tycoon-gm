@@ -4,8 +4,8 @@ import {createRequire} from "node:module";
 import test from "node:test";
 
 const {chromium} = createRequire(import.meta.url)("playwright");
-const candidate = process.env.DAILY_BASE_URL ?? "http://localhost:3000";
-const baseline = process.env.DAILY_BASELINE_URL ?? "http://localhost:3001";
+const candidate = process.env.DAILY_BASE_URL ?? "http://localhost:3100";
+const baseline = process.env.DAILY_BASELINE_URL ?? "http://localhost:3101";
 const legacy = [
   ["/tycoon/", "#home-new", "#start-game"],
   ["/paws/", "#play-button", "#maze"],
@@ -49,9 +49,9 @@ async function enterLegacy(page, host, mobile, assertions) {
   await page.reload({waitUntil: "domcontentloaded"});
   assert.equal(await page.locator("html").evaluate(html => html.classList.contains("dark-mode")), true);
   if (host === candidate) {
-    await page.locator("#daily-open").click();
-    assert.equal(await page.locator("#daily-pack").evaluate(pack => getComputedStyle(pack).getPropertyValue("--dp-paper").trim()), "#211b31");
-    await page.locator("#daily-open").click();
+    assert.equal(await page.locator("#daily-open").getAttribute("href"), "/daily/");
+    assert.equal(await page.locator("#daily-open").getAttribute("target"), "_blank");
+    assert.equal(await page.locator("#daily-panel").count(), 0);
   }
   assert.equal(await page.locator(".footer-feedback[href='/privacy/']").count(), 1);
   assert.equal(await page.locator("[data-nt-share]").count(), 1);
@@ -123,25 +123,23 @@ test("the staged service worker caches the pack and opens it offline", {timeout:
   try {
     const context = await contextFor(browser, true);
     const page = await context.newPage();
-    await page.goto(candidate + "/", {waitUntil: "load"});
+    await page.goto(candidate + "/daily/", {waitUntil: "load"});
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await page.waitForFunction(async () => !!await caches.match("/flow/"));
     const assets = await page.evaluate(async () => {
-      const request = await caches.match("/__precache-meta.json");
-      const meta = await request?.json();
+      const meta = await (await caches.match("/__precache-meta.json"))?.json();
       return Object.keys(meta?.hashes ?? {});
     });
-    for (const route of ["/daily/app.mjs", "/daily/progress.mjs", "/daily/puzzles.mjs", "/daily/rounds.mjs", "/daily/styles.css"]) {
+    for (const route of ["/daily/", "/daily/app.mjs", "/daily/progress.mjs", "/daily/puzzles.mjs",
+      "/daily/native.js", "/daily/flow-config.mjs", "/daily/styles.css", "/match/", "/paws/", "/flow/", "/rescue/", "/tinker/"]) {
       assert.ok(assets.includes(route), `${route} is missing from the precache`);
     }
     await context.setOffline(true);
     await page.reload({waitUntil: "domcontentloaded"});
-    await page.locator("#daily-open").click();
     await page.locator('[data-game="flow"]').click();
-    await page.locator("#daily-round .dp-pipe").first().waitFor();
-    assert.equal(await page.locator(".games a.game").count(), 7);
-    await page.locator('#daily-round [data-command="check"]').click();
-    assert.match(await page.locator("#daily-result h4").textContent(), /another try/);
+    await page.locator("#pipe-grid .pipe").first().waitFor();
+    assert.equal(await page.locator("html").getAttribute("data-daily-game"), "flow");
     await context.close();
   } finally {
     await browser.close();

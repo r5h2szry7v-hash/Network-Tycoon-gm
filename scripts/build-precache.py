@@ -22,7 +22,7 @@ from pathlib import Path
 PUBLIC = Path("public")
 SW = PUBLIC / "service-worker.js"
 MARKER = "/* __PRECACHE_MANIFEST__ */ {}"
-CORE_PAGES = ["index.html", "offline.html", "privacy/index.html"]
+CORE_PAGES = ["index.html", "daily/index.html", "offline.html", "privacy/index.html"]
 GAME_PAGES = {
     "flow": "flow/index.html",
     "match": "match/index.html",

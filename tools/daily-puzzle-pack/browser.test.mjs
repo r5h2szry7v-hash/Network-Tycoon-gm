@@ -1,255 +1,274 @@
-// Run against a staged site: DAILY_BASE_URL=http://localhost:3000 node --test browser.test.mjs
-// Playwright requires Chromium. Set DAILY_AXE_PATH to include WCAG contrast audits.
+// DAILY_BASE_URL=http://localhost:3100 DAILY_AXE_PATH=/path/to/axe.min.js node --test tools/daily-puzzle-pack/browser.test.mjs
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
-import {resolve} from "node:path";
 import test from "node:test";
-import {dailyPuzzle, solveMaze, solveRescue} from "../../public/daily/puzzles.mjs";
-import {GAMES, SAVE_KEY} from "../../public/daily/progress.mjs";
+import {resolve} from "node:path";
+import {SAVE_KEY} from "../../public/daily/progress.mjs";
+import {flowFixture, pawsFixture, rescueFixture, tinkerFixture} from "./native-fixtures.mjs";
 
-const playwright = createRequire(import.meta.url)("playwright");
-const engine = process.env.DAILY_BROWSER ?? "chromium";
-const launch = () => playwright[engine].launch(engine === "chromium"
-  ? {executablePath: process.env.DAILY_CHROME || "/usr/bin/chromium", args: ["--no-sandbox"]} : {});
-const base = process.env.DAILY_BASE_URL ?? "http://localhost:3000";
+const {chromium} = createRequire(import.meta.url)("playwright");
+const base = process.env.DAILY_BASE_URL ?? "http://localhost:3100";
 const axePath = process.env.DAILY_AXE_PATH;
-const desktop = {width: 1280, height: 920};
+const sunday = "2026-12-06", monday = "2026-11-30";
 const phone = {width: 390, height: 844};
-const date = "2026-12-06";
+const desktop = {width: 1280, height: 920};
+const campaign = {
+  match: "matchGarden", tinker: "tinkerFactory", paws: "pawprintPursuit",
+  flow: "greatFlowExpedition", rescue: "critterRescue.campaignWins"
+};
+const launch = () => chromium.launch({executablePath: process.env.DAILY_CHROME || "/usr/bin/chromium", args: ["--no-sandbox"]});
 
-async function open(browser, {viewport = desktop, reducedMotion = "no-preference", dark = false, dateKey = date} = {}) {
-  const context = await browser.newContext({viewport, reducedMotion, isMobile: engine !== "firefox" && viewport.width < 500, hasTouch: viewport.width < 500});
-  await context.route(/^https:\/\/(www\.googletagmanager\.com|www\.google-analytics\.com|www\.gstatic\.com)(\/|$)/, route => route.abort());
-  const page = await context.newPage();
-  const errors = [];
-  page.on("pageerror", error => errors.push(error.message));
-  await page.clock.setFixedTime(new Date(dateKey + "T16:00:00Z"));
-  await page.addInitScript(({dark}) => {
-    sessionStorage.setItem("nt-intro-seen", "1");
-    if (dark) localStorage.setItem("network-tycoon-player-preferences-v1", '{"darkMode":true}');
-    window.dailyAnimations = [];
-    const animate = Element.prototype.animate;
-    Element.prototype.animate = function (...args) {
-      if (this.closest("#daily-pack")) window.dailyAnimations.push(this.className);
-      return animate.apply(this, args);
+async function frame(browser, {viewport = desktop, reducedMotion = "no-preference", dark = true, date = sunday} = {}) {
+  const context = await browser.newContext({viewport, reducedMotion, colorScheme: dark ? "dark" : "light",
+    isMobile: viewport.width < 500, hasTouch: viewport.width < 500});
+  await context.route(/^https:\/\//, route => route.abort());
+  await context.addInitScript(({dark, date}) => {
+    const real = Date;
+    const now = real.now.bind(real);
+    const initial = now();
+    const timestamp = +new real(date + "T16:00:00Z");
+    const fixed = () => timestamp + now() - initial;
+    window.Date = class extends real {
+      constructor(...args) { super(...(args.length ? args : [fixed()])); }
+      static now() { return fixed(); }
     };
-  }, {dark});
-  await page.goto(base + "/", {waitUntil: "domcontentloaded"});
-  await page.locator("#daily-open").click();
-  await page.waitForSelector('#daily-games [data-game="match"]');
-  return {context, page, errors};
+    sessionStorage.setItem("nt-intro-seen", "1");
+    if (!localStorage.getItem("network-tycoon-player-preferences-v1")) {
+      localStorage.setItem("network-tycoon-player-preferences-v1", JSON.stringify({darkMode: dark}));
+    }
+    window.rankAnimations = [];
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, timing) {
+      if (this.classList?.contains("dp-rival")) window.rankAnimations.push([this.dataset.player, timing.duration]);
+      return animate.call(this, frames, timing);
+    };
+  }, {dark, date});
+  const page = await context.newPage();
+  page.setDefaultTimeout(11000);
+  return {context, page};
 }
 
-async function audit(page, name) {
-  const sizing = await page.evaluate(() => {
-    const pack = document.querySelector("#daily-pack");
-    return {
-      viewport: document.documentElement.clientWidth,
-      scrollWidth: document.documentElement.scrollWidth,
-      undersize: [...pack.querySelectorAll("button")].filter(element => {
-        const r = element.getBoundingClientRect();
-        return r.width && r.height && (r.width < 24 || r.height < 24);
-      }).map(element => element.getAttribute("aria-label") ?? element.textContent.trim())
-    };
-  });
-  assert.ok(sizing.scrollWidth <= sizing.viewport + 1, `${name}: horizontal overflow ${JSON.stringify(sizing)}`);
-  assert.deepEqual(sizing.undersize, [], `${name}: controls below WCAG 2.5.8 minimum`);
-  if (await page.locator(".dp-maze-board").count()) {
-    const maze = await page.locator(".dp-maze-board").evaluate(element => {
-      const colors = getComputedStyle(element);
-      const luminance = color => [0, 2, 4].map(offset => {
-        const component = parseInt(color.trim().slice(offset + 1, offset + 3), 16) / 255;
-        return component <= .04045 ? component / 12.92 : ((component + .055) / 1.055) ** 2.4;
-      }).reduce((sum, component, index) => sum + component * [.2126, .7152, .0722][index], 0);
-      const ratio = (foreground, background) => {
-        const tones = [foreground, background].map(token => luminance(colors.getPropertyValue(token))).sort((a, b) => a - b);
-        return (tones[1] + .05) / (tones[0] + .05);
-      };
-      return {
-        wallPattern: getComputedStyle(element.querySelector(".dp-wall")).backgroundImage,
-        wall: ratio("--dp-line", "--dp-surface"),
-        patrol: ratio("--dp-negative", "--dp-negative-bg"),
-        treats: ratio("--dp-gold", "--dp-gold-bg"),
-        exit: ratio("--dp-positive", "--dp-positive-bg")
-      };
-    });
-    assert.match(maze.wallPattern, /repeating-linear-gradient/);
-    for (const [marker, contrast] of Object.entries(maze)) {
-      if (marker !== "wallPattern") assert.ok(contrast >= 3, `${name}: ${marker} contrast was ${contrast}`);
-    }
-  }
+async function dashboard(page) {
+  await page.goto(base + "/daily/", {waitUntil: "domcontentloaded"});
+  await page.locator("[data-game=match]").waitFor();
+}
+async function auditDashboard(page, label) {
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), label);
   if (!axePath) return;
   if (!await page.evaluate(() => !!window.axe)) await page.addScriptTag({path: resolve(axePath)});
-  const violations = await page.evaluate(async () => {
-    const {violations} = await axe.run("#daily-pack", {runOnly: {type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]}});
-    return violations.map(violation => [violation.id, violation.nodes.map(node => [node.target, node.failureSummary])]);
-  });
-  assert.deepEqual(violations, [], `${name}: ${JSON.stringify(violations)}`);
+  const violations = await page.evaluate(async () => (await axe.run("#daily-pack", {
+    runOnly: {type: "tag", values: ["wcag2a","wcag2aa","wcag21aa","wcag22aa"]}
+  })).violations.map(rule=>[rule.id,rule.nodes.map(node=>node.target)]));
+  assert.deepEqual(violations, [], label);
+}
+async function choose(page, game, day) {
+  await Promise.all([page.waitForURL(base + "/" + game + "/?pack=" + day), page.locator(`[data-game="${game}"]`).click()]);
+  await page.waitForFunction(game => document.documentElement.dataset.dailyGame === game, game);
+}
+async function intoPack(page, locator) {
+  await Promise.all([page.waitForURL(base + "/daily/"), locator.click()]);
+}
+function result(page, day, game) {
+  return page.evaluate(({key,day,game}) => JSON.parse(localStorage.getItem(key))?.days[day]?.[game], {key:SAVE_KEY,day,game});
+}
+const click = locator => locator.evaluate(button => button.click());
+
+async function winMatch(page) {
+  const cards = page.locator("#board .card:not(.wildflower)");
+  await cards.first().waitFor();
+  const faces = await cards.locator(".face.front").allTextContents();
+  const pairs = new Map();
+  faces.forEach((face,index) => pairs.set(face, [...(pairs.get(face) ?? []), index]));
+  assert.ok([...pairs.values()].every(pair=>pair.length===2));
+  for (const pair of pairs.values()) for (const index of pair) await click(cards.nth(index));
+  await page.getByRole("heading",{name:"Beautifully matched!"}).waitFor();
+  await intoPack(page, page.getByRole("button",{name:"Daily Pack →"}));
+  return faces;
 }
 
-const choice = (page, id) => page.locator(`#daily-games [data-game="${id}"]`).click();
-const clickCell = (page, cell) => page.locator(`#daily-round [data-cell="${cell}"]`).evaluate(button => button.click());
-const submit = page => page.locator('#daily-round [data-command="check"]').click();
-const score = (page, key, game) => page.evaluate(({saveKey, key, game}) =>
-  JSON.parse(localStorage.getItem(saveKey))?.days[key]?.[game], {saveKey: SAVE_KEY, key, game});
-const result = page => page.locator("#daily-result h4");
-const noAnimations = async page => {
-  assert.equal(await page.locator("#daily-pack").getAttribute("data-motion"), "reduce");
-  assert.equal(await page.locator("#daily-pack").evaluate(pack => pack.getAnimations({subtree: true}).length), 0);
-  assert.equal(await page.locator(".dp-reaction-bits").count(), 0);
-};
-
-async function solve(page, id, key = date) {
-  const model = dailyPuzzle(key, id);
-  if (id === "match") {
-    const skip = page.locator('[data-command="hide"]');
-    if (await skip.isVisible()) await skip.click();
-    for (const card of new Set(model.cards.map(card => card.id))) {
-      const indexes = model.cards.flatMap((entry, index) => entry.id === card ? [index] : []);
-      for (const index of indexes) await clickCell(page, index);
-    }
-  } else if (id === "tinker") {
-    for (const [cell, part] of Object.entries(model.solution)) {
-      if (model.fixed[cell]) continue;
-      await page.locator(`[data-tool="${part.type}"]`).evaluate(button => button.click());
-      for (let rotations = 0; rotations <= (part.direction + 3) % 4; rotations++) await clickCell(page, cell);
-    }
-    await submit(page);
-  } else if (id === "flow") {
-    for (const cell of model.path.slice(1, -1)) {
-      const clicked = await page.locator(`#daily-round [data-cell="${cell}"]`).getAttribute("aria-label");
-      assert.ok(clicked);
-      for (let i = 0; i < (4 - model.turns[cell]) % 4; i++) await clickCell(page, cell);
-    }
-    await submit(page);
-  } else if (id === "paws") {
-    const moves = solveMaze(model);
-    // Open with a keyboard move when possible, then exercise the onscreen controls.
-    const first = moves[0];
-    if (first >= 0) {
-      await page.locator("#daily-round-title").focus();
-      await page.keyboard.press(["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft"][first]);
-      moves.shift();
-    }
-    for (const move of moves) await page.locator(`[data-direction="${move}"]`).evaluate(button => button.click());
-  } else {
-    for (const cell of solveRescue(model)) await clickCell(page, cell);
+async function winTinker(page, date) {
+  const {puzzle} = tinkerFixture(date);
+  const close = page.locator("#intro-modal:not([hidden]) button").last();
+  if (await close.isVisible()) await close.click();
+  const fixed = new Set(puzzle.fixedParts.map(part=>part.index));
+  for (const {index, type, rotation} of puzzle.solution) {
+    if (fixed.has(index)) continue;
+    const part = page.locator(`button[data-part="${type}"]`);
+    if (await part.getAttribute("aria-pressed") !== "true") await click(part);
+    const cell = page.locator(`#board [data-index="${index}"]`);
+    for (let step=0; step<=rotation; step++) await click(cell);
   }
-  await result(page).waitFor();
-  assert.match(await result(page).textContent(), /finish!/);
-  assert.equal((await score(page, key, id)).won, true);
+  await page.locator("#run-button").click();
+  await page.locator("#win-modal").waitFor({timeout: 18000});
+  assert.match(await page.locator("#win-title").textContent(), /It works/);
+  await intoPack(page, page.locator("#win-next"));
 }
 
-test("Sunday: solve all five puzzles on a dark phone with system motion reduced", {timeout: 125000}, async () => {
+async function winFlow(page, date) {
+  const {cfg,initial} = flowFixture(date);
+  for (const [index, rotation] of Object.entries(cfg.solution)) {
+    const tile = initial[index];
+    const count = tile.kind === "gate" ? 1 : (rotation - tile.rot + 4) % 4;
+    const pipe = page.locator(`.pipe[data-index="${index}"]`);
+    for (let turn=0;turn<count;turn++) await click(pipe);
+  }
+  await page.locator("#test-button").click();
+  await page.locator("#result-modal").waitFor({timeout: 18000});
+  assert.ok(await page.locator("#hero-scene.world-awake").count());
+  assert.match(await page.locator("#result-copy").textContent(), /water is flowing/);
+  await intoPack(page, page.locator("#result-button"));
+}
+
+async function winRescue(page, date) {
+  const puzzle = rescueFixture(date);
+  const cells = page.locator("#board .cell");
+  await click(cells.nth(puzzle.start));
+  for (const [i, cell] of puzzle.grid.entries()) {
+    if (!cell.hazard && i !== puzzle.start) await click(cells.nth(i));
+  }
+  await page.locator("#winDialog[open]").waitFor({timeout:18000});
+  assert.equal(await page.locator("#rescuedAnimals .rescued-animal").count(), 3);
+  await intoPack(page, page.locator("#winNext"));
+}
+
+function mazeRoute(model) {
+  const key = (x,y) => x + "," + y, blocked = new Set(model.cats.map(({x,y})=>key(x,y)));
+  const targets = model.items.filter(([,type])=>type===({treats:"treat",toys:"toy",bells:"bell"}[model.objective])).map(([cell])=>cell);
+  targets.push(key(model.exit.x,model.exit.y));
+  let from = model.player;
+  const moves = [];
+  for (const goal of targets) {
+    const queue = [{...from, moves:[]}], seen = new Set([key(from.x,from.y)]);
+    let reached;
+    for (const cell of queue) {
+      if (key(cell.x,cell.y)===goal) { reached=cell; break; }
+      for (const [dx,dy,dir] of [[0,-1,"ArrowUp"],[1,0,"ArrowRight"],[0,1,"ArrowDown"],[-1,0,"ArrowLeft"]]) {
+        const x=cell.x+dx,y=cell.y+dy,id=key(x,y);
+        if(model.grid[y]?.[x]!==0||blocked.has(id)||seen.has(id)) continue;
+        seen.add(id);
+        queue.push({x,y,moves:[...cell.moves,dir]});
+      }
+    }
+    if (!reached) return null;
+    moves.push(...reached.moves);
+    from=reached;
+  }
+  return moves;
+}
+
+test("home tile opens a fresh Daily window with 15 avatars and the native game routes", {timeout:45000}, async () => {
   const browser = await launch();
   try {
-    const {context, page, errors} = await open(browser, {viewport: phone, reducedMotion: "reduce", dark: true});
-    assert.match(await page.locator("#daily-date").textContent(), /Sunday.*Maximum/);
-    assert.equal(await page.locator(".games a.game").count(), 7);
-    assert.equal(await page.locator("#daily-leaderboard li").count(), 11);
-    await audit(page, "phone dark dashboard");
-    await page.locator("#daily-avatar").click();
-    assert.equal(await page.locator("#daily-avatar-dialog").evaluate(dialog => dialog.open), true);
-    await audit(page, "phone dark avatar dialog");
-    await page.getByRole("button", {name: "Kitty", exact: true}).click();
-    assert.equal(await page.locator("#daily-avatar img").getAttribute("src"), "/paws/images/cat-black-sleek.webp");
-    for (const {id} of GAMES) {
-      await choice(page, id);
-      await audit(page, `phone dark ${id}`);
-      await solve(page, id);
-      await noAnimations(page);
-      await audit(page, `phone dark ${id} result`);
-    }
-    assert.match(await page.locator("#daily-summary").textContent(), /5\/5 solved/);
-    assert.equal(await page.locator(".dp-streak").allTextContents().then(streaks => streaks.every(text => text === "1-day streak")), true);
-    await page.reload({waitUntil: "domcontentloaded"});
+    const {page} = await frame(browser,{viewport:phone,reducedMotion:"reduce"});
+    await page.goto(base + "/",{waitUntil:"domcontentloaded"});
+    const popupPromise = page.waitForEvent("popup");
     await page.locator("#daily-open").click();
-    assert.match(await page.locator("#daily-summary").textContent(), /5\/5 solved/);
-    assert.equal(await page.locator("#daily-avatar img").getAttribute("src"), "/paws/images/cat-black-sleek.webp");
-    const stored = await page.evaluate(key => JSON.parse(localStorage.getItem(key)), SAVE_KEY);
-    await choice(page, "flow");
-    assert.match(await page.locator("#daily-round").textContent(), /Today’s gold result/);
-    assert.deepEqual(await page.evaluate(key => JSON.parse(localStorage.getItem(key)), SAVE_KEY), stored);
-    assert.deepEqual(errors, []);
-    await context.close();
-  } finally {
-    await browser.close();
-  }
+    const pop = await popupPromise;
+    await pop.waitForURL(base + "/daily/");
+    assert.equal(new URL(page.url()).pathname,"/");
+    assert.equal(await page.locator(".games .game").count(),7);
+    assert.equal(await page.locator("#daily-games").count(),0);
+    await pop.locator("#daily-avatar").click();
+    assert.equal(await pop.locator("[data-avatar]").count(), 15);
+    for (const label of ["Bear","Raccoon","Penguin","Hedgehog"]) await pop.getByRole("button",{name:label,exact:true}).waitFor();
+    await pop.getByRole("button",{name:"Penguin",exact:true}).click();
+    await pop.waitForFunction(()=>document.querySelector('[data-player="you"]')?.textContent.includes("🐧"));
+    assert.match(await pop.locator('[data-player="you"]').textContent(),/🐧/);
+    await auditDashboard(pop,"dark phone dashboard");
+    assert.match(await pop.locator("#daily-date").textContent(),/Sunday.*Maximum/);
+    const hrefs = await pop.locator("#daily-games a").evaluateAll(links=>links.map(link=>link.getAttribute("href")));
+    assert.deepEqual(hrefs,Object.keys(campaign).map(game=>`/${game}/?pack=${sunday}`));
+  } finally { await browser.close(); }
 });
 
-test("Monday: rank falls and climbs with results, animations honor the override and live system changes", {timeout: 75000}, async () => {
+test("native win and loss results animate the leaderboard for 1.7 seconds and persist without campaign writes", {timeout:65000}, async () => {
   const browser = await launch();
   try {
-    const key = "2026-11-30";
-    const {page, errors} = await open(browser, {dateKey: key, reducedMotion: "reduce"});
-    assert.match(await page.locator("#daily-date").textContent(), /Monday.*Easy/);
-    assert.equal(await page.locator("#daily-pack").getAttribute("data-motion"), "reduce");
-    await audit(page, "desktop light dashboard");
+    const {page} = await frame(browser,{dark:false,date:monday});
+    await dashboard(page);
+    await auditDashboard(page,"light desktop dashboard");
+    await page.evaluate(keys=>keys.forEach(key=>localStorage.setItem(key,'{"oldCampaign":true}')),Object.values(campaign));
+    await choose(page,"tinker",monday);
+    await page.locator("#run-button").click();
+    await page.waitForFunction(({key,date})=>JSON.parse(localStorage.getItem(key))?.days[date]?.tinker?.won===false,{key:SAVE_KEY,date:monday});
+    await intoPack(page,page.getByRole("link",{name:"Back to Daily Pack"}));
+    assert.match(await page.locator("#daily-rank").textContent(),/^Down/);
+    assert.ok((await page.evaluate(()=>window.rankAnimations)).some(([id,ms])=>id==="you"&&ms===1700));
+    await choose(page,"match",monday);
+    const faces = await winMatch(page);
+    assert.equal(faces.length,16);
+    assert.match(await page.locator("#daily-rank").textContent(),/^Up/);
+    assert.match(await page.locator("[data-game=match] .dp-streak").textContent(),/1-day/);
+    assert.equal((await result(page,monday,"match")).attempts,1);
+    await choose(page,"match",monday);
+    assert.deepEqual(await winMatch(page),faces);
+    assert.equal((await result(page,monday,"match")).attempts,1);
+    assert.deepEqual(await page.evaluate(keys=>keys.map(key=>localStorage.getItem(key)),Object.values(campaign)),
+      Object.values(campaign).map(()=>'{"oldCampaign":true}'));
+  } finally { await browser.close(); }
+});
+
+test("Sunday native engines retain dark mode, motion settings, and game-specific interactions", {timeout:105000}, async () => {
+  const browser = await launch();
+  try {
+    const {page} = await frame(browser,{viewport:phone,reducedMotion:"reduce"});
+    const errors=[];
+    page.on("pageerror",error=>errors.push(error.message));
+    await dashboard(page);
+    await choose(page,"match",sunday);
+    assert.ok(await page.locator("html.dark-mode.pref-reduced-motion").count());
+    assert.equal((await winMatch(page)).length,36);
+    assert.equal(await page.evaluate(()=>window.rankAnimations.length),0);
+    await choose(page,"tinker",sunday);
+    assert.ok(await page.locator('html[data-portfolio-color-mode="dark"][data-portfolio-motion="reduce"]').count());
+    await winTinker(page,sunday);
+    await choose(page,"flow",sunday);
+    assert.ok(await page.locator('html[data-portfolio-color-mode="dark"][data-portfolio-motion="reduce"]').count());
+    await winFlow(page,sunday);
+    await choose(page,"rescue",sunday);
+    assert.ok(await page.locator('html.dark-mode[data-motion="off"]').count());
+    await winRescue(page,sunday);
+    const route=mazeRoute(pawsFixture(sunday,true));
+    assert.ok(route?.length);
+    await page.clock.install({time:new Date(sunday+"T16:00:00Z")});
+    await page.clock.pauseAt(new Date(sunday+"T16:00:01Z"));
+    await choose(page,"paws",sunday);
+    assert.ok(await page.locator('#maze .actor.dog').count());
+    await page.evaluate(moves=>moves.forEach(key=>{
+      document.dispatchEvent(new KeyboardEvent("keydown",{key}));
+      document.dispatchEvent(new KeyboardEvent("keyup",{key}));
+    }),route);
+    await page.clock.runFor(6000);
+    await page.getByRole("heading",{name:"Pawsome!"}).waitFor();
+    await intoPack(page,page.locator("#result-actions").getByRole("button",{name:"Daily Pack",exact:true}));
+    assert.match(await page.locator("#daily-summary").textContent(),/5\/5 solved/);
+    assert.deepEqual(errors,[]);
+  } finally { await browser.close(); }
+});
+
+test("the pack's full-motion override restores native pipe rotation on a reduced-motion device", {timeout:40000}, async () => {
+  const browser = await launch();
+  try {
+    const {page} = await frame(browser,{viewport:phone,reducedMotion:"reduce",date:monday});
+    await dashboard(page);
     await page.locator("#daily-motion").selectOption("full");
-    await choice(page, "tinker");
-    await audit(page, "desktop light machine");
-    await submit(page);
-    await result(page).waitFor();
-    assert.match(await page.locator("#daily-rank").textContent(), /^Down/);
-    assert.equal(await page.locator(".dp-reaction-bits span").count(), 6);
-    assert.equal(await page.locator(".dp-result-mascot").evaluate(node => getComputedStyle(node).animationDuration), "0.63s");
-    assert.ok(await page.evaluate(() => window.dailyAnimations.some(name => name.includes("dp-rival"))));
-    assert.equal((await score(page, key, "tinker")).won, false);
-    await audit(page, "desktop light loss");
-    await page.locator('[data-command="retry"]').click();
-    await solve(page, "tinker", key);
-    assert.match(await page.locator("#daily-rank").textContent(), /^Up/);
-    assert.equal((await score(page, key, "tinker")).attempts, 2);
-    assert.equal(await page.locator(".dp-reaction-bits span").count(), 14);
+    assert.equal(await page.locator("#daily-pack").getAttribute("data-motion"),"full");
+    await choose(page,"flow",monday);
+    await page.locator('html[data-portfolio-motion="full"]').waitFor();
+    const animated = await page.locator(".pipe:has(.rotor)").first().evaluate(pipe => {
+      pipe.click();
+      return pipe.getAnimations({subtree:true}).some(animation=>animation.playState==="running");
+    });
+    assert.ok(animated);
+    await intoPack(page,page.getByRole("link",{name:"Back to Daily Pack"}));
+    assert.equal(await page.locator("#daily-motion").inputValue(),"full");
     await page.locator("#daily-motion").selectOption("reduce");
-    assert.equal(await page.locator("#daily-pack").evaluate(pack => pack.getAnimations({subtree: true}).length), 0);
-    await page.emulateMedia({reducedMotion: "no-preference"});
-    assert.equal(await page.locator("#daily-pack").getAttribute("data-motion"), "reduce");
-    await page.locator("#daily-motion").selectOption("system");
-    assert.equal(await page.locator("#daily-pack").getAttribute("data-motion"), "full");
-    await page.emulateMedia({reducedMotion: "reduce"});
-    await page.waitForFunction(() => document.querySelector("#daily-pack").dataset.motion === "reduce");
-    await choice(page, "flow");
-    const cell = dailyPuzzle(key, "flow").path[1];
-    const tile = page.locator(`[data-cell="${cell}"]`);
-    const initial = await tile.getAttribute("aria-label");
-    await tile.focus();
-    await page.keyboard.press("Enter");
-    const changed = await tile.getAttribute("aria-label");
-    assert.notEqual(changed, initial);
-    await submit(page);
-    await result(page).waitFor();
-    await noAnimations(page);
-    await page.locator('[data-command="retry"]').click();
-    assert.equal(await tile.getAttribute("aria-label"), changed);
-    assert.deepEqual(errors, []);
-  } finally {
-    await browser.close();
-  }
-});
-
-test("midnight changes the board, retains an existing streak and leaves campaign saves alone", {timeout: 45000}, async () => {
-  const browser = await launch();
-  try {
-    const monday = "2026-11-30";
-    const tuesday = "2026-12-01";
-    const {page} = await open(browser, {viewport: {width: 320, height: 700}, dateKey: monday, reducedMotion: "reduce"});
-    const campaign = '{"sample":"campaign save"}';
-    await page.evaluate(value => localStorage.setItem("matchGarden", value), campaign);
-    await choice(page, "match");
-    await audit(page, "320 px Match Garden");
-    await solve(page, "match", monday);
-    await page.locator('#daily-result [data-command="leave"]').click();
-    await page.clock.setFixedTime(new Date("2026-12-01T05:00:00Z"));
-    await page.evaluate(() => dispatchEvent(new Event("focus")));
-    assert.match(await page.locator("#daily-date").textContent(), /Tuesday.*Gentle/);
-    assert.match(await page.locator("#daily-summary").textContent(), /0\/5 solved/);
-    assert.match(await page.locator('[data-game="match"] .dp-streak').textContent(), /1-day streak/);
-    await choice(page, "match");
-    await solve(page, "match", tuesday);
-    assert.match(await page.locator('[data-game="match"] .dp-streak').textContent(), /2-day streak/);
-    assert.equal(await page.evaluate(() => localStorage.getItem("matchGarden")), campaign);
-  } finally {
-    await browser.close();
-  }
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    await choose(page,"flow",monday);
+    await page.locator('html[data-portfolio-motion="reduce"]').waitFor();
+    assert.equal(await page.locator(".pipe").first().evaluate(pipe=>{
+      pipe.click();
+      return pipe.getAnimations({subtree:true}).length;
+    }),0);
+  } finally { await browser.close(); }
 });
