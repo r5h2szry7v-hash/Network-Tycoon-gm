@@ -22,4 +22,5 @@ Workflow: edit `tycoon-src/`, run `python3 tycoon-src/build.py`, run `run_all.sh
 | `qa/stretch_test.py` | Checks the road canvas buffer keeps up with its on-screen size. |
 | `qa/depot_shots.py`, `qa/map_shot.py`, `qa/lot_shots.py` | Depot yard, town map, neighborhood portraits. |
 | `qa/mood_shot.py` | Town mood card in dark or light mode, with a text contrast audit of the open pop-up. |
+| `qa/popup_sweep.py` | Opens every pop-up card type (59) in `dark` or `light` mode, scrolls each one, audits text contrast; in dark mode also flags bright panels left behind. `--only name,name`, `--shots`. Part of `run_all.sh` (dark). |
 | `qa/css_dark_audit.py` | Lists CSS classes that paint a light background with no dark-mode override. |
