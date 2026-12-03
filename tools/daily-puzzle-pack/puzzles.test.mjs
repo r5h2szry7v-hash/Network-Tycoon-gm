@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {dayKey, dayTier, offsetDay} from "../../public/daily/puzzles.mjs";
-import {AVATARS, dayTotals, leaderboard, readProgress, recordResult, streak} from "../../public/daily/progress.mjs";
+import {AVATARS, GAMES, dayTotals, leaderboard, packStreak, readProgress, recordResult, streak} from "../../public/daily/progress.mjs";
 import {flowFixture, matchFixture, nativeMode, pawsFixture, rescueFixture, tinkerFixture} from "./native-fixtures.mjs";
 
 const MONDAY = "2026-11-30";
@@ -100,4 +100,30 @@ test("results award points once and retain independent streaks and cast", () => 
   const leaders = leaderboard({...progress, avatar: "westley"}, MONDAY);
   assert.deepEqual(leaders.filter(entry => entry.cast).map(entry => entry.name).sort(), ["Kitty", "Kit’n", "Mack", "Pooch", "Westley"].sort());
   assert.equal(leaders.filter(entry => !entry.cast && entry.id !== "you").length, 5);
+});
+
+test("full-pack streaks require every puzzle on consecutive days", () => {
+  const progress = readProgress(null);
+  const sunday = offsetDay(MONDAY, 6);
+  const saturday = offsetDay(sunday, -1);
+  const friday = offsetDay(saturday, -1);
+  const match = GAMES.find(({id}) => id === "match");
+  const win = (date, games = GAMES) => {
+    for (const {id} of games) recordResult(progress, date, id, {won: true, cost: 0});
+  };
+
+  win(friday);
+  win(saturday);
+  win(sunday, GAMES.filter(game => game !== match));
+  assert.equal(packStreak(progress, saturday), 2);
+  assert.equal(packStreak(progress, sunday), 0);
+
+  recordResult(progress, sunday, match.id, {won: false});
+  assert.equal(packStreak(progress, sunday), 0);
+  win(sunday, [match]);
+  assert.equal(packStreak(progress, sunday), 3);
+
+  const tuesday = offsetDay(sunday, 2);
+  win(tuesday);
+  assert.equal(packStreak(progress, tuesday), 1);
 });
