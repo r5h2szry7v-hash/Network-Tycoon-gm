@@ -52,6 +52,70 @@ html.dark-mode .modal .finale-actions-primary{background:#182832ee;border-color:
 html.dark-mode .modal .flip-board{background:linear-gradient(135deg,#1d3a33,#1f3042);border-color:#38515b}
 html.dark-mode .modal .region-price-actions button{background:#203640;border-color:#45616b;color:#d4e7ec}
 html.dark-mode .modal .region-price-actions button.active{background:#0b7d71;border-color:#0b7d71;color:#fff}
+/* Second sweep: cards that only appear in play (Town Hall invitations, recruiter and upgrade offers, new hires,
+   found items, neighborhood and arcade mini-games). Game boards stay light like game pieces; their labels get dark text. */
+html.dark-mode .modal .community-person{background:#203640}
+html.dark-mode .modal .community-person strong{color:#edf4f6}
+html.dark-mode .modal .community-person small{color:#c4d4da}
+html.dark-mode .modal .community-memory{background:#193d35;border-left-color:#5fd3a6;color:#c9f2dc}
+html.dark-mode .modal .community-deadline{color:#f3d48a}
+html.dark-mode .modal .community-choices button{background:#1d303a;border-color:#38515b;color:#edf4f6}
+html.dark-mode .modal .community-choices button:hover:not(:disabled){background:#24463f;border-color:#3c8067}
+html.dark-mode .modal .community-choices strong{color:#edf4f6}
+html.dark-mode .modal .community-choices small{color:#c4d4da}
+html.dark-mode .modal .community-history{border-top-color:#38515b}
+html.dark-mode .modal .community-history p{color:#b9c9cf}
+html.dark-mode .modal :is(.recruiter-offer-hero,.infra-offer-hero),html.dark-mode .recruiter-offer-modal .modal-art{background:#193d35;background-image:none;border-color:#3c6658}
+html.dark-mode .modal :is(.recruiter-offer-hero,.infra-offer-hero) h3{color:#edf4f6}
+html.dark-mode .modal :is(.recruiter-offer-hero,.infra-offer-hero) p{color:#c4d4da}
+html.dark-mode .modal :is(.recruiter-offer-avatar,.infra-offer-avatar,.infra-offer-count){background:#203640;border-color:#3c6658}
+html.dark-mode .modal :is(.recruiter-offer-metrics>div,.infra-offer-summary>div,.infra-offer-row,.recruiter-partial-panel,.recruiter-partial-row,.infra-partial-panel,.infra-partial-row,.recruiter-hire-result,.infra-refresh-result,.recruiter-decline-hero){background:#1d303a;background-image:none;border-color:#38515b}
+html.dark-mode .modal .infra-offer-list{background:#182832;border-color:#38515b}
+html.dark-mode .modal :is(.recruiter-offer-metrics,.infra-offer-summary,.infra-offer-row,.infra-offer-count) small,html.dark-mode .modal :is(.infra-partial-panel>small,.infra-offer-note,.recruiter-window-note,.recruiter-cadence-note){color:#b9cbd2}
+html.dark-mode .modal :is(.recruiter-offer-metrics,.infra-offer-summary,.infra-offer-count) strong,html.dark-mode .modal .infra-offer-row>b{color:#8fe3c3}
+html.dark-mode .modal .infra-offer-row strong{color:#edf4f6}
+html.dark-mode .hire-celebration{background:linear-gradient(160deg,#1d3a33,#1b2f3e);border-color:#3c6658;color:#edf4f6}
+html.dark-mode .hire-celebration-kicker{color:#5fd3a6}
+html.dark-mode .hire-celebration-title{color:#8fe3c3;text-shadow:none}
+html.dark-mode .hire-celebration small{color:#c4d4da}
+html.dark-mode .hire-celebration strong{color:#edf4f6}
+html.dark-mode .hire-celebration-avatar{background:linear-gradient(145deg,#24463f,#203b4b);border-color:#3c6658}
+html.dark-mode .modal .map-find-card{background:#1d303a;background-image:none;border-color:#38515b}
+html.dark-mode .modal .map-find-card p{color:#c4d4da}
+html.dark-mode .modal .map-find-card small{color:#a9d8c4}
+html.dark-mode .modal .map-arcade-reward-note{background:#193d35;border-left-color:#5fd3a6;color:#c9f2dc!important}
+html.dark-mode .modal .map-arcade-game-head{background:#1d303a;background-image:none;border-color:#38515b}
+html.dark-mode .modal .map-arcade-game-head .eyebrow{color:#9fc7bd}
+html.dark-mode .modal .map-arcade-game-head>div strong{color:#edf4f6}
+html.dark-mode .modal .map-arcade-game-head>b{background:#203640;color:#8fe3c3}
+html.dark-mode .modal .map-arcade-game-head>b.urgent{background:#4a2a24;color:#ffb4a0}
+html.dark-mode .modal .map-word-list span{background:#203640;border-color:#38515b;color:#d1dfe4}
+html.dark-mode .modal .map-word-list span.found{background:#193d35;border-color:#3c8067;color:#8fe3c3}
+html.dark-mode .modal .map-spot-scenes section>small{color:#3e5c53!important}
+html.dark-mode .modal .map-spot-progress{color:#b9cbd2}
+html.dark-mode .modal .map-sudoku-cell{color:#294c4b!important}
+html.dark-mode .modal .map-sudoku-cell.fixed{color:#1f3d38!important}
+html.dark-mode .modal .map-domino-chain{background:#182832}
+html.dark-mode .modal .map-domino-tile:not(.map-domino-choice),html.dark-mode .modal .map-domino-tile:not(.map-domino-choice) :is(b,span){color:#21403b!important}
+html.dark-mode .modal .map-domino-start{color:#c4d4da}
+html.dark-mode .modal .map-domino-open{color:#8fe3c3}
+html.dark-mode .modal :is(.map-code-history-row){background:#1d303a}
+html.dark-mode .modal .map-code-history-row small{color:#b9cbd2}
+html.dark-mode .modal .map-code-top>strong{color:#d1dfe4}
+html.dark-mode .modal .arcade-round-head{background:#193d35}
+html.dark-mode .modal .arcade-round-head b{color:#9fd8c6}
+html.dark-mode .modal .arcade-round-head strong{color:#8fe3c3}
+html.dark-mode .modal .arcade-round-head strong.urgent{color:#ff9b8f}
+html.dark-mode .modal .match-tile:not(.shown):not(.matched){background:linear-gradient(145deg,#33468a,#5656a8)}
+html.dark-mode .modal .chance-reveal-status{background:#1d303a;background-image:none;border-color:#38515b;color:#d1dfe4}
+/* Year-end fork: the banner and road signs stay cream (physical signs), so their text stays dark */
+html.dark-mode .rv-fork-head strong{color:#5a3d00!important}
+html.dark-mode .rv-road-sign strong{color:#173143!important}
+html.dark-mode :is(.rv-fork-head,.rv-road-sign) small{color:#5f5e5a!important}
+/* network icons on their light chips */
+html.dark-mode .tech-icon.wireless{color:#1f6e49}
+html.dark-mode .tech-icon.coax{color:#8a5a14}
+html.dark-mode .tech-icon.fiber{color:#1a5f94}
 </style>
 <style id="nt-home">
 /* Network Tycoon home: the road and the Depot. Day scene in light mode, night scene in dark mode.
