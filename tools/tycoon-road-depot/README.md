@@ -16,6 +16,7 @@ Test tooling for Network Tycoon (the source is in `tycoon-src/`). See `docs/NETW
 | `qa/late_game_test.py` | Speed Wave and rival analytics by driving, "rival beaten", the Story tips for the first wave and billboards. |
 | `qa/late_game_op.mjs`, `qa/late_game_summary.mjs` | Scripted player for late-game tuning (answers or ignores waves and billboards: `WAVES=ignore`, `RIVAL=ignore`, `PLANFORCE=growth`). Run from a folder with `src/` (engine modules): `node late_game_op.mjs out.json 20 120 balanced competent`, then `node late_game_summary.mjs out.json`. |
 | `qa/home_test.py` | Home page: new and returning player, Keep driving, How to play, Settings and Hall of Fame, contrast in light and dark, tap sizes, Reduce Motion. |
+| `qa/wheel_test.py` | New town setup: every name and logo picker reaches every choice (mouse wheel down and up, tap, arrow keys, End) at phone and desktop size. |
 
 Workflow: edit `tycoon-src/`, run `python3 tycoon-src/build.py`, run `run_all.sh`, commit the sources with `index.html`.
 
