@@ -3,6 +3,7 @@ name: Preview portfolio shell branch
 on:
   push:
     branches:
+      - feat/seo
       - feat/flow-500
       - tune/launch-games
       - tune/rescue-tinker-city
@@ -209,6 +210,8 @@ jobs:
           node --check /tmp/network-tycoon-app.js
       - name: Build offline precache list
         run: python3 scripts/build-precache.py
+      - name: Check search basics (titles, sitemap, noindex)
+        run: python3 scripts/check-seo.py
       - name: Validate app icons
         run: |
           python3 - <<'PY'
