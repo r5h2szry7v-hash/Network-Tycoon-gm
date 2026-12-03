@@ -26,7 +26,7 @@ async def open_with(ctx, save, logs, dark=False):
     return page
 
 def save_at(level, **extra):
-    s = {'schemaVersion': 9, 'puzzleGenerationVersion': 5, 'levelIndex': level - 1, 'solved': list(range(level - 1)), 'layouts': {}, 'hintCredits': 0, 'bolts': 20,
+    s = {'schemaVersion': 9, 'puzzleGenerationVersion': 6, 'levelIndex': level - 1, 'solved': list(range(level - 1)), 'layouts': {}, 'hintCredits': 0, 'bolts': 20,
          'workshopRewardsClaimed': list(range(1, (level - 1) // 10 + 1)), 'seenMechanics': SEEN, 'endlessSetsCleared': 0, 'levelRuns': 0}
     s.update(extra); return s
 
@@ -42,7 +42,7 @@ async def main():
         s = await page.evaluate(SAVE)
         keys = sorted(k for k, v in s['layouts'].items() if v)
         check('old save: redesigned layouts and hint steps cleared, level 2 kept', placed == 0 and keys == ['1'] and s['hintStepByLevel'] == {'1': 1}, f'board {placed}, layouts with parts {keys}, hint steps {s["hintStepByLevel"]}')
-        check('old save: solved, medals, purchases kept; workshops 1-4 paid once', len(s['solved']) == 44 and s['bestMedalsByLevel'] == {'5': 3, '30': 2} and s['purchasedByLevel'] == {'44': 'belt'} and s['bolts'] == 160 and s['puzzleGenerationVersion'] == 5,
+        check('old save: solved, medals, purchases kept; workshops 1-4 paid once', len(s['solved']) == 44 and s['bestMedalsByLevel'] == {'5': 3, '30': 2} and s['purchasedByLevel'] == {'44': 'belt'} and s['bolts'] == 160 and s['puzzleGenerationVersion'] == 6,
               f"solved {len(s['solved'])} bolts {s['bolts']} medals {s['bestMedalsByLevel']}")
         await page.close()
         # 2. Medals: fewest parts = 3, one spare part used = 2.

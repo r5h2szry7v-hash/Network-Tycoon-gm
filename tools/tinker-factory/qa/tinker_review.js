@@ -21,7 +21,7 @@ const stub = { querySelectorAll: () => [], getElementById: () => null, querySele
 const ctx = vm.createContext({ console, document: stub, window: {}, localStorage: { getItem: () => null, setItem: () => {} } });
 vm.runInContext(code, ctx);
 const HAND = vm.runInContext('LEVELS.length', ctx);
-const TYPES = ['belt', 'ramp', 'switch', 'spring', 'gear', 'splitter'];
+const TYPES = ['belt', 'ramp', 'switch', 'spring', 'gear', 'splitter', 'bridge'];
 const rows = [];
 for (let i = 0; i < +last; i++) {
   const { p, sol, n, win, route } = ctx.inspect(i);
@@ -41,7 +41,7 @@ for (let i = 0; i < +last; i++) {
     level: i + 1, source: i < HAND ? 'hand-built' : i < 20 ? 'early generator' : 'branch generator', template, win: win && stockOk,
     size: n, parts: own.length, ...counts, walls: (p.walls || []).length, checkpoints: (p.targets || []).length,
     bulbs: (p.signalGoals || []).length, budget: p.partBudget ?? null, stockTotal,
-    stockSlack: stockTotal - own.length, bolted: sol.length - own.length, tunnels: (p.tunnels || []).length, budgetSlack: p.partBudget == null ? null : p.partBudget - own.length,
+    stockSlack: stockTotal - own.length, bolted: sol.length - own.length, tunnels: (p.tunnels || []).length, gates: (p.gates || []).length, bridges: own.filter(x => x.type === 'bridge').length, budgetSlack: p.partBudget == null ? null : p.partBudget - own.length,
     route, taps, role: p.role || '', attempt: p.attempt ?? null, openCells: n * n - (p.walls || []).length - sol.length, fuseFirst: p.signalOrder === 'fuseFirst',
     skeleton, tray: JSON.stringify(p.stock), bulbCells: JSON.stringify(p.signalGoals || []), ends: [p.start, p.goal].join('-'), chk: (p.targets || []).slice().sort((a,b)=>a-b), wallCells: (p.walls || []).map(w => w[0] * n + w[1]).sort((a,b)=>a-b), cells: sol.map(x => `${x.index}:${x.type}:${x.rotation}`),
   });

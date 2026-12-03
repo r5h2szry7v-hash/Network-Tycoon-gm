@@ -11,6 +11,7 @@ on:
       - feat/tinker-workshops
       - feat/tinker-generator
       - feat/tinker-repair-tunnels
+      - feat/tinker-bridges-gates
       - feat/tycoon-progression
       - fix/load-speed
       - fix/layout-accessibility
