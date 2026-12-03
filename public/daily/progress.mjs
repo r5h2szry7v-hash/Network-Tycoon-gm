@@ -63,6 +63,14 @@ export function streak(progress, date, game) {
   return count;
 }
 
+export function packStreak(progress, date) {
+  let count = 0;
+  for (let cursor = date; GAMES.every(({id}) => progress.days[cursor]?.[id]?.won === true); cursor = offsetDay(cursor, -1)) {
+    count++;
+  }
+  return count;
+}
+
 export function dayTotals(day) {
   return GAMES.reduce((total, {id}) => {
     const result = day?.[id];

@@ -42,12 +42,24 @@
         <div id="daily-games" class="dp-game-list" role="group" aria-label="Daily puzzles"></div>
         <div id="daily-result" class="dp-result"></div>
       </div>
-      <aside class="dp-leaders" aria-labelledby="daily-leaders-title">
-        <h3 id="daily-leaders-title">Daily leaderboard</h3>
-        <p>Simulated contenders play the same games as you.</p>
-        <p id="daily-rank" role="status"></p>
-        <ol id="daily-leaderboard"></ol>
-      </aside>
+      <div>
+        <div class="dp-pack-complete" id="daily-completion" hidden>
+          <div class="dp-star-scene" aria-hidden="true">
+            <div class="dp-star"><span class="dp-star-face"></span></div>
+            <span class="dp-star-glint"></span><span class="dp-star-glint"></span>
+            <span class="dp-star-glint"></span><span class="dp-star-glint"></span>
+            <span class="dp-star-glint"></span><span class="dp-star-glint"></span>
+          </div>
+          <p class="dp-completion-title">All 5 puzzles solved</p>
+          <p class="dp-completion-streak" id="daily-completion-streak" role="status"></p>
+        </div>
+        <aside class="dp-leaders" aria-labelledby="daily-leaders-title">
+          <h3 id="daily-leaders-title">Daily leaderboard</h3>
+          <p>See how high you can climb.</p>
+          <p id="daily-rank" role="status"></p>
+          <ol id="daily-leaderboard"></ol>
+        </aside>
+      </div>
     </div>
   </div>
   <dialog id="daily-avatar-dialog" class="dp-avatar-dialog" aria-labelledby="daily-avatar-title">
