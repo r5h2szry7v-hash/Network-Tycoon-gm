@@ -276,10 +276,10 @@ test("the pack's full-motion override restores native pipe rotation on a reduced
   } finally { await browser.close(); }
 });
 
-test("the fifth win spins a gold star and celebrates a consecutive pack streak once", {timeout:40000}, async () => {
+test("a completed pack spins and bursts once when the gold star enters view", {timeout:40000}, async () => {
   const browser = await launch();
   try {
-    const {page} = await frame(browser, {viewport:phone});
+    const {page, context} = await frame(browser, {viewport:phone});
     await dashboard(page);
     const progress = readProgress(null);
     for (const date of ["2026-12-04", "2026-12-05", sunday]) {
@@ -294,16 +294,47 @@ test("the fifth win spins a gold star and celebrates a consecutive pack streak o
     await choose(page, "match", sunday);
     await winMatch(page);
     const award = page.locator("#daily-completion");
-    await award.waitFor();
+    await page.locator("#daily-completion[data-celebrate]").waitFor();
     assert.equal(await page.locator("#daily-completion-streak").textContent(), "3 days in a row!");
     const effects = await award.evaluate(node => node.getAnimations({subtree:true}).map(animation => animation.animationName));
     assert.ok(effects.includes("dp-star-spin"), "the star spins after the fifth win");
-    assert.ok(effects.includes("dp-star-glimmer"), "the glints animate with the star");
+    assert.ok(effects.includes("dp-star-burst"), "the sparkles burst with the star");
     await page.locator("#daily-completion[data-celebrate]").waitFor({state:"detached"});
     await auditDashboard(page, "completed dark phone dashboard");
     await page.reload({waitUntil:"domcontentloaded"});
     await award.waitFor();
     assert.equal(await page.locator("#daily-completion-streak").textContent(), "3 days in a row!");
+    await award.scrollIntoViewIfNeeded();
     assert.equal(await award.evaluate(node => node.getAnimations({subtree:true}).length), 0);
+
+    const freshPage = await context.newPage();
+    await freshPage.setViewportSize({...phone, height:620});
+    await dashboard(freshPage);
+    const scene = freshPage.locator(".dp-star-scene");
+    const animation = freshPage.locator("#daily-completion[data-celebrate]");
+    assert.ok(await scene.evaluate(node => node.getBoundingClientRect().top >= innerHeight), "the star starts below the fold");
+    assert.equal(await scene.evaluate(node => node.getAnimations({subtree:true}).length), 0);
+    assert.equal(await freshPage.evaluate(() => sessionStorage.getItem("nt-daily-star-date")), null);
+
+    await scene.scrollIntoViewIfNeeded();
+    await animation.waitFor();
+    const burstDistances = await scene.locator(".dp-star-glint").evaluateAll(glints => glints.map(glint => {
+      const burst = glint.getAnimations().find(effect => effect.animationName === "dp-star-burst");
+      const {delay, duration} = burst.effect.getTiming();
+      burst.pause();
+      burst.currentTime = delay;
+      const start = glint.getBoundingClientRect();
+      burst.currentTime = delay + duration;
+      const end = glint.getBoundingClientRect();
+      burst.cancel();
+      return Math.hypot(end.x + end.width / 2 - start.x - start.width / 2,
+        end.y + end.height / 2 - start.y - start.height / 2);
+    }));
+    assert.equal(burstDistances.length, 6);
+    assert.ok(burstDistances.every(distance => distance > 65), "each sparkle travels outward from the star");
+    await animation.waitFor({state:"detached"});
+    await freshPage.evaluate(() => window.scrollTo(0, 0));
+    await scene.scrollIntoViewIfNeeded();
+    assert.equal(await scene.evaluate(node => node.getAnimations({subtree:true}).length), 0);
   } finally { await browser.close(); }
 });

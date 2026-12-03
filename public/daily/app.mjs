@@ -9,6 +9,7 @@ const rankSummary = pack.querySelector("#daily-rank");
 const motionPicker = pack.querySelector("#daily-motion");
 const completion = pack.querySelector("#daily-completion");
 const completionStreak = pack.querySelector("#daily-completion-streak");
+const starScene = completion.querySelector(".dp-star-scene");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const MOTION_KEY = "nt-daily-motion-v1";
 const CELEBRATION_KEY = "nt-daily-star-date";
@@ -85,6 +86,9 @@ function renderCompletion(progress) {
   }
   const caption = `${days} ${days === 1 ? "day" : "days"} in a row!`;
   if (completionStreak.textContent !== caption) completionStreak.textContent = caption;
+}
+
+function celebrateCompletion() {
   if (celebratedDate === calendarDate) return;
   celebratedDate = calendarDate;
   try {
@@ -166,6 +170,12 @@ function render({consumeResult = false} = {}) {
   }
 }
 
+const starVisibility = .65;
+new IntersectionObserver(entries => {
+  if (!completion.hidden && entries.some(entry => entry.intersectionRatio >= starVisibility)) {
+    celebrateCompletion();
+  }
+}, {threshold: starVisibility}).observe(starScene);
 completion.addEventListener("animationend", event => {
   if (event.animationName === "dp-star-spin") completion.removeAttribute("data-celebrate");
 });
