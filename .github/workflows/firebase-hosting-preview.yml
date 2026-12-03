@@ -60,6 +60,7 @@ on:
       - fix/tycoon-drive-stretch-pace
       - fix/tycoon-popup-dark-sweep
       - tune/tycoon-late-game
+      - feat/tycoon-home
 
 permissions:
   contents: read

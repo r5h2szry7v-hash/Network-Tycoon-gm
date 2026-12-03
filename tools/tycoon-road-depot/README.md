@@ -15,6 +15,7 @@ Test tooling for Network Tycoon (the source is in `tycoon-src/`). See `docs/NETW
 | `qa/pacing_test.py` | New game, first build, times the first-session beats at the default speed. |
 | `qa/late_game_test.py` | Speed Wave and rival analytics by driving, "rival beaten", the Story tips for the first wave and billboards. |
 | `qa/late_game_op.mjs`, `qa/late_game_summary.mjs` | Scripted player for late-game tuning (answers or ignores waves and billboards: `WAVES=ignore`, `RIVAL=ignore`, `PLANFORCE=growth`). Run from a folder with `src/` (engine modules): `node late_game_op.mjs out.json 20 120 balanced competent`, then `node late_game_summary.mjs out.json`. |
+| `qa/home_test.py` | Home page: new and returning player, Keep driving, How to play, Settings and Hall of Fame, contrast in light and dark, tap sizes, Reduce Motion. |
 
 Workflow: edit `tycoon-src/`, run `python3 tycoon-src/build.py`, run `run_all.sh`, commit the sources with `index.html`.
 
@@ -24,5 +25,5 @@ Workflow: edit `tycoon-src/`, run `python3 tycoon-src/build.py`, run `run_all.sh
 | `qa/stretch_test.py` | Checks the road canvas buffer keeps up with its on-screen size. |
 | `qa/depot_shots.py`, `qa/map_shot.py`, `qa/lot_shots.py` | Depot yard, town map, neighborhood portraits. |
 | `qa/mood_shot.py` | Town mood card in dark or light mode, with a text contrast audit of the open pop-up. |
-| `qa/popup_sweep.py` | Opens every pop-up card type (59) in `dark` or `light` mode, scrolls each one, audits text contrast; in dark mode also flags bright panels left behind. `--only name,name`, `--shots`. Part of `run_all.sh` (dark). |
+| `qa/popup_sweep.py` | Opens every pop-up card type (58) in `dark` or `light` mode, scrolls each one, audits text contrast; in dark mode also flags bright panels left behind. `--only name,name`, `--shots`. Part of `run_all.sh` (dark). |
 | `qa/css_dark_audit.py` | Lists CSS classes that paint a light background with no dark-mode override. |

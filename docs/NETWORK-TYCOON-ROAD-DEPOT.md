@@ -109,6 +109,15 @@ Further work goes on new branches with a preview link; merge only when Gary says
 - Analytics: new event `garage` (`kind` = vehicle, `how` = `buy` or `drive`). Re-import the GTM file.
 - Test: `art_test.py` (day and night brightness, portraits, Garage buy, drive, locks and old saves, analytics, frame rate).
 
+**Home page (branch `feat/tycoon-home`)**
+- The old "boardroom" menu is replaced by a road scene: a day scene in light mode and a night scene in dark mode (stars, moon, lit windows, tail lights), drawn in inline SVG in `page.html` (`#home.nh`, styles in `<style id="nt-home">`). Soft world with no outlines; the truck, Mack and Pooch keep outlines (art direction rule). The clouds drift, the truck bobs and the dogs breathe; Reduce Motion holds everything still.
+- **Returning player:** a "keep driving" card shows the company, town, season, year and month, customers, neighborhoods online, cash and the last drive ("Last drive: 2 hours ago", from `network-tycoon-route-view-v1.lastSeen`). **Keep driving** opens the road; **Start a new town** is the secondary button (it still warns before replacing the save).
+- **New player:** one big **Start your town** button and a three-step strip: Drive (time moves only while you drive), Depot (build, hire, plan), Grow (homes light up).
+- Settings, **How to play** (rewritten for the road and the Depot: Depot first, driving makes time pass, tap to act, letters / the yearly fork / Speed Waves / billboards) and Hall of Fame sit in one row. The old guided tour (which described the old screens) is no longer offered from the home page.
+- The deploy still injects "All games" through `<div class="setup-card home-card">`, so that wrapper stays; the links sit over the sky and are 44 px tall. Element ids used by code and tests are unchanged (`home-new`, `resume-game`, `home-settings`, `home-tutorial-toggle`, `home-hall`, `home-tutorial`).
+- 77 CSS rules from the old home and tutorial were removed (`tycoon-src/tools/css_prune.py`).
+- Test: `qa/home_test.py` (new and returning player, buttons, How to play, contrast in both modes, tap sizes, overflow, Reduce Motion, back home from the road's Home menu).
+
 **Story guide**: one Mack or Pooch tip at a time, pointing at its target.
 - The tips run: road welcome → Depot map → network choice → Back on the road → tap to act → tray → first neighbors online → Needs you → rooms.
 - Chapter-complete tips come back every chapter (on the road, then at the story card).
