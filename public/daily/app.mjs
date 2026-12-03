@@ -1,5 +1,5 @@
 import {DAYS, TIERS, dayKey, dayTier} from "./puzzles.mjs";
-import {AVATARS, GAMES, SAVE_KEY, dayTotals, leaderboard, readProgress, streak} from "./progress.mjs";
+import {AVATARS, GAMES, SAVE_KEY, dayTotals, leaderboard, packStreak, readProgress, streak} from "./progress.mjs";
 
 const pack = document.querySelector("#daily-pack");
 const avatarDialog = pack.querySelector("#daily-avatar-dialog");
@@ -7,12 +7,16 @@ const avatarButton = pack.querySelector("#daily-avatar");
 const board = pack.querySelector("#daily-leaderboard");
 const rankSummary = pack.querySelector("#daily-rank");
 const motionPicker = pack.querySelector("#daily-motion");
+const completion = pack.querySelector("#daily-completion");
+const completionStreak = pack.querySelector("#daily-completion-streak");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const MOTION_KEY = "nt-daily-motion-v1";
+const CELEBRATION_KEY = "nt-daily-star-date";
 const SETTINGS_KEY = "portfolio.settings.v1";
 const THEME_KEY = "network-tycoon-player-preferences-v1";
 const RANK_DURATION = 1700;
 let calendarDate = dayKey();
+let celebratedDate;
 
 function local(key) {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -31,7 +35,10 @@ function wantsReducedMotion() {
 function applyMotion() {
   const reduce = wantsReducedMotion();
   pack.dataset.motion = reduce ? "reduce" : "full";
-  if (reduce) for (const animation of pack.getAnimations({subtree: true})) animation.cancel();
+  if (reduce) {
+    completion.removeAttribute("data-celebrate");
+    for (const animation of pack.getAnimations({subtree: true})) animation.cancel();
+  }
 }
 
 function applyTheme() {
@@ -66,6 +73,25 @@ function renderStatus(progress) {
   avatarDialog.querySelector(".dp-avatar-choices").innerHTML = AVATARS.map(avatar =>
     `<button type="button" class="dp-button dp-avatar-option" data-avatar="${avatar.id}" aria-pressed="${avatar.id === progress.avatar}">
       ${avatarMarkup(avatar)}<span>${avatar.name}</span></button>`).join("");
+}
+
+function renderCompletion(progress) {
+  const days = packStreak(progress, calendarDate);
+  completion.hidden = days === 0;
+  if (!days) {
+    completion.removeAttribute("data-celebrate");
+    completionStreak.textContent = "";
+    return;
+  }
+  const caption = `${days} ${days === 1 ? "day" : "days"} in a row!`;
+  if (completionStreak.textContent !== caption) completionStreak.textContent = caption;
+  if (celebratedDate === calendarDate) return;
+  celebratedDate = calendarDate;
+  try {
+    if (sessionStorage.getItem(CELEBRATION_KEY) === calendarDate) return;
+    sessionStorage.setItem(CELEBRATION_KEY, calendarDate);
+  } catch {}
+  if (!wantsReducedMotion()) completion.setAttribute("data-celebrate", "");
 }
 
 function renderLeaders(entries) {
@@ -116,6 +142,7 @@ function render({consumeResult = false} = {}) {
   const progress = readProgress(local(SAVE_KEY));
   calendarDate = dayKey();
   renderStatus(progress);
+  renderCompletion(progress);
   const entries = leaderboard(progress, calendarDate), player = entries.find(entry => entry.id === "you");
   let latest;
   if (consumeResult) {
@@ -128,7 +155,8 @@ function render({consumeResult = false} = {}) {
     const previous = latest.before.find(entry => entry.id === "you").rank;
     rankSummary.textContent = place(previous, player.rank);
     if (rankSummary.getBoundingClientRect().top > innerHeight * .6) {
-      rankSummary.closest(".dp-leaders").scrollIntoView({block: "start", behavior: "instant"});
+      const destination = completion.hidden ? rankSummary.closest(".dp-leaders") : completion;
+      destination.scrollIntoView({block: "start", behavior: "instant"});
     }
     animateLeaderboard(latest.before, entries);
     showResult(latest, rankSummary.textContent);
@@ -138,6 +166,9 @@ function render({consumeResult = false} = {}) {
   }
 }
 
+completion.addEventListener("animationend", event => {
+  if (event.animationName === "dp-star-spin") completion.removeAttribute("data-celebrate");
+});
 avatarButton.addEventListener("click", () => avatarDialog.showModal());
 avatarDialog.addEventListener("click", async event => {
   const option = event.target.closest("[data-avatar]");

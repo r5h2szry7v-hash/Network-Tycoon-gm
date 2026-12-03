@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import test from "node:test";
 import {resolve} from "node:path";
-import {SAVE_KEY} from "../../public/daily/progress.mjs";
+import {GAMES, SAVE_KEY, readProgress, recordResult} from "../../public/daily/progress.mjs";
 import {flowFixture, pawsFixture, rescueFixture, tinkerFixture} from "./native-fixtures.mjs";
 
 const {chromium} = createRequire(import.meta.url)("playwright");
@@ -242,6 +242,9 @@ test("Sunday native engines retain dark mode, motion settings, and game-specific
     await page.getByRole("heading",{name:"Pawsome!"}).waitFor();
     await intoPack(page,page.locator("#result-actions").getByRole("button",{name:"Daily Pack",exact:true}));
     assert.match(await page.locator("#daily-summary").textContent(),/5\/5 solved/);
+    await page.locator("#daily-completion").waitFor();
+    assert.equal(await page.locator("#daily-completion-streak").textContent(), "1 day in a row!");
+    assert.equal(await page.locator(".dp-star").evaluate(star => star.getAnimations().length), 0);
     assert.deepEqual(errors,[]);
   } finally { await browser.close(); }
 });
@@ -270,5 +273,37 @@ test("the pack's full-motion override restores native pipe rotation on a reduced
       pipe.click();
       return pipe.getAnimations({subtree:true}).length;
     }),0);
+  } finally { await browser.close(); }
+});
+
+test("the fifth win spins a gold star and celebrates a consecutive pack streak once", {timeout:40000}, async () => {
+  const browser = await launch();
+  try {
+    const {page} = await frame(browser, {viewport:phone});
+    await dashboard(page);
+    const progress = readProgress(null);
+    for (const date of ["2026-12-04", "2026-12-05", sunday]) {
+      for (const {id} of GAMES) {
+        if (date !== sunday || id !== "match") recordResult(progress, date, id, {won:true, cost:0});
+      }
+    }
+    await page.evaluate(({key, value}) => localStorage.setItem(key, JSON.stringify(value)), {key:SAVE_KEY, value:progress});
+    await page.reload({waitUntil:"domcontentloaded"});
+    await page.locator("[data-game=match]").waitFor();
+    await page.locator("#daily-completion").waitFor({state:"hidden"});
+    await choose(page, "match", sunday);
+    await winMatch(page);
+    const award = page.locator("#daily-completion");
+    await award.waitFor();
+    assert.equal(await page.locator("#daily-completion-streak").textContent(), "3 days in a row!");
+    const effects = await award.evaluate(node => node.getAnimations({subtree:true}).map(animation => animation.animationName));
+    assert.ok(effects.includes("dp-star-spin"), "the star spins after the fifth win");
+    assert.ok(effects.includes("dp-star-glimmer"), "the glints animate with the star");
+    await page.locator("#daily-completion[data-celebrate]").waitFor({state:"detached"});
+    await auditDashboard(page, "completed dark phone dashboard");
+    await page.reload({waitUntil:"domcontentloaded"});
+    await award.waitFor();
+    assert.equal(await page.locator("#daily-completion-streak").textContent(), "3 days in a row!");
+    assert.equal(await award.evaluate(node => node.getAnimations({subtree:true}).length), 0);
   } finally { await browser.close(); }
 });
