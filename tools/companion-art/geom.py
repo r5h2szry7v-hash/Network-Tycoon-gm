@@ -266,7 +266,7 @@ def to_cubics(pts):
     return out
 
 
-def smooth_subs(subs, sigma, weight, tol=.3):
+def smooth_subs(subs, sigma, weight, tol=.5):
     """Smooth each closed subpath where weight > 0; untouched subpaths come back as they were."""
     out = []
     for segs in subs:
@@ -275,6 +275,12 @@ def smooth_subs(subs, sigma, weight, tol=.3):
             out.append(segs)
             continue
         sm = smooth_closed(pts, sigma, weight)
-        simple = rdp(sm + [sm[0]], tol)[:-1]
+        # unshrink: 2*G(x) - G(G(x)) keeps the response near 1 for broad shapes (thin fur patches keep their
+        # size) while still removing tufts narrower than about sigma
+        gg = smooth_closed(sm, sigma, weight)
+        sm = [(2 * a[0] - b[0], 2 * a[1] - b[1]) for a, b in zip(sm, gg)]
+        # simplify a closed ring as two open halves, split at the point farthest from the start
+        m = max(range(len(sm)), key=lambda i: math.dist(sm[0], sm[i]))
+        simple = rdp(sm[:m + 1], tol)[:-1] + rdp(sm[m:] + [sm[0]], tol)[:-1]
         out.append(to_cubics(simple) if len(simple) >= 3 else segs)
     return out

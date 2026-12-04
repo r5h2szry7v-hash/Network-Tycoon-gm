@@ -26,8 +26,9 @@ the files below; nothing else names the dogs' art.
   and eyes, eyes a little lower, shorter muzzle, slightly smaller nose), adds a second eye sparkle and cheek
   blush, and crops each dog with the paws on the bottom edge (about 480 × 520 CSS px intrinsic size). The warp
   strengths are the `PUPPY` table at the top of the build. Mack also gets his own shaping first: fur outlines smoothed
-  (fewer tufts, face and paws left alone), sides drawn in, and smaller ears (`smooth`, `slim` and `ears` in his
-  `DOGS` entry).
+  so the tufts become soft curves (strongly on the body and chest, lightly around the face; eyes, nose, mouth,
+  ink lines and toe lines stay exact), sides drawn in, smaller ears and bigger puppy paws (`smooth`, `slim`,
+  `ears` and `paws` in his `DOGS` entry).
 - **Motion rules**: `public/companion-art.js` (loaded on every page that shows the dogs) swaps animated files
   to still files while the page asks for reduced motion (`data-portfolio-motion="reduce"` or the
   `pref-reduced-motion` class), and back. The animated files also hold still under the device's reduced-motion

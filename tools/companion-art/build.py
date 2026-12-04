@@ -150,7 +150,11 @@ DOGS = {
         'lids': ['#312728', '#312728'],
         'outline': '#200b05',
         # Mack only: fewer tufts, slimmer sides, smaller ears (source coordinates)
-        'smooth': {'sigma': 8, 'protect': [((246, 200), 84, 96), ((115, 388), 72, 42), ((350, 388), 72, 42)]},
+        'smooth': {'sigma': 14, 'protect': [((248, 172), 92, 96),                        # brows, eyes, nose
+                                            ((115, 388), 72, 42), ((350, 388), 72, 42)],  # paws (toe lines)
+                   'keep_inside': (188, 218, 332, 292),  # mouth: lips, teeth and inside stay exact
+                   'face_sigma': 4},  # lighter smoothing inside the face area (brows, cheeks); ink lines stay exact
+        'paws': [((122, 392), 78, .32), ((348, 392), 78, .32)],  # bigger puppy paws: centre, reach, growth
         'slim': {'cx': 232, 'k_head': .06, 'k_body': .14, 'y_head': 150, 'y_body': 260, 'inner': 70, 'outer': 190},
         'ears': [((150, 62), (92, 118), 88, .26), ((292, 40), (340, 76), 72, .26)],
     },
@@ -180,6 +184,8 @@ def puppy_warp(cfg, eyes, P=None):
         fs.append(slim(**cfg['slim']))
     for anchor, c, r, amount in cfg.get('ears', []):
         fs.append(tuck(now(anchor), now(c), r, amount))
+    for c, r, k in cfg.get('paws', []):
+        fs.append(bulge(now(c), r, k))
     fs.append(bulge(now(cfg['head']), 215, P['head']))           # rounder, bigger head; paws untouched
     for e in eyes:                                         # bigger, rounder eyes, a little lower
         c, r = now(center(e)), max(e[2] - e[0], e[3] - e[1]) / 2 * (1 + P['head'])
@@ -211,9 +217,14 @@ def build_dog(paths, cfg):
         weight = soft_ellipses(cfg['smooth']['protect'])
         for p in mine:
             b = p['bb']
-            if id(p) in keep or (b[2] - b[0]) * (b[3] - b[1]) < 60:
+            if id(p) in keep or (b[2] - b[0]) * (b[3] - b[1]) < 60 or inside(b, cfg['smooth'].get('keep_inside', (0, 0, 0, 0)), 0):
                 continue
             p['subs'] = geom.smooth_subs(p['subs'], cfg['smooth']['sigma'], weight)
+            fs = cfg['smooth'].get('face_sigma')
+            small_ink = p['fill'] == cfg['outline'] and (b[2] - b[0]) * (b[3] - b[1]) < 10000
+            if fs and not small_ink:
+                face = soft_ellipses(cfg['smooth']['protect'][:1])
+                p['subs'] = geom.smooth_subs(p['subs'], fs, lambda q: 1 - face(q))
     warp = puppy_warp(cfg, [s['bb'] for s in eye_seeds])
     return mine, eyes, tongue, warp
 
