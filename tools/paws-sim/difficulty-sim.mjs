@@ -10,7 +10,7 @@ const D4 = Object.values(DIRS);
 const R = Math.random, rand = n => Math.floor(R() * n);
 
 export function play(level, { phone = true, bot = "careful", limitMs = 240000 } = {}) {
-  const cfg = E.levelConfig(level, { phone }), m = E.generateMaze(cfg, R);
+  const cfg = E.levelConfig(level, { phone }), m = E.generateMaze(cfg, R), parMs = E.parTime(m);
   const careless = bot === "careless", human = bot === "human", helpers = !careless;
   const lag = human ? 300 : 0, slip = human ? 0.04 : 0;
   let p = { ...m.start }, facing = "right", lives = 3, got = 0, t = 0, nextP = 0, nextTick = 0, zoomUntil = 0, lockUntil = 0;
@@ -71,7 +71,7 @@ export function play(level, { phone = true, bot = "careful", limitMs = 240000 } 
           else if (it === "squeak") cats.forEach(c => c.stun = t + E.FREEZE_MS);
           else if (it === "magnet") for (const [k, v] of [...m.items]) { if (v !== "treat") continue; const [ix, iy] = k.split(",").map(Number); if (Math.abs(ix - p.x) + Math.abs(iy - p.y) <= 5) { m.items.delete(k); got++; } }
         }
-        if (p.x === m.exit.x && p.y === m.exit.y && got >= m.required) return { won: true, t, catches };
+        if (p.x === m.exit.x && p.y === m.exit.y && got >= m.required) return { won: true, t, catches, stars: E.starsFor({ lives, playMs, parMs }), biscuits: E.biscuitsFor({ collected: got, lives, playMs, parMs }) };
         const c = cats.find(c => c.x === p.x && c.y === p.y);
         if (c && !toyT && t >= c.stun) { if (hit()) return { won: false, t, catches }; }
       }
@@ -84,11 +84,11 @@ export function play(level, { phone = true, bot = "careful", limitMs = 240000 } 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const N = +process.argv[2] || 120, phone = (process.argv[3] || "phone") === "phone";
   console.log(`${phone ? "Phone" : "Desktop"} mazes, ${N} runs per level per bot`);
-  console.log("lvl chapter   m  size  cats step | careful win% s  ♥lost | human win% ♥lost | careless win% ♥lost");
+  console.log("lvl chapter   m  size  cats step | careful win% s  ♥lost | human win% ♥lost ★avg par% 🦴avg | careless win% ♥lost");
   const levels = process.argv[4] ? process.argv[4].split(",").map(Number) : [1, 4, 8, 9, 12, 16, 17, 20, 24, 25, 28, 32, 33, 36, 40, 45, 60];
   for (const level of levels) {
     const cfg = E.levelConfig(level, { phone });
-    const row = ["careful", "human", "careless"].map(bot => { const r = Array.from({ length: N }, () => play(level, { phone, bot })); const w = r.filter(x => x.won); return { win: 100 * w.length / N, sec: w.reduce((s, x) => s + x.t, 0) / Math.max(1, w.length) / 1000, lost: r.reduce((s, x) => s + x.catches, 0) / N }; });
-    console.log(`${String(level).padStart(3)} ${cfg.chapter.name.padEnd(9)} ${cfg.maze} ${cfg.width}x${cfg.height} ${cfg.cats.length}  ${cfg.stepMs} | ${row[0].win.toFixed(0).padStart(3)} ${row[0].sec.toFixed(0).padStart(3)}  ${row[0].lost.toFixed(2)} | ${row[1].win.toFixed(0).padStart(3)} ${row[1].lost.toFixed(2)} | ${row[2].win.toFixed(0).padStart(3)} ${row[2].lost.toFixed(2)}`);
+    const row = ["careful", "human", "careless"].map(bot => { const r = Array.from({ length: N }, () => play(level, { phone, bot })); const w = r.filter(x => x.won); return { win: 100 * w.length / N, stars: w.reduce((s, x) => s + x.stars, 0) / Math.max(1, w.length), par: 100 * w.filter(x => x.stars === 3 || (x.stars === 2 && x.catches)).length / Math.max(1, w.length), bis: w.reduce((s, x) => s + x.biscuits, 0) / Math.max(1, w.length), sec: w.reduce((s, x) => s + x.t, 0) / Math.max(1, w.length) / 1000, lost: r.reduce((s, x) => s + x.catches, 0) / N }; });
+    console.log(`${String(level).padStart(3)} ${cfg.chapter.name.padEnd(9)} ${cfg.maze} ${cfg.width}x${cfg.height} ${cfg.cats.length}  ${cfg.stepMs} | ${row[0].win.toFixed(0).padStart(3)} ${row[0].sec.toFixed(0).padStart(3)}  ${row[0].lost.toFixed(2)} | ${row[1].win.toFixed(0).padStart(3)} ${row[1].lost.toFixed(2)} ${row[1].stars.toFixed(1)} ${row[1].par.toFixed(0).padStart(3)} ${row[1].bis.toFixed(0).padStart(3)} | ${row[2].win.toFixed(0).padStart(3)} ${row[2].lost.toFixed(2)}`);
   }
 }

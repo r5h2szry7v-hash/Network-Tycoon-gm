@@ -224,3 +224,38 @@ export function wander(grid, cat, random = Math.random) {
   const pool = forward.length ? forward : options;
   return pool.length ? pool[Math.floor(random() * pool.length)] : { x: cat.x, y: cat.y };
 }
+
+/* ---------- Stars and Biscuits (roadmap phase 9) ---------- */
+export const PRICES = { splash: 15, toy: 20 };
+export const MAX_CHARGES = 3;
+export const STARTING_CHARGES = { splash: 2, toy: 2 };
+
+/**
+ * Par time in ms: a nearest-goal-first walk through every goal item and on to the exit,
+ * at normal pace, with room for detours around cats.
+ */
+export function parTime(m) {
+  const goals = [...m.items].filter(([, v]) => v === "treat" || v === "toy" || v === "bell").map(([k]) => k);
+  let at = m.start, steps = 0;
+  const left = new Set(goals);
+  while (left.size) {
+    const d = distancesFrom(m.grid, at);
+    let best = null;
+    for (const k of left) if (d.has(k) && (best === null || d.get(k) < d.get(best))) best = k;
+    if (best === null) break;
+    steps += d.get(best); left.delete(best);
+    const [x, y] = best.split(",").map(Number); at = { x, y };
+  }
+  steps += distancesFrom(m.grid, at).get(key(m.exit.x, m.exit.y)) ?? 0;
+  return Math.ceil((steps * PLAYER_STEP_MS * PAR_SLACK + PAR_EXTRA_MS) / 1000) * 1000;
+}
+export const PAR_SLACK = 1.7, PAR_EXTRA_MS = 4000;
+
+/** Stars for a cleared maze: clear it, lose no hearts, beat par. */
+export function starsFor({ lives, playMs, parMs }) {
+  return 1 + (lives >= 3 ? 1 : 0) + (playMs <= parMs ? 1 : 0);
+}
+/** Biscuits for a cleared maze: one per goal item, plus 5 for clearing, 5 for no bumps, 10 for par. */
+export function biscuitsFor({ collected, lives, playMs, parMs }) {
+  return collected + 5 + (lives >= 3 ? 5 : 0) + (playMs <= parMs ? 10 : 0);
+}
