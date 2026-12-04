@@ -111,6 +111,13 @@ Each chapter adds one idea and keeps the earlier ones:
   - The music stops when the game is paused, hidden, finished or at home. It has its own Music switch in Settings and stays silent when sound effects are off.
   - Measured from a rendered recording: the music averages 0.002–0.003 calm and about 0.006 in a chase, below a treat pickup's 0.0085. Each note's volume starts at zero, so notes don't click as they start.
   - Home screen: looser headline letter spacing; the three cats peek over the pups; a chapter map shows each chapter's look, stars out of 24, locks on chapters not reached yet, and a pulsing ring on the current chapter.
+- **Phase 13, step 1 (Puppy mode): implemented** on the same branch.
+  - A Settings switch. Cats move at half speed (`levelConfig(level, { puppy: true })` doubles the step time). Splash and Squeak are free and come back once their effect ends. A catch costs no heart: the cat bounces to the far side of the maze, stunned for 1.5 s.
+  - The puppy Mack and Pooch art (`public/images/companions/`, from main #118) appears only while Puppy mode is on: home, maze, tutorial, pup picker, outcome and result card. Regular play keeps the regular pictures.
+  - Puppy wins advance the adventure and earn half the goal items in biscuits, but no stars. A maze played with Puppy mode on at any point earns no stars, even if it is switched off before the exit, and this survives a resume.
+  - The Daily Pack is always the regular chase.
+  - Checked: a full Puppy mode win on level 26 at normal cat speed; regular play, saves, pause, music and Daily determinism unchanged.
+  - Next: the Doghouse shop (collars, bandanas, trails for biscuits) and pups unlocked at star totals.
 
 ## Release history (phases 1–6, shipped)
 

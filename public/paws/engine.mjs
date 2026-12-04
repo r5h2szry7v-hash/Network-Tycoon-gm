@@ -60,8 +60,10 @@ export const SIGHT_RANGE = 5, SPOTTED_MS = 6000, PATROL_PACE = 1.0, SPOTTED_PACE
 
 const lerp = (range, t) => Array.isArray(range) ? range[0] + (range[1] - range[0]) * t : range;
 
-/** Everything that defines one maze number. `phone` picks the portrait-phone maze sizes. */
-export function levelConfig(level, { phone = false } = {}) {
+/** Everything that defines one maze number. `phone` picks the portrait-phone maze sizes.
+ *  `puppy` is Puppy mode: the same mazes with cats at half speed. */
+export const PUPPY_PACE = 2;
+export function levelConfig(level, { phone = false, puppy = false } = {}) {
   level = Math.max(1, Math.floor(level));
   const chapterIndex = Math.floor((level - 1) / MAZES_PER_CHAPTER);
   const maze = (level - 1) % MAZES_PER_CHAPTER + 1;
@@ -90,7 +92,8 @@ export function levelConfig(level, { phone = false } = {}) {
   return {
     level, chapterIndex, chapter, maze, boss,
     width, height, phoneArea: (pw - 2) * (ph - 2), cats: c.cats.slice(),
-    stepMs: Math.round(lerp(c.stepMs, t) * (boss ? 0.94 : 1)),
+    stepMs: Math.round(lerp(c.stepMs, t) * (boss ? 0.94 : 1) * (puppy ? PUPPY_PACE : 1)),
+    puppy,
     chaseMs: Math.round(lerp(c.chase, t)), scatterMs: Math.round(lerp(c.scatter, t)),
     objective, treatsOnPhone: Math.round(lerp(c.treats, t) * (boss ? 1.25 : 1)),
     prizes, prizeCount, varyCorners: !!c.corners,
