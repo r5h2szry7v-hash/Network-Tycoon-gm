@@ -10,6 +10,7 @@ export const PUPS = [
   { id: "dottie", name: "Dottie", base: "dark", stars: 35, breed: "Dalmatian" },
   { id: "nugget", name: "Nugget", base: "tan", stars: 60, breed: "Corgi" },
   { id: "snowball", name: "Snowball", base: "dark", stars: 90, breed: "Husky" },
+  { id: "marshmallow", name: "Marshmallow", base: "tan", stars: 120, breed: "Pomeranian" },
 ];
 export const pupById = id => PUPS.find(p => p.id === id) || PUPS[0];
 
@@ -23,6 +24,7 @@ const PUP_ART = {
   dottie: ["/paws/images/pups/dottie.svg"],
   nugget: ["/paws/images/pups/nugget.svg"],
   snowball: ["/paws/images/pups/snowball.svg"],
+  marshmallow: ["/paws/images/pups/marshmallow.svg"],
 };
 export function pupSrc(id, { puppy = false, still = false } = {}) {
   const art = PUP_ART[pupById(id).id];
@@ -42,6 +44,7 @@ const ART = {
   dottie: { x: 176, y: 48, w: 942, h: 1123, neck: { x: 705, y: 855, width: 345, tilt: 0 } },
   nugget: { x: 234, y: 31, w: 837, h: 1154, neck: { x: 723, y: 885, width: 345, tilt: 0 } },
   snowball: { x: 202, y: 6, w: 906, h: 1187, neck: { x: 725, y: 880, width: 375, tilt: 0 } },
+  marshmallow: { x: 174, y: 30, w: 957, h: 1159, neck: { x: 684, y: 818, width: 375, tilt: 0 } },
 };
 export const artFor = (id, puppy) => { const p = pupById(id).id; return ART[p] || ART[p + (puppy ? "-puppy" : "")]; };
 
