@@ -34,7 +34,55 @@ The maze is carved from a connected randomized path network, then some walls are
 
 The game uses `pawprintPursuit` as its cloud-save game ID, the shared portfolio settings shell, and the shared home link. A local game record keeps the current level, best cleared level, and selected dog. The shared portfolio preference stores palette, dark mode, motion, and text scale. The service worker precaches the entry page and character art for offline launches.
 
-## Roadmap
+## Locked roadmap (December 2026)
+
+Agreed after the deep evaluation in `design/pawprint-pursuit-evaluation.md`. Work runs top to bottom; each phase ships on its own.
+
+### Phase 7: Playable everywhere (P0)
+- Fit the maze to the available width **and** height on every viewport; every control (D-pad, Splash, Squeak, Pause, Restart, Home) must be on screen without scrolling on a 320×568 phone.
+- Landscape phones: maze left at full height, controls in a right-hand column; item and actor art scales with the tile.
+- Pause and backgrounding freeze every timer (zoomies, freeze, toy decoy, cat steps).
+
+### Phase 8: Cats with intent (P1)
+- Cats run on their own fine-grained clock so every speed step in the difficulty table is real (no 160 ms rounding).
+- Chase/scatter rhythm: cats alternate a chase phase with a short scatter phase toward their home corners, signalled visually.
+- Roles: **Chaser** (direct), **Interceptor** (aims 3–4 tiles ahead along the dog's corridor), **Shadow** (wanders until the dog is within 5 tiles, then charges).
+- Helpers rebalanced: freeze prize 5 s, squeaky-toy decoy 7 s; dead catch-chance code removed.
+
+### Phase 9: Stars and Biscuits (P1)
+- Up to 3 stars per maze: clear it, lose no hearts, beat the par time.
+- Biscuits 🦴 earned from treats and star bonuses; spent on Splash and Squeak **charges** (max 3 each, new players start with 2 of each). Helpers no longer refill for free every maze.
+- Win card shows stars earned, biscuits earned, and what the next star needs. Saved in the existing `pawprintPursuit` record (cloud-synced).
+
+### Phase 10: Chapters (P1)
+- Difficulty is a data table, not formulas: five chapters of eight mazes (Backyard, Kitchen, Park, Rooftops, Night), then Endless.
+- Each chapter sets maze size, cat roster, cat speed range, prizes, and chase/scatter timing; each introduces one new idea; maze 8 of each chapter is a boss maze.
+- Start and exit corners vary from Chapter 2.
+- Chapter name and maze-in-chapter shown on the HUD, level intro and home screen.
+
+### Phase 11: Distinct goals and maze features (P2)
+- Bell hunt: ringing a bell wakes every cat for 3 s at 1.5× speed.
+- Fetch replaces "3 toys": carry each toy back to the dog bed.
+- Key & gate (Chapter 4), Sneak with sight cones (Chapter 5), hide-out doghouses (Chapter 3).
+
+### Phase 12: Art and sound (P2)
+- Illustrated item sprites replace emoji; cats get role-coloured collars; the exit is a dog-flap that opens.
+- Per-chapter floor and wall themes; music that layers up during chase.
+- Home screen shows the cats and a chapter map; headline tracking loosened.
+
+### Phase 13: Doghouse shop and Puppy mode (P2)
+- Cosmetics (collars, bandanas, trails) and unlockable pups at star thresholds.
+- Puppy mode: half-speed cats, unlimited helpers, no hearts.
+
+### Ongoing hygiene (P3)
+- Throttle saves to about once a second plus `pagehide`; render only changed cells; deterministic Daily randomness; consolidate the layered CSS.
+- Re-run `tools/paws-sim/difficulty-sim.mjs` after any balance change.
+
+## Status
+
+- Phase 7–10: in progress on `claude/confident-clarke-2qnkkg`.
+
+## Release history (phases 1–6, shipped)
 
 1. **Playable foundation:** game home page, four-step tutorial, selectable dogs, six color palettes, generated maze, movement controls, three rotating goals, three cat characters, and three prizes. Keep cloud save and shared settings connected from the start.
 2. **Character animation pass:** add distinct idle and movement cycles, pickup bursts, cat stun motion, startled dog reactions, and animated win/caught scenes. Preserve reduced-motion behavior. First pass implemented; tune during play review.
@@ -42,7 +90,3 @@ The game uses `pawprintPursuit` as its cloud-save game ID, the shared portfolio 
 4. **Presentation polish:** implemented a brief level-and-goal reveal, optional synthesized sound cues saved with the game record, a colorful win celebration, and roomier small-screen controls/status layout. Reduced-motion preferences suppress the transition and confetti animation.
 5. **Release review:** code review confirmed the game and character assets are in the offline cache and the cloud save key is registered. The shared portfolio shell now starts in local mode if Firebase modules are unreachable, then reconnects and syncs when online. Palette contrast was strengthened for Sunshine and Mint. A compact-width preview exposed a sticky-header overlap after starting from a scrolled home page; start and return-home now reset scroll to keep the game HUD clear, and the shared settings bar scrolls normally in short landscape viewports so it cannot cover controls. Compact home, tutorial, settings, dark mode, and maze HUD layouts have been visually reviewed. Desktop preview remains blocked by the local browser accessibility bridge.
 6. **Movement and result polish:** movement now keeps sprite nodes mounted between steps and animates their positions with transform transitions. Pointer capture supports continuous swipe-and-drag steering, turn changes, and a clean stop at walls. The portfolio header now has one Settings entry; dark mode, reduced motion, and sound use iPhone-style switches. The home screen separates copy from dog artwork in its responsive layout. Result cards give both dogs and all three cats staggered spring entrances and gentle bounce loops. Pursuit now starts with one cat for levels 1–3, two for levels 4–6, then three from level 7; maze dimensions and cat pace continue to ramp. Mobile direction controls sit directly below the maze, with an objective and prize-cue banner below them. Short landscape screens scale the maze and arrange the larger directional buttons in one row so the playfield and controls appear together on level entry. First-level mobile layout reviewed in the live preview.
-
-## Current implementation slice
-
-The playable foundation, character animation pass, maze/opponent tuning, and presentation polish are in progress on `feat/pawprint-pursuit-prototype`. Generated objectives and exits are connected; cat spawns avoid the start, objectives, and exit approach; lives and temporary boosts reset at the next maze; and speed boosts now take effect during continuous movement. A randomized generator check covered 3,000 mazes across levels 1–30, including the cat path-step choice. The draft change has not been published to the production game selector. The offline boot, palette-contrast, and compact-width scroll issues found during release review are fixed. Compact visual review is complete; the movement/settings/result polish is deployed to the temporary preview for live review. Desktop visual review and final mobile interaction review remain.
