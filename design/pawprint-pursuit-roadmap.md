@@ -124,6 +124,11 @@ Each chapter adds one idea and keeps the earlier ones:
   - The chosen pup wears its outfit everywhere it appears (home, maze, outcome and result cards, shop preview), in regular and Puppy mode. The outfit is drawn as vector art over the picture at each picture's neck (`public/paws/doghouse.mjs`).
   - Trails leave a fading mark on each tile the pup leaves (paw prints alternate sides and turn with the pup).
   - The result card says when a win unlocks a pup, and the Doghouse button shows "New pup!" until you visit. The Daily Pack always uses plain Pooch and Mack.
+- **Phase 13: complete. Ready to merge.**
+  - Under reduced motion, Puppy mode shows the still art for every pup, including the new ones, and switches as soon as the setting changes.
+  - Offline: every pup picture is written out in full in `doghouse.mjs`, so `scripts/build-precache.py` caches them with the game (Pawprint Pursuit's group is now 19 files, about 960 KB; the whole precache is 4.6 MB of the 8 MB limit).
+  - The Daily Pack test (`tools/daily-puzzle-pack/puzzles.test.mjs`) read the old maze code out of the game page, which moved to `engine.mjs` in Phase 7. It now builds Daily mazes from `engine.mjs` the same way the page does, and passes again (52 weeks of unique, reachable mazes on phone and desktop).
+  - The deploy workflow's other checks pass: Great Flow levels, Mack and Pooch art build, Network Tycoon build, and `check-mazes.mjs` (7,680 mazes, 0 problems).
 
 ## Release history (phases 1–6, shipped)
 

@@ -14,12 +14,18 @@ export const PUPS = [
 export const pupById = id => PUPS.find(p => p.id === id) || PUPS[0];
 
 // The picture for a pup, regular or Puppy mode, animated or still.
+// Paths are written out in full so the offline precache (scripts/build-precache.py) finds them.
+const PUP_ART = {
+  pooch: ["/images/dog-tan.webp", "/images/companions/pooch.svg", "/images/companions/pooch-still.svg"],
+  mack: ["/images/dog-dark.webp", "/images/companions/mack.svg", "/images/companions/mack-still.svg"],
+  biscuit: ["/paws/images/pups/biscuit.webp", "/paws/images/pups/biscuit-puppy.svg", "/paws/images/pups/biscuit-puppy-still.svg"],
+  cocoa: ["/paws/images/pups/cocoa.webp", "/paws/images/pups/cocoa-puppy.svg", "/paws/images/pups/cocoa-puppy-still.svg"],
+  smokey: ["/paws/images/pups/smokey.webp", "/paws/images/pups/smokey-puppy.svg", "/paws/images/pups/smokey-puppy-still.svg"],
+  blue: ["/paws/images/pups/blue.webp", "/paws/images/pups/blue-puppy.svg", "/paws/images/pups/blue-puppy-still.svg"],
+};
 export function pupSrc(id, { puppy = false, still = false } = {}) {
-  const p = pupById(id);
-  if (!puppy) return p.id === "pooch" ? "/images/dog-tan.webp" : p.id === "mack" ? "/images/dog-dark.webp" : `/paws/images/pups/${p.id}.webp`;
-  const tail = still ? "-still" : "";
-  if (p.id === "pooch" || p.id === "mack") return `/images/companions/${p.id}${tail}.svg`;
-  return `/paws/images/pups/${p.id}-puppy${tail}.svg`;
+  const art = PUP_ART[pupById(id).id];
+  return puppy ? art[still ? 2 : 1] : art[0];
 }
 
 // Where the neck is on each picture, in that picture's own pixels: the middle of the neck line,
