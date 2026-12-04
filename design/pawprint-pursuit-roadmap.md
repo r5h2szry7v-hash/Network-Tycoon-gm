@@ -100,6 +100,13 @@ Each chapter adds one idea and keeps the earlier ones:
   - In the Daily Pack, cat choices, Splash and the toy toss come from the day's seed. Two runs with the same inputs now see the same cats.
   - CSS: 42 declarations that a later rule always overrode, and 16 rules left empty, were removed. 72 before/after screenshots (4 devices, light and dark, home, tutorial, settings, play and pause) show no visible change.
   - Returning players get Resume game as the first, highlighted home button; New adventure steps back.
+- **Phase 12, step 1 (art): implemented** on the same branch.
+  - `public/paws/sprites.mjs` holds vector sprites drawn to match the painted pictures (warm brown outlines, flat fills, one highlight): treat bone, teddy, bell, key, zoom bolt, rubber duck, magnet, basket, doghouse and padlock. They replace the emoji on the board, the goal line and chip, pickup bursts, the toy decoy, the carrying badge, the gate lock and the tutorial.
+  - The exit is a wooden door with a paw-print dog flap. The flap swings up over a warm light when the goal is done.
+  - Each cat stands on a ring in its own collar colour: Kitty teal (chaser), Kit’n pink (interceptor), Westley gold (shadow). A tutorial step explains them.
+  - Each chapter has its own floor and walls (hedges, kitchen tiles and cabinets, flowering bushes on a sand path, terracotta shingles, starry night stone), mixed into whichever palette the player picked, in light and dark mode.
+  - Toasts and button labels keep their emoji; they are text.
+  - Next: chase music that layers up, then the home screen with the cats and a chapter map.
 
 ## Release history (phases 1–6, shipped)
 
