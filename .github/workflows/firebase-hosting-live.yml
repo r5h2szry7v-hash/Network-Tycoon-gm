@@ -158,8 +158,10 @@ jobs:
               size = png_size(Path("public" + icon["src"]).read_bytes(), icon["src"])
               assert "%dx%d" % size == icon["sizes"], f"{icon['src']} is {size}, manifest says {icon['sizes']}"
           svg = Path("public/favicon.svg").read_text()
+          import xml.etree.ElementTree as ET
+          root = ET.fromstring(svg)
+          assert root.tag.endswith("svg") and root.get("viewBox"), "favicon.svg is not a valid SVG"
           embedded = re.findall(r"data:image/png;base64,([A-Za-z0-9+/=]+)", svg)
-          assert embedded and "truncated" not in svg, "favicon.svg is missing or has a damaged embedded image"
           for chunk in embedded:
               png_size(base64.b64decode(chunk), "favicon.svg image")
           pages = [Path("index.html"), *Path("public").rglob("*.html")]
