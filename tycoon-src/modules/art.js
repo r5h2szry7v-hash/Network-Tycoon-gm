@@ -30,7 +30,8 @@ const artVehicles=[
  {id:'ev',icon:'⚡',name:'Spark EV',desc:'Quiet, electric, and it glows a little at night.',price:200000,customers:5000},
  {id:'bus',icon:'🚌',name:'Mobile HQ',desc:'A whole office on wheels, satellite dish included.',price:350000,customers:8000},
 ];
-const artDogs={};function artDog(n){if(!artDogs[n]){const im=new Image();im.src=n==='Mack'?'/images/dog-dark.webp':'/images/dog-tan.webp';artDogs[n]=im;}return artDogs[n];}
+// Mack and Pooch on canvas: the still files, plus an eyes-closed frame for blinking (public/companion-art.js lists them).
+const artDogs={};function artDog(n,frame='still'){const k=n+frame;if(!artDogs[k]){const im=new Image();im.src=`/images/companions/${n==='Mack'?'mack':'pooch'}-${frame}.svg`;artDogs[k]=im;}return artDogs[k];}
 function artDogPair(c,x,y,s){for(const[n,dx]of[['Mack',-s-1],['Pooch',1]]){const im=artDog(n);if(im.complete&&im.naturalWidth){c.drawImage(im,x+dx,y,s,s*(im.naturalHeight/im.naturalWidth));}else{artBlob(c,x+dx+s/2,y+s/2,s/2,s/2,n==='Mack'?'#2b2420':'#d9b07a',{lw:.8});}}}
 function artWheel(c,x,y,w,h){c.fillStyle='#2f2a27';c.beginPath();c.roundRect(x,y,w,h,1.6);c.fill();}
 // Draws the vehicle centered at 0,0 pointing up. Returns where its headlights and tail lights are.

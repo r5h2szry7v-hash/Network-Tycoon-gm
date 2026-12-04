@@ -11,8 +11,8 @@ export const GAMES = [
 ];
 
 const CAST = [
-  {id: "mack", name: "Mack", image: "/images/dog-dark.webp"},
-  {id: "pooch", name: "Pooch", image: "/images/dog-tan.webp"},
+  {id: "mack", name: "Mack", image: "/images/companions/mack.svg"},
+  {id: "pooch", name: "Pooch", image: "/images/companions/pooch.svg"},
   {id: "kitty", name: "Kitty", image: "/paws/images/cat-black-sleek.webp"},
   {id: "kitn", name: "Kit’n", image: "/paws/images/cat-black-fluffy.webp"},
   {id: "westley", name: "Westley", image: "/paws/images/cat-gray.webp"}

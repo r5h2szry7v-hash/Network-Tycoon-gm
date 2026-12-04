@@ -17,6 +17,8 @@ jobs:
         run: node scripts/validate-flow-levels.js
       - name: Validate Daily Puzzle Pack
         run: node --test tools/daily-puzzle-pack/puzzles.test.mjs
+      - name: Check Mack and Pooch art matches its build
+        run: python3 tools/companion-art/build.py --check
       - name: Check Network Tycoon index.html matches tycoon-src
         run: python3 tycoon-src/build.py --check
       - name: Stage Network Tycoon under its game route
@@ -174,6 +176,7 @@ jobs:
         run: |
           node --check public/update-manager.js
           node --check public/companion-assets.js
+          node --check public/companion-art.js
           node --check public/companion-layer.js
           node --check public/tycoon-companions.js
           node --check public/service-worker.js
