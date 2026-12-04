@@ -119,7 +119,7 @@ Each chapter adds one idea and keeps the earlier ones:
   - Checked: a full Puppy mode win on level 26 at normal cat speed; regular play, saves, pause, music and Daily determinism unchanged.
 - **Phase 13, step 2 (Doghouse shop): implemented** on the same branch.
   - A Doghouse button on the home screen (in place of "Pup & colors"; settings stay under the header gear) opens the shop: a preview of your pup as dressed, your biscuits and stars, and sections for Pups, Bandanas, Collars and Trails.
-  - Pups: Pooch and Mack from the start; Waffles (beagle) at 15★, Dottie (dalmatian) at 35★, Nugget (corgi) at 60★ and Snowball (husky) at 90★. Locked pups show progress (★ 42/60).
+  - Pups: Pooch and Mack from the start; Waffles (beagle) at 15★, Dottie (dalmatian) at 35★, Nugget (corgi) at 60★, Snowball (husky) at 90★ and Marshmallow (Pomeranian, recoloured to white, cream and light beige) at 120★, a perfect campaign or a run into Endless. Locked pups show progress (★ 42/60).
   - The four Doghouse pups are vector mascots supplied for the game (`public/paws/images/pups/`, margins trimmed and coordinates rounded to whole units, about 62–73 KB each). They are drawn puppy-style, so the same picture shows in regular play and Puppy mode. They replaced the first-draft recolours of Pooch and Mack (Biscuit, Cocoa, Smokey, Blue); a save that had one of those chosen falls back to Pooch or Mack.
   - Items for biscuits: four bandanas (40–120), three collars (30–75), four trails (40–110). Buying takes two taps; tapping something you own wears it or takes it off. A bandana and a collar can be worn together.
   - The chosen pup wears its outfit everywhere it appears (home, maze, outcome and result cards, shop preview), in regular and Puppy mode. The outfit is drawn as vector art over the picture at each picture's neck (`public/paws/doghouse.mjs`).
@@ -127,7 +127,7 @@ Each chapter adds one idea and keeps the earlier ones:
   - The result card says when a win unlocks a pup, and the Doghouse button shows "New pup!" until you visit. The Daily Pack always uses plain Pooch and Mack.
 - **Phase 13: complete.** Merged to main in #119.
   - Under reduced motion, Puppy mode shows the still Pooch and Mack art, and switches as soon as the setting changes.
-  - Offline: every pup picture is written out in full in `doghouse.mjs`, so `scripts/build-precache.py` caches them with the game (Pawprint Pursuit's group is 11 files, about 530 KB; the whole precache is 4.1 MB of the 8 MB limit).
+  - Offline: every pup picture is written out in full in `doghouse.mjs`, so `scripts/build-precache.py` caches them with the game (Pawprint Pursuit's group is 12 files, about 650 KB; the whole precache is 4.3 MB of the 8 MB limit).
   - The Daily Pack test (`tools/daily-puzzle-pack/puzzles.test.mjs`) read the old maze code out of the game page, which moved to `engine.mjs` in Phase 7. It now builds Daily mazes from `engine.mjs` the same way the page does, and passes again (52 weeks of unique, reachable mazes on phone and desktop).
   - The deploy workflow's other checks pass: Great Flow levels, Mack and Pooch art build, Network Tycoon build, and `check-mazes.mjs` (7,680 mazes, 0 problems).
 
