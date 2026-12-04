@@ -106,7 +106,11 @@ Each chapter adds one idea and keeps the earlier ones:
   - Each cat stands on a ring in its own collar colour: Kitty teal (chaser), Kit’n pink (interceptor), Westley gold (shadow). A tutorial step explains them.
   - Each chapter has its own floor and walls (hedges, kitchen tiles and cabinets, flowering bushes on a sand path, terracotta shingles, starry night stone), mixed into whichever palette the player picked, in light and dark mode.
   - Toasts and button labels keep their emoji; they are text.
-  - Next: chase music that layers up, then the home screen with the cats and a chapter map.
+- **Phase 12, step 2 (sound and home): implemented** on the same branch. Phase 12 is complete.
+  - `public/paws/music.mjs` plays a four-bar loop synthesised in the browser, in its own key and tempo for each chapter. Soft chords and a plucked arpeggio play whenever a maze is running. Bass and drums fade in while cats chase (the chase phase, a bell rush, or a Night cat that has spotted the dog) and fade out when they scatter. Night is a hushed minor loop with a ticking clock.
+  - The music stops when the game is paused, hidden, finished or at home. It has its own Music switch in Settings and stays silent when sound effects are off.
+  - Measured from a rendered recording: the music averages 0.002–0.003 calm and about 0.006 in a chase, below a treat pickup's 0.0085. Each note's volume starts at zero, so notes don't click as they start.
+  - Home screen: looser headline letter spacing; the three cats peek over the pups; a chapter map shows each chapter's look, stars out of 24, locks on chapters not reached yet, and a pulsing ring on the current chapter.
 
 ## Release history (phases 1–6, shipped)
 
