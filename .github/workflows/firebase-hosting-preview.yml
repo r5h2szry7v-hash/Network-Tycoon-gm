@@ -69,6 +69,7 @@ on:
       - tune/tycoon-late-game
       - feat/tycoon-home
       - fix/tycoon-name-wheels
+      - feat/cookie-network-mark
 
 permissions:
   contents: read

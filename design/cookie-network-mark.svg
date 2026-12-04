@@ -1,0 +1,194 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="nc" viewBox="0 0 512 512" overflow="visible" role="img" aria-labelledby="nc-title nc-desc">
+  <title id="nc-title">Network Tycoon animated cookie network mark</title>
+  <desc id="nc-desc">A round orange cookie pops in. Three navy nodes drop onto it, spiral inward into a triangle and light up as orange sparks draw the links between them. The network flashes, three bites are taken from the upper-right edge as crumbs tumble away, and a small signal then travels around the triangle every few seconds.</desc>
+
+  <style>
+    /* Base styles are the finished frame, so Reduce Motion (or any browser without CSS animation) shows the final mark. */
+    .nc .nc-cookie, .nc .nc-mark, .nc .nc-orbit { transform-box: view-box; transform-origin: 256px 256px; }
+    .nc .nc-bite, .nc .nc-pop, .nc .nc-land, .nc .nc-beat, .nc .nc-ring, .nc .nc-crumb { transform-box: fill-box; transform-origin: center; }
+    .nc .nc-link { stroke-dasharray: 190; stroke-dashoffset: 0; }
+    .nc .nc-spark, .nc .nc-pulse, .nc .nc-ring, .nc .nc-crumb, .nc .nc-flash { opacity: 0; }
+
+    /* 0.00–0.55 s: the cookie pops in with a little spin and squash. */
+    .nc .nc-cookie { animation: nc-cookie-in .58s cubic-bezier(.2,.8,.3,1) both; }
+    @keyframes nc-cookie-in {
+      0%   { opacity: 0; transform: scale(.3) rotate(-28deg); }
+      55%  { opacity: 1; transform: scale(1.07) rotate(5deg); }
+      78%  { transform: scale(.97) rotate(-1deg); }
+      100% { opacity: 1; transform: none; }
+    }
+
+    /* 0.30–0.95 s: the three nodes drop in, one after another. */
+    .nc .nc-pop { animation: nc-pop .42s cubic-bezier(.3,1.6,.5,1) both; }
+    .nc .nc-pop1 { animation-delay: .30s; } .nc .nc-pop2 { animation-delay: .42s; } .nc .nc-pop3 { animation-delay: .54s; }
+    @keyframes nc-pop { 0% { opacity: 0; transform: scale(0); } 30% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+
+    /* 1.00–2.30 s: a wind-up, then two smooth turns while the nodes spiral inward to the triangle. */
+    .nc .nc-orbit { animation: nc-orbit 1.3s 1s both; }
+    @keyframes nc-orbit {
+      0%   { transform: rotate(0); animation-timing-function: cubic-bezier(.3,0,.6,1); }
+      14%  { transform: rotate(-16deg); animation-timing-function: cubic-bezier(.45,0,.15,1); }
+      100% { transform: rotate(720deg); }
+    }
+    .nc .nc-mv { animation: nc-mv 1.3s cubic-bezier(.5,0,.2,1) 1s both; }
+    .nc .nc-mv1 { --x: -54px; --y: 1px; } .nc .nc-mv2 { --x: -54px; --y: -110px; } .nc .nc-mv3 { --x: 151px; --y: -54px; }
+    @keyframes nc-mv { from { transform: translate(var(--x), var(--y)); } to { transform: none; } }
+
+    /* 2.30–2.70 s: each node lands with a squash and the cookie gives a small thump. */
+    .nc .nc-land { animation: nc-land .4s ease-out both; }
+    .nc .nc-land1 { animation-delay: 2.30s; } .nc .nc-land2 { animation-delay: 2.34s; } .nc .nc-land3 { animation-delay: 2.38s; }
+    @keyframes nc-land {
+      0%   { transform: none; }
+      30%  { transform: scale(1.22, .8); }
+      62%  { transform: scale(.93, 1.08); }
+      100% { transform: none; }
+    }
+
+    /* 2.45–3.50 s: links draw with overlapping starts, each led by an orange spark. */
+    .nc .nc-link { animation: nc-draw .48s cubic-bezier(.55,0,.25,1) both; }
+    .nc .nc-link1 { animation-delay: 2.45s; } .nc .nc-link2 { animation-delay: 2.75s; } .nc .nc-link3 { animation-delay: 3.05s; }
+    @keyframes nc-draw { from { stroke-dashoffset: 190; } to { stroke-dashoffset: 0; } }
+
+    .nc .nc-spark { animation: .48s cubic-bezier(.55,0,.25,1) forwards; }
+    .nc .nc-spark1 { animation-name: nc-spark1; animation-delay: 2.45s; }
+    .nc .nc-spark2 { animation-name: nc-spark2; animation-delay: 2.75s; }
+    .nc .nc-spark3 { animation-name: nc-spark3; animation-delay: 3.05s; }
+    @keyframes nc-spark1 { 0% { opacity: 1; transform: translate(165px,203px); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(347px,203px); } }
+    @keyframes nc-spark2 { 0% { opacity: 1; transform: translate(347px,203px); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(256px,361px); } }
+    @keyframes nc-spark3 { 0% { opacity: 1; transform: translate(256px,361px); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(165px,203px); } }
+
+    /* A ring ripples out of each node as its incoming link connects. */
+    .nc .nc-ring { animation: nc-ring .55s ease-out forwards; }
+    .nc .nc-ring2 { animation-delay: 2.90s; } .nc .nc-ring3 { animation-delay: 3.20s; } .nc .nc-ring1 { animation-delay: 3.50s; }
+    @keyframes nc-ring { 0% { opacity: .75; transform: scale(1); } 100% { opacity: 0; transform: scale(1.9); } }
+
+    /* 3.50–4.10 s: the finished network flashes once. */
+    .nc .nc-flash { animation: nc-flash .6s ease-out 3.5s both; }
+    @keyframes nc-flash { 0% { opacity: 0; } 25% { opacity: .75; } 100% { opacity: 0; } }
+
+    /* 2.30–4.75 s: the whole mark thumps on landing, then recoils with each bite. */
+    .nc .nc-mark { animation: nc-mark 2.45s linear 2.3s both; }
+    @keyframes nc-mark {
+      0%, 15%, 66%, 96%, 100% { transform: none; }
+      4%    { transform: scale(.965); }
+      10%   { transform: scale(1.01); }
+      68.5%, 77%, 86% { transform: rotate(-5deg) scale(.96); }
+      73%, 81.5%, 91% { transform: rotate(2deg) scale(1.01); }
+    }
+
+    /* 3.95–4.50 s: three quick bites. */
+    .nc .nc-bite { animation: nc-bite .14s cubic-bezier(.3,1.5,.5,1) both; }
+    .nc .nc-bite1 { animation-delay: 3.95s; } .nc .nc-bite2 { animation-delay: 4.17s; } .nc .nc-bite3 { animation-delay: 4.39s; }
+    @keyframes nc-bite { from { transform: scale(0); } to { transform: none; } }
+
+    /* Crumbs pop up, tumble and fall away from each bite. */
+    .nc .nc-crumb { animation: nc-crumb .85s cubic-bezier(.3,.6,.5,1) both; }
+    .nc .nc-c1, .nc .nc-c2 { animation-delay: 3.98s; }
+    .nc .nc-c3, .nc .nc-c4 { animation-delay: 4.20s; }
+    .nc .nc-c5, .nc .nc-c6, .nc .nc-c7 { animation-delay: 4.42s; }
+    @keyframes nc-crumb {
+      0%   { opacity: 0; transform: translate(0,0) scale(.5) rotate(0); }
+      12%  { opacity: 1; transform: translate(calc(var(--dx) * .25), calc(var(--up) * .7)) scale(1) rotate(calc(var(--rot) * .2)); }
+      38%  { opacity: 1; transform: translate(calc(var(--dx) * .55), var(--up)) rotate(calc(var(--rot) * .5)); }
+      80%  { opacity: 1; }
+      100% { opacity: 0; transform: translate(var(--dx), var(--fall)) scale(.8) rotate(var(--rot)); }
+    }
+    .nc .nc-c1 { --dx: -28px; --up: -36px; --fall: 26px;  --rot: -220deg; }
+    .nc .nc-c2 { --dx: 20px;  --up: -44px; --fall: 6px;   --rot: 260deg; }
+    .nc .nc-c3 { --dx: 52px;  --up: -38px; --fall: 40px;  --rot: 220deg; }
+    .nc .nc-c4 { --dx: 30px;  --up: -50px; --fall: -4px;  --rot: -200deg; }
+    .nc .nc-c5 { --dx: 70px;  --up: -30px; --fall: 92px;  --rot: 300deg; }
+    .nc .nc-c6 { --dx: 56px;  --up: -44px; --fall: 58px;  --rot: -260deg; }
+    .nc .nc-c7 { --dx: 80px;  --up: -14px; --fall: 140px; --rot: 200deg; }
+
+    /* From 5.4 s, every 6 s: a signal runs once around the triangle and each node blinks as it passes. */
+    .nc .nc-pulse { animation: nc-pulse 6s linear 5.4s infinite both; }
+    @keyframes nc-pulse {
+      0%   { opacity: 0; transform: translate(165px,203px); }
+      2%   { opacity: 1; }
+      10%  { transform: translate(347px,203px); }
+      20%  { transform: translate(256px,361px); }
+      28%  { opacity: 1; }
+      30%  { opacity: 0; transform: translate(165px,203px); }
+      100% { opacity: 0; transform: translate(165px,203px); }
+    }
+    .nc .nc-beat { animation: 6s ease-in-out 5.4s infinite both; }
+    .nc .nc-beat2 { animation-name: nc-beat2; } .nc .nc-beat3 { animation-name: nc-beat3; } .nc .nc-beat1 { animation-name: nc-beat1; }
+    @keyframes nc-beat2 { 0%, 8%, 14%, 100% { transform: none; } 10.5% { transform: scale(1.14); } }
+    @keyframes nc-beat3 { 0%, 18%, 24%, 100% { transform: none; } 20.5% { transform: scale(1.14); } }
+    @keyframes nc-beat1 { 0%, 28%, 34%, 100% { transform: none; } 30.5% { transform: scale(1.14); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .nc *, .nc { animation: none !important; }
+    }
+  </style>
+
+  <defs>
+    <mask id="nc-bites" maskUnits="userSpaceOnUse" x="-64" y="-64" width="640" height="640">
+      <rect x="-64" y="-64" width="640" height="640" fill="#fff"/>
+      <g fill="#000">
+        <circle class="nc-bite nc-bite1" cx="341" cy="55" r="60"/>
+        <circle class="nc-bite nc-bite2" cx="376" cy="74" r="60"/>
+        <circle class="nc-bite nc-bite3" cx="410" cy="102" r="60"/>
+      </g>
+    </mask>
+
+    <mask id="nc-ring-mask" maskUnits="userSpaceOnUse" x="-64" y="-64" width="640" height="640">
+      <rect x="-64" y="-64" width="640" height="640" fill="#fff"/>
+      <g fill="#000">
+        <circle class="nc-bite nc-bite1" cx="341" cy="55" r="48"/>
+        <circle class="nc-bite nc-bite2" cx="376" cy="74" r="48"/>
+        <circle class="nc-bite nc-bite3" cx="410" cy="102" r="48"/>
+      </g>
+    </mask>
+    <radialGradient id="nc-bake" gradientUnits="userSpaceOnUse" cx="256" cy="256" r="210" fx="190" fy="180">
+      <stop offset="0" stop-color="#FFA552"/>
+      <stop offset=".55" stop-color="#F68B2A"/>
+      <stop offset=".88" stop-color="#EA7B22"/>
+      <stop offset="1" stop-color="#D9661C"/>
+    </radialGradient>
+  </defs>
+
+  <g class="nc-mark">
+    <g class="nc-cookie">
+      <circle cx="256" cy="256" r="222" fill="#101A3A" mask="url(#nc-ring-mask)"/>
+      <circle cx="256" cy="256" r="210" fill="url(#nc-bake)" mask="url(#nc-bites)"/>
+    </g>
+
+    <polygon class="nc-flash" points="165,203 347,203 256,361" fill="#FFD9A8" stroke="#FFD9A8" stroke-width="23" stroke-linejoin="round"/>
+
+    <g fill="none" stroke="#101A3A" stroke-width="23" stroke-linecap="round">
+      <path class="nc-link nc-link1" d="M165 203 L347 203"/>
+      <path class="nc-link nc-link2" d="M347 203 L256 361"/>
+      <path class="nc-link nc-link3" d="M256 361 L165 203"/>
+    </g>
+
+    <g class="nc-spark nc-spark1"><circle r="24" fill="#FFE7C4" opacity=".55"/><circle r="12" fill="#F68B2A" stroke="#101A3A" stroke-width="6"/></g>
+    <g class="nc-spark nc-spark2"><circle r="24" fill="#FFE7C4" opacity=".55"/><circle r="12" fill="#F68B2A" stroke="#101A3A" stroke-width="6"/></g>
+    <g class="nc-spark nc-spark3"><circle r="24" fill="#FFE7C4" opacity=".55"/><circle r="12" fill="#F68B2A" stroke="#101A3A" stroke-width="6"/></g>
+
+    <g class="nc-pulse"><circle r="23" fill="#DDF2FF" opacity=".7"/><circle r="12" fill="#A9DCFF" stroke="#101A3A" stroke-width="5"/></g>
+
+    <g fill="none" stroke="#101A3A" stroke-width="6">
+      <circle class="nc-ring nc-ring1" cx="165" cy="203" r="35"/>
+      <circle class="nc-ring nc-ring2" cx="347" cy="203" r="35"/>
+      <circle class="nc-ring nc-ring3" cx="256" cy="361" r="35"/>
+    </g>
+
+    <g class="nc-orbit" fill="#101A3A">
+      <g class="nc-mv nc-mv1"><g class="nc-beat nc-beat1"><g class="nc-land nc-land1"><circle class="nc-pop nc-pop1" cx="165" cy="203" r="35"/></g></g></g>
+      <g class="nc-mv nc-mv2"><g class="nc-beat nc-beat2"><g class="nc-land nc-land2"><circle class="nc-pop nc-pop2" cx="347" cy="203" r="35"/></g></g></g>
+      <g class="nc-mv nc-mv3"><g class="nc-beat nc-beat3"><g class="nc-land nc-land3"><circle class="nc-pop nc-pop3" cx="256" cy="361" r="35"/></g></g></g>
+    </g>
+  </g>
+
+  <g fill="#F68B2A" stroke="#101A3A" stroke-width="4" stroke-linejoin="round">
+    <g transform="translate(333 64)"><polygon class="nc-crumb nc-c1" points="-12,-8 10,-12 14,7 -5,14 -14,3"/></g>
+    <g transform="translate(352 58)"><polygon class="nc-crumb nc-c2" points="-8,-10 10,-7 8,8 -10,7"/></g>
+    <g transform="translate(372 82)"><polygon class="nc-crumb nc-c3" points="-14,-7 7,-14 14,5 0,14 -12,8"/></g>
+    <g transform="translate(388 72)"><polygon class="nc-crumb nc-c4" points="-8,-8 8,-10 10,7 -7,10"/></g>
+    <g transform="translate(404 110)"><polygon class="nc-crumb nc-c5" points="-12,-10 12,-8 10,10 -10,12"/></g>
+    <g transform="translate(420 100)"><polygon class="nc-crumb nc-c6" points="-8,-8 10,-8 7,8 -8,7"/></g>
+    <g transform="translate(398 124)"><polygon class="nc-crumb nc-c7" points="-10,-12 12,-5 5,12 -12,7"/></g>
+  </g>
+</svg>
