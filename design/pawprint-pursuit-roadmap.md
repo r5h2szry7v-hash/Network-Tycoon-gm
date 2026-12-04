@@ -80,7 +80,12 @@ Agreed after the deep evaluation in `design/pawprint-pursuit-evaluation.md`. Wor
 
 ## Status
 
-- Phase 7–10: in progress on `claude/confident-clarke-2qnkkg`.
+- **Phases 7–10: implemented** on `claude/confident-clarke-2qnkkg`, not yet released.
+  - Rules live in `public/paws/engine.mjs` (chapter table, maze generation, cat decisions, par, stars, biscuits). The game and `tools/paws-sim` both import it.
+  - `node tools/paws-sim/check-mazes.mjs`: 7,680 mazes across levels 1–64, phone and desktop. Every goal and exit is reachable and cats spawn at least 6 steps away.
+  - `node tools/paws-sim/difficulty-sim.mjs`: a bot that ignores cats now wins 55–68% in Backyard and 15–37% from Park on. Before, it won 95–100% at every level. Careful and human-like bots win 88–100%, earn 2.4–2.9 stars and 22–40 biscuits per maze.
+  - Checked in Playwright on iPhone SE, iPhone 13, iPhone 14 Pro Max, iPhone 13 landscape and a 1366×850 desktop: every control is on screen, pause freezes all timers, and the win/loss/shop flow saves correctly.
+  - Next: tune the chapter table from `level_complete`/`level_fail` analytics after release, then Phase 11.
 
 ## Release history (phases 1–6, shipped)
 
