@@ -131,6 +131,8 @@ Each chapter adds one idea and keeps the earlier ones:
   - The Daily Pack test (`tools/daily-puzzle-pack/puzzles.test.mjs`) read the old maze code out of the game page, which moved to `engine.mjs` in Phase 7. It now builds Daily mazes from `engine.mjs` the same way the page does, and passes again (52 weeks of unique, reachable mazes on phone and desktop).
   - The deploy workflow's other checks pass: Great Flow levels, Mack and Pooch art build, Network Tycoon build, and `check-mazes.mjs` (7,680 mazes, 0 problems).
 
+- **Helper tuning (after Phase 13):** Splash and the squeaky toy now each hold the cats off for 10 seconds (`SPLASH_MS`, `TOY_MS` in `engine.mjs`). Splash still scatters the cats at least 4 steps away, and now they stay soaked and still for the full 10 s; before, they moved again after about 1 s. The toy went from 7 s to 10 s. In Puppy mode each helper comes back once its 10 s are up. The difficulty simulator uses the same values.
+
 ## Release history (phases 1–6, shipped)
 
 1. **Playable foundation:** game home page, four-step tutorial, selectable dogs, six color palettes, generated maze, movement controls, three rotating goals, three cat characters, and three prizes. Keep cloud save and shared settings connected from the start.

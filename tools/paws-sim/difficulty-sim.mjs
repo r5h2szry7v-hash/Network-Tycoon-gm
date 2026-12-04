@@ -52,7 +52,7 @@ export function play(level, { phone = true, bot = "careful", limitMs = 240000 } 
       const near = Math.min(...seen.map(c => Math.abs(c.x - p.x) + Math.abs(c.y - p.y)));
       if (helpers && !toyT && near <= 2) {
         if (toy) { toy = false; const d = E.distancesFrom(m.grid, p); const c = [...d.entries()].filter(([, v]) => v >= 4).sort((a, b) => b[1] - a[1]).slice(0, 5); const [x, y] = c[rand(c.length)][0].split(",").map(Number); toyT = { x, y }; toyUntil = t + E.TOY_MS; }
-        else if (bucket) { bucket = false; const d = E.distancesFrom(m.grid, p); const c = [...d.entries()].filter(([k, v]) => v >= 7 && !houses.has(k)).sort(() => R() - .5); cats.forEach((cat, i) => { if (c[i]) { [cat.x, cat.y] = c[i][0].split(",").map(Number); cat.stun = t + 950; cat.next = t + 1250; cat.spottedUntil = 0; } }); }
+        else if (bucket) { bucket = false; const d = E.distancesFrom(m.grid, p); const c = [...d.entries()].filter(([k, v]) => v >= 7 && !houses.has(k)).sort(() => R() - .5); cats.forEach((cat, i) => { if (c[i]) { [cat.x, cat.y] = c[i][0].split(",").map(Number); cat.stun = t + E.SPLASH_MS; cat.next = t + E.SPLASH_MS + 300; cat.spottedUntil = 0; } }); }
       }
       const danger = new Set(hasKey ? [] : gates);
       if (!careless && !toyT) for (const c of seen) {
