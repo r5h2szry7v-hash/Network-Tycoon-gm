@@ -799,7 +799,7 @@ html[data-portfolio-motion=reduce] .gate-tile .gate-leaf,html[data-portfolio-mot
 }
 </style>
 <meta property="og:type" content="website"><meta property="og:site_name" content="Network Tycoon Games"><meta property="og:title" content="Great Flow Expedition"><meta property="og:description" content="Turn colorful pipes, restore storybook places, and uncover the source of the Great Flow. Free in your browser."><meta property="og:url" content="https://networktycoongames.com/flow/"><link rel="canonical" href="https://networktycoongames.com/flow/"><meta property="og:image" content="https://networktycoongames.com/og/flow.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Great Flow Expedition: a phone showing the game beside its title"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://networktycoongames.com/flow/#game","name":"Great Flow Expedition","url":"https://networktycoongames.com/flow/","description":"Turn colorful pipes, restore storybook places, and explore with Mack, Pooch and the cat crew. A free pipe puzzle adventure you can play in your browser.","image":"https://networktycoongames.com/og/flow.jpg","genre":["Puzzle","Adventure"],"gamePlatform":"Web browser","applicationCategory":"GameApplication","operatingSystem":"Any","playMode":"SinglePlayer","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","@id":"https://networktycoongames.com/#org","name":"Network Tycoon Games","url":"https://networktycoongames.com/","logo":"https://networktycoongames.com/icons/network-tycoon-512-v6.png","email":"info@networktycoongames.com"},"isPartOf":{"@type":"WebSite","@id":"https://networktycoongames.com/#website"}}</script>
-</head>
+<script src="/companion-art.js" defer></script></head>
 <body>
 <!-- Google Tag Manager (noscript) -->
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TS2V39LR" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
@@ -875,8 +875,8 @@ html[data-portfolio-motion=reduce] .gate-tile .gate-leaf,html[data-portfolio-mot
 
 <div class="pet-overlays" aria-label="Mack and Pooch">
  <span class="pet-sparkles" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>✧</i></span>
- <button class="floating-pet mack-float" type="button" data-avatar="mack" aria-label="Mack"><img src="/images/dog-dark.webp" alt=""></button>
- <button class="floating-pet pooch-float" type="button" data-avatar="pooch" aria-label="Pooch"><img src="/images/dog-tan.webp" alt=""></button>
+ <button class="floating-pet mack-float" type="button" data-avatar="mack" aria-label="Mack"><img src="/images/companions/mack.svg" alt=""></button>
+ <button class="floating-pet pooch-float" type="button" data-avatar="pooch" aria-label="Pooch"><img src="/images/companions/pooch.svg" alt=""></button>
 </div>
   <div class="board-top"><div class="move-counter" id="move-counter" aria-label="0 moves"><span class="move-label">MOVES</span><span class="move-glyph" aria-hidden="true">↻</span><span class="move-count" id="move-count">00</span></div><h1 class="visually-hidden" id="level-title">The Thirsty Fountain</h1><button class="coin-pill cookie-center" id="cookie-wallet" type="button" aria-label="Garden shop, 0 cookies" aria-haspopup="dialog" aria-controls="cookie-shop-modal" title="Open Garden shop"><span class="coin cookie-icon" aria-hidden="true">🍪</span><span id="coin-count">0</span></button><div class="level-counter" aria-label="Level 1 of 6" id="level-counter"><span class="level-current" id="level-current">01</span><span class="level-progress" aria-hidden="true"><i></i></span><span class="level-total" id="level-total">06</span></div></div>
   <div class="board-wrap"><div class="pipe-grid" id="pipe-grid" role="group" aria-label="Pipe puzzle board"></div><div class="confetti-burst" id="confetti-burst" aria-hidden="true"></div></div>
@@ -939,7 +939,7 @@ const COOKIE_HELPERS=[
  {id:"freeze-refill",label:"Time freeze",price:1200,key:"timeFreezeHints"}
 ];
 let ownedCookieBoardSkins=[],activeCookieBoardSkin="",claimedCookieRewards=new Set(),needsEconomySave=false;
-const PETS={mack:{src:"/images/dog-dark.webp"},pooch:{src:"/images/dog-tan.webp"}};
+const PETS={mack:{src:"/images/companions/mack.svg"},pooch:{src:"/images/companions/pooch.svg"}};
 let rows=5,cols=5,start=10,goal=14,goals=[14],sourcePorts=["E"],goalPorts={14:"S"};
 const LEVELS=[
 {location:"Bramblewick Gardens",title:"The Thirsty Fountain",time:60,reward:50,path:[10,11,12,17,22,23,24,19,14],flow:"M35 280Q180 270 318 280T602 270Q720 256 810 278T1060 270",opening:"Easy now, kid. This old fountain needs a steady hand. Let’s wake the garden up.",win:"The fountain sings again! Every flower in Bramblewick perks up. Seaglass Harbor has sent a lantern signal.",fail:"The garden can wait a moment. Take a breath, then guide the water one bend at a time.",sky:["#49bfe0","#ffdfa2"],art:""},
@@ -2034,8 +2034,8 @@ function animateCookieReward(amount){
  return Promise.all(flights).then(()=>{updateHud();wallet.classList.remove("cookie-burst");void wallet.offsetWidth;wallet.classList.add("cookie-burst");window.setTimeout(()=>wallet.classList.remove("cookie-burst"),500)});
 }
 const WIN_ANIMALS=[
- {src:"/images/dog-dark.webp",alt:"Mack smiling happily"},
- {src:"/images/dog-tan.webp",alt:"Pooch beaming"},
+ {src:"/images/companions/mack.svg",alt:"Mack smiling happily"},
+ {src:"/images/companions/pooch.svg",alt:"Pooch beaming"},
  {src:"/paws/images/cat-black-sleek.webp",alt:"A cheerful sleek black cat"},
  {src:"/paws/images/cat-black-fluffy.webp",alt:"A joyful fluffy black cat"},
  {src:"/paws/images/cat-gray.webp",alt:"A happy gray cat"}

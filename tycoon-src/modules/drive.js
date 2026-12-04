@@ -257,9 +257,15 @@ function dvDrawPart(item,x,y,k,look){
 }
 
 // ----- Mack and Pooch -----------------------------------------------------------------------------
-// Whole-image motion on /images/dog-dark.webp and /images/dog-tan.webp: breathing squish anchored at
-// the paws, plus reactions (hop, bounce, wiggle, tilt, look, duck). Layered art can replace this later.
+// Whole-image motion on /images/companions/{mack,pooch}-still.svg: breathing squish anchored at the paws,
+// reactions (hop, bounce, wiggle, tilt, look, duck), and blinks drawn with the -blink.svg frame.
 const dvDogs={mack:{name:'Mack',period:1.9,off:0,react:null,dir:1},pooch:{name:'Pooch',period:1.35,off:.7,react:null,dir:1}};
+// Blinks: every 2.8-6 s, now and then a double blink; never under reduced motion or while dozing (eyes stay open
+// so the doze pose reads as calm, not asleep mid-drive).
+function dvBlinking(id){const dog=dvDogs[id],t=performance.now()/1000;if(rvStill||shouldReduceMotion()||dvDogMode==='doze')return false;
+ if(!dog.blinkAt){dog.blinkAt=t+1+Math.random()*3;dog.blinks=[];artDog(dog.name,'blink');}
+ if(t>=dog.blinkAt){dog.blinks=Math.random()<.2?[t,t+.3]:[t];dog.blinkAt=t+2.8+Math.random()*3.2;}
+ return dog.blinks.some(b=>t>=b&&t<b+.14);}
 let dvDogMode=null;
 const dvReactDur={hop:.55,bounce:1,wiggle:1.1,tilt:1.6,look:1.3,duck:1.4};
 function dvDogReact(who,kind,o={}){if(shouldReduceMotion())return;const now=performance.now()/1000;for(const id of who==='both'?['mack','pooch']:[who]){const dog=dvDogs[id],cur=dog.react;if(cur&&now<cur.t0+cur.dur&&o.soft)continue;dog.react={kind,t0:now+(o.delay??(who==='both'&&id==='mack'?.12:0)),dur:dvReactDur[kind]??1,dir:o.dir??(id==='mack'?-1:1),amp:o.amp??1};}}
@@ -277,7 +283,7 @@ function dvDogPose(id,lean){
 }
 // Draws one dog with its paws on a sill at (cx, sill), w units wide, in the vehicle's unit space.
 function dvDog(id,cx,sill,w,lean){
- const im=artDog(dvDogs[id].name),c=rvCtx,P=dvDogPose(id,lean);
+ let im=artDog(dvDogs[id].name);const c=rvCtx,P=dvDogPose(id,lean);if(dvBlinking(id)){const shut=artDog(dvDogs[id].name,'blink');if(shut.complete&&shut.naturalWidth)im=shut;}
  if(!(im.complete&&im.naturalWidth)){c.fillStyle=id==='mack'?'#2b2420':'#d9b07a';dvEll(cx,sill-w*.45,w*.42,w*.42);return;}
  const h=w*im.naturalHeight/im.naturalWidth;c.save();if(dvNight>.1)c.filter=`brightness(${(1-dvNight*.3).toFixed(2)}) saturate(${(1-dvNight*.2).toFixed(2)})`;c.translate(cx+P.dx,sill+h*.08+P.dy);c.rotate(P.rot);c.scale(P.sx,P.sy);c.drawImage(im,-w/2,-h,w,h);c.restore();
 }
