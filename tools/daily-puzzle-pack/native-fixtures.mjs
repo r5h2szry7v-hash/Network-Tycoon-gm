@@ -1,6 +1,7 @@
 import {readFileSync} from "node:fs";
 import {createContext, runInContext} from "node:vm";
 import {createFlowDaily} from "../../public/daily/flow-config.mjs";
+import * as pawsEngine from "../../public/paws/engine.mjs";
 
 const source = path => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
 const bridge = source("public/daily/native.js");
@@ -83,27 +84,16 @@ export function tinkerFixture(date) {
   return tinkerContext.generate();
 }
 
-const pawsHtml = source("public/paws/index.html");
-const pawsContext = createContext({
-  daily: null, mobile: true, matchMedia: () => ({matches: pawsContext.mobile})
-});
-runInContext([
-  section(pawsHtml, "const CAT_NAMES =", "\n"),
-  section(pawsHtml, "const START =", "\n"),
-  `const key=(x,y)=>x+','+y;
-  let level, width, height, grid, player, exit, items, objective, required, collected, cats, boardNeedsBuild;`,
-  section(pawsHtml, "function dimensions()", "function objectiveText"),
-  `function generate() {
-    level=[1,3,5,7,10,13,16][daily.tier];
-    buildMaze();
-    return {level,width,height,grid,player,exit,items:[...items],objective,required,
-      cats:cats.map(({x,y,id})=>({x,y,id}))};
-  }`
-].join("\n"), pawsContext);
+// Pawprint Pursuit's maze rules live in public/paws/engine.mjs; the page calls them the same way.
+const PAWS_DAILY_LEVELS = [1, 4, 9, 13, 18, 26, 34];
 export function pawsFixture(date, mobile) {
-  pawsContext.daily = nativeMode("paws", date);
-  pawsContext.mobile = mobile;
-  return pawsContext.generate();
+  const daily = nativeMode("paws", date);
+  const level = PAWS_DAILY_LEVELS[daily.tier];
+  const cfg = pawsEngine.levelConfig(level, {phone: mobile});
+  const m = pawsEngine.generateMaze(cfg, daily.random("maze"));
+  return {level, width: cfg.width, height: cfg.height, grid: m.grid, player: m.start, exit: m.exit,
+    items: [...m.items], objective: cfg.objective, required: m.required,
+    cats: m.cats.map(({x, y, id}) => ({x, y, id}))};
 }
 
 const rescueHtml = source("public/rescue/index.html");
