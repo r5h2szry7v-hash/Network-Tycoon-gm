@@ -188,3 +188,93 @@ def to_d(subs):
         out.append('Z')
         parts.append(''.join(out))
     return ''.join(parts)
+
+
+# ----- smoothing (used to take tufts out of the fur outline) ------------------------------------------
+def _pt(s, t):
+    u = 1 - t
+    a, b, c, d = u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t
+    return (a * s[0][0] + b * s[1][0] + c * s[2][0] + d * s[3][0],
+            a * s[0][1] + b * s[1][1] + c * s[2][1] + d * s[3][1])
+
+
+def sample(segs, step=1.0):
+    """Points along a closed subpath, about `step` apart."""
+    pts = []
+    for s in segs:
+        L = sum(math.dist(s[i], s[i + 1]) for i in range(3))
+        n = max(1, int(L / step))
+        pts.extend(_pt(s, i / n) for i in range(n))
+    return pts
+
+
+def smooth_closed(pts, sigma, weight):
+    """Gaussian-smooth a closed polyline (sigma in samples); weight(p) in 0..1 says how much each point moves."""
+    n = len(pts)
+    r = int(sigma * 3)
+    if n < 2 * r + 3 or sigma <= 0:
+        return pts
+    ks = [math.exp(-(k * k) / (2 * sigma * sigma)) for k in range(-r, r + 1)]
+    tot = sum(ks)
+    out = []
+    for i, p in enumerate(pts):
+        w = weight(p)
+        if w <= 0:
+            out.append(p)
+            continue
+        sx = sy = 0.0
+        for j, kv in enumerate(ks):
+            q = pts[(i + j - r) % n]
+            sx += kv * q[0]
+            sy += kv * q[1]
+        out.append((p[0] + (sx / tot - p[0]) * w, p[1] + (sy / tot - p[1]) * w))
+    return out
+
+
+def rdp(pts, tol):
+    """Ramer-Douglas-Peucker on an open polyline (iterative)."""
+    keep = [False] * len(pts)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(pts) - 1)]
+    while stack:
+        a, b = stack.pop()
+        ax, ay = pts[a]
+        bx, by = pts[b]
+        dx, dy = bx - ax, by - ay
+        L = math.hypot(dx, dy) or 1e-9
+        best, idx = -1.0, -1
+        for i in range(a + 1, b):
+            d = abs(dy * (pts[i][0] - ax) - dx * (pts[i][1] - ay)) / L
+            if d > best:
+                best, idx = d, i
+        if best > tol:
+            keep[idx] = True
+            stack.append((a, idx))
+            stack.append((idx, b))
+    return [p for p, k in zip(pts, keep) if k]
+
+
+def to_cubics(pts):
+    """Closed Catmull-Rom spline through pts, as cubic segments."""
+    n = len(pts)
+    out = []
+    for i in range(n):
+        p0, p1, p2, p3 = pts[i - 1], pts[i], pts[(i + 1) % n], pts[(i + 2) % n]
+        c1 = (p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)
+        c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
+        out.append((p1, c1, c2, p2))
+    return out
+
+
+def smooth_subs(subs, sigma, weight, tol=.3):
+    """Smooth each closed subpath where weight > 0; untouched subpaths come back as they were."""
+    out = []
+    for segs in subs:
+        pts = sample(segs)
+        if not any(weight(p) > 0 for p in pts) or len(pts) < 12:
+            out.append(segs)
+            continue
+        sm = smooth_closed(pts, sigma, weight)
+        simple = rdp(sm + [sm[0]], tol)[:-1]
+        out.append(to_cubics(simple) if len(simple) >= 3 else segs)
+    return out

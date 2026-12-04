@@ -93,6 +93,42 @@ def stretch_y(y0, y1, s):
     return f
 
 
+def slim(cx, k_head, k_body, y_head, y_body, inner, outer):
+    """Pull the sides in toward x = cx. Points within `inner` of cx stay put (the face); the pull grows to
+    full strength by `outer` and is k_head above y_head, k_body below y_body, blended between."""
+    def f(p):
+        dx = p[0] - cx
+        t = min(1.0, max(0.0, (abs(dx) - inner) / (outer - inner)))
+        g = t * t * (3 - 2 * t)
+        u = min(1.0, max(0.0, (p[1] - y_head) / (y_body - y_head)))
+        k = k_head + (k_body - k_head) * u * u * (3 - 2 * u)
+        return (cx + dx * (1 - k * g), p[1])
+    return f
+
+
+def tuck(anchor, c, r, amount):
+    """Draw the shapes around c (within r) toward anchor: shortens an ear toward where it meets the head."""
+    def f(p):
+        d2 = ((p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2) / (r * r)
+        if d2 >= 1:
+            return p
+        w = amount * (1 - d2) ** 2
+        return (p[0] + (anchor[0] - p[0]) * w, p[1] + (anchor[1] - p[1]) * w)
+    return f
+
+
+def soft_ellipses(zones):
+    """0 inside any zone, rising smoothly to 1 a little outside it: where smoothing may move points."""
+    def w(p):
+        out = 1.0
+        for (cx, cy), rx, ry in zones:
+            d = math.sqrt(((p[0] - cx) / rx) ** 2 + ((p[1] - cy) / ry) ** 2)
+            t = min(1.0, max(0.0, (d - .85) / .3))
+            out *= t * t * (3 - 2 * t)
+        return out
+    return w
+
+
 def chain(*fs):
     def g(p):
         for f in fs:
@@ -113,6 +149,10 @@ DOGS = {
         'blush': [((176, 218), 17, 11), ((330, 196), 13, 9)],
         'lids': ['#312728', '#312728'],
         'outline': '#200b05',
+        # Mack only: fewer tufts, slimmer sides, smaller ears (source coordinates)
+        'smooth': {'sigma': 8, 'protect': [((246, 200), 84, 96), ((115, 388), 72, 42), ((350, 388), 72, 42)]},
+        'slim': {'cx': 232, 'k_head': .06, 'k_body': .14, 'y_head': 150, 'y_body': 260, 'inner': 70, 'outer': 190},
+        'ears': [((150, 62), (92, 118), 88, .26), ((292, 40), (340, 76), 72, .26)],
     },
     'pooch': {
         'side': lambda b: b[0] >= 450,
@@ -136,7 +176,11 @@ def puppy_warp(cfg, eyes, P=None):
     P = P or PUPPY
     fs = []
     now = lambda p: chain(*fs)(p)
-    fs.append(bulge(cfg['head'], 215, P['head']))           # rounder, bigger head; paws untouched
+    if 'slim' in cfg:
+        fs.append(slim(**cfg['slim']))
+    for anchor, c, r, amount in cfg.get('ears', []):
+        fs.append(tuck(now(anchor), now(c), r, amount))
+    fs.append(bulge(now(cfg['head']), 215, P['head']))           # rounder, bigger head; paws untouched
     for e in eyes:                                         # bigger, rounder eyes, a little lower
         c, r = now(center(e)), max(e[2] - e[0], e[3] - e[1]) / 2 * (1 + P['head'])
         fs.append(bulge(c, r * 2.3, P['eye']))
@@ -162,6 +206,14 @@ def build_dog(paths, cfg):
     eyes = [cluster(s) for s in eye_seeds]
     tseed = find(mine, *cfg['tongue'])
     tongue = cluster(tseed)
+    if 'smooth' in cfg:
+        keep = {id(p) for part in eyes + [tongue] for p in part}
+        weight = soft_ellipses(cfg['smooth']['protect'])
+        for p in mine:
+            b = p['bb']
+            if id(p) in keep or (b[2] - b[0]) * (b[3] - b[1]) < 60:
+                continue
+            p['subs'] = geom.smooth_subs(p['subs'], cfg['smooth']['sigma'], weight)
     warp = puppy_warp(cfg, [s['bb'] for s in eye_seeds])
     return mine, eyes, tongue, warp
 
