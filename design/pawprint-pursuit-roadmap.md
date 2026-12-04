@@ -117,7 +117,13 @@ Each chapter adds one idea and keeps the earlier ones:
   - Puppy wins advance the adventure and earn half the goal items in biscuits, but no stars. A maze played with Puppy mode on at any point earns no stars, even if it is switched off before the exit, and this survives a resume.
   - The Daily Pack is always the regular chase.
   - Checked: a full Puppy mode win on level 26 at normal cat speed; regular play, saves, pause, music and Daily determinism unchanged.
-  - Next: the Doghouse shop (collars, bandanas, trails for biscuits) and pups unlocked at star totals.
+- **Phase 13, step 2 (Doghouse shop): implemented** on the same branch.
+  - A Doghouse button on the home screen (in place of "Pup & colors"; settings stay under the header gear) opens the shop: a preview of your pup as dressed, your biscuits and stars, and sections for Pups, Bandanas, Collars and Trails.
+  - Pups: Pooch and Mack from the start; Biscuit (cream) at 15★, Cocoa (chocolate) at 35★, Smokey (silver) at 60★ and Blue (slate) at 90★. Each is a recolour of Pooch or Mack, regular and puppy art (`tools/paws-art/recolor.py` makes `public/paws/images/pups/`). Locked pups show progress (★ 42/60).
+  - Items for biscuits: four bandanas (40–120), three collars (30–75), four trails (40–110). Buying takes two taps; tapping something you own wears it or takes it off. A bandana and a collar can be worn together.
+  - The chosen pup wears its outfit everywhere it appears (home, maze, outcome and result cards, shop preview), in regular and Puppy mode. The outfit is drawn as vector art over the picture at each picture's neck (`public/paws/doghouse.mjs`).
+  - Trails leave a fading mark on each tile the pup leaves (paw prints alternate sides and turn with the pup).
+  - The result card says when a win unlocks a pup, and the Doghouse button shows "New pup!" until you visit. The Daily Pack always uses plain Pooch and Mack.
 
 ## Release history (phases 1–6, shipped)
 
