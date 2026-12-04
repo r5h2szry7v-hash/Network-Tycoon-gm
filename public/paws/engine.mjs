@@ -54,8 +54,8 @@ export const SHADOW_CHARGE_PACE = 0.85; // a charging shadow is the fastest cat 
 export const SHADOW_SIGHT = 5;          // path steps at which the shadow notices the dog
 export const INTERCEPT_LOOKAHEAD = 4;
 export const PLAYER_STEP_MS = 145, ZOOM_STEP_MS = 105;
-export const FREEZE_MS = 5000, TOY_MS = 10000, ZOOM_MS = 4200;
-export const SPLASH_MS = 10000; // cats soaked by a Splash stay put this long
+export const FREEZE_MS = 10000, TOY_MS = 10000, ZOOM_MS = 4200; // FREEZE_MS: the rubber-duck Squeak pickup
+export const SPLASH_MS = 5000; // cats soaked by a Splash stay put this long after they scatter
 export const BELL_RUSH_MS = 3000, BELL_RUSH_PACE = 1 / 1.5;
 export const SIGHT_RANGE = 5, SPOTTED_MS = 6000, PATROL_PACE = 1.0, SPOTTED_PACE = 0.9;
 
