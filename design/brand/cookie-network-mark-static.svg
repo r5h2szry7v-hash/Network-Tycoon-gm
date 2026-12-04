@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="30 30 452 452" role="img" aria-label="Network Tycoon Games"><title>Network Tycoon Games</title><defs>
+<radialGradient id="ntm-bake" gradientUnits="userSpaceOnUse" cx="256" cy="256" r="210" fx="190" fy="180"><stop offset="0" stop-color="#FFA552"/><stop offset=".55" stop-color="#F68B2A"/><stop offset=".88" stop-color="#EA7B22"/><stop offset="1" stop-color="#D9661C"/></radialGradient>
+<mask id="ntm-bites" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><rect width="512" height="512" fill="#fff"/><g fill="#000"><circle cx="341" cy="55" r="60"/><circle cx="376" cy="74" r="60"/><circle cx="410" cy="102" r="60"/></g></mask>
+<mask id="ntm-ring" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><rect width="512" height="512" fill="#fff"/><g fill="#000"><circle cx="341" cy="55" r="48"/><circle cx="376" cy="74" r="48"/><circle cx="410" cy="102" r="48"/></g></mask>
+</defs>
+<circle cx="256" cy="256" r="222" fill="#101A3A" mask="url(#ntm-ring)"/>
+<circle cx="256" cy="256" r="210" fill="url(#ntm-bake)" mask="url(#ntm-bites)"/>
+<path d="M165 203L347 203L256 361Z" fill="none" stroke="#101A3A" stroke-width="23" stroke-linejoin="round"/>
+<g fill="#101A3A"><circle cx="165" cy="203" r="35"/><circle cx="347" cy="203" r="35"/><circle cx="256" cy="361" r="35"/></g></svg>

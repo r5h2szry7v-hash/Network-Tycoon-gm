@@ -34,9 +34,9 @@ GAME_PAGES = {
 }
 # Always installed, even if no page references them directly.
 CORE_EXTRAS = [
-    "/manifest.webmanifest?v=icons-5", "/favicon.svg", "/favicon-32-v5.png",
-    "/icons/network-tycoon-192-v5.png", "/icons/network-tycoon-512-v5.png",
-    "/icons/network-tycoon-maskable-512-v5.png", "/icons/apple-touch-icon-v5.png",
+    "/manifest.webmanifest?v=icons-6", "/favicon.svg", "/favicon-32-v6.png",
+    "/icons/network-tycoon-192-v6.png", "/icons/network-tycoon-512-v6.png",
+    "/icons/network-tycoon-maskable-512-v6.png", "/icons/apple-touch-icon-v6.png",
     "/fonts/fonts.css", "/cloud-save.js", "/portfolio-shell.js", "/update-manager.js",
 ]
 SKIP_PREFIXES = ("/flow/assets/banners/", "/rebuild/", "/service-worker.js", "/version.json",
