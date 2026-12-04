@@ -2,40 +2,48 @@
 // and trails you can buy with biscuits. Drawn in the same style as sprites.mjs.
 const INK = "#4b2e1f";
 
-// Pups. `base` is which regular picture the pup is drawn from (tan = Pooch, dark = Mack).
+// Pups. `base` is which of the two home-screen spots the pup takes (tan = Pooch's, dark = Mack's).
 export const PUPS = [
   { id: "pooch", name: "Pooch", base: "tan", stars: 0 },
   { id: "mack", name: "Mack", base: "dark", stars: 0 },
-  { id: "biscuit", name: "Biscuit", base: "tan", stars: 15, coat: "Cream" },
-  { id: "cocoa", name: "Cocoa", base: "dark", stars: 35, coat: "Chocolate" },
-  { id: "smokey", name: "Smokey", base: "tan", stars: 60, coat: "Silver" },
-  { id: "blue", name: "Blue", base: "dark", stars: 90, coat: "Slate blue" },
+  { id: "waffles", name: "Waffles", base: "tan", stars: 15, breed: "Beagle" },
+  { id: "dottie", name: "Dottie", base: "dark", stars: 35, breed: "Dalmatian" },
+  { id: "nugget", name: "Nugget", base: "tan", stars: 60, breed: "Corgi" },
+  { id: "snowball", name: "Snowball", base: "dark", stars: 90, breed: "Husky" },
 ];
 export const pupById = id => PUPS.find(p => p.id === id) || PUPS[0];
 
-// The picture for a pup, regular or Puppy mode, animated or still.
-// Paths are written out in full so the offline precache (scripts/build-precache.py) finds them.
+// Pictures: [regular, Puppy mode, Puppy mode still]. The Doghouse pups are drawn puppy-style
+// already, so they use one picture everywhere. Paths are written out in full so the offline
+// precache (scripts/build-precache.py) finds them.
 const PUP_ART = {
   pooch: ["/images/dog-tan.webp", "/images/companions/pooch.svg", "/images/companions/pooch-still.svg"],
   mack: ["/images/dog-dark.webp", "/images/companions/mack.svg", "/images/companions/mack-still.svg"],
-  biscuit: ["/paws/images/pups/biscuit.webp", "/paws/images/pups/biscuit-puppy.svg", "/paws/images/pups/biscuit-puppy-still.svg"],
-  cocoa: ["/paws/images/pups/cocoa.webp", "/paws/images/pups/cocoa-puppy.svg", "/paws/images/pups/cocoa-puppy-still.svg"],
-  smokey: ["/paws/images/pups/smokey.webp", "/paws/images/pups/smokey-puppy.svg", "/paws/images/pups/smokey-puppy-still.svg"],
-  blue: ["/paws/images/pups/blue.webp", "/paws/images/pups/blue-puppy.svg", "/paws/images/pups/blue-puppy-still.svg"],
+  waffles: ["/paws/images/pups/waffles.svg"],
+  dottie: ["/paws/images/pups/dottie.svg"],
+  nugget: ["/paws/images/pups/nugget.svg"],
+  snowball: ["/paws/images/pups/snowball.svg"],
 };
 export function pupSrc(id, { puppy = false, still = false } = {}) {
   const art = PUP_ART[pupById(id).id];
-  return puppy ? art[still ? 2 : 1] : art[0];
+  return art.length === 1 ? art[0] : puppy ? art[still ? 2 : 1] : art[0];
 }
+// Whether the pup's picture is the tall puppy-style kind (the new pups always are).
+export const tallArt = (id, puppy) => puppy || PUP_ART[pupById(id).id].length === 1;
 
-// Where the neck is on each picture, in that picture's own pixels: the middle of the neck line,
-// its width and its tilt in degrees. Each picture's full size is given so the overlay lines up.
-export const ART = {
-  tan: { w: 420, h: 384, neck: { x: 196, y: 268, width: 104, tilt: 9 } },
-  dark: { w: 420, h: 415, neck: { x: 168, y: 300, width: 118, tilt: -10 } },
-  "tan-puppy": { w: 315.5, h: 386.1, neck: { x: 134, y: 282, width: 106, tilt: 5 } },
-  "dark-puppy": { w: 341.3, h: 425.8, neck: { x: 128, y: 318, width: 124, tilt: -8 } },
+// Each picture's box (its viewBox) and where its neck is, in the picture's own units: the middle
+// of the neck line, its width and its tilt in degrees.
+const ART = {
+  "pooch": { x: 0, y: 0, w: 420, h: 384, neck: { x: 196, y: 268, width: 104, tilt: 9 } },
+  "mack": { x: 0, y: 0, w: 420, h: 415, neck: { x: 168, y: 300, width: 118, tilt: -10 } },
+  "pooch-puppy": { x: 0, y: 0, w: 315.5, h: 386.1, neck: { x: 134, y: 282, width: 106, tilt: 5 } },
+  "mack-puppy": { x: 0, y: 0, w: 341.3, h: 425.8, neck: { x: 128, y: 318, width: 124, tilt: -8 } },
+  waffles: { x: 158, y: 100, w: 933, h: 1100, neck: { x: 713, y: 838, width: 360, tilt: 0 } },
+  dottie: { x: 176, y: 48, w: 942, h: 1123, neck: { x: 705, y: 855, width: 345, tilt: 0 } },
+  nugget: { x: 234, y: 31, w: 837, h: 1154, neck: { x: 723, y: 885, width: 345, tilt: 0 } },
+  snowball: { x: 202, y: 6, w: 906, h: 1187, neck: { x: 725, y: 880, width: 375, tilt: 0 } },
 };
+export const artFor = (id, puppy) => { const p = pupById(id).id; return ART[p] || ART[p + (puppy ? "-puppy" : "")]; };
 
 // Items for sale. Prices in biscuits.
 export const ITEMS = [
@@ -102,9 +110,10 @@ export function itemThumb(kind, id) {
 }
 
 // The pup wearing its bandana and collar, as one SVG laid over the picture.
-// `dataUrl` is the picture as a data: URL (an SVG used as an <img> can only embed data: images).
-export function dressedSvg(art, dataUrl, wear) {
-  const a = ART[art], n = a.neck, s = n.width / 100;
+// `art` comes from artFor(). `dataUrl` is the picture as a data: URL (an SVG used as an <img>
+// can only embed data: images).
+export function dressedSvg(a, dataUrl, wear) {
+  const n = a.neck, s = n.width / 100;
   const put = body => `<g transform="translate(${n.x} ${n.y}) rotate(${n.tilt}) scale(${s.toFixed(3)})">${body}</g>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${a.w} ${a.h}" width="${a.w}" height="${a.h}"><image href="${dataUrl}" width="${a.w}" height="${a.h}"/>${wear.bandana ? put(bandana(wear.bandana, "w")) : ""}${wear.collar ? put(collar(wear.collar)) : ""}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${a.x} ${a.y} ${a.w} ${a.h}" width="${a.w}" height="${a.h}"><image href="${dataUrl}" x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}"/>${wear.bandana ? put(bandana(wear.bandana, "w")) : ""}${wear.collar ? put(collar(wear.collar)) : ""}</svg>`;
 }
