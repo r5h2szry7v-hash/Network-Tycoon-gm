@@ -61,9 +61,13 @@ Agreed after the deep evaluation in `design/pawprint-pursuit-evaluation.md`. Wor
 - Chapter name and maze-in-chapter shown on the HUD, level intro and home screen.
 
 ### Phase 11: Distinct goals and maze features (P2)
-- Bell hunt: ringing a bell wakes every cat for 3 s at 1.5× speed.
-- Fetch replaces "3 toys": carry each toy back to the dog bed.
-- Key & gate (Chapter 4), Sneak with sight cones (Chapter 5), hide-out doghouses (Chapter 3).
+Each chapter adds one idea and keeps the earlier ones:
+- **Kitchen: bells wake the cats.** Ringing a bell sends every cat on a 3 s rush at 1.5× speed.
+- **Park: doghouses.** 1–2 hideouts in dead ends. Cats can't get in, and a hidden dog is out of sight, so the cats lose the scent and poke around.
+- **Rooftops: Fetch, and the key and gate.**
+  - Fetch replaces "3 toys": carry one toy at a time back to the 🧺 basket at the start. A catch drops the toy back where it was.
+  - A fence guards every approach to the exit until the dog picks up the 🗝️ key, which sits well away from the exit. Cats hop the fence.
+- **Night: stealth.** There's no chase rhythm. Cats patrol between the goals left, the exit and their home corners; no two cats head for the same spot, so the exit is guarded but never camped. Each cat sees 5 tiles straight ahead (shown as a yellow sight line) plus any tile next to it. Being seen sets that cat chasing for 6 s with a "!".
 
 ### Phase 12: Art and sound (P2)
 - Illustrated item sprites replace emoji; cats get role-coloured collars; the exit is a dog-flap that opens.
@@ -85,7 +89,10 @@ Agreed after the deep evaluation in `design/pawprint-pursuit-evaluation.md`. Wor
   - `node tools/paws-sim/check-mazes.mjs`: 7,680 mazes across levels 1–64, phone and desktop. Every goal and exit is reachable and cats spawn at least 6 steps away.
   - `node tools/paws-sim/difficulty-sim.mjs`: a bot that ignores cats now wins 55–68% in Backyard and 15–37% from Park on. Before, it won 95–100% at every level. Careful and human-like bots win 88–100%, earn 2.4–2.9 stars and 22–40 biscuits per maze.
   - Checked in Playwright on iPhone SE, iPhone 13, iPhone 14 Pro Max, iPhone 13 landscape and a 1366×850 desktop: every control is on screen, pause freezes all timers, and the win/loss/shop flow saves correctly.
-  - Next: tune the chapter table from `level_complete`/`level_fail` analytics after release, then Phase 11.
+  - Next: tune the chapter table from `level_complete`/`level_fail` analytics after release.
+- **Phase 11: implemented** on the same branch.
+  - Rules are in `engine.mjs`. `check-mazes.mjs` also verifies that every item and doghouse can be reached with the gate shut, that every gate has exactly one key, and that every Fetch maze has a basket.
+  - Simulator, careful bot: Backyard 96–100% win, Kitchen 100%, Park 90–100%, Rooftops 72–98% (Fetch with a gate is the hardest maze type), Night 82–98%, Endless about 82%. Bells and toys mazes stay short breathers.
 
 ## Release history (phases 1–6, shipped)
 
