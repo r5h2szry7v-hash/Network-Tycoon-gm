@@ -383,7 +383,7 @@ function rvActionCard(id,focus){
 function rvCloseCard(){const card=rvRoot?.querySelector('.rv-card'),hadFocus=card?.contains(document.activeElement);card?.remove();rvCardId=null;if(hadFocus&&rvCardOpener?.isConnected&&ntScreen==='road')rvCardOpener.focus({preventScroll:true});rvCardOpener=null;}
 
 // ----- Story guide: Mack & Pooch point the way on the road and at the depot (Story mode only) ---
-const ntPups={Mack:'/images/dog-dark.webp',Pooch:'/images/dog-tan.webp'};
+const ntPups={Mack:'/images/companions/mack.svg',Pooch:'/images/companions/pooch.svg'};
 let ntCoachShowing=null;
 function ntStoryOn(){return game?.experience==='story'&&game.storyCampaign&&!game.storyCampaign.complete;}
 function ntSeenTip(id){return (game.storyCampaign?.roadTips??[]).includes(id);}

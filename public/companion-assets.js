@@ -2,11 +2,11 @@
  'use strict';
  const characters=[
   {
-   id:'mack',name:'Mack',src:'/images/dog-dark.webp',role:'Steady observer who spots risks and plans ahead.',
+   id:'mack',name:'Mack',src:'/images/companions/mack.svg',role:'Steady observer who spots risks and plans ahead.',
    lines:['That machine came together nicely.','Solid work. You gave every part a purpose.']
   },
   {
-   id:'pooch',name:'Pooch',src:'/images/dog-tan.webp',role:'Upbeat guide who celebrates progress and helps players get started.',
+   id:'pooch',name:'Pooch',src:'/images/companions/pooch.svg',role:'Upbeat guide who celebrates progress and helps players get started.',
    lines:['The marble made it! Let’s see what the next machine asks of us.','Bell rung! I knew those parts would work together.']
   }
  ];

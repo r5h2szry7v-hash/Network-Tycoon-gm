@@ -11,7 +11,7 @@ Further work goes on new branches with a preview link; merge only when Gary says
 - **The Depot is a paused planning stop**: town map, story card, "Needs you", four rooms, and "This month's plan".
 - **Every old mechanic stays playable**, grouped into four rooms: Build, Money, People, Company.
 - **The old game screen is removed** (done). The legacy Network Tycoon is **retired and replaced by this version** (archived, see above). The legacy ledger fix is parked on `fix/tycoon-ledger-legacy` (low priority, not in the preview list).
-- **Story mode guide** was rebuilt for the road and the Depot. **Mack is the black dog** (`/images/dog-dark.webp`), **Pooch is the beige dog** (`/images/dog-tan.webp`).
+- **Story mode guide** was rebuilt for the road and the Depot. **Mack is the black dog** (`/images/companions/mack.svg`), **Pooch is the beige dog** (`/images/companions/pooch.svg`).
 - **Art is a later phase.** Structure first.
 - Standing rules still apply: work on branches, give a preview link, test headless with phone-size (390×844) screenshots, short summaries, existing saves must keep working, simple playful wording with no industry jargon, keep ntTrack analytics calls and register new events (allow-lists, GTM import, README).
 

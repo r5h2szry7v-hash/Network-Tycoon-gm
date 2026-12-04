@@ -181,9 +181,10 @@ overshoot only for celebrations.
 
 ## 7. Mack and Pooch
 
-- **Source art**: `/images/dog-dark.webp` (Mack, 420 × 415) and `/images/dog-tan.webp` (Pooch, 420 × 384).
-  Transparent WebP, bold ink outline, cartoon cel shading, "paws over the edge" pose. These are the
-  character style anchor for every future character.
+- **Source art**: `/images/companions/mack*.svg` and `pooch*.svg` (vector, built by
+  `tools/companion-art/build.py`; see `docs/COMPANION-ASSET-PIPELINE.md`). Bold ink outline, cartoon cel
+  shading, "paws over the edge" pose, puppy proportions: big head and eyes, short muzzle, cheek blush.
+  These are the character style anchor for every future character.
 - **Mack** (black, tan points): the steady observer. He notices risks: outages, rivals, choices waiting.
 - **Pooch** (beige, collar with orange tag): the upbeat guide. She celebrates progress and finds.
 - **Placement on the road**: they ride at the back of whichever vehicle the player drives, peeking out of
@@ -191,6 +192,8 @@ overshoot only for celebrations.
 - **Breathing (always on)**: a squish anchored at the paws, like the portfolio intro splash.
   Mack: 1.9 s period, height +2.8%, width −1.2%. Pooch: 1.35 s period, the same amounts. They never breathe
   in sync.
+- **Blinking (always on)**: every 2.8–6 s, sometimes a double blink, using the eyes-closed frame. Off while
+  dozing and under reduced motion.
 - **Reactions** (whole-image transforms until layered art exists):
 
 | Reaction | Motion | Triggered by |
@@ -204,8 +207,9 @@ overshoot only for celebrations.
 | Lean | small rotation into curves | Always, with the road |
 
 - **Future layered art** (when available): separate head, ears, eyes (blink), mouth/tongue and paws, same
-  canvas size and anchor (bottom center at the paws). The road code reads the same reaction names, so the
-  layered version can replace the whole-image version without new events.
+  anchor (bottom center at the paws), the part IDs in the swap contract in `docs/COMPANION-ASSET-PIPELINE.md`.
+  The road code reads the same reaction names, so the layered version can replace the whole-image version
+  without new events.
 
 ---
 
