@@ -46,6 +46,20 @@ const ART = {
   snowball: { x: 202, y: 6, w: 906, h: 1187, neck: { x: 725, y: 880, width: 375, tilt: 0 } },
   marshmallow: { x: 174, y: 30, w: 957, h: 1159, neck: { x: 684, y: 818, width: 375, tilt: 0 } },
 };
+// Where tears start on each picture: just below each eye, as fractions of the picture's width
+// and height (left eye, then right eye as you look at it).
+const EYES = {
+  "pooch": [[0.45, 0.37], [0.66, 0.40]],
+  "mack": [[0.43, 0.39], [0.66, 0.34]],
+  "pooch-puppy": [[0.41, 0.39], [0.69, 0.39]],
+  "mack-puppy": [[0.29, 0.41], [0.67, 0.41]],
+  waffles: [[0.38, 0.30], [0.67, 0.28]],
+  dottie: [[0.40, 0.31], [0.66, 0.29]],
+  nugget: [[0.39, 0.40], [0.67, 0.40]],
+  snowball: [[0.43, 0.39], [0.66, 0.39]],
+  marshmallow: [[0.41, 0.39], [0.645, 0.39]],
+};
+export const eyesFor = (id, puppy) => { const p = pupById(id).id; return EYES[p] || EYES[p + (puppy ? "-puppy" : "")]; };
 export const artFor = (id, puppy) => { const p = pupById(id).id; return ART[p] || ART[p + (puppy ? "-puppy" : "")]; };
 
 // Items for sale. Prices in biscuits.
