@@ -131,7 +131,12 @@ Each chapter adds one idea and keeps the earlier ones:
   - The Daily Pack test (`tools/daily-puzzle-pack/puzzles.test.mjs`) read the old maze code out of the game page, which moved to `engine.mjs` in Phase 7. It now builds Daily mazes from `engine.mjs` the same way the page does, and passes again (52 weeks of unique, reachable mazes on phone and desktop).
   - The deploy workflow's other checks pass: Great Flow levels, Mack and Pooch art build, Network Tycoon build, and `check-mazes.mjs` (7,680 mazes, 0 problems).
 
-- **Helper tuning (after Phase 13):** Splash and the squeaky toy now each hold the cats off for 10 seconds (`SPLASH_MS`, `TOY_MS` in `engine.mjs`). Splash still scatters the cats at least 4 steps away, and now they stay soaked and still for the full 10 s; before, they moved again after about 1 s. The toy went from 7 s to 10 s. In Puppy mode each helper comes back once its 10 s are up. The difficulty simulator uses the same values.
+- **Helper tuning (after Phase 13):** `engine.mjs` holds the durations.
+  - Splash scatters the cats at least 4 steps away, then they stay soaked and still for 5 s (`SPLASH_MS`; it was about 1 s, then briefly 10 s).
+  - The squeaky toy distracts the cats for 10 s (`TOY_MS`; it was 7 s).
+  - The rubber-duck Squeak pickup freezes the cats for 10 s (`FREEZE_MS`; it was 5 s).
+  - In Puppy mode each helper comes back as soon as its effect ends, so the timings follow these values. The difficulty simulator uses the same values.
+- **Doghouse additions:** a Helpers section sells Splash buckets and squeaky toys (the same prices and 3-charge limit as the result card), and a Puppy mode switch sits beside the pup preview (the same setting as in Settings).
 
 ## Release history (phases 1–6, shipped)
 
