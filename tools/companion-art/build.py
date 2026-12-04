@@ -154,7 +154,7 @@ DOGS = {
                                             ((115, 388), 72, 42), ((350, 388), 72, 42)],  # paws (toe lines)
                    'keep_inside': (188, 218, 332, 292),  # mouth: lips, teeth and inside stay exact
                    'face_sigma': 4},  # lighter smoothing inside the face area (brows, cheeks); ink lines stay exact
-        'paws': [((122, 392), 78, .32), ((348, 392), 78, .32)],  # bigger puppy paws: centre, reach, growth
+        'paws': [((122, 414), 84, .3), ((348, 414), 84, .3)],  # bigger puppy paws: centre, reach, growth
         'slim': {'cx': 232, 'k_head': .06, 'k_body': .14, 'y_head': 150, 'y_body': 260, 'inner': 70, 'outer': 190},
         'ears': [((150, 62), (92, 118), 88, .26), ((292, 40), (340, 76), 72, .26)],
     },
@@ -168,6 +168,16 @@ DOGS = {
         'blush': [((618, 176), 14, 9), ((741, 199), 10, 7)],
         'lids': ['#f2b676', '#f2b676'],  # fur colour behind each eye, shown while it blinks
         'outline': '#421806',
+        'smooth': {'sigma': 11, 'protect': [((692, 150), 84, 78),                        # brows, eyes, nose
+                                            ((570, 368), 50, 30), ((736, 370), 50, 30),   # paws (toe lines)
+                                            ((650, 290), 62, 40),                         # collar and tag
+                                            ((653, 392), 46, 16)],                        # sill line between paws
+                   'keep_inside': (628, 165, 728, 292),  # mouth
+                   'keep_box': (596, 244, 702, 326),     # collar, buckle and tag stay exact
+                   'face_sigma': 4},
+        'slim': {'cx': 680, 'k_head': .03, 'k_body': .08, 'y_head': 160, 'y_body': 260, 'inner': 60, 'outer': 160},
+        'ears': [((640, 74), (585, 66), 70, .22), ((762, 92), (800, 122), 58, .22)],
+        'paws': [((570, 384), 68, .3), ((736, 386), 68, .3)],
     },
 }
 
@@ -217,7 +227,7 @@ def build_dog(paths, cfg):
         weight = soft_ellipses(cfg['smooth']['protect'])
         for p in mine:
             b = p['bb']
-            if id(p) in keep or (b[2] - b[0]) * (b[3] - b[1]) < 60 or inside(b, cfg['smooth'].get('keep_inside', (0, 0, 0, 0)), 0):
+            if id(p) in keep or (b[2] - b[0]) * (b[3] - b[1]) < 60 or any(inside(b, cfg['smooth'].get(k, (0, 0, 0, 0)), 0) for k in ('keep_inside', 'keep_box')):
                 continue
             p['subs'] = geom.smooth_subs(p['subs'], cfg['smooth']['sigma'], weight)
             fs = cfg['smooth'].get('face_sigma')
