@@ -93,6 +93,13 @@ Each chapter adds one idea and keeps the earlier ones:
 - **Phase 11: implemented** on the same branch.
   - Rules are in `engine.mjs`. `check-mazes.mjs` also verifies that every item and doghouse can be reached with the gate shut, that every gate has exactly one key, and that every Fetch maze has a basket.
   - Simulator, careful bot: Backyard 96–100% win, Kitchen 100%, Park 90–100%, Rooftops 72–98% (Fetch with a gate is the hardest maze type), Night 82–98%, Endless about 82%. Bells and toys mazes stay short breathers.
+  - Played to a win in the browser on level 26 (Rooftops Fetch with a gate) and level 34 (Night Fetch with sight lines): the toys, key, gate and spotted cues all fire, and the result card and save advance to the next maze.
+- **Ongoing hygiene: done** on the same branch.
+  - Saves are batched to at most one a second during play. Wins, losses, purchases, hiding the page and leaving it still save at once.
+  - Render writes a maze cell or HUD line only when its content changes.
+  - In the Daily Pack, cat choices, Splash and the toy toss come from the day's seed. Two runs with the same inputs now see the same cats.
+  - CSS: 42 declarations that a later rule always overrode, and 16 rules left empty, were removed. 72 before/after screenshots (4 devices, light and dark, home, tutorial, settings, play and pause) show no visible change.
+  - Returning players get Resume game as the first, highlighted home button; New adventure steps back.
 
 ## Release history (phases 1–6, shipped)
 
