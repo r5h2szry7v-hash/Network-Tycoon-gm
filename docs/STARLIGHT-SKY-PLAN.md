@@ -1,4 +1,4 @@
-# Starlight Tracer: a sky worth filling (plan, step 1 built)
+# Starlight Tracer: a sky worth filling (plan, steps 1–2 built)
 
 Starlight Tracer promises constellations, but today every shape is a curve drawn from a formula: a wave,
 a spiral, an arc, an oval or a squiggle (25 of the first 100 are waves). After shape 100 the same curves
@@ -70,6 +70,6 @@ Each unlock shows as a small toast and a sparkle on the Settings button.
 ## Suggested order
 
 1. Star-to-star tracing with five constellations and five pictures, plus the reveal. **Built:** the Big Dipper, Cassiopeia, Orion, Leo and Scorpius; a whale, a rocket, a paw print, a sailboat and a cat. New players meet one every 4 shapes from shape 2. A saved journey meets them just after its furthest shape.
-2. Your Sky.
+2. Your Sky. **Built:** the Sky map is now Your Sky. Every shape sits on a spiral out from the middle, keeping its spot as the sky grows. Drag, pinch or press +/− to look around, and tap a shape to trace it again. A List tab keeps the old grouped list.
 3. The new difficulty curve after shape 100.
 4. Unlocks across the journey, then picture packs over time.
