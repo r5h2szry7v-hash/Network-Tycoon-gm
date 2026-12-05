@@ -10,7 +10,7 @@ import html from "eslint-plugin-html";
 const portfolioGlobals = {NTColorMode: "readonly", NTDaily: "readonly", StarlightApp: "readonly"};
 
 export default [
-  {ignores: ["dist/**", "node_modules/**", "archive/**", "public/**/*.min.js"]},
+  {ignores: ["dist/**", "node_modules/**", ".qa-work/**", "archive/**", "public/**/*.min.js"]},
   js.configs.recommended,
   {
     rules: {
