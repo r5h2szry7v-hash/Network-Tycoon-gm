@@ -7,17 +7,16 @@ neighborhood sheets, the Home menu, letters and the recap.
 usage: python3 live_popup_sweep.py dark|light [--shots] [--months N] [--only big,pressure,herald,outage,story]
 Prints each failing line once, grouped by overlay, and a "live pop-up contrast" summary."""
 import asyncio, sys, json, re
-sys.path.insert(0, '/home/claude/tools')
 from common import *
 sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from pixel_contrast import pixel_contrast
-saves = json.load(open('/home/claude/work/saves.json'))
-story = open('/home/claude/work/story_save.json').read()
+saves = json.load(open('saves.json'))
+story = open('story_save.json').read()
 KEY = 'network-tycoon-prototype-v2'; PREF = 'network-tycoon-player-preferences-v1'
 MODE = sys.argv[1] if len(sys.argv) > 1 else 'dark'; SHOT = '--shots' in sys.argv
 MONTHS = int(sys.argv[sys.argv.index('--months') + 1]) if '--months' in sys.argv else 2
 ONLY = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
-CONTRAST = re.search(r'CONTRAST = r"""(.*?)"""', open('/home/claude/work/contrast_sweep.py').read(), re.S).group(1)
+CONTRAST = re.search(r'CONTRAST = r"""(.*?)"""', open('contrast_sweep.py').read(), re.S).group(1)
 OVERLAYS = r"""()=>{const roots=[];
 for(const e of document.querySelectorAll('body *')){const s=getComputedStyle(e);
  if(!(/fixed|sticky|absolute/.test(s.position)&&(+s.zIndex>=5||e.getAttribute('role')==='dialog'))&&e.getAttribute('role')!=='dialog')continue;

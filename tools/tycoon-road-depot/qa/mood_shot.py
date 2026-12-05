@@ -1,8 +1,7 @@
 # Shows the town mood card (dark or light) and audits its text contrast.
 import asyncio,sys,json
-sys.path.insert(0,'/home/claude/tools')
 from common import *
-saves=json.load(open('/home/claude/work/saves.json'))
+saves=json.load(open('saves.json'))
 mode=sys.argv[1];mood=sys.argv[2] if len(sys.argv)>2 else 'unhappy'
 s=json.loads(saves['big']);g=s.get('game',s);g['pendingPeopleMoodNotices']=[{'from':'okay','to':mood,'month':g['month']}];save=json.dumps(s)
 prefs=json.dumps({'darkMode':mode=='dark'})
@@ -16,6 +15,6 @@ async def main():
         await page.goto(BASE+'/tycoon/');await page.wait_for_timeout(1400);await page.evaluate("()=>document.getElementById('resume-game').click()");await page.wait_for_timeout(1800)
         title=await page.evaluate("()=>document.getElementById('modal').classList.contains('hidden')?null:document.getElementById('modal-content').textContent.slice(0,60)")
         print('modal:',title)
-        await page.screenshot(path=f'/home/claude/shots/mood-{mode}-{mood}.png')
+        await page.screenshot(path=f'{SHOTS}/mood-{mode}-{mood}.png')
         print('low contrast:',await page.evaluate(CON));print('console',logs or 'clean');await b.close()
 asyncio.run(main())

@@ -1,8 +1,7 @@
 # Watches the road canvas: does its drawing buffer keep up with its on-screen size?
 import asyncio,sys,json
-sys.path.insert(0,'/home/claude/tools')
 from common import *
-saves=json.load(open('/home/claude/work/saves.json'))
+saves=json.load(open('saves.json'))
 save=sys.argv[1] if len(sys.argv)>1 else 'tray'
 async def main():
     async with async_playwright() as p:

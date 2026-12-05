@@ -4,10 +4,9 @@
 - Story save with a wish or a billboard: Mack's or Pooch's tip for the first Speed Wave or rival billboards shows.
 usage: python3 late_game_test.py [--shots]"""
 import asyncio, sys, json
-sys.path.insert(0, '/home/claude/tools')
 from common import *
-saves = json.load(open('/home/claude/work/saves.json'))
-story = json.load(open('/home/claude/work/story_save.json'))
+saves = json.load(open('saves.json'))
+story = json.load(open('story_save.json'))
 KEY = 'network-tycoon-prototype-v2'
 DL = "()=>(window.dataLayer||[]).filter(e=>e.event==='speed_wave'||e.event==='rival_campaign').map(e=>e.event+':'+e.nt_kind+(e.nt_how?':'+e.nt_how:''))"
 SEEN_TIPS = ['road-welcome', 'depot-map', 'sheet-tech', 'after-build', 'road-tap', 'road-tray', 'road-online', 'road-letter', 'depot-needs', 'depot-rooms']

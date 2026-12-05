@@ -1,5 +1,4 @@
 import asyncio,sys,json
-sys.path.insert(0,'/home/claude/tools')
 from common import *
 exec(open('cards_test.py').read().split('async def main')[0].split('from common import *')[1])
 async def main():

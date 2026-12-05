@@ -1,9 +1,54 @@
 #!/usr/bin/env bash
-# Full road + Depot regression on a phone-size headless browser. Run from /home/claude/work (see ../README.md).
+# Full road + Depot regression for Network Tycoon on a phone-size headless browser.
+#
+#   bash tools/tycoon-road-depot/qa/run_all.sh     from anywhere in the repo
+#
+# Builds dist/ if it is missing, serves it, makes the test saves from tycoon-src's engine in a work folder,
+# runs every test with a time limit and prints a short summary of each. Every test's full output and its
+# screenshots stay in the work folder. Exits 1 if any test crashed, timed out or reported a problem
+# (see FAILURE below), naming them.
+#
+#   QA_BASE=<url>   test a site that is already running (a preview channel, say) instead of serving dist/
+#   QA_WORK=<dir>   work folder (default .qa-work/ in the repo); QA_SHOTS defaults to its shots/
+#   QA_CHROME=<bin> a Chrome or Chromium binary (default: Playwright's own Chromium)
+#   OLD=1           also play older pages from git history to make real saves (about 8 minutes; needs full history)
+#   FULL=1          also check contrast on every Depot desk in both modes (about 8 minutes)
 set -u
-cd /home/claude/work
-(pgrep -f tools/serve.js >/dev/null || (nohup node /home/claude/tools/serve.js /home/claude/build/public 8080 /tmp/bytes-8080.log >/tmp/serve.log 2>&1 &)); sleep 1
-run(){ echo "== $1"; shift; timeout 320 "$@" 2>&1 | grep -E "console|Error|Timeout|district now|after ->|after tune|^later|^end|after \{|continued|S1 after|S3 after|^analytics|^a11y|^road list|^card:|issues:|reduce:|^pacing|beats|^PASS|^FAIL|^oldsaves|^[1-4] |^desks|new company|^add room|^contrast|^   [0-9]|^pressure|^road:|^answer:|^herald|^reduce motion|^townsfolk|^new game:|^mid-game:|^older save:|^recap|^away|^home menu|^skip:|^new town|^card|^repair card|^after rush|^depot|^day/night|^portrait|^old save shop|^company tile|^garage|^after buy|^drive bucket|^analytics garage|^frames|^art:|^popup contrast|^live pop-up contrast|^   glare|^late game|^analytics herald|^analytics beaten|^story tip|^home|^  cards from home|^  keep driving|^reduce motion: running|^wheels|WRONG" ; }
+QA=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$QA/../../.." && pwd)
+WORK=${QA_WORK:-$REPO/.qa-work}
+export QA_SHOTS=${QA_SHOTS:-$WORK/shots} QA_REPO=$REPO QA_SITE_DIR=$REPO/dist
+rm -rf "$WORK"; mkdir -p "$WORK/logs" "$QA_SHOTS"
+cp -r "$QA"/. "$WORK"/; cp -r "$REPO/tycoon-src/modules" "$WORK/src"
+cd "$WORK"
+echo '{"type":"module"}' > package.json
+{ node tycoon_clock_saves.mjs > clocksaves.json && node saves.mjs && node pressure_saves.mjs && node townsfolk_saves.mjs \
+  && node recap_saves.mjs && node outage_saves.mjs; } > logs/saves.log 2>&1 || { cat logs/saves.log; echo "FAILED: making test saves"; exit 1; }
+
+if [ -z "${QA_BASE:-}" ]; then
+  [ -f "$REPO/dist/tycoon/index.html" ] || python3 "$REPO/scripts/build_site.py" > logs/build.log 2>&1 || { tail -20 logs/build.log; exit 1; }
+  PORT=${QA_PORT:-8099}
+  python3 "$REPO/scripts/serve_dist.py" --port "$PORT" --dir "$REPO/dist" > logs/server.log 2>&1 &
+  SERVER=$!; trap 'kill $SERVER 2>/dev/null' EXIT
+  export QA_BASE=http://127.0.0.1:$PORT
+  for _ in $(seq 50); do curl -sf "$QA_BASE/tycoon/" -o /dev/null && break; sleep 0.2; done
+fi
+echo "Testing $QA_BASE; logs and screenshots in $WORK"
+
+# FAILURE: a test exits non-zero (a Python error included) or runs out of time, or its output has a page
+# error, a console error, or a line the test marks FAIL or WRONG.
+FAILURE='Traceback|PAGEERROR|^FAIL|WRONG|(^|[^a-z])error: '
+FAILED=()
+run(){
+  local name=$1; shift
+  echo "== $name"
+  timeout 320 "$@" > "logs/$name.log" 2>&1; local status=$?
+  grep -E "console|Error|Timeout|district now|after ->|after tune|^later|^end|after \{|continued|S1 after|S3 after|^analytics|^a11y|^road list|^card:|issues:|reduce:|^pacing|beats|^PASS|^FAIL|^oldsaves|^[1-4] |^desks|new company|^add room|^contrast|^   [0-9]|^pressure|^road:|^answer:|^herald|^reduce motion|^townsfolk|^new game:|^mid-game:|^older save:|^recap|^away|^home menu|^skip:|^new town|^card|^repair card|^after rush|^depot|^day/night|^portrait|^old save shop|^company tile|^garage|^after buy|^drive bucket|^analytics garage|^frames|^art:|^popup contrast|^live pop-up contrast|^   glare|^late game|^analytics herald|^analytics beaten|^story tip|^home|^  cards from home|^  keep driving|^reduce motion: running|^wheels|WRONG" "logs/$name.log"
+  if [ $status -ne 0 ] || grep -qE "$FAILURE" "logs/$name.log"; then
+    [ $status -eq 124 ] && echo "   timed out" || { [ $status -ne 0 ] && echo "   exit $status"; }
+    grep -E "$FAILURE" "logs/$name.log" | head -5 | sed 's/^/   /'
+    FAILED+=("$name")
+  fi
+}
 run rooms   python3 dp_test.py
 run people  python3 dp2_test.py big
 run cards   python3 card2_test.py
@@ -44,3 +89,6 @@ run late-game python3 late_game_test.py
 run home python3 home_test.py
 run wheels python3 wheel_test.py
 run art python3 art_test.py
+
+if [ ${#FAILED[@]} -gt 0 ]; then echo "FAILED: ${FAILED[*]} (full output in $WORK/logs)"; exit 1; fi
+echo "All road + Depot tests passed."

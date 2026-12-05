@@ -1,9 +1,8 @@
 """Dark mode / Reduce Motion / light screenshots of the road and Depot, with contrast and motion audits.
 usage: python3 theme_shots.py dark|reduce|light"""
 import asyncio, sys, json
-sys.path.insert(0, '/home/claude/tools')
 from common import *
-saves = json.load(open('/home/claude/work/saves.json'))
+saves = json.load(open('saves.json'))
 KEY = 'network-tycoon-prototype-v2'; PREF = 'network-tycoon-player-preferences-v1'
 MODE = sys.argv[1] if len(sys.argv) > 1 else 'dark'
 
@@ -65,7 +64,7 @@ async def main():
         await page.close()
         # Story guide bubble
         page2 = await ctx.new_page(); watch(page2, logs)
-        story = open('/home/claude/work/story_save.json').read()
+        story = open('story_save.json').read()
         await page2.add_init_script("if(!sessionStorage.getItem('q')){sessionStorage.setItem('q',1);localStorage.setItem(%s,%s);localStorage.setItem(%s,%s)}" % (json.dumps(KEY), json.dumps(story), json.dumps(PREF), json.dumps(json.dumps(prefs))))
         await page2.goto(BASE + '/tycoon/', wait_until='load'); await page2.wait_for_timeout(1500)
         await page2.evaluate("()=>document.getElementById('resume-game').click()"); await page2.wait_for_timeout(1800)

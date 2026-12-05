@@ -1,8 +1,7 @@
 # Art pass: day and night (each month is a day), the Garage (buy, drive, locks, old saves), portraits.
 import asyncio,sys,json
-sys.path.insert(0,'/home/claude/tools')
 from common import *
-saves=json.load(open('/home/claude/work/saves.json'))
+saves=json.load(open('saves.json'))
 async def boot(p,day=None):
     b,ctx=await phone(p);page=await ctx.new_page();logs=[];watch(page,logs)
     pre=f"window.__routeViewDay={day};" if day is not None else ""
@@ -32,7 +31,7 @@ async def main():
         tile=await page.evaluate("()=>[...document.querySelectorAll('[data-dp-tile]')].map(b=>b.textContent).find(t=>t.includes('Garage'))");print('company tile:',tile)
         await page.evaluate("()=>[...document.querySelectorAll('[data-dp-tile]')].find(b=>b.textContent.includes('Garage')).click()");await page.wait_for_timeout(500)
         cards=await page.evaluate("()=>[...document.querySelectorAll('.garage-car')].map(a=>a.querySelector('strong').textContent+' | '+a.querySelector('button').textContent+(a.querySelector('button').disabled?' (off)':''))")
-        print('garage:',cards);await page.screenshot(path='/home/claude/shots/art-garage.png')
+        print('garage:',cards);await page.screenshot(path=f'{SHOTS}/art-garage.png')
         ok&=len(cards)==6 and 'Driving now' in cards[0] and 'Buy' in cards[1] and '🔒' in cards[3]
         await page.evaluate("()=>document.querySelector('[data-garage-buy=pickup]').click()");await page.wait_for_timeout(300)
         await page.evaluate("()=>document.getElementById('purchase-funding-confirm').click()");await page.wait_for_timeout(500)

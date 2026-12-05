@@ -1,9 +1,8 @@
 # Outage recovery: a crisis-recovery outage (no repair bill) shows a matching line and a Rush action on
 # the road card and in the Depot sheet; rushing clears the outage and the road pill. Pending repairs keep Fix it.
 import asyncio,sys,json
-sys.path.insert(0,'/home/claude/tools')
 from common import *
-saves=json.load(open('/home/claude/work/saves.json'))
+saves=json.load(open('saves.json'))
 async def boot(p):
     b,ctx=await phone(p);page=await ctx.new_page();logs=[];watch(page,logs)
     await page.add_init_script("if(!sessionStorage.getItem('q')){sessionStorage.setItem('q',1);localStorage.setItem('network-tycoon-prototype-v2',%s);localStorage.setItem('network-tycoon-route-view-v1',JSON.stringify({speed:'quick',hintSeen:true}))}"%json.dumps(saves['outage']))
@@ -18,7 +17,7 @@ async def main():
         b,page,logs=await boot(p)
         await page.evaluate("()=>window.__routeView.card('maple')");await page.wait_for_timeout(300)
         c=await page.evaluate(CARD);print('card:',c)
-        await page.screenshot(path='/home/claude/shots/outage-road-card.png')
+        await page.screenshot(path=f'{SHOTS}/outage-road-card.png')
         ok&=c['badge']=='Outage' and '3 months to fix' in c['line'] and c['acts'][0]['t'].startswith('⚡ Rush the repair') and not c['acts'][0]['off']
         e=await page.evaluate("()=>window.__routeView.card('east')||1");await page.wait_for_timeout(300)
         c2=await page.evaluate(CARD);print('repair card:',c2['line'],'|',[a['t'] for a in c2['acts']][:2])
@@ -40,7 +39,7 @@ async def main():
         await page.evaluate("()=>{const t=document.querySelector('#city-map .district-tile[data-id=maple]');t.dispatchEvent(new MouseEvent('click',{bubbles:true}))}");await page.wait_for_timeout(400)
         acts=await page.evaluate("()=>[...document.querySelectorAll('[data-dp-dact]')].map(b=>b.textContent)");note=await page.evaluate("()=>document.querySelector('.dp-note')?.textContent")
         print('depot:',acts,'| note:',note)
-        await page.screenshot(path='/home/claude/shots/outage-depot-sheet.png')
+        await page.screenshot(path=f'{SHOTS}/outage-depot-sheet.png')
         ok&=acts[0].startswith('⚡ Rush the repair') and note.startswith('⚡ Outage')
         await page.evaluate("()=>[...document.querySelectorAll('[data-dp-dact]')].find(b=>b.textContent.startsWith('⚡ Rush')).click()");await page.wait_for_timeout(500)
         acts2=await page.evaluate("()=>[...document.querySelectorAll('[data-dp-dact]')].map(b=>b.textContent)");note2=await page.evaluate("()=>document.querySelector('.dp-note')?.textContent")

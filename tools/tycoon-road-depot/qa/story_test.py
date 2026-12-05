@@ -1,5 +1,4 @@
 import asyncio,sys,json,time
-sys.path.insert(0,'/home/claude/tools')
 from common import *
 ST="()=>{const s=JSON.parse(localStorage.getItem('network-tycoon-prototype-v2')||'null');const c=document.querySelector('.nt-coach');return {month:s&&s.month,exp:s&&s.experience,chapter:s&&s.storyCampaign&&s.storyCampaign.chapter,tips:s&&s.storyCampaign&&s.storyCampaign.roadTips,screen:document.querySelector('.rv-frame')?.dataset.screen,coach:c?c.querySelector('p').textContent.slice(0,70):null,target:document.querySelector('.nt-coach-target')?.className.split(' ')[0]||null,modal:document.getElementById('modal').classList.contains('hidden')?null:document.getElementById('modal-title').textContent,statuses:s&&s.districts.filter(d=>d.status!=='unserved').map(d=>d.id+':'+d.status)}}"
 async def shot(page,n): await page.wait_for_timeout(350);await page.screenshot(path=f'{SHOTS}/st-{n}.png')
@@ -49,6 +48,6 @@ async def main():
                 await page.click('.nt-coach button')
             if st['screen']=='road' and await page.locator('.rv-fork').count():
                 await page.evaluate("()=>document.querySelector('[data-rv-road=growth]')?.click()")
-        open('/home/claude/work/story_save.json','w').write(await page.evaluate("()=>localStorage.getItem('network-tycoon-prototype-v2')"))
+        open('story_save.json','w').write(await page.evaluate("()=>localStorage.getItem('network-tycoon-prototype-v2')"))
         print('final',await page.evaluate(ST));print('console',logs or 'clean');await b.close()
 asyncio.run(main())

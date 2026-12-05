@@ -1,8 +1,7 @@
 # Measures road scroll speed and week cadence while driving at 1x.
 import asyncio,sys,json
-sys.path.insert(0,'/home/claude/tools')
 from common import *
-saves=json.load(open('/home/claude/work/saves.json'))
+saves=json.load(open('saves.json'))
 async def main():
     async with async_playwright() as p:
         b,ctx=await phone(p);page=await ctx.new_page();logs=[];watch(page,logs)
@@ -15,6 +14,6 @@ async def main():
             d=await wk()
             if not seen or seen[-1][1]!=d: seen.append((i*0.1,d))
             await page.wait_for_timeout(100)
-        await page.screenshot(path='/home/claude/shots/pace.png')
+        await page.screenshot(path=f'{SHOTS}/pace.png')
         print('week changes (s, label):',seen[:6]);print('console',logs or 'clean');await b.close()
 asyncio.run(main())

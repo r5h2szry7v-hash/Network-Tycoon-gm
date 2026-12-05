@@ -1,5 +1,4 @@
 import asyncio,sys,json
-sys.path.insert(0,'/home/claude/tools')
 from common import *
 exec(open('dp_test.py').read().split('async def main')[0].split('from common import *')[1])
 G="()=>{const s=JSON.parse(localStorage.getItem('network-tycoon-prototype-v2'));return {month:s.month,cash:Math.round(s.cash),staff:s.staff,spec:s.specialists,mgr:s.regionManagers,crews:s.regionMaintenanceCrews,rprice:s.regionPrices,price:s.priceTier,alerts:(s.boardAlerts||[]).length}}"

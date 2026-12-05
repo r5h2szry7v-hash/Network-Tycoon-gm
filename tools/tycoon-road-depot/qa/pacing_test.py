@@ -2,7 +2,6 @@
 default speed and time the first-session beats (seconds on the road, tips dismissed at once).
 usage: python3 pacing_test.py [story|open] [tech] [speed relaxed|quick] [max seconds]"""
 import asyncio, sys, json, time
-sys.path.insert(0, '/home/claude/tools')
 from common import *
 KIND = sys.argv[1] if len(sys.argv) > 1 else 'story'
 TECH = sys.argv[2] if len(sys.argv) > 2 else 'coax'

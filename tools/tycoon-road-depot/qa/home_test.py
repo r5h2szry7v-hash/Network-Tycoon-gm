@@ -6,11 +6,10 @@
 - Contrast (WCAG AA) in light and dark, tap sizes, no sideways overflow, Reduce Motion stops the scene.
 usage: python3 home_test.py [--shots]"""
 import asyncio, sys, json, re, time
-sys.path.insert(0, '/home/claude/tools')
 from common import *
-saves = json.load(open('/home/claude/work/saves.json'))
+saves = json.load(open('saves.json'))
 KEY = 'network-tycoon-prototype-v2'; PREF = 'network-tycoon-player-preferences-v1'
-CONTRAST = re.search(r'CONTRAST = r"""(.*?)"""', open('/home/claude/work/contrast_sweep.py').read(), re.S).group(1)
+CONTRAST = re.search(r'CONTRAST = r"""(.*?)"""', open('contrast_sweep.py').read(), re.S).group(1)
 VIS = "s=>{const e=document.querySelector(s);if(!e)return false;const r=e.getBoundingClientRect(),c=getComputedStyle(e);return r.width>0&&r.height>0&&c.display!=='none'&&c.visibility!=='hidden'}"
 
 

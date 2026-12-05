@@ -3,9 +3,8 @@ action cards on the road, and every desk. Each scrollable sheet is scrolled thro
 checked too. Gradient backgrounds are checked against every color stop (worst case).
 usage: python3 contrast_sweep.py dark|light [--desks] [--shots]"""
 import asyncio, sys, json
-sys.path.insert(0, '/home/claude/tools')
 from common import *
-saves = json.load(open('/home/claude/work/saves.json'))
+saves = json.load(open('saves.json'))
 KEY = 'network-tycoon-prototype-v2'; PREF = 'network-tycoon-player-preferences-v1'
 MODE = sys.argv[1] if len(sys.argv) > 1 else 'dark'; DESKS = '--desks' in sys.argv; SHOTS_ON = '--shots' in sys.argv
 

@@ -1,7 +1,6 @@
 import asyncio,sys,json
-sys.path.insert(0,'/home/claude/tools')
 from common import *
-saves=json.load(open('/home/claude/work/saves.json'))
+saves=json.load(open('saves.json'))
 pref=sys.argv[1];save=sys.argv[2] if len(sys.argv)>2 else 'big';month=int(sys.argv[3]) if len(sys.argv)>3 else None
 if month is not None:
     _s=json.loads(saves[save]);_g=_s.get('game',_s);_g['month']=month;saves[save]=json.dumps(_s)
@@ -13,9 +12,9 @@ async def main():
         await page.evaluate("()=>{for(let i=0;i<4;i++){if(document.getElementById('modal').classList.contains('hidden'))break;document.getElementById('modal-close').click()}}")
         await page.evaluate("()=>document.querySelector('[data-rv-depot]').click()");await page.wait_for_timeout(1200)
         el=await page.query_selector('.dp-map .map-stage');await el.scroll_into_view_if_needed();await page.wait_for_timeout(400)
-        await el.screenshot(path=f'/home/claude/shots/{pref}-map.png')
+        await el.screenshot(path=f'{SHOTS}/{pref}-map.png')
         await page.evaluate("()=>{const b=document.querySelector('[data-dp-room=build]');b.click()}");await page.wait_for_timeout(500)
         await page.evaluate("()=>document.querySelector('[data-dp-district]')?.click()");await page.wait_for_timeout(700)
-        await page.screenshot(path=f'/home/claude/shots/{pref}-district.png')
+        await page.screenshot(path=f'{SHOTS}/{pref}-district.png')
         print('console',logs or 'clean');await b.close()
 asyncio.run(main())

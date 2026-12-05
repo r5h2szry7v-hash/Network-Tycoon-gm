@@ -1,5 +1,5 @@
 // Saves for the late-game pressure tests: a Rival Returns campaign under way plus Speed Wave weather,
-// and a save in the rumor (herald) month. Run from /home/claude/work (needs saves.json and src/).
+// and a save in the rumor (herald) month. Run from the work folder (needs saves.json and src/).
 import * as G from './src/game/engine.js';
 import fs from 'fs';
 const saves=JSON.parse(fs.readFileSync('saves.json','utf8'));
