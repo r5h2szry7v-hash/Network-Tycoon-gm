@@ -43,12 +43,14 @@ Done when one command builds `dist/` locally, a byte-for-byte match of what depl
 
 ## Phase 4: a test harness in the repo and in CI
 
-**Status: steps 1–4 done; 5 and 6 still open.**
+**Status: steps 1–5 done; 6 still open.**
 
 - `package.json` pins Playwright 1.63.0. `npm test` runs the unit checks (Daily puzzles, Paws mazes, Tinker levels 1–1000, Flow levels) and the browser tests. `tests/helpers/site.mjs` serves `dist/` on a free port (building it if missing) or uses `SITE_URL`.
 - The Daily Pack browser tests use that helper. The side-by-side comparison with main runs only when `DAILY_BASELINE_URL` is set. The Sunday test's Paws route now follows Fetch (toy back to the basket) and the gate key, which it had fallen behind on.
 - `tests/smoke.test.mjs` opens all ten pages on a dark phone: no script errors, no sideways scroll, dark background, start a game, save, reload, offline reload.
 - `.github/workflows/test.yml` runs the build, the Paws and Tinker generator checks and the browser tests on every pull request (all games, no path filters: about the same time as the preview).
+- Step 5: each game's rules now live in one classic script the page, the Daily Pack fixtures and the tests all load: `public/match/rules.js`, `public/rescue/rules.js`, `public/starlight/rules.js` (classic scripts rather than `engine.mjs`, because the three pages are classic scripts). Every Daily board, Rescue twist board and Starlight level was compared before and after the move and is unchanged, byte for byte. `tests/match-rules.test.mjs`, `tests/rescue-rules.test.mjs` and `tests/starlight-rules.test.mjs` check boards, scoring, unlocks, solvability, level shapes and save loading; the build runs them with its source checks. `tests/play.test.mjs` plays a winning round of each game in the browser (Rescue by reading the clues, Starlight by tracing). The build minifies the three rules files.
+- Found and fixed by step 5: Match Garden shuffled its deck with `sort(() => Math.random() - .5)`, which is biased; it now uses a fair Fisher–Yates shuffle. A new player's first Critter Rescue trail on the Cozy 6×6 board used 2 dangers, which can never split the board into three clearings for the friends, so that first game always said it couldn't find a fair trail; it now starts at 3.
 - Found along the way: Match Garden and Critter Rescue keep their own dark-mode switches, and Great Flow ignores a dark device when its setting is "System". Phase 3's shell migration is the place to unify these.
 
 1. Add `package.json` at the root with Playwright pinned to the version CI uses, and scripts: `test:unit`, `test:browser`, `test:smoke`.

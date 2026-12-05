@@ -5,7 +5,8 @@
     python3 scripts/serve_dist.py                      # then open http://localhost:8080
 
 Steps, in order:
-1. Source checks: Flow levels solvable, Daily Pack puzzles, companion art and tycoon-src builds
+1. Source checks: Flow levels solvable, Daily Pack puzzles, the Match, Rescue and Starlight rules
+   tests, companion art and tycoon-src builds
    match their checked-in output, and every page carries the shared markup
    (scripts/sync-page-includes.py --check).
 2. Copy public/ to dist/ (the source tree is never modified).
@@ -65,6 +66,8 @@ def source_checks():
     run("node", "scripts/validate-flow-levels.js")
     log("Validate Daily Puzzle Pack")
     run("node", "--test", "tools/daily-puzzle-pack/puzzles.test.mjs")
+    log("Test the Match Garden, Critter Rescue and Starlight rules")
+    run("node", "--test", "tests/match-rules.test.mjs", "tests/rescue-rules.test.mjs", "tests/starlight-rules.test.mjs")
     log("Check Mack and Pooch art matches its build")
     run(sys.executable, "tools/companion-art/build.py", "--check")
     log("Check Network Tycoon index.html matches tycoon-src")
@@ -139,7 +142,8 @@ def stage_tycoon(out, channel):
     page.write_text(html)
 
 
-MINIFIED = ["flow/game.mjs", "tinker/game.mjs"]  # big game modules, minified in dist/ (names kept)
+# Game code kept readable in the repo and minified in dist/ (names kept): big modules and shared rules files.
+MINIFIED = ["flow/game.mjs", "tinker/game.mjs", "match/rules.js", "rescue/rules.js", "starlight/rules.js"]
 
 
 def minify_modules(out, channel):
@@ -152,7 +156,7 @@ def minify_modules(out, channel):
         file = out / name
         file.write_text(tycoon_build.minify(file.read_text(encoding="utf-8"), "js"), encoding="utf-8")
         with tempfile.TemporaryDirectory() as folder:  # the minified module must still parse
-            copy = Path(folder, "check.mjs")
+            copy = Path(folder, "check" + file.suffix)
             shutil.copy(file, copy)
             run("node", "--check", str(copy))
 
