@@ -1,0 +1,78 @@
+/* Shared colour mode: one setting for every page in the portfolio.
+   Load it first thing in <head> (<script src="/color-mode.js"></script>) so pages paint in the right mode;
+   scripts/sync-page-includes.py adds it to every page.
+
+   The mode is "dark", "light" or "system" (follow the device). Two stores hold it, and this script keeps
+   them in step:
+   - network-tycoon-player-preferences-v1 .darkMode (true/false): written by the home page and Network
+     Tycoon, and synced with Network Tycoon's cloud save. When set, it wins.
+   - portfolio.settings.v1 .appearance.colorMode: the shared shell's setting, synced with the account.
+   With neither set, the page follows the device.
+
+   While the page is dark, <html> has the dark-mode class; data-nt-color-mode holds the mode.
+   NTColorMode.set(mode) saves a choice for every page; "nt:color-mode" fires on document when it changes. */
+(() => {
+  const LEGACY = "network-tycoon-player-preferences-v1";
+  const SETTINGS = "portfolio.settings.v1";
+  const META = "portfolio.settings.meta.v1";
+  const MODES = ["system", "light", "dark"];
+  const root = document.documentElement;
+  const media = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
+
+  function read(key) {
+    try {
+      const value = JSON.parse(localStorage.getItem(key) || "null");
+      return value && typeof value === "object" && !Array.isArray(value) ? value : null;
+    } catch {
+      return null;
+    }
+  }
+  function write(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+  }
+
+  // The saved choice: "dark", "light" or "system".
+  function mode() {
+    const legacy = read(LEGACY)?.darkMode;
+    if (typeof legacy === "boolean") return legacy ? "dark" : "light";
+    const shared = read(SETTINGS)?.appearance?.colorMode;
+    return shared === "dark" || shared === "light" ? shared : "system";
+  }
+  // Whether that choice means dark on this device right now.
+  function isDark(choice = mode()) {
+    return choice === "dark" || (choice === "system" && !!media?.matches);
+  }
+
+  let last = "";
+  function apply() {
+    const choice = mode(), dark = isDark(choice), state = choice + ":" + dark;
+    root.classList.toggle("dark-mode", dark);
+    root.dataset.ntColorMode = choice;
+    if (state === last) return;
+    last = state;
+    document.dispatchEvent(new CustomEvent("nt:color-mode", {detail: {mode: choice, dark}}));
+  }
+
+  // Store a choice in both places. options.stamp: false leaves the shell's sync time alone (used when
+  // the shell itself is applying settings that came from the account).
+  function set(choice, options = {}) {
+    if (!MODES.includes(choice)) return;
+    const legacy = read(LEGACY) || {};
+    if (choice === "system") delete legacy.darkMode;
+    else legacy.darkMode = choice === "dark";
+    write(LEGACY, legacy);
+    const settings = read(SETTINGS) || {schemaVersion: 1};
+    if (settings.appearance?.colorMode !== choice) {
+      write(SETTINGS, {...settings, appearance: {...(settings.appearance || {}), colorMode: choice}});
+      if (options.stamp !== false) write(META, {...(read(META) || {}), updatedAtMs: Date.now()});
+    }
+    apply();
+  }
+
+  window.NTColorMode = {mode, isDark, set, apply};
+  apply();
+  media?.addEventListener?.("change", apply);
+  window.addEventListener("storage", event => {
+    if (event.key === null || event.key === LEGACY || event.key === SETTINGS) apply();
+  });
+})();

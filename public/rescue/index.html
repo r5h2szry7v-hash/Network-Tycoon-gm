@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head>
+<head><script src="/color-mode.js"></script>
 <script src="/daily/native.js"></script><link rel="manifest" href="/manifest.webmanifest?v=icons-6"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-v6.png"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=cookie-6"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32-v6.png">
 <script src="/analytics.js"></script>
 <!-- Google Tag Manager -->
@@ -14,7 +14,7 @@
 <meta name="theme-color" content="#142945">
 <meta name="description" content="Read the number clues, uncover a safe trail, and guide three little critters home. A free logic puzzle game you can play in your browser.">
 <title>Critter Rescue · Free Logic Puzzle Game</title>
-<script>(()=>{try{if(localStorage.getItem("critterRescue.darkMode")==="on")document.documentElement.classList.add("dark-mode")}catch(_){}})();</script>
+<script>(()=>{try{if(!window.NTDaily&&!localStorage.getItem("critterRescue.sharedColor")){if(localStorage.getItem("critterRescue.darkMode")==="on"&&window.NTColorMode?.mode()==="system")NTColorMode.set("dark");localStorage.setItem("critterRescue.sharedColor","1")}}catch(_){}})();</script>
 <style>
 @import url('/fonts/fonts.css');
 :root{color-scheme:light;--ink:#213451;--muted:#687b90;--navy:#182d4b;--blue:#5275c7;--mint:#60cba7;--cream:#fbfaf4;--tile:#d8e4d5;--tile-dark:#c5d4c7;--accent:#8062e8;--accent-dark:#6848d5;--accent-soft:#f48bbc;--accent-tint:#f3efff}
@@ -196,7 +196,7 @@ html.dark-mode .home,html.dark-mode .settings,html.dark-mode .kicker,html.dark-m
 html.dark-mode .board-card,html.dark-mode .side-card{box-shadow:0 17px 45px #0005}
 html.dark-mode .select-wrap,html.dark-mode .mode,html.dark-mode .setting-row,html.dark-mode .settings-guide,html.dark-mode .rule,html.dark-mode .avatar-option,html.dark-mode .palette-option,html.dark-mode .secondary{background:#243845!important;color:#edf2f8;border-color:#465f6c}
 html.dark-mode select{color:#edf2f8;background:#243845}
-html.dark-mode .stats .stat{background:#253844;color:#edf2f8}
+html.dark-mode .stats .stat{background:#253844;color:#edf2f8}html.dark-mode .stats .stat-value{color:#edf2f8}html.dark-mode .stats .stat-label{color:#a9bcc6}
 html.dark-mode .stat-label,html.dark-mode .intro,html.dark-mode .daily-note,html.dark-mode .setting-row small,html.dark-mode .guide-copy,html.dark-mode .campaign-status,html.dark-mode .kicker{color:#b7c6d0}
 html.dark-mode .status{background:#243845;color:#d2e0e7}
 html.dark-mode .status.good{background:#1d4338;color:#baf0d1}
@@ -336,7 +336,7 @@ function renderPaletteOptions(){const root=document.getElementById("paletteGrid"
 function setGamePalette(name){gamePalette=palettes.some(p=>p.name===name)?name:palettes[0].name;applyGamePalette();renderPaletteOptions();try{localStorage.setItem(rescueKey("critterRescue.palette"),gamePalette)}catch(_){}}
 function renderAvatarOptions(){const root=document.getElementById("avatarGrid");if(!root)return;root.innerHTML=rescueAvatars.map(([emoji,name])=>'<button type="button" class="avatar-option" data-avatar="'+emoji+'" aria-label="'+name+' avatar" aria-pressed="'+(emoji===gameAvatar)+'">'+emoji+'<small>'+name+'</small></button>').join("");root.querySelectorAll("button[data-avatar]").forEach(button=>button.addEventListener("click",()=>setGameAvatar(button.dataset.avatar)))}
 function setGameAvatar(emoji){gameAvatar=rescueAvatars.some(([choice])=>choice===emoji)?emoji:rescueAvatars[0][0];storeValue("critterRescue.avatar",gameAvatar);renderAvatarOptions()}
-function loadPreferences(){document.documentElement.classList.toggle("dark-mode",packDaily?.dark??(localStorage.getItem("critterRescue.darkMode")==="on"));soundEnabled=localStorage.getItem("critterRescue.sound")==="on";gameAvatar=readStored("critterRescue.avatar","🦊");if(!rescueAvatars.some(([emoji])=>emoji===gameAvatar))gameAvatar=rescueAvatars[0][0];gamePalette=localStorage.getItem("critterRescue.palette")||"Violet Bloom";if(!palettes.some(p=>p.name===gamePalette))gamePalette=palettes[0].name;cluePalette=localStorage.getItem("critterRescue.cluePalette")==="accessible"?"accessible":"classic";document.documentElement.classList.toggle("clue-accessible",cluePalette==="accessible");applyGamePalette()}
+function loadPreferences(){if(packDaily||!window.NTColorMode)document.documentElement.classList.toggle("dark-mode",packDaily?.dark??(localStorage.getItem("critterRescue.darkMode")==="on"));soundEnabled=localStorage.getItem("critterRescue.sound")==="on";gameAvatar=readStored("critterRescue.avatar","🦊");if(!rescueAvatars.some(([emoji])=>emoji===gameAvatar))gameAvatar=rescueAvatars[0][0];gamePalette=localStorage.getItem("critterRescue.palette")||"Violet Bloom";if(!palettes.some(p=>p.name===gamePalette))gamePalette=palettes[0].name;cluePalette=localStorage.getItem("critterRescue.cluePalette")==="accessible"?"accessible":"classic";document.documentElement.classList.toggle("clue-accessible",cluePalette==="accessible");applyGamePalette()}
 function setSoundEnabled(on){soundEnabled=!!on;try{localStorage.setItem(rescueKey("critterRescue.sound"),soundEnabled?"on":"off")}catch(_){}}
 function setCluePalette(value){cluePalette=value==="accessible"?"accessible":"classic";document.documentElement.classList.toggle("clue-accessible",cluePalette==="accessible");try{localStorage.setItem(rescueKey("critterRescue.cluePalette"),cluePalette)}catch(_){}}
 function playCue(kind){if(!soundEnabled)return;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;if(!audioContext)audioContext=new Audio();if(audioContext.state==="suspended")audioContext.resume();const patterns={step:[[430,.07]],rescue:[[660,.09],[880,.12]],hazard:[[210,.18]],win:[[523,.1],[659,.1],[784,.16]],assist:[[740,.08]]};const notes=patterns[kind]||patterns.step;let at=audioContext.currentTime;for(const [hz,duration] of notes){const osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.type="sine";osc.frequency.setValueAtTime(hz,at);gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(.045,at+.012);gain.gain.exponentialRampToValueAtTime(.0001,at+duration);osc.connect(gain);gain.connect(audioContext.destination);osc.start(at);osc.stop(at+duration);at+=duration*.72}}catch(_){}}
@@ -356,7 +356,7 @@ function setMotion(on){try{localStorage.setItem(rescueKey("critterRescue.motion"
 setMotion(getMotion());
 const dialog=document.getElementById("settingsDialog"),darkModeToggle=document.getElementById("darkModeToggle"),toggle=document.getElementById("motionToggle"),soundToggle=document.getElementById("soundToggle"),clueSelect=document.getElementById("cluePaletteSelect"),sizePreference=document.getElementById("sizePreference"),hazardDialog=document.getElementById("hazardDialog"),winDialog=document.getElementById("winDialog");
 document.getElementById("settingsButton").addEventListener("click",()=>{darkModeToggle.checked=document.documentElement.classList.contains("dark-mode");toggle.checked=getMotion();soundToggle.checked=soundEnabled;clueSelect.value=cluePalette;sizePreference.value=String(readStored("critterRescue.boardSize",8));renderPaletteOptions();renderAvatarOptions();dialog.showModal()});
-darkModeToggle.addEventListener("change",()=>{document.documentElement.classList.toggle("dark-mode",darkModeToggle.checked);try{localStorage.setItem(rescueKey("critterRescue.darkMode"),darkModeToggle.checked?"on":"off")}catch(_){}});document.getElementById("closeSettings").addEventListener("click",()=>dialog.close());document.getElementById("replayTutorial").addEventListener("click",()=>{dialog.close();showTutorial()});document.getElementById("retryHazard").addEventListener("click",()=>{hazardDialog.close();makeBoard()});document.getElementById("winNext").addEventListener("click",playNextGame);document.getElementById("winReplay").addEventListener("click",replayTrail);
+darkModeToggle.addEventListener("change",()=>{if(!packDaily&&window.NTColorMode){NTColorMode.set(darkModeToggle.checked?"dark":"light");return}document.documentElement.classList.toggle("dark-mode",darkModeToggle.checked);try{localStorage.setItem(rescueKey("critterRescue.darkMode"),darkModeToggle.checked?"on":"off")}catch(_){}});document.getElementById("closeSettings").addEventListener("click",()=>dialog.close());document.getElementById("replayTutorial").addEventListener("click",()=>{dialog.close();showTutorial()});document.getElementById("retryHazard").addEventListener("click",()=>{hazardDialog.close();makeBoard()});document.getElementById("winNext").addEventListener("click",playNextGame);document.getElementById("winReplay").addEventListener("click",replayTrail);
 dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close()});
 toggle.addEventListener("change",()=>setMotion(toggle.checked));soundToggle.addEventListener("change",()=>setSoundEnabled(soundToggle.checked));clueSelect.addEventListener("change",()=>setCluePalette(clueSelect.value));sizePreference.addEventListener("change",()=>{storeValue("critterRescue.boardSize",Number(sizePreference.value));if(!dailyMode){document.getElementById("sizeSelect").value=sizePreference.value;makeBoard()}});
 // One adjacency rule for generation, solving, flood fill, and displayed clues.
@@ -571,7 +571,7 @@ if(packDaily){
 makeBoard();renderJournal();try{if(!packDaily&&localStorage.getItem("critterRescue.tutorialSeen")!=="yes")showTutorial()}catch(_){}
 })();
 </script>
-<script type="module">if(!window.NTDaily)import("/cloud-save.js?v=portfolio-cloud-v1").then(({startCloudSync})=>startCloudSync("critterRescue")).catch(()=>{})</script>
+<script type="module">/* Shared settings and cloud save through the portfolio shell, without its top bar (this game keeps its own header). */if(!window.NTDaily)import("/portfolio-shell.js").then(({mountPortfolioShell})=>mountPortfolioShell({gameId:"critterRescue",title:"Critter Rescue",bar:false})).catch(()=>{})</script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("/service-worker.js", { scope: "/" }).catch(() => {}));

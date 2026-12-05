@@ -160,7 +160,10 @@ export async function mountPortfolioShell(options = {}) {
   const daily = options.daily;
   const themes = Array.isArray(options.themes) ? options.themes.filter(theme =>
     theme && /^[a-z][a-z0-9-]{0,47}$/.test(theme.id) && typeof theme.label === "string") : [];
-  installStyles();
+  // bar: false mounts the shell without its top bar, for games that keep their own header: shared
+  // settings and cloud sync only.
+  const showBar = options.bar !== false;
+  if (showBar) installStyles();
 
   const shell = element("header", { className: "portfolio-shell", "aria-label": "Game portfolio bar" });
   const brand = element("div", { className: "portfolio-shell__brand" });
@@ -197,7 +200,7 @@ export async function mountPortfolioShell(options = {}) {
   actions.append(element("a", { className: "portfolio-shell__feedback", href: "/privacy/" }, "Privacy"));
   actions.append(element("a", { className: "portfolio-shell__feedback", href: location.pathname, role: "button", "data-nt-share": "", "aria-label": "Share this game" }, "Share"));
   shell.append(brand, settingsToggle, actions);
-  host.prepend(shell);
+  if (showBar) host.prepend(shell);
 
   const setSettingsOpen = open => {
     actions.hidden = !open;
@@ -208,10 +211,15 @@ export async function mountPortfolioShell(options = {}) {
   settingsToggle.addEventListener("click", () => setSettingsOpen(actions.hidden));
   const outsideClose = event => { if (!shell.contains(event.target)) setSettingsOpen(false); };
   const escapeClose = event => { if (event.key === "Escape" && !actions.hidden) { setSettingsOpen(false); settingsToggle.focus(); } };
-  document.addEventListener("pointerdown", outsideClose);
-  document.addEventListener("keydown", escapeClose);
+  if (showBar) {
+    document.addEventListener("pointerdown", outsideClose);
+    document.addEventListener("keydown", escapeClose);
+  }
 
   let current = readLocalSettings().settings;
+  // Colour mode is shared with pages outside the shell through public/color-mode.js: start from its answer.
+  const colorMode = daily ? null : window.NTColorMode;
+  if (colorMode) current = normalizeSettings({ ...current, appearance: { ...current.appearance, colorMode: colorMode.mode() } });
   if (daily) current = normalizeSettings({
     ...current,
     appearance: {...current.appearance, colorMode: daily.colorMode},
@@ -224,6 +232,11 @@ export async function mountPortfolioShell(options = {}) {
   const publish = next => {
     current = normalizeSettings(next);
     applySettings(current, gameId, themes);
+    if (colorMode) {
+      // The shell may have stored the new mode already; set() also updates the other store and the page.
+      if (colorMode.mode() !== current.appearance.colorMode) colorMode.set(current.appearance.colorMode, { stamp: false });
+      else colorMode.apply();
+    }
     if (themeSelect) themeSelect.value = themes.find(theme => theme.id === current.themeByGame[gameId])?.id || themes[0]?.id || "";
     if (modeSelect) modeSelect.value = current.appearance.colorMode;
     if (motionSelect) motionSelect.value = current.accessibility.motion;
@@ -265,13 +278,19 @@ export async function mountPortfolioShell(options = {}) {
   if (motionSelect) motionSelect.addEventListener("change", () => save({ accessibility: { motion: motionSelect.value } }));
   if (scaleSelect) scaleSelect.addEventListener("change", () => save({ accessibility: { textScale: Number(scaleSelect.value) } }));
   publish(current);
+  // A colour choice made on another page or tab (public/color-mode.js) reaches this game too.
+  const colorModeChanged = event => {
+    const mode = event.detail?.mode;
+    if (mode && mode !== current.appearance.colorMode) publish({ ...current, appearance: { ...current.appearance, colorMode: mode } });
+  };
+  if (colorMode) document.addEventListener("nt:color-mode", colorModeChanged);
 
   const connectCloud = () => {
     if (disposed || cloudConnected) return Promise.resolve();
     if (cloudConnectPromise) return cloudConnectPromise;
     cloudConnectPromise = (async () => {
       const cloud = await loadCloudServices();
-      cloud.registerCloudSaveGame(gameId, options.storageKeys || [gameId]);
+      if (options.storageKeys) cloud.registerCloudSaveGame(gameId, options.storageKeys);
       await cloud.startCloudSync(gameId);
       if (disposed) return;
       cloudConnected = true;
@@ -310,6 +329,7 @@ export async function mountPortfolioShell(options = {}) {
     updateSettings: save,
     dispose() {
       disposed = true;
+      document.removeEventListener("nt:color-mode", colorModeChanged);
       authUnsubscribe();
       window.removeEventListener("online", onlineHandler);
       media?.removeEventListener?.("change", mediaHandler);

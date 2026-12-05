@@ -39,7 +39,7 @@ Done when one command builds `dist/` locally, a byte-for-byte match of what depl
 
 ## Phase 3: finish the portfolio shell
 
-Migrate Match, Rescue and Starlight to `mountPortfolioShell` as described in `docs/PORTFOLIO-GAME-SHELL.md`. That gives all games the same settings, cloud save, update prompt and analytics events, and lets `cloud-save.js` drop its direct-call paths. Add one shared smoke test (below) that opens every game and checks the shell mounted.
+**Status: done.** Match Garden, Critter Rescue and Starlight Tracer mount the shell with `bar: false` (they keep their own headers), so they get shared settings sync instead of calling cloud save directly. One shared colour mode (`public/color-mode.js`) replaces four separate dark-mode stores: with nothing saved every page follows the phone, and a choice in any game reaches every page. This fixed Great Flow and Rebuild ignoring a dark phone on "System", Match and Rescue keeping their own switches, and Network Tycoon's settings save undoing a dark-mode change. `tests/color-mode.test.mjs` covers it. Still per game: motion preferences (Match and Rescue have their own) and adding the shell bar to the three games, if wanted.
 
 ## Phase 4: a test harness in the repo and in CI
 
