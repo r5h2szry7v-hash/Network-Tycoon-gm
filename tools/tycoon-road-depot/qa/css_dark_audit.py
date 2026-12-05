@@ -1,6 +1,7 @@
 # Lists CSS rules that paint a light background with no dark-mode override for the same selector.
 import re,sys,tinycss2
-html=open('/home/claude/network-tycoon-gm/tycoon-src/page.html').read()
+import os
+html=open(os.path.join(os.environ.get('QA_REPO', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')), 'tycoon-src', 'page.html')).read()
 css='\n'.join(re.findall(r'<style[^>]*>(.*?)</style>',html,re.S))
 rules=tinycss2.parse_stylesheet(css,skip_comments=True,skip_whitespace=True)
 def flat(rs,out):

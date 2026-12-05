@@ -1,8 +1,7 @@
 # Phone-size shots of the road for the 2.5D work. usage: python3 shot25d.py prefix [save] [days...]
 import asyncio,sys,json
-sys.path.insert(0,'/home/claude/tools')
 from common import *
-saves=json.load(open('/home/claude/work/saves.json'))
+saves=json.load(open('saves.json'))
 pref=sys.argv[1];save=sys.argv[2] if len(sys.argv)>2 else 'big';days=[float(x) for x in sys.argv[3:]] or [0.3]
 async def main():
     async with async_playwright() as p:
@@ -12,7 +11,7 @@ async def main():
         await page.evaluate("()=>{for(let i=0;i<4;i++){if(document.getElementById('modal').classList.contains('hidden'))break;document.getElementById('modal-close').click()}}")
         for i,d in enumerate(days):
             await page.evaluate(f"()=>{{window.__routeViewDay={d}}}");await page.wait_for_timeout(2500)
-            await page.screenshot(path=f'/home/claude/shots/{pref}-{i}.png')
+            await page.screenshot(path=f'{SHOTS}/{pref}-{i}.png')
         logs=[l for l in logs if 'willReadFrequently' not in l];print('console',logs or 'clean')
         await b.close()
 asyncio.run(main())

@@ -5,15 +5,14 @@ usage: python3 popup_sweep.py dark|light [--shots] [--verbose] [--owners] [--onl
 Prints a line for each card that fails ("card: <name> N low|not opened|error ...", --verbose for all) and a "popup contrast" summary.
 In dark mode it also flags bright panels left inside a pop-up ("glare ...")."""
 import asyncio, sys, json, re
-sys.path.insert(0, '/home/claude/tools')
 from common import *
 sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from pixel_contrast import pixel_contrast
-saves = json.load(open('/home/claude/work/saves.json'))
+saves = json.load(open('saves.json'))
 KEY = 'network-tycoon-prototype-v2'; PREF = 'network-tycoon-player-preferences-v1'
 MODE = sys.argv[1] if len(sys.argv) > 1 else 'dark'; SHOTS_ON = '--shots' in sys.argv
 ONLY = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
-CONTRAST = re.search(r'CONTRAST = r"""(.*?)"""', open('/home/claude/work/contrast_sweep.py').read(), re.S).group(1).replace('←→·•✓]', '←→·•✓\\u{FE0F}\\u{200D}]')  # emoji with variation selectors are pictures, not text
+CONTRAST = re.search(r'CONTRAST = r"""(.*?)"""', open('contrast_sweep.py').read(), re.S).group(1).replace('←→·•✓]', '←→·•✓\\u{FE0F}\\u{200D}]')  # emoji with variation selectors are pictures, not text
 
 FUNCS = ('showCEOInsights showTownspeopleInsights showTerritoryOpportunities showNetworkCareDesk showCashFlowDesk '
          'showReputationDesk showInventory openTerritorySupplyShop prepareTerritoryItemUse useTerritorySupplyItem showMapFinds showBankruptcy '

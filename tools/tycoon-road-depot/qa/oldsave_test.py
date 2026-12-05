@@ -3,9 +3,9 @@ their own Next-month button) to make real saves, then loads each save into the r
 that it opens on the road, drives a month, opens the Depot and every room, and logs no errors.
 usage: python3 oldsave_test.py [sha ...]   (old pages are copied into the build under /oldtycoon/<sha>/)"""
 import asyncio, sys, json, os, subprocess
-sys.path.insert(0, '/home/claude/tools')
 from common import *
-REPO = '/home/claude/network-tycoon-gm'; PUB = '/home/claude/build/public'
+# The repo (for git history) and the built site folder the server serves (run_all.sh sets both).
+REPO = os.environ.get('QA_REPO', '.'); PUB = os.environ.get('QA_SITE_DIR', 'dist')
 KEY = 'network-tycoon-prototype-v2'
 # (commit, date, what changed) — oldest available first; 9a3c78d is what main serves today
 VERSIONS = [('9c65f90', '11-14', 'oldest in history'), ('2266a00', '11-16', 'loan balances'), ('8b4921e', '11-25', 'Story pacing'),

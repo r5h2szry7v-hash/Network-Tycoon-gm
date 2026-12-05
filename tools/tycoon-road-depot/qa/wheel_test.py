@@ -4,7 +4,6 @@ then back to the top, then tap a row and use the arrow keys. The highlighted cho
 centered row must agree, and the last choice must be reachable.
 usage: python3 wheel_test.py [--shots]"""
 import asyncio, sys, json
-sys.path.insert(0, '/home/claude/tools')
 from common import *
 WHEELS = ['first-wheel', 'second-wheel', 'company-first-wheel', 'company-second-wheel', 'company-logo-wheel']
 STATE = """id=>{const el=document.getElementById(id),opts=[...el.querySelectorAll('.wheel-option')],act=opts.findIndex(o=>o.classList.contains('active'));
@@ -21,7 +20,7 @@ async def scroll_to(page, wid, direction):
 
 
 async def run(p, size, shots):
-    b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+    b = await launch(p)
     phone_size = size[0] < 500
     ctx = await b.new_context(viewport={'width': size[0], 'height': size[1]}, device_scale_factor=2, is_mobile=phone_size, has_touch=phone_size, service_workers='block')
     await ctx.route('**/*', lambda r: r.abort() if any(x in r.request.url for x in EXTERNAL) else r.continue_())

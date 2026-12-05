@@ -1,9 +1,8 @@
 """Accessibility audit of the road and Depot: tap targets under 44 px, controls without names,
 the canvas alternative (road list), keyboard focus on cards and sheets."""
 import asyncio, sys, json
-sys.path.insert(0, '/home/claude/tools')
 from common import *
-saves = json.load(open('/home/claude/work/saves.json'))
+saves = json.load(open('saves.json'))
 KEY = 'network-tycoon-prototype-v2'
 SCOPE_TAPS = TAPS.replace('.filter(x=>x.w<44||x.h<44)','.filter(x=>(x.w<44||x.h<44)&&x.w>1)').replace("document.querySelectorAll('button,a,[role=button],input,select,summary')", "document.querySelectorAll('#route-view button,#route-view a,#route-view [role=button],#route-view input,#route-view select,.nt-coach button,.rv-card button')")
 NONAME = "()=>[...document.querySelectorAll('#route-view button,#route-view a,#route-view [role=button]')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&!(e.getAttribute('aria-label')||e.textContent.replace(/[\\p{Extended_Pictographic}\\s‹›×]/gu,'').trim())}).map(e=>e.outerHTML.slice(0,90))"

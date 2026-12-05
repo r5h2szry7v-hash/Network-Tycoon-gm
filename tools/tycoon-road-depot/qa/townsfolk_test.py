@@ -5,9 +5,8 @@
 3. A save from before townsfolk ('tfold') stays quiet for the first months after load.
 usage: python3 townsfolk_test.py [--shots]"""
 import asyncio, sys, json
-sys.path.insert(0, '/home/claude/tools')
 from common import *
-saves = json.load(open('/home/claude/work/saves.json'))
+saves = json.load(open('saves.json'))
 KEY = 'network-tycoon-prototype-v2'
 ST = "()=>{const s=JSON.parse(localStorage.getItem('network-tycoon-prototype-v2')||'null');const r=document.getElementById('route-view');return {month:s?.month,tf:s?.townsfolk?{letters:s.townsfolk.letters,quiet:s.townsfolk.quietUntil,stages:Object.fromEntries(Object.entries(s.townsfolk.people).map(([k,v])=>[k,v.stage]))}:null,tray:r?[...r.querySelectorAll('.rv-chip strong')].map(e=>e.textContent):[],letter:document.querySelector('.rv-letter')?{from:document.querySelector('.rv-letter strong').textContent,text:document.querySelector('.rv-letter-text').textContent,acts:[...document.querySelectorAll('.rv-letter .rv-card-acts button')].map(b=>b.textContent)}:null,modal:document.getElementById('modal').classList.contains('hidden')?null:document.getElementById('modal-title').textContent,coach:document.querySelector('.nt-coach p')?.textContent}}"
 CLOSE = "()=>{for(let i=0;i<4;i++){if(document.getElementById('modal').classList.contains('hidden'))break;document.getElementById('modal-close').click()}}"

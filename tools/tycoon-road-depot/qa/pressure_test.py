@@ -5,9 +5,8 @@
 - herald save: driving into the next month brings the rumor ribbon and then the campaign start.
 usage: python3 pressure_test.py [--shots]"""
 import asyncio, sys, json
-sys.path.insert(0, '/home/claude/tools')
 from common import *
-saves = json.load(open('/home/claude/work/saves.json'))
+saves = json.load(open('saves.json'))
 KEY = 'network-tycoon-prototype-v2'; PREF = 'network-tycoon-player-preferences-v1'
 ST = "()=>{const s=JSON.parse(localStorage.getItem('network-tycoon-prototype-v2'));const r=document.getElementById('route-view');const rib=r.querySelector('[data-rv-ribbon]');return {month:s.month,cash:Math.round(s.cash),rr:s.rivalReturn,tray:[...r.querySelectorAll('.rv-chip strong')].map(e=>e.textContent),ribbon:rib.classList.contains('hide')?null:rib.textContent,modal:document.getElementById('modal').classList.contains('hidden')?null:document.getElementById('modal-title').textContent}}"
 DL = "()=>(window.dataLayer||[]).filter(e=>e.event==='rival_campaign').map(e=>e.nt_kind)"

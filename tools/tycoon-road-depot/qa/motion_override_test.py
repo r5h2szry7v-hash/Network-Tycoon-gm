@@ -1,9 +1,8 @@
 """Device asks for reduced motion; the player turns on "Ignore device reduced-motion setting" in Settings
 (Depot ⌂ Home menu → Settings). Full motion should return on the road and stay on after a reload."""
 import asyncio, sys, json
-sys.path.insert(0, '/home/claude/tools')
 from common import *
-saves = json.load(open('/home/claude/work/saves.json'))
+saves = json.load(open('saves.json'))
 KEY = 'network-tycoon-prototype-v2'; PREF = 'network-tycoon-player-preferences-v1'
 # smooth driving = the road moves between frames inside a week; still = it only jumps once per week
 MOTION = """async()=>{const c=document.querySelector('#route-view canvas');const a=c.toDataURL();await new Promise(r=>setTimeout(r,250));const b=c.toDataURL();

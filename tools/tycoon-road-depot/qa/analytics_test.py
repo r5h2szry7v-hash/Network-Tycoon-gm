@@ -1,8 +1,7 @@
 """Road + Depot analytics: drive a save and check the events that reach window.dataLayer."""
 import asyncio, sys, json
-sys.path.insert(0, '/home/claude/tools'); sys.path.insert(0, '/home/claude/work')
 from common import *
-saves = json.load(open('/home/claude/work/saves.json'))
+saves = json.load(open('saves.json'))
 KEY = 'network-tycoon-prototype-v2'
 async def open_save(ctx, name):
     page = await ctx.new_page(); logs = []; watch(page, logs)

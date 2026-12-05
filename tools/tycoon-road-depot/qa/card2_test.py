@@ -1,5 +1,4 @@
 import asyncio,sys,json
-sys.path.insert(0,'/home/claude/tools')
 from common import *
 exec(open('dp_test.py').read().split('async def main')[0].split('from common import *')[1])
 CARD="()=>{const c=document.querySelector('.rv-card');return c?{title:c.querySelector('strong').textContent,badge:c.querySelector('b').textContent,acts:[...c.querySelectorAll('[data-rv-act]')].map(b=>b.textContent+(b.disabled?' (off)':''))}:null}"

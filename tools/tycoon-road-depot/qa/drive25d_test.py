@@ -1,8 +1,7 @@
-# 2.5D road: vehicles, seasons, day/night, dog reactions. Phone-size shots into /home/claude/shots/d25-*.png
+# 2.5D road: vehicles, seasons, day/night, dog reactions. Phone-size shots into $QA_SHOTS/d25-*.png
 import asyncio,sys,json,copy
-sys.path.insert(0,'/home/claude/tools')
 from common import *
-saves=json.load(open('/home/claude/work/saves.json'))
+saves=json.load(open('saves.json'))
 def variant(name,vehicle=None,month=None):
     s=json.loads(saves[name]);g=s.get('game',s)
     if vehicle:g['shop']['vehicle']=vehicle;g['shop']['vehicles']=list(set((g['shop'].get('vehicles') or ['bucket'])+[vehicle]))
@@ -19,17 +18,17 @@ async def main():
     async with async_playwright() as p:
         if what in('all','vehicles'):
             for v in['bucket','pickup','van','rig','ev','bus']:
-                b,page,logs=await boot(p,variant('big',v,6),0.35);await page.wait_for_timeout(1800);await page.screenshot(path=f'/home/claude/shots/d25-veh-{v}.png');allogs+=logs;await b.close()
+                b,page,logs=await boot(p,variant('big',v,6),0.35);await page.wait_for_timeout(1800);await page.screenshot(path=f'{SHOTS}/d25-veh-{v}.png');allogs+=logs;await b.close()
         if what in('all','seasons'):
             for m,d in[(3,0.3),(6,0.7),(8,0.32),(8,0.9)]:
-                b,page,logs=await boot(p,variant('big',None,m),d);await page.wait_for_timeout(1800);await page.screenshot(path=f'/home/claude/shots/d25-season-{m}-{d}.png');allogs+=logs;await b.close()
+                b,page,logs=await boot(p,variant('big',None,m),d);await page.wait_for_timeout(1800);await page.screenshot(path=f'{SHOTS}/d25-season-{m}-{d}.png');allogs+=logs;await b.close()
         if what in('all','dogs'):
             b,page,logs=await boot(p,variant('big','van',6),0.4);await page.wait_for_timeout(1200)
             await page.evaluate("()=>document.querySelector('[data-rv-play]').click()")
             for kind in['hop','duck','tilt','wiggle']:
                 await page.evaluate(f"()=>window.__routeView.dog('both','{kind}')")
                 for f,ms in enumerate([120,200,250]):
-                    await page.wait_for_timeout(ms);await page.screenshot(path=f'/home/claude/shots/d25-dog-{kind}-{f}.png',clip={'x':95,'y':400,'width':200,'height':170})
+                    await page.wait_for_timeout(ms);await page.screenshot(path=f'{SHOTS}/d25-dog-{kind}-{f}.png',clip={'x':95,'y':400,'width':200,'height':170})
             allogs+=logs;await b.close()
     print('console',allogs or 'clean')
 asyncio.run(main())

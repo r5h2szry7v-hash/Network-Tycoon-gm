@@ -1,7 +1,6 @@
 import asyncio,sys,json
-sys.path.insert(0,'/home/claude/tools')
 from common import *
-saves=json.load(open('/home/claude/work/saves.json'));waves=json.load(open('/home/claude/wavesaves.json'))
+saves=json.load(open('saves.json'));waves=json.load(open('wavesaves.json'))
 KEY='network-tycoon-prototype-v2'
 MODAL="()=>document.getElementById('modal').classList.contains('hidden')?null:document.getElementById('modal-title').textContent"
 async def open_raw(ctx,raw):

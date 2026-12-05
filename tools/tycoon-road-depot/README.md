@@ -4,8 +4,9 @@ Test tooling for Network Tycoon (the source is in `tycoon-src/`). See `docs/NETW
 
 | File | What it is |
 | --- | --- |
-| `setup.sh` | Fresh-session setup: QA harness from `chore/qa-harness`, working folder `/home/claude/work`, engine modules, test saves. |
-| `qa/run_all.sh` | Full phone-size regression (Playwright + Chrome via the QA harness). |
+| `qa/run_all.sh` | Full phone-size regression: builds and serves `dist/` if needed, makes the test saves from `tycoon-src/modules`, runs every test and exits 1 naming any that crashed, timed out or reported a problem. Options are listed at the top of the script. CI runs it in `.github/workflows/tycoon-qa.yml`. |
+| `qa/common.py`, `qa/mockfb/` | The phone-size browser and console watcher every test uses, and Firebase stand-ins (from the old `chore/qa-harness` branch). |
+| `qa/requirements.txt` | Python packages: `pip install -r tools/tycoon-road-depot/qa/requirements.txt`. |
 | `qa/*.py`, `qa/*.mjs` | Individual tests and save generators. |
 | `qa/analytics_test.py` | Drives the road and Depot and checks the events in `dataLayer`. |
 | `qa/a11y_test.py` | Tap sizes, unnamed controls, the road list for screen readers, card and sheet focus. |
@@ -18,7 +19,7 @@ Test tooling for Network Tycoon (the source is in `tycoon-src/`). See `docs/NETW
 | `qa/home_test.py` | Home page: new and returning player, Keep driving, How to play, Settings and Hall of Fame, contrast in light and dark, tap sizes, Reduce Motion. |
 | `qa/wheel_test.py` | New town setup: every name and logo picker reaches every choice (mouse wheel down and up, tap, arrow keys, End) at phone and desktop size. |
 
-Workflow: edit `tycoon-src/`, run `python3 tycoon-src/build.py`, run `run_all.sh`, commit the sources with `index.html`.
+Workflow: edit `tycoon-src/`, run `python3 tycoon-src/build.py` and `python3 scripts/build_site.py`, run `bash tools/tycoon-road-depot/qa/run_all.sh`, commit the sources with `index.html`.
 
 | `qa/drive25d_test.py` | 2.5D road: all six vehicles, seasons, day and night, dog reactions (shots `d25-*`). |
 | `qa/film_test.py` | Strip of road frames while driving, to spot stretching. `film_test.py big film 16 1200` |

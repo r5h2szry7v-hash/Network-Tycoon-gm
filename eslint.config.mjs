@@ -10,7 +10,7 @@ import html from "eslint-plugin-html";
 const portfolioGlobals = {NTColorMode: "readonly", NTDaily: "readonly", StarlightApp: "readonly"};
 
 export default [
-  {ignores: ["dist/**", "node_modules/**", "archive/**", "public/**/*.min.js"]},
+  {ignores: ["dist/**", "node_modules/**", ".qa-work/**", "archive/**", "public/**/*.min.js"]},
   js.configs.recommended,
   {
     rules: {
@@ -63,5 +63,10 @@ export default [
   {
     files: ["scripts/**/*.js", "tools/**/*.js"],
     languageOptions: {sourceType: "commonjs", globals: {...globals.node}},
+  },
+  // Firebase stand-ins the road + Depot tests serve in place of the real SDK modules.
+  {
+    files: ["tools/tycoon-road-depot/qa/mockfb/*.js"],
+    languageOptions: {sourceType: "module", globals: {...globals.browser}},
   },
 ];

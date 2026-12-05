@@ -5,9 +5,8 @@
 6. A brand-new town (month < 3) never replays.
 usage: python3 recap_test.py [--shots]"""
 import asyncio, sys, json
-sys.path.insert(0, '/home/claude/tools')
 from common import *
-saves = json.load(open('/home/claude/work/saves.json'))
+saves = json.load(open('saves.json'))
 KEY = 'network-tycoon-prototype-v2'; PREF = 'network-tycoon-route-view-v1'
 RC = "()=>{const p=document.querySelector('.rc-panel');return p?{months:[...p.querySelectorAll('.rc-month')].map(m=>m.innerText.replace(/\\n/g,' | ')),summary:p.querySelector('.rc-sum')?.innerText.replace(/\\n/g,' | ')||null,button:p.querySelector('[data-rc-go]').textContent,focus:p.contains(document.activeElement)}:null}"
 DL = "()=>(window.dataLayer||[]).filter(e=>e.event==='road_action'&&/^recap/.test(e.nt_kind||'')).map(e=>e.nt_kind)"

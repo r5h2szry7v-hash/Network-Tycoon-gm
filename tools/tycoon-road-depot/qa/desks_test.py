@@ -2,9 +2,8 @@
 Inside each desk, every enabled button is pressed once (the desk is reopened after anything that changes it).
 Reports page errors and console errors per desk.  usage: python3 desks_test.py [save name ...]"""
 import asyncio, sys, json
-sys.path.insert(0, '/home/claude/tools')
 from common import *
-saves = json.load(open('/home/claude/work/saves.json'))
+saves = json.load(open('saves.json'))
 KEY = 'network-tycoon-prototype-v2'
 stacks = []
 dump = {}

@@ -1,7 +1,6 @@
 import asyncio,sys,json
-sys.path.insert(0,'/home/claude/tools')
 from common import *
-saves=json.load(open('/home/claude/work/saves.json'))
+saves=json.load(open('saves.json'))
 s=json.loads(saves['big']);g=s.get('game',s);g['month']=int(sys.argv[2]) if len(sys.argv)>2 else 6;save=json.dumps(s)
 day=float(sys.argv[3]) if len(sys.argv)>3 else 0.3
 async def main():
@@ -15,7 +14,7 @@ async def main():
             await page.evaluate("()=>document.querySelector('[data-dp-room=build]').click()");await page.wait_for_timeout(400)
             ok=await page.evaluate("(n)=>{const b=[...document.querySelectorAll('[data-dp-district]')].find(x=>x.textContent.includes(n));if(b)b.click();return !!b}",name);await page.wait_for_timeout(500)
             el=await page.query_selector('.dp-lotview')
-            if ok and el: await el.screenshot(path=f'/home/claude/shots/lot-{i}.png')
+            if ok and el: await el.screenshot(path=f'{SHOTS}/lot-{i}.png')
             print(name,ok,bool(el))
             await page.evaluate("()=>document.querySelector('[data-dp-close]')?.click()");await page.wait_for_timeout(300)
         print('console',logs or 'clean');await b.close()

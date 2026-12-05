@@ -1,7 +1,6 @@
 import asyncio,sys,json
-sys.path.insert(0,'/home/claude/tools')
 from common import *
-V=json.load(open('/home/claude/work/story_variants.json'));KEY='network-tycoon-prototype-v2'
+V=json.load(open('story_variants.json'));KEY='network-tycoon-prototype-v2'
 CARD="()=>{const c=document.getElementById('story-campaign-card');return {hidden:c.classList.contains('hidden'),eyebrow:c.querySelector('.eyebrow')?.textContent,title:c.querySelector('h3')?.textContent,buttons:[...c.querySelectorAll('button')].map(b=>b.textContent.trim())}}"
 ST="()=>{const s=JSON.parse(localStorage.getItem('network-tycoon-prototype-v2'));const c=document.querySelector('.nt-coach');return {chapter:s.storyCampaign.chapter,two:s.storyCampaign.storyTwoStarted,complete:s.storyCampaign.complete,exp:s.experience,tray:[...document.querySelectorAll('.rv-chip strong')].map(e=>e.textContent),coach:c?c.querySelector('p').textContent.slice(0,60):null,needs:[...document.querySelectorAll('.dp-need strong')].map(e=>e.textContent)}}"
 async def open_v(ctx,name):
