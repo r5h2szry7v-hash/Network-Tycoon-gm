@@ -310,7 +310,9 @@ html.dark-mode.clue-accessible .cell .num-1{color:#91d1ff}html.dark-mode.clue-ac
 <dialog id="settingsDialog"><div class="dialog-inner"><h2>Game settings</h2><p>Choose how Critter Rescue looks and sounds.</p><div class="setting-row avatar-setting"><span>Rescue celebration avatar<small>Choose one of Match Garden’s nine companions. Your pick celebrates every completed trail.</small><div class="avatar-grid" id="avatarGrid" role="group" aria-label="Rescue celebration avatar"></div></span></div><label class="setting-row toggle-row"><span>Dark mode<small>Use a darker palette across Critter Rescue.</small></span><input id="darkModeToggle" role="switch" type="checkbox"><span class="switch-track" aria-hidden="true"></span></label><label class="setting-row toggle-row"><span>Ignore device reduced-motion setting<small>Animations follow your device setting by default. Turn this on to animate even when your device requests reduced motion.</small></span><input id="motionToggle" role="switch" type="checkbox"><span class="switch-track" aria-hidden="true"></span></label><label class="setting-row toggle-row"><span>Sound effects<small>Soft, optional tones for reveals, rescues, and round results. Off by default.</small></span><input id="soundToggle" role="switch" type="checkbox"><span class="switch-track" aria-hidden="true"></span></label><div class="setting-row palette-row"><span>Game color palette<small>Choose one of Match Garden’s six color palettes.</small><div class="palette-grid" id="paletteGrid" role="group" aria-label="Game color palette"></div></span></div><label class="setting-row"><span>Number clue palette<small>Choose a color-safe high-contrast set for number clues.</small><select id="cluePaletteSelect" aria-label="Number clue palette"><option value="classic">Classic</option><option value="accessible">Color-safe</option></select></span></label><label class="setting-row"><span>Default trail size<small>Your choice is remembered on this device and syncs with your account.</small><select id="sizePreference" aria-label="Default trail size"><option value="6">Cozy · 6×6</option><option value="8">Wander · 8×8</option><option value="10">Explore · 10×10</option></select></span></label><details class="settings-guide"><summary>How to play</summary><p class="guide-copy">Each number tells you how many danger patches touch that tile, including diagonals.</p><div class="rules"><div class="rule"><span>👣</span><span><b>Clear trail</b> to reveal a tile and open connected clear ground.</span></div><div class="rule"><span>🪨</span><span><b>Mark danger</b> when clues tell you a patch is hidden there.</span></div><div class="rule"><span>🏡</span><span><b>Connect the trail home</b> by linking the starting tile, all three friends, and the glowing home marker.</span></div></div><p class="guide-copy">On touch screens, switch to Mark danger before tapping a tile you think is hazardous.</p><button class="secondary guide-replay" id="replayTutorial" type="button">▶ Replay the quick guide</button></details><div class="close-row"><button class="primary" id="closeSettings" type="button" style="width:auto">Done</button></div></div></dialog>
 <dialog id="hazardDialog" class="hazard-dialog"><div class="dialog-inner hazard-result"><div class="hazard-sad" role="img" aria-label="A sad cat">😿</div><h2>Oops, a danger patch!</h2><p>Everyone is safe at camp. Take a breath and try the trail again.</p><button class="primary" id="retryHazard" type="button">↻ Try again</button></div></dialog>
 <dialog id="winDialog" class="win-dialog" aria-labelledby="winTitle"><div class="win-card"><div class="win-confetti" aria-hidden="true">✦　✧　✿　✦　✧</div><div class="win-eyebrow">🌟 Rescue complete 🌟</div><div class="win-avatar" id="winAvatar" role="img" aria-label="Your celebration avatar">🦊</div><div class="win-stars" aria-hidden="true">★　★　★</div><h2 id="winTitle">Everyone made it home!</h2><div class="rescued-animals" id="rescuedAnimals" role="img" aria-label="Rescued animals" aria-live="polite"></div><div class="win-stats"><span id="winWorld">🌙 Moonlight Meadow</span><span id="winTime">⏱ 00:00</span></div><div class="win-actions"><button class="primary" id="winNext" type="button">🌈 Play next game</button><button class="secondary" id="winReplay" type="button">↻ Replay trail</button><a class="secondary win-home" id="winHome" href="/">⌂ Go back home</a></div></div></dialog>
+<script src="/rescue/rules.js"></script>
 <script>
+const R=window.RescueRules;
 (function(){
 "use strict";
 const worlds={
@@ -319,8 +321,8 @@ const worlds={
  autumn:{name:"Autumn Hollow",mark:"🍁",hazard:"🕳️",hazardSingular:"hidden burrow",hazardPlural:"hidden burrows",exitName:"Woodland Den",exitIcon:"🏡",homeMotifs:["🍂","🍄","💛"],homeBeat:"{critter} scampers home through a swirl of leaves!",groupHomeBeat:"The woodland crew tumbles home in a leaf parade!",gateBeat:"The Woodland Den glows warmly as the trail reaches it!",winBeat:"The woodland friends are snug and safe in their den.",winCardBeat:"A golden leaf parade led every friend safely home!",critters:["🦔","🐿️","🦝"],missions:["Follow the rustling leaf clues, find three woodland friends, and guide them to the den.","Read the nearby numbers, clear a winding trail, and lead the friends to their cozy home.","Find the forest friends among the fallen leaves and connect their path to Woodland Den."]},
  cloud:{name:"Cloudtop Grove",mark:"☁️",hazard:"⚡",hazardSingular:"storm pocket",hazardPlural:"storm pockets",exitName:"Safe Nest",exitIcon:"🪺",homeMotifs:["☁️","🌈","✨"],homeBeat:"{critter} floats home on a soft rainbow breeze!",groupHomeBeat:"The sky travelers drift home together on a cloud!",gateBeat:"The Safe Nest sparkles as your trail reaches the treetops!",winBeat:"The little travelers are safe together in their nest.",winCardBeat:"A rainbow breeze carried every sky friend home!",critters:["🐦","🐿️","🦋"],missions:["Follow the gentle breeze clues, find three sky friends, and guide them to the nest.","Read the nearby numbers, float along the clear trail, and bring every traveler to Safe Nest.","Trace a cloud path through the grove and lead all three friends to their cozy nest."]}
 };
-const levels={6:{hazards:5,introHazards:2,maxHazards:7,label:"Cozy"},8:{hazards:11,introHazards:6,maxHazards:14,label:"Wander"},10:{hazards:18,introHazards:11,maxHazards:22,label:"Explore"}};
- const difficultyRoundCount=10,difficultyWinsKey="critterRescue.difficultyWins";
+const levels=R.levels;
+ const difficultyWinsKey="critterRescue.difficultyWins";
 const worldOrder=["moon","reef","autumn","cloud"];
 // Each board size keeps its own win count, so a bigger board starts with its own gentle ramp.
 function loadWinsBySize(){const saved=readStored("critterRescue.difficultyWinsBySize",null);if(saved&&typeof saved==="object")return{6:Math.max(0,Number(saved[6])||0),8:Math.max(0,Number(saved[8])||0),10:Math.max(0,Number(saved[10])||0)};const old=Math.max(0,Math.floor(Number(readStored("critterRescue.difficultyWins",0))||0)),preferred=String(readStored("critterRescue.boardSize",8)),wins={6:0,8:0,10:0};wins[levels[preferred]?preferred:8]=old;return wins}
@@ -344,15 +346,15 @@ function setSoundEnabled(on){soundEnabled=!!on;try{localStorage.setItem(rescueKe
 function setCluePalette(value){cluePalette=value==="accessible"?"accessible":"classic";document.documentElement.classList.toggle("clue-accessible",cluePalette==="accessible");try{localStorage.setItem(rescueKey("critterRescue.cluePalette"),cluePalette)}catch(_){}}
 function playCue(kind){if(!soundEnabled)return;try{const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;if(!audioContext)audioContext=new Audio();if(audioContext.state==="suspended")audioContext.resume();const patterns={step:[[430,.07]],rescue:[[660,.09],[880,.12]],hazard:[[210,.18]],win:[[523,.1],[659,.1],[784,.16]],assist:[[740,.08]]};const notes=patterns[kind]||patterns.step;let at=audioContext.currentTime;for(const [hz,duration] of notes){const osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.type="sine";osc.frequency.setValueAtTime(hz,at);gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(.045,at+.012);gain.gain.exponentialRampToValueAtTime(.0001,at+duration);osc.connect(gain);gain.connect(audioContext.destination);osc.start(at);osc.stop(at+duration);at+=duration*.72}}catch(_){}}
 
-function seedDailyRandom(salt=""){let h=2166136261;for(const ch of (packDaily?"pack-native-v1:"+dailyDateKey()+":"+salt:dailyDateKey()))h=Math.imul(h^ch.charCodeAt(0),16777619);rngState=(h>>>0)||1}
-function randomFloat(){if(!dailyMode)return Math.random();rngState^=rngState<<13;rngState^=rngState>>>17;rngState^=rngState<<5;return(rngState>>>0)/4294967296}
+function seedDailyRandom(salt=""){dailyRandom=R.dailyRandom(packDaily?"pack-native-v1:"+dailyDateKey()+":"+salt:dailyDateKey())}
+function randomFloat(){return dailyMode?dailyRandom():Math.random()}
 function isWorldUnlocked(key){const index=worldOrder.indexOf(key);if(index<=0)return true;return worldOrder.slice(0,index).every(k=>(campaignWins[k]||0)>=2)}
 function renderJournal(){const entries=worldOrder.flatMap(k=>worlds[k].critters.map((animal,i)=>({key:k,index:i,name:animal,world:worlds[k].name,found:collection.has(k+":"+i)})));document.getElementById("journalSummary").textContent=collection.size+" of "+entries.length+" friends discovered";document.getElementById("journalGrid").innerHTML=entries.map(x=>'<div class="journal-entry"><span class="animal '+(x.found?"":"unknown")+'">'+(x.found?x.name:"🐾")+'</span><strong>'+ (x.found?x.name:"Unknown friend") +'</strong><small>'+x.world+'</small></div>').join("")}
 function updateCampaignUI(){const select=document.getElementById("worldSelect");for(const opt of select.options)opt.disabled=dailyMode||!isWorldUnlocked(opt.value);if(!isWorldUnlocked(worldKey)){worldKey="moon";select.value="moon"}const status=document.getElementById("campaignStatus"),bar=document.getElementById("campaignBar"),dailyButton=document.getElementById("dailyButton"),dailyNote=document.getElementById("dailyNote");if(dailyMode){status.textContent="Daily Rescue · "+dailyDateKey()+(packDaily?" · Daily Puzzle Pack":" · the same certified trail for today’s UTC date.");bar.style.width="100%";bar.parentElement.setAttribute("aria-valuenow","100");dailyButton.textContent=packDaily?"↩ Daily Pack":"↩ Return to campaign";dailyNote.textContent="Daily runs are separate from campaign unlocks and the rescue journal."}else{const wins=campaignWins[worldKey]||0;const next=worldOrder[worldOrder.indexOf(worldKey)+1];status.textContent=next?(wins+"/2 rescues in "+worlds[worldKey].name+" to unlock "+worlds[next].name+"."):wins>=2?"All four worlds are open. Replay a trail or try today's daily rescue.":"Complete two trails in "+worlds[worldKey].name+" to finish the campaign.";bar.style.width=Math.min(100,wins/2*100)+"%";bar.parentElement.setAttribute("aria-valuenow",String(Math.min(100,wins/2*100)));const key=dailyDateKey();dailyButton.textContent=dailyBest[key]?"📅 Daily complete · "+formatTime(dailyBest[key]):"📅 Play Daily Rescue";dailyNote.textContent="A shared UTC-date trail. Daily runs do not advance campaign unlocks."}}
 function recordCritter(animalIndex){if(dailyMode)return;collection.add(worldKey+":"+animalIndex);storeValue("critterRescue.collection",[...collection]);renderJournal()}
 
 const boardEl=document.getElementById("board"),statusEl=document.getElementById("status");
-let lastTouchActionAt=0,grid=[],size=8,hazardTotal=12,missionVariant=0,scanTimeout=null,difficultyWinsBySize=loadWinsBySize(),firstReveal=true,mode="reveal",ended=false,won=false,elapsed=0,timerId=null,worldKey="moon",rescued=new Set(),animals=[],hintTarget=null,scanCells=new Set(),hintUsed=0,scanUsed=0,tutorialStep=0,dailyMode=!!packDaily,preGenerated=false,dailyStartIndex=36,rngState=0,campaignWins=readStored("critterRescue.campaignWins",{}),collection=new Set(readStored("critterRescue.collection",[])),dailyBest=readStored("critterRescue.dailyBest",{}),soundEnabled=false,audioContext=null,cluePalette="classic",gamePalette="Violet Bloom",animateFlagIndex=null,animateClearCells=new Map(),animateAnimalCells=new Set(),animateFinaleAnimals=new Set(),glowingTrailPath=new Set(),trailGlowTimer=null,animateFoundAnimals=new Set(),animateHomeAnimals=new Set(),animateGateArrival=false,animateGatePath=new Map(),gatePathDuration=0,pathSequenceActive=false,pathSequenceTimer=null,hitHazardIndex=null,preferencesLoaded=false,gameAvatar="🦊",lastTrailTemplate=null,lastStartIndex=null,replayPrepared=false;
+let lastTouchActionAt=0,grid=[],size=8,hazardTotal=12,missionVariant=0,scanTimeout=null,difficultyWinsBySize=loadWinsBySize(),firstReveal=true,mode="reveal",ended=false,won=false,elapsed=0,timerId=null,worldKey="moon",rescued=new Set(),animals=[],hintTarget=null,scanCells=new Set(),hintUsed=0,scanUsed=0,tutorialStep=0,dailyMode=!!packDaily,preGenerated=false,dailyStartIndex=36,dailyRandom=Math.random,campaignWins=readStored("critterRescue.campaignWins",{}),collection=new Set(readStored("critterRescue.collection",[])),dailyBest=readStored("critterRescue.dailyBest",{}),soundEnabled=false,audioContext=null,cluePalette="classic",gamePalette="Violet Bloom",animateFlagIndex=null,animateClearCells=new Map(),animateAnimalCells=new Set(),animateFinaleAnimals=new Set(),glowingTrailPath=new Set(),trailGlowTimer=null,animateFoundAnimals=new Set(),animateHomeAnimals=new Set(),animateGateArrival=false,animateGatePath=new Map(),gatePathDuration=0,pathSequenceActive=false,pathSequenceTimer=null,hitHazardIndex=null,preferencesLoaded=false,gameAvatar="🦊",lastTrailTemplate=null,lastStartIndex=null,replayPrepared=false;
 loadPreferences();
 const getMotion=()=>{try{return localStorage.getItem("critterRescue.motion")==="on"}catch(_){return false}};
 function setMotion(on){try{localStorage.setItem(rescueKey("critterRescue.motion"),on?"on":"off")}catch(_){}document.documentElement.dataset.motion=on?"on":(matchMedia("(prefers-reduced-motion: reduce)").matches?"off":"on")}
@@ -364,107 +366,12 @@ dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close()});
 toggle.addEventListener("change",()=>setMotion(toggle.checked));soundToggle.addEventListener("change",()=>setSoundEnabled(soundToggle.checked));clueSelect.addEventListener("change",()=>setCluePalette(clueSelect.value));sizePreference.addEventListener("change",()=>{storeValue("critterRescue.boardSize",Number(sizePreference.value));if(!dailyMode){document.getElementById("sizeSelect").value=sizePreference.value;makeBoard()}});
 // One adjacency rule for generation, solving, flood fill, and displayed clues.
 // The 8 surrounding cells count, including diagonals; the current cell never counts itself.
-function neighborsFor(index,n){const r=Math.floor(index/n),col=index%n,out=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){if(!dr&&!dc)continue;const rr=r+dr,cc=col+dc;if(rr>=0&&rr<n&&cc>=0&&cc<n)out.push(rr*n+cc)}return out}
-function neighbours(index){return neighborsFor(index,size)}
-function countAdjacentHazards(cells,index,n=size){return neighborsFor(index,n).reduce((count,j)=>count+(cells[j].hazard?1:0),0)}
-function recalc(cells=grid,n=size){for(let i=0;i<cells.length;i++)cells[i].count=countAdjacentHazards(cells,i,n)}
-function countCandidate(cells,n){recalc(cells,n)}
-function clueCountsAreConsistent(cells,n){return cells.every((cell,index)=>cell.count===countAdjacentHazards(cells,index,n))}
-function solveWithDeductions(cells,startIndex,initialOpen,initialKnown){
- recalc(cells,size);
- const total=cells.length,opened=initialOpen?initialOpen.slice():Array(total).fill(false),known=initialKnown?initialKnown.slice():Array(total).fill(false),safeTotal=cells.filter(x=>!x.hazard).length;
- let firstSafe=null,failed=false;
- function flood(start){const q=[start];while(q.length){const i=q.pop();if(opened[i]||known[i]||cells[i].hazard)continue;opened[i]=true;if(cells[i].count===0)for(const j of neighborsFor(i,size))if(!opened[j]&&!known[j]&&!cells[j].hazard)q.push(j)}}
- if(startIndex!==null&&startIndex!==undefined)flood(startIndex);
- for(let pass=0;pass<total+2;pass++){
-  const constraints=[];
-  for(let i=0;i<total;i++)if(opened[i]&&cells[i].count>0){
-   const around=neighborsFor(i,size),unknown=around.filter(j=>!opened[j]&&!known[j]),need=cells[i].count-around.filter(j=>known[j]).length;
-   if(need<0||need>unknown.length){failed=true;break}
-   if(unknown.length)constraints.push({cells:unknown,need});
-  }
-  if(failed)break;
-  const safes=new Set(),mines=new Set();
-  for(const x of constraints){if(x.need===0)x.cells.forEach(i=>safes.add(i));else if(x.need===x.cells.length)x.cells.forEach(i=>mines.add(i))}
-  for(let a=0;a<constraints.length;a++)for(let b=0;b<constraints.length;b++){
-   if(a===b)continue;const A=constraints[a],B=constraints[b];
-   if(A.cells.length>B.cells.length||!A.cells.every(i=>B.cells.includes(i)))continue;
-   const diff=B.cells.filter(i=>!A.cells.includes(i)),need=B.need-A.need;
-   if(!diff.length)continue;
-   if(need===0)diff.forEach(i=>safes.add(i));else if(need===diff.length)diff.forEach(i=>mines.add(i));
-  }
-  for(const i of safes)if(cells[i].hazard)failed=true;
-  for(const i of mines)if(!cells[i].hazard)failed=true;
-  if(failed)break;
-  if(firstSafe===null){for(const i of safes){if(!cells[i].hazard&&!opened[i]){firstSafe=i;break}}}
-  let changed=false;for(const i of mines)if(!known[i]){known[i]=true;changed=true}
-  for(const i of safes)if(!opened[i]&&!known[i]&&!cells[i].hazard){const before=opened[i];flood(i);if(opened[i]!==before)changed=true}
-  const openedCount=opened.reduce((a,v)=>a+(v?1:0),0);
-  if(openedCount===safeTotal)return{solved:true,firstSafe};
-  if(!changed)break;
- }
- return{solved:!failed&&opened.reduce((a,v)=>a+(v?1:0),0)===safeTotal,firstSafe};
-}
-function spacedAnimalSlots(cells,reachable,gateIndex,n,firstIndex){
- const unseen=new Set([...reachable].filter(i=>i!==gateIndex&&i!==firstIndex&&!cells[i].hazard&&cells[i].count===0)),components=[];
- while(unseen.size){
-  const first=unseen.values().next().value,component=[],queue=[first];unseen.delete(first);
-  for(let cursor=0;cursor<queue.length;cursor++){
-   const i=queue[cursor];component.push(i);
-   for(const next of neighborsFor(i,n))if(unseen.has(next)){unseen.delete(next);queue.push(next)}
-  }
-  components.push(component)
- }
- if(components.length<3)return null;
- const available=new Set(components.map((_,i)=>i)),chosen=[];
- while(chosen.length<3){
-  let best=-1,options=[];
-  for(const componentIndex of available)for(const index of components[componentIndex]){
-   const r=Math.floor(index/n),c=index%n;
-   const spread=chosen.length?Math.min(...chosen.map(other=>{const rr=Math.floor(other/n),cc=other%n;return Math.abs(r-rr)+Math.abs(c-cc)})):Infinity;
-   if(spread>best){best=spread;options=[{componentIndex,index}]}
-   else if(spread===best)options.push({componentIndex,index})
-  }
-  const pick=options[Math.floor(randomFloat()*options.length)];
-  chosen.push(pick.index);available.delete(pick.componentIndex)
- }
- return chosen
-}
-function safeTrailCells(cells,startIndex,n){
- const reached=new Set([startIndex]),queue=[startIndex];
- for(let cursor=0;cursor<queue.length;cursor++)for(const next of neighborsFor(queue[cursor],n))if(!cells[next].hazard&&!reached.has(next)){reached.add(next);queue.push(next)}
- return reached
-}
-function gateForStart(startIndex,n,edgeMiddle){
- const mid=Math.floor(n/2),corners=edgeMiddle?[mid,mid*n,mid*n+n-1,(n-1)*n+mid]:[0,n-1,(n-1)*n,n*n-1],row=Math.floor(startIndex/n),col=startIndex%n;
- const distance=index=>{const r=Math.floor(index/n),c=index%n;return Math.abs(row-r)+Math.abs(col-c)};
- const farthest=Math.max(...corners.map(distance)),choices=corners.filter(index=>distance(index)===farthest);
- return choices[Math.floor(randomFloat()*choices.length)]
-}
-// Tide pools: each new danger joins an existing pool most of the time.
-function placePooledHazards(cells,positions){const free=new Set(positions),placed=[];while(placed.length<hazardTotal&&free.size){let pick=null;if(placed.length&&randomFloat()<.72){const near=[...new Set(placed.flatMap(i=>neighborsFor(i,size)))].filter(i=>free.has(i));if(near.length)pick=near[Math.floor(randomFloat()*near.length)]}if(pick===null){const all=[...free];pick=all[Math.floor(randomFloat()*all.length)]}free.delete(pick);placed.push(pick);cells[pick].hazard=true}}
-// Firefly glow: one safe numbered tile well away from the start, opened after the first step.
-function markFirefly(cells,start,n,animalSlots){const clearing=new Set([start]),queue=[start];for(let c=0;c<queue.length;c++){const i=queue[c];if(cells[i].count!==0)continue;for(const j of neighborsFor(i,n))if(!cells[j].hazard&&!clearing.has(j)){clearing.add(j);queue.push(j)}}const r0=Math.floor(start/n),c0=start%n,options=cells.map((cell,i)=>i).filter(i=>!cells[i].hazard&&!cells[i].gate&&!animalSlots.includes(i)&&!clearing.has(i)&&cells[i].count>0&&cells[i].count<=3&&Math.abs(Math.floor(i/n)-r0)+Math.abs(i%n-c0)>=Math.ceil(n/2));if(!options.length)return false;cells[options[Math.floor(randomFloat()*options.length)]].firefly=true;return true}
-function generateSolvableBoard(firstIndex){
- const total=size*size,twist=activeTwist(),gateIndex=gateForStart(firstIndex,size,twist==="autumn");
- for(let attempt=0;attempt<1800;attempt++){
-  const candidate=Array.from({length:total},()=>({hazard:false,open:false,marked:false,count:0,animal:null,gate:false}));
-  candidate[gateIndex].gate=true;
-  const positions=[];for(let i=0;i<total;i++)if(i!==firstIndex&&i!==gateIndex)positions.push(i);
-  for(let i=positions.length-1;i>0;i--){const j=Math.floor(randomFloat()*(i+1));[positions[i],positions[j]]=[positions[j],positions[i]]}
-  if(twist==="reef"&&attempt<1200)placePooledHazards(candidate,positions);else for(let i=0;i<hazardTotal;i++)candidate[positions[i]].hazard=true;
-  countCandidate(candidate,size);
-  if(!clueCountsAreConsistent(candidate,size))continue;
-  const reachable=safeTrailCells(candidate,firstIndex,size);
-  if(!reachable.has(gateIndex)||!solveWithDeductions(candidate,firstIndex).solved)continue;
-  const animalSlots=spacedAnimalSlots(candidate,reachable,gateIndex,size,firstIndex);if(!animalSlots)continue;
-  if(twist==="moon"&&!markFirefly(candidate,firstIndex,size,animalSlots))continue;
-  grid=candidate;animals=[];rescued=new Set();
-  for(let n=0;n<animalSlots.length;n++){const i=animalSlots[n];animals.push(i);grid[i].animal=n}
-  return true;
- }
- return false;
-}
+function neighborsFor(index,n){return R.neighborsFor(index,n)}
+function neighbours(index){return R.neighborsFor(index,size)}
+function countAdjacentHazards(cells,index,n=size){return R.countAdjacentHazards(cells,index,n)}
+function recalc(cells=grid,n=size){R.recalc(cells,n)}
+function solveWithDeductions(cells,startIndex,initialOpen,initialKnown){return R.solveWithDeductions(cells,startIndex,size,initialOpen,initialKnown)}
+function generateSolvableBoard(firstIndex){const board=R.generateBoard({n:size,hazards:hazardTotal,firstIndex,twist:activeTwist(),random:randomFloat});if(!board)return false;grid=board.cells;animals=board.animals;rescued=new Set();return true}
 function buildPackRescue(){
  const starts=[];
  for(let row=1;row<size-1;row++)for(let col=1;col<size-1;col++)starts.push(row*size+col);
@@ -475,7 +382,7 @@ function buildPackRescue(){
  }
  return false;
 }
-function chooseTrailHazards(){const level=levels[size],difficultyWins=difficultyWinsBySize[size]||0;if(packDaily)return [4,6,8,10,12,16,19][packDaily.tier];if(dailyMode)return level.hazards;if(difficultyWins<difficultyRoundCount){const step=difficultyWins;return step<5?Math.round(level.introHazards+(level.hazards-level.introHazards)*(step/4)):level.hazards+Math.floor((level.maxHazards-level.hazards)*(step-5)/5)}return (difficultyWins-difficultyRoundCount)%2===0?level.maxHazards:level.hazards}function makeBoard(){packDaily?.begin();clearTimeout(scanTimeout);scanTimeout=null;scanCells=new Set();clearTimeout(trailGlowTimer);trailGlowTimer=null;glowingTrailPath=new Set();clearTimeout(pathSequenceTimer);pathSequenceTimer=null;pathSequenceActive=false;gatePathDuration=0;animateGatePath=new Map();if(hazardDialog.open)hazardDialog.close();if(winDialog.open)winDialog.close();lastTrailTemplate=null;lastStartIndex=null;replayPrepared=false;hitHazardIndex=null;boardEl.classList.remove("board-won","board-hit");boardEl.parentElement.querySelectorAll(".rescue-spark").forEach(x=>x.remove());if(dailyMode){size=packDaily?[6,6,8,8,8,10,10][packDaily.tier]:8;document.getElementById("sizeSelect").value=String(size);document.getElementById("worldSelect").value="moon";worldKey="moon"}else{if(!preferencesLoaded){const saved=String(readStored("critterRescue.boardSize",8));if(levels[saved])document.getElementById("sizeSelect").value=saved;preferencesLoaded=true}size=Number(document.getElementById("sizeSelect").value)}hazardTotal=chooseTrailHazards();missionVariant=dailyMode?0:Math.floor(Math.random()*worlds[worldKey].missions.length);const total=size*size;grid=Array.from({length:total},()=>({hazard:false,open:false,marked:false,count:0,animal:null,gate:false}));animals=[];rescued=new Set();animateFoundAnimals=new Set();animateHomeAnimals=new Set();animateGateArrival=false;firstReveal=true;ended=false;won=false;elapsed=0;hintTarget=null;scanCells=new Set();hintUsed=0;scanUsed=0;mode="reveal";preGenerated=false;clearInterval(timerId);timerId=null;if(packDaily)preGenerated=buildPackRescue();else if(dailyMode){seedDailyRandom();preGenerated=generateSolvableBoard(dailyStartIndex)}document.getElementById("sizeSelect").disabled=dailyMode;document.getElementById("worldSelect").disabled=dailyMode;updateCampaignUI();setStatus(dailyMode?(preGenerated?"Daily Rescue "+dailyDateKey()+(packDaily?" · Tap the glowing start tile.":" UTC: tap the glowing start tile."):"The daily trail could not be certified. Please try again later."):"Find three friends and connect your safe trail to the home marker. Your first step is safe."+(activeTwist()?" "+worlds[worldKey].name+" twist · "+worldTwists[worldKey].name+": "+worldTwists[worldKey].text:""));render()}
+function chooseTrailHazards(){const level=levels[size],difficultyWins=difficultyWinsBySize[size]||0;if(packDaily)return [4,6,8,10,12,16,19][packDaily.tier];if(dailyMode)return level.hazards;return R.trailHazards(level,difficultyWins)}function makeBoard(){packDaily?.begin();clearTimeout(scanTimeout);scanTimeout=null;scanCells=new Set();clearTimeout(trailGlowTimer);trailGlowTimer=null;glowingTrailPath=new Set();clearTimeout(pathSequenceTimer);pathSequenceTimer=null;pathSequenceActive=false;gatePathDuration=0;animateGatePath=new Map();if(hazardDialog.open)hazardDialog.close();if(winDialog.open)winDialog.close();lastTrailTemplate=null;lastStartIndex=null;replayPrepared=false;hitHazardIndex=null;boardEl.classList.remove("board-won","board-hit");boardEl.parentElement.querySelectorAll(".rescue-spark").forEach(x=>x.remove());if(dailyMode){size=packDaily?[6,6,8,8,8,10,10][packDaily.tier]:8;document.getElementById("sizeSelect").value=String(size);document.getElementById("worldSelect").value="moon";worldKey="moon"}else{if(!preferencesLoaded){const saved=String(readStored("critterRescue.boardSize",8));if(levels[saved])document.getElementById("sizeSelect").value=saved;preferencesLoaded=true}size=Number(document.getElementById("sizeSelect").value)}hazardTotal=chooseTrailHazards();missionVariant=dailyMode?0:Math.floor(Math.random()*worlds[worldKey].missions.length);const total=size*size;grid=Array.from({length:total},()=>({hazard:false,open:false,marked:false,count:0,animal:null,gate:false}));animals=[];rescued=new Set();animateFoundAnimals=new Set();animateHomeAnimals=new Set();animateGateArrival=false;firstReveal=true;ended=false;won=false;elapsed=0;hintTarget=null;scanCells=new Set();hintUsed=0;scanUsed=0;mode="reveal";preGenerated=false;clearInterval(timerId);timerId=null;if(packDaily)preGenerated=buildPackRescue();else if(dailyMode){seedDailyRandom();preGenerated=generateSolvableBoard(dailyStartIndex)}document.getElementById("sizeSelect").disabled=dailyMode;document.getElementById("worldSelect").disabled=dailyMode;updateCampaignUI();setStatus(dailyMode?(preGenerated?"Daily Rescue "+dailyDateKey()+(packDaily?" · Tap the glowing start tile.":" UTC: tap the glowing start tile."):"The daily trail could not be certified. Please try again later."):"Find three friends and connect your safe trail to the home marker. Your first step is safe."+(activeTwist()?" "+worlds[worldKey].name+" twist · "+worldTwists[worldKey].name+": "+worldTwists[worldKey].text:""));render()}
 function ensureTimer(){if(!timerId&&!ended)timerId=setInterval(()=>{elapsed++;document.getElementById("timer").textContent=formatTime(elapsed)},1000)}
 function formatTime(n){return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0")}
 function setStatus(text,kind=""){statusEl.textContent=text;statusEl.className="status"+(kind?" "+kind:"")}

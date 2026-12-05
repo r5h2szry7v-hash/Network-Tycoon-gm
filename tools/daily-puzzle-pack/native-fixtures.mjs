@@ -94,20 +94,17 @@ export function pawsFixture(date, mobile) {
     cats: m.cats.map(({x, y, id}) => ({x, y, id}))};
 }
 
-const rescueHtml = source("public/rescue/index.html");
-const rescueContext = createContext({packDaily: null});
-runInContext([
-  "const dailyMode=true,activeTwist=()=>null,dailyDateKey=()=>packDaily.date;let grid,size,hazardTotal,worldKey,animals,rngState,dailyStartIndex;",
-  section(rescueHtml, "function seedDailyRandom", "function isWorldUnlocked"),
-  section(rescueHtml, "function neighborsFor", "function chooseTrailHazards"),
-  `function generate() {
-    size=[6,6,8,8,8,10,10][packDaily.tier];
-    hazardTotal=[4,6,8,10,12,16,19][packDaily.tier];
-    if(!buildPackRescue())return null;
-    return {size,start:dailyStartIndex,hazardTotal,grid,animals,solvable:solveWithDeductions(grid,dailyStartIndex).solved};
-  }`
-].join("\n"), rescueContext);
+const rescueRules = createRequire(import.meta.url)("../../public/rescue/rules.js");
+// The same steps as the page's buildPackRescue: try camp tiles in the Daily's order, each with its own seed.
 export function rescueFixture(date) {
-  rescueContext.packDaily = nativeMode("rescue", date);
-  return rescueContext.generate();
+  const daily = nativeMode("rescue", date), size = [6, 6, 8, 8, 8, 10, 10][daily.tier],
+    hazardTotal = [4, 6, 8, 10, 12, 16, 19][daily.tier], starts = [];
+  for (let row = 1; row < size - 1; row++) for (let col = 1; col < size - 1; col++) starts.push(row * size + col);
+  for (const start of daily.shuffle(starts, daily.random("camp"))) {
+    const board = rescueRules.generateBoard({n: size, hazards: hazardTotal, firstIndex: start,
+      random: rescueRules.dailyRandom(`pack-native-v1:${daily.date}:${start}`)});
+    if (board) return {size, start, hazardTotal, grid: board.cells, animals: board.animals,
+      solvable: rescueRules.solveWithDeductions(board.cells, start, size).solved};
+  }
+  return null;
 }

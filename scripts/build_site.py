@@ -139,7 +139,8 @@ def stage_tycoon(out, channel):
     page.write_text(html)
 
 
-MINIFIED = ["flow/game.mjs", "tinker/game.mjs"]  # big game modules, minified in dist/ (names kept)
+# Game code kept readable in the repo and minified in dist/ (names kept): big modules and shared rules files.
+MINIFIED = ["flow/game.mjs", "tinker/game.mjs", "match/rules.js", "rescue/rules.js"]
 
 
 def minify_modules(out, channel):
@@ -152,7 +153,7 @@ def minify_modules(out, channel):
         file = out / name
         file.write_text(tycoon_build.minify(file.read_text(encoding="utf-8"), "js"), encoding="utf-8")
         with tempfile.TemporaryDirectory() as folder:  # the minified module must still parse
-            copy = Path(folder, "check.mjs")
+            copy = Path(folder, "check" + file.suffix)
             shutil.copy(file, copy)
             run("node", "--check", str(copy))
 
