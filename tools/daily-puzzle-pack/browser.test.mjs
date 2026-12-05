@@ -1,13 +1,13 @@
-// DAILY_BASE_URL=http://localhost:3100 DAILY_AXE_PATH=/path/to/axe.min.js node --test tools/daily-puzzle-pack/browser.test.mjs
+// node --test tools/daily-puzzle-pack/browser.test.mjs   (serves dist/; SITE_URL=<url> tests a running site instead)
+// DAILY_AXE_PATH=/path/to/axe.min.js adds an accessibility audit of the dashboard.
 import assert from "node:assert/strict";
-import {createRequire} from "node:module";
 import test from "node:test";
 import {resolve} from "node:path";
 import {GAMES, SAVE_KEY, readProgress, recordResult} from "../../public/daily/progress.mjs";
 import {flowFixture, pawsFixture, rescueFixture, tinkerFixture} from "./native-fixtures.mjs";
+import {launchBrowser, siteUrl} from "../../tests/helpers/site.mjs";
 
-const {chromium} = createRequire(import.meta.url)("playwright");
-const base = process.env.DAILY_BASE_URL ?? "http://localhost:3100";
+const base = await siteUrl();
 const axePath = process.env.DAILY_AXE_PATH;
 const sunday = "2026-12-06", monday = "2026-11-30";
 const phone = {width: 390, height: 844};
@@ -16,7 +16,7 @@ const campaign = {
   match: "matchGarden", tinker: "tinkerFactory", paws: "pawprintPursuit",
   flow: "greatFlowExpedition", rescue: "critterRescue.campaignWins"
 };
-const launch = () => chromium.launch({executablePath: process.env.DAILY_CHROME || "/usr/bin/chromium", args: ["--no-sandbox"]});
+const launch = launchBrowser;
 
 async function frame(browser, {viewport = desktop, reducedMotion = "no-preference", dark = true, date = sunday} = {}) {
   const context = await browser.newContext({viewport, reducedMotion, colorScheme: dark ? "dark" : "light",
@@ -131,11 +131,20 @@ async function winRescue(page, date) {
   await intoPack(page, page.locator("#winNext"));
 }
 
+// Arrow-key route that wins a Daily Paws maze: each goal item (in Fetch, each toy then back to the
+// basket at the start), then the key if a gate guards the exit, then the exit. Cats are treated as
+// walls, and the gate stays shut until the key is in hand.
 function mazeRoute(model) {
-  const key = (x,y) => x + "," + y, blocked = new Set(model.cats.map(({x,y})=>key(x,y)));
-  const targets = model.items.filter(([,type])=>type===({treats:"treat",toys:"toy",bells:"bell"}[model.objective])).map(([cell])=>cell);
+  const key = (x,y) => x + "," + y, cats = new Set(model.cats.map(({x,y})=>key(x,y)));
+  const gates = new Set((model.gates ?? []).map(({x,y})=>key(x,y)));
+  const goalType = {treats:"treat",toys:"toy",fetch:"toy",bells:"bell"}[model.objective];
+  const goals = model.items.filter(([,type])=>type===goalType).map(([cell])=>cell);
+  const bed = model.bed ? key(model.bed.x, model.bed.y) : null;
+  const targets = model.objective === "fetch" && bed ? goals.flatMap(cell => [cell, bed]) : [...goals];
+  const keyCell = model.items.find(([,type])=>type==="key")?.[0];
+  if (gates.size && keyCell) targets.push(keyCell);
   targets.push(key(model.exit.x,model.exit.y));
-  let from = model.player;
+  let from = model.player, hasKey = !gates.size;
   const moves = [];
   for (const goal of targets) {
     const queue = [{...from, moves:[]}], seen = new Set([key(from.x,from.y)]);
@@ -144,13 +153,14 @@ function mazeRoute(model) {
       if (key(cell.x,cell.y)===goal) { reached=cell; break; }
       for (const [dx,dy,dir] of [[0,-1,"ArrowUp"],[1,0,"ArrowRight"],[0,1,"ArrowDown"],[-1,0,"ArrowLeft"]]) {
         const x=cell.x+dx,y=cell.y+dy,id=key(x,y);
-        if(model.grid[y]?.[x]!==0||blocked.has(id)||seen.has(id)) continue;
+        if(model.grid[y]?.[x]!==0||cats.has(id)||seen.has(id)||(!hasKey&&gates.has(id))) continue;
         seen.add(id);
         queue.push({x,y,moves:[...cell.moves,dir]});
       }
     }
     if (!reached) return null;
     moves.push(...reached.moves);
+    if (goal === keyCell) hasKey = true;
     from=reached;
   }
   return moves;

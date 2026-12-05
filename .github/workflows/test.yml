@@ -1,0 +1,40 @@
+name: Test
+
+# Every pull request into main: build the site, check the game generators, and drive every page
+# in Chromium. Locally: npm ci && npm test.
+on:
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install test tools
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Build and check the site (scripts/build_site.py)
+        run: python3 scripts/build_site.py --channel preview --release "${{ github.event.pull_request.head.sha || github.sha }}"
+      - name: Pawprint Pursuit mazes (tools/paws-sim/check-mazes.mjs)
+        run: node tools/paws-sim/check-mazes.mjs
+      - name: Tinker Factory levels 1-1000 solvable (tools/tinker-factory/qa/tinker_verify.js)
+        run: node tools/tinker-factory/qa/tinker_verify.js public/tinker/index.html 1 1000 | tail -n 3; test "${PIPESTATUS[0]}" -eq 0
+        shell: bash
+      - name: Browser tests (smoke test, Daily Pack)
+        run: npm run test:browser

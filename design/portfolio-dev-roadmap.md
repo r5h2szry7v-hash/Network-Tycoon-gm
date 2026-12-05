@@ -43,6 +43,14 @@ Migrate Match, Rescue and Starlight to `mountPortfolioShell` as described in `do
 
 ## Phase 4: a test harness in the repo and in CI
 
+**Status: steps 1–4 done; 5 and 6 still open.**
+
+- `package.json` pins Playwright 1.63.0. `npm test` runs the unit checks (Daily puzzles, Paws mazes, Tinker levels 1–1000, Flow levels) and the browser tests. `tests/helpers/site.mjs` serves `dist/` on a free port (building it if missing) or uses `SITE_URL`.
+- The Daily Pack browser tests use that helper. The side-by-side comparison with main runs only when `DAILY_BASELINE_URL` is set. The Sunday test's Paws route now follows Fetch (toy back to the basket) and the gate key, which it had fallen behind on.
+- `tests/smoke.test.mjs` opens all ten pages on a dark phone: no script errors, no sideways scroll, dark background, start a game, save, reload, offline reload.
+- `.github/workflows/test.yml` runs the build, the Paws and Tinker generator checks and the browser tests on every pull request (all games, no path filters: about the same time as the preview).
+- Found along the way: Match Garden and Critter Rescue keep their own dark-mode switches, and Great Flow ignores a dark device when its setting is "System". Phase 3's shell migration is the place to unify these.
+
 1. Add `package.json` at the root with Playwright pinned to the version CI uses, and scripts: `test:unit`, `test:browser`, `test:smoke`.
 2. Fix the Daily browser tests: read the browser from Playwright's default (or `DAILY_CHROME`), and start the staged server in a test fixture instead of assuming port 3100.
 3. Commit a portfolio smoke test: each game loads without console errors, starts a level, saves, reloads, plays offline from the service worker, and opens in dark mode on a phone viewport.

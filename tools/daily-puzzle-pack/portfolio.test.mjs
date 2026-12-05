@@ -1,11 +1,12 @@
-// Side-by-side regression against staged release builds of the base and feature branches.
+// Portfolio checks for the Daily Pack against a served build (dist/, or SITE_URL).
+// The side-by-side test compares with a second build, for example main, given in DAILY_BASELINE_URL;
+// without one it is skipped.
 import assert from "node:assert/strict";
-import {createRequire} from "node:module";
 import test from "node:test";
+import {launchBrowser, siteUrl} from "../../tests/helpers/site.mjs";
 
-const {chromium} = createRequire(import.meta.url)("playwright");
-const candidate = process.env.DAILY_BASE_URL ?? "http://localhost:3100";
-const baseline = process.env.DAILY_BASELINE_URL ?? "http://localhost:3101";
+const candidate = await siteUrl();
+const baseline = process.env.DAILY_BASELINE_URL;
 const legacy = [
   ["/tycoon/", "#home-new", "#start-game"],
   ["/paws/", "#play-button", "#maze"],
@@ -16,9 +17,7 @@ const legacy = [
   ["/starlight/", "#playgroundOpen", "#board"]
 ];
 
-function launch() {
-  return chromium.launch({executablePath: process.env.DAILY_CHROME || "/usr/bin/chromium", args: ["--no-sandbox"]});
-}
+const launch = launchBrowser;
 
 async function contextFor(browser, mobile) {
   const context = await browser.newContext({
@@ -98,7 +97,7 @@ async function enterLegacy(page, host, mobile, assertions) {
   return {menu, states};
 }
 
-test("all seven existing routes and selector controls match staged main in desktop and phone Chromium", {timeout: 150000}, async () => {
+test("all seven existing routes and selector controls match staged main in desktop and phone Chromium", {timeout: 150000, skip: !baseline && "set DAILY_BASELINE_URL to compare with another build"}, async () => {
   const browser = await launch();
   try {
     for (const mobile of [false, true]) {

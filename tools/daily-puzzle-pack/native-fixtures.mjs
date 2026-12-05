@@ -93,6 +93,7 @@ export function pawsFixture(date, mobile) {
   const m = pawsEngine.generateMaze(cfg, daily.random("maze"));
   return {level, width: cfg.width, height: cfg.height, grid: m.grid, player: m.start, exit: m.exit,
     items: [...m.items], objective: cfg.objective, required: m.required,
+    gates: m.gates.map(({x, y}) => ({x, y})), bed: m.bed,
     cats: m.cats.map(({x, y, id}) => ({x, y, id}))};
 }
 
