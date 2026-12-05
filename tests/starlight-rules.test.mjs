@@ -78,7 +78,7 @@ test("unlocks: what the message announces is exactly what unlocks at that shape"
 test("a saved game is read back with anything missing or broken replaced by the defaults", () => {
   const fresh = S.loadState({});
   assert.deepEqual({...fresh, colorStudio: undefined}, {theme: "Deep Orbit", level: 1, highestLevel: 1, starStyle: "Quiet",
-    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, unlockSeen: 1, newUnlock: false, skyDecor: {}, picturesFrom: 2, driftFrom: 101, packStarts: {"more-constellations": 42, "ocean-friends": 82, "space-travel": 122, "cozy-things": 162, "animals": 202}, colorStudio: undefined});
+    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, unlockSeen: 1, newUnlock: false, skyDecor: {}, picturesFrom: 2, driftFrom: 101, packStarts: {"more-constellations": 42, "ocean-friends": 82, "space-travel": 122, "cozy-things": 162, "animals": 202, "two-part": 242}, colorStudio: undefined});
   assert.deepEqual(fresh.colorStudio, {scene: 0, selectedColor: 0, guided: false, fills: {}});
   assert.deepEqual(S.loadState(null), fresh);
   const broken = S.loadState({level: "x", highestLevel: -4, colorStudio: {scene: 99, selectedColor: -2, fills: 5}});
@@ -130,16 +130,22 @@ test("each star picture is a path through its stars that never traces the same l
   for (const picture of all) {
     const level = S.getLevel(2 + all.indexOf(picture) * S.PICTURE_GAP, 2);
     assert.equal(level.pictureId, picture.id, "new players meet every pack in turn, one picture every few shapes");
-    assert.equal(level.stars.length, picture.stars.length);
+    const parts = picture.parts || [picture.stars];
+    assert.equal(level.stars.length, parts.flat().length);
     assert.equal(level.stars[0].at, 0);
     assert.equal(level.stars.at(-1).at, 1);
-    level.stars.forEach((star, i) => i && assert.ok(star.at > level.stars[i - 1].at, `${picture.id} stars in order`));
-    for (const [x, y] of picture.stars) assert.ok(x >= 40 && x <= 320 && y >= 40 && y <= 320, `${picture.id} star (${x}, ${y}) on the board`);
+    // Stars come in order; the last star of one part and the first of the next sit at the same place along the line.
+    level.stars.forEach((star, i) => i && assert.ok(star.at > level.stars[i - 1].at || (star.first && level.stars[i - 1].last), `${picture.id} stars in order`));
+    assert.equal((level.breaks || []).length, parts.length - 1);
+    for (const [x, y] of parts.flat()) assert.ok(x >= 40 && x <= 320 && y >= 40 && y <= 320, `${picture.id} star (${x}, ${y}) on the board`);
     const edges = new Set();
-    for (let i = 1; i < picture.stars.length; i++) {
-      const key = [picture.stars[i - 1].join(","), picture.stars[i].join(",")].sort().join("|");
-      assert.ok(!edges.has(key), `${picture.id} traces ${key} twice`);
-      edges.add(key);
+    for (const stars of parts) {
+      assert.ok(stars.length >= 2, `${picture.id} every part is a line`);
+      for (let i = 1; i < stars.length; i++) {
+        const key = [stars[i - 1].join(","), stars[i].join(",")].sort().join("|");
+        assert.ok(!edges.has(key), `${picture.id} traces ${key} twice`);
+        edges.add(key);
+      }
     }
     assert.ok(picture.fact && picture.art.length, `${picture.id} has a fact and a drawing`);
   }
@@ -218,4 +224,14 @@ test("later packs load on their own, and shape numbers don't depend on whether t
   assert.equal(S.packsLoaded(), true);
   assert.equal(S.needsPacks(42, 2), false);
   for (const pack of S.picturePacks) assert.equal(pack.pictures.length, pack.count, `${pack.id} has the pictures it promised`);
+});
+
+test("the gap between two parts of a picture is never part of the line", () => {
+  // Two parallel strokes, sampled the way the page samples a path: along the length, jumping at the break.
+  const samples = [];
+  for (let i = 0; i <= 100; i++) samples.push({length: i, x: i, y: 0});
+  for (let i = 0; i <= 100; i++) samples.push({length: 100 + i, x: i, y: 80});
+  const near = S.nearestOnPath(samples, 200, {x: 50, y: 40}, 90, 110);
+  // Halfway between the strokes, the nearest point is an end of a stroke, not a point on the jump.
+  assert.ok(near.distance >= 40, String(near.distance));
 });
