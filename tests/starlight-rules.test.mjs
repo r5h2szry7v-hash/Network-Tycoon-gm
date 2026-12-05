@@ -73,7 +73,7 @@ test("unlocks: what the message announces is exactly what unlocks at that shape"
 test("a saved game is read back with anything missing or broken replaced by the defaults", () => {
   const fresh = S.loadState({});
   assert.deepEqual({...fresh, colorStudio: undefined}, {theme: "Deep Orbit", level: 1, highestLevel: 1, starStyle: "Quiet",
-    sound: false, music: true, haptics: true, ignoreDeviceReducedMotion: false, colorStudio: undefined});
+    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, colorStudio: undefined});
   assert.deepEqual(fresh.colorStudio, {scene: 0, selectedColor: 0, guided: false, fills: {}});
   assert.deepEqual(S.loadState(null), fresh);
   const broken = S.loadState({level: "x", highestLevel: -4, colorStudio: {scene: 99, selectedColor: -2, fills: 5}});
@@ -82,6 +82,8 @@ test("a saved game is read back with anything missing or broken replaced by the 
   assert.deepEqual(broken.colorStudio, {scene: 13, selectedColor: 0, guided: false, fills: {}});
   const saved = S.loadState({level: 40, highestLevel: 52, theme: "Lunar", music: false, colorStudio: {scene: 3, fills: {a: 1}}});
   assert.deepEqual([saved.level, saved.highestLevel, saved.theme, saved.music, saved.colorStudio.fills], [40, 52, "Lunar", false, {a: 1}]);
+  const older = S.loadState({level: 9, music: true, sound: false});
+  assert.deepEqual([older.music, older.sound, older.autoTrace], [true, false, false], "an existing player's sound choices are kept");
 });
 
 test("tracing finds the nearest point along the path, only within the allowed stretch", () => {
