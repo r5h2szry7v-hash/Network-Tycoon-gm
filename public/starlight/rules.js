@@ -167,7 +167,7 @@ var starPictures=[
 // Later packs are loaded from js/star-packs.js when a journey reaches them (see addPacks). Until then
 // only their size and kind are known here, which is all the shape numbering needs.
 // Every pack of pictures, in the order a journey meets them.
-var picturePacks=[{id:"first-sky",count:starPictures.length,pictures:starPictures},{id:"more-constellations",count:10,kind:"constellation"},{id:"ocean-friends",count:10,kind:"picture"},{id:"space-travel",count:10,kind:"picture"},{id:"cozy-things",count:10,kind:"picture"}];
+var picturePacks=[{id:"first-sky",count:starPictures.length,pictures:starPictures},{id:"more-constellations",count:10,kind:"constellation"},{id:"ocean-friends",count:10,kind:"picture"},{id:"space-travel",count:10,kind:"picture"},{id:"cozy-things",count:10,kind:"picture"},{id:"animals",count:10,kind:"picture"}];
 // Adds the pictures of later packs ({pack id: [pictures]}, from js/star-packs.js).
 function addPacks(data){
  picturePacks.forEach(function(pack){var list=data&&data[pack.id];if(!pack.pictures&&Array.isArray(list)&&list.length===pack.count)pack.pictures=list});
