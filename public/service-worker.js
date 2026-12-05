@@ -173,7 +173,11 @@ async function cacheOnlyFirst(request) {
   const cache = await caches.open(CACHE_NAME);
   const cached = await cache.match(request, { ignoreSearch: true });
   if (cached) return cached;
-  return fetch(request).then(response => saveResponse(cache, request, response));
+  const response = await fetch(request);
+  // A page still open from the previous release can ask for a hashed file this release no longer has:
+  // fall back to the unhashed original, which every release keeps.
+  if (response.status === 404) return fetch(request.url.replace(/\.v-[0-9a-f]{10}(?=\.(?:js|mjs|css)(?:\?|$))/, ""));
+  return saveResponse(cache, request, response);
 }
 
 // Images and fonts: serve the cached copy straight away and refresh it in the background.

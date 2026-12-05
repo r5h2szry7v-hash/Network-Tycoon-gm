@@ -39,6 +39,7 @@ test("hashed code is immutable for a year; pages and unhashed code are revalidat
   const cache = async path => (await fetch(base + path, {method: "HEAD"})).headers.get("cache-control");
   assert.equal(await cache(hashed), "public, max-age=31536000, immutable");
   assert.match(await cache("/tycoon/"), /no-cache/);
+  assert.match(await cache("/"), /no-cache/);
   assert.match(await cache("/tycoon/js/app.js"), /no-cache/, "the unhashed original stays for older pages");
 });
 
@@ -59,5 +60,8 @@ test("on a return visit the service worker answers hashed code without the netwo
   const loaded = await page.evaluate(() => performance.getEntriesByType("resource").map(e => e.name).filter(n => /\.v-[0-9a-f]{10}\./.test(n)));
   assert.ok(loaded.length > 3, "the page loaded hashed code");
   assert.deepEqual(fromNetwork, [], "hashed code came from the service worker's cache");
+  // A hashed name this release no longer has (a page open across a deploy) falls back to the original.
+  const stale = await page.evaluate(async () => (await fetch("/update-manager.v-0000000000.js")).status);
+  assert.equal(stale, 200);
   await context.close();
 });

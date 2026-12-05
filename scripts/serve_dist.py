@@ -25,6 +25,8 @@ def firebase_glob(pattern):
     while i < len(pattern):
         if pattern.startswith("**/", i):
             out, i = out + "(?:.*/)?", i + 3
+        elif pattern.startswith("**", i):
+            out, i = out + ".*", i + 2
         elif pattern.startswith("@(", i):
             end = pattern.index(")", i)
             out, i = out + "(?:" + "|".join(map(re.escape, pattern[i + 2:end].split("|"))) + ")", end + 1
@@ -73,9 +75,7 @@ class Handler(SimpleHTTPRequestHandler):
         return io.BytesIO(body)
 
     def end_headers(self):
-        path = self.path.split("?", 1)[0].lstrip("/")
-        if not path or path.endswith("/"):
-            path += "index.html"
+        path = self.path.split("?", 1)[0].lstrip("/")  # matched as requested (tycoon/), as Firebase does
         headers = {}
         for pattern, rule_headers in HEADER_RULES:  # later rules win, as on Firebase
             if pattern.match(path):
