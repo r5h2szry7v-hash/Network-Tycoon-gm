@@ -14,8 +14,10 @@ Steps, in order:
    Manager is added on the live channel only, so previews and local builds don't count as real traffic.
    The other games' large modules (MINIFIED) are minified in dist/ the same way; the repo keeps them readable.
 4. Stamp the PWA release (version.json, service worker).
-5. Build the offline precache list.
-6. Release checks: Story Mode in the game's sources and staged code, search basics, app icons, PWA artifacts.
+5. Give code files content-hashed copies (scripts/hash_assets.py; firebase.json caches them for a
+   year) and build the offline precache list.
+6. Release checks: Story Mode in the game's sources and staged code, search basics, app icons, PWA
+   artifacts, and each page's first-load size against scripts/size-budgets.json.
 
 Pages are served as they are in the repo apart from steps 3-5: site nav, cloud save, companions,
 the loading cookie and the update manager all live in the page sources.
@@ -39,6 +41,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(ROOT / "tycoon-src"))
 import build as tycoon_build  # noqa: E402  (tycoon-src/build.py)
+from hash_assets import hash_site, unhashed  # noqa: E402  (scripts/hash_assets.py)
+import check_size  # noqa: E402  (scripts/check_size.py)
 # Files the build may rewrite are copied; everything else is hard-linked when possible to save
 # time and disk (the build never writes to those).
 REWRITTEN_SUFFIXES = {".html", ".js", ".mjs", ".json", ".css", ".txt", ".xml", ".webmanifest"}
@@ -235,11 +239,11 @@ def check_pwa(out, version):
     pages = list(out.rglob("*.html"))
     assert pages, "No portfolio pages found"
     tag = '<script src="/update-manager.js" defer></script>'
-    missing = [str(page) for page in pages if tag not in page.read_text()]
+    missing = [str(page) for page in pages if tag not in unhashed(page.read_text())]
     assert not missing, "Update manager missing from: " + ", ".join(missing)
     assert any(header.get("source") == "service-worker.js" for header in config["hosting"]["headers"])
     assert config["hosting"]["public"] == "dist", "firebase.json must serve dist/"
-    tycoon = (out / "tycoon" / "index.html").read_text()
+    tycoon = unhashed((out / "tycoon" / "index.html").read_text())
     assert all(t in tycoon for t in COMPANION_TAGS)
     assets, layer, companions = (tycoon.index(t) for t in COMPANION_TAGS[1:])
     assert assets < layer < companions, "Shared companion assets and presentation must load before Network Tycoon companions."
@@ -276,12 +280,19 @@ def main():
     minify_modules(out, args.channel)
     pwa_release(out, version)
     check_story_mode(out)
+    log("Content-hashed copies of code files")
+    hash_site(out)
     log("Build offline precache list")
     helper("build-precache.py", out)
     log("Check search basics (titles, sitemap, noindex)")
     helper("check-seo.py", out)
     check_icons(out)
     check_pwa(out, version)
+    log("Page sizes: page plus the code it loads, compressed (limits in scripts/size-budgets.json)")
+    minified = tycoon_build.ESBUILD.is_file()
+    check_size.check(out, enforce=minified)
+    if not minified:
+        print("Not enforced: this build is not minified (run npm ci).")
     log(f"Built {args.channel} release {version} in {args.out}/")
 
 

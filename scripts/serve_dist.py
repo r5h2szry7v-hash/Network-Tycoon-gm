@@ -3,8 +3,9 @@
     python3 scripts/build_site.py && python3 scripts/serve_dist.py [--port 8080] [--dir dist]
 
 Folders serve their index.html, missing paths get 404.html with status 404, the
-Cache-Control headers come from firebase.json, and text files are gzip-compressed for browsers
-that accept it (as Firebase compresses them), so transfer sizes and load times are realistic.
+Cache-Control headers come from firebase.json, text files are gzip-compressed for browsers that
+accept it (as Firebase compresses them) and revalidations get 304 Not Modified, so transfer sizes and
+load times are realistic.
 """
 import argparse
 import functools
@@ -55,8 +56,15 @@ class Handler(SimpleHTTPRequestHandler):
             return super().send_head()
         if path.name == "index.html" and not self.path.split("?", 1)[0].endswith(("/", ".html")):
             return super().send_head()  # let the parent redirect /folder to /folder/
+        modified = self.date_time_string(int(path.stat().st_mtime))
+        if self.headers.get("If-Modified-Since") == modified:  # revalidation, as Firebase answers it
+            self.send_response(304)
+            self.send_header("Last-Modified", modified)
+            self.end_headers()
+            return None
         body = gzip.compress(path.read_bytes(), 6)
         self.send_response(200)
+        self.send_header("Last-Modified", modified)
         self.send_header("Content-Type", self.guess_type(str(path)))
         self.send_header("Content-Encoding", "gzip")
         self.send_header("Content-Length", str(len(body)))

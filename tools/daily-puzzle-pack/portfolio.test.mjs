@@ -128,7 +128,8 @@ test("the staged service worker caches the pack and opens it offline", {timeout:
     await page.waitForFunction(async () => !!await caches.match("/flow/"));
     const assets = await page.evaluate(async () => {
       const meta = await (await caches.match("/__precache-meta.json"))?.json();
-      return Object.keys(meta?.hashes ?? {});
+      // Code is cached under content-hashed names (name.v-<hash>.js); compare without the hash.
+      return Object.keys(meta?.hashes ?? {}).map(url => url.replace(/\.v-[0-9a-f]{10}(?=\.)/, ""));
     });
     for (const route of ["/daily/", "/daily/app.mjs", "/daily/progress.mjs", "/daily/puzzles.mjs",
       "/daily/native.js", "/daily/flow-config.mjs", "/daily/styles.css", "/match/", "/paws/", "/flow/", "/rescue/", "/tinker/"]) {
