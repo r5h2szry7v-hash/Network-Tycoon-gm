@@ -36,7 +36,7 @@ jobs:
       - name: Pawprint Pursuit mazes (tools/paws-sim/check-mazes.mjs)
         run: node tools/paws-sim/check-mazes.mjs
       - name: Tinker Factory levels 1-1000 solvable (tools/tinker-factory/qa/tinker_verify.js)
-        run: node tools/tinker-factory/qa/tinker_verify.js public/tinker/index.html 1 1000 | tail -n 3; test "${PIPESTATUS[0]}" -eq 0
+        run: node tools/tinker-factory/qa/tinker_verify.js public/tinker/game.mjs 1 1000 | tail -n 3; test "${PIPESTATUS[0]}" -eq 0
         shell: bash
       - name: Browser tests (smoke test, Daily Pack)
         run: npm run test:browser

@@ -12,6 +12,7 @@ Steps, in order:
 3. Stage Network Tycoon at /tycoon/, split into the page and its module files, and minified
    (tycoon-src/build.py build_split; live and preview builds need esbuild from npm ci). Google Tag
    Manager is added on the live channel only, so previews and local builds don't count as real traffic.
+   The other games' large modules (MINIFIED) are minified in dist/ the same way; the repo keeps them readable.
 4. Stamp the PWA release (version.json, service worker).
 5. Build the offline precache list.
 6. Release checks: Story Mode in the game's sources and staged code, search basics, app icons, PWA artifacts.
@@ -134,6 +135,24 @@ def stage_tycoon(out, channel):
     page.write_text(html)
 
 
+MINIFIED = ["flow/game.mjs", "tinker/game.mjs"]  # big game modules, minified in dist/ (names kept)
+
+
+def minify_modules(out, channel):
+    if not tycoon_build.ESBUILD.is_file():
+        if channel != "local":
+            sys.exit("esbuild is missing: run npm ci")
+        return
+    log("Minify game modules: " + ", ".join(MINIFIED))
+    for name in MINIFIED:
+        file = out / name
+        file.write_text(tycoon_build.minify(file.read_text(encoding="utf-8"), "js"), encoding="utf-8")
+        with tempfile.TemporaryDirectory() as folder:  # the minified module must still parse
+            copy = Path(folder, "check.mjs")
+            shutil.copy(file, copy)
+            run("node", "--check", str(copy))
+
+
 # 4-5. PWA release, precache -----------------------------------------
 
 def helper(script, out):
@@ -254,6 +273,7 @@ def main():
         source_checks()
     copy_public(out)
     stage_tycoon(out, args.channel)
+    minify_modules(out, args.channel)
     pwa_release(out, version)
     check_story_mode(out)
     log("Build offline precache list")

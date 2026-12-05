@@ -9,4 +9,4 @@ git -C $R fetch -q --depth=1 origin chore/qa-harness && (cd $H && git -C $R arch
 ln -sfn $H/qa /home/claude/tools
 python3 -c "import playwright, yaml, bs4, tinycss2" 2>/dev/null || pip install --break-system-packages -q playwright pyyaml beautifulsoup4 tinycss2
 echo "Ready. Build and serve: python3 /home/claude/tools/build.py $R /home/claude/build && node /home/claude/tools/serve.js /home/claude/build/public 8080"
-echo "Measure: node $R/tools/tinker-factory/qa/tinker_review.js $R/public/tinker/index.html 200 /tmp/review.json"
+echo "Measure: node $R/tools/tinker-factory/qa/tinker_review.js $R/public/tinker/game.mjs 200 /tmp/review.json"

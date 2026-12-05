@@ -9,7 +9,7 @@
     "build": "python3 scripts/build_site.py",
     "serve": "python3 scripts/serve_dist.py",
     "test": "npm run test:unit && npm run test:browser",
-    "test:unit": "node --test tools/daily-puzzle-pack/puzzles.test.mjs && node tools/paws-sim/check-mazes.mjs && node tools/tinker-factory/qa/tinker_verify.js public/tinker/index.html 1 1000 > /dev/null && node scripts/validate-flow-levels.js",
+    "test:unit": "node --test tools/daily-puzzle-pack/puzzles.test.mjs && node tools/paws-sim/check-mazes.mjs && node tools/tinker-factory/qa/tinker_verify.js public/tinker/game.mjs 1 1000 > /dev/null && node scripts/validate-flow-levels.js",
     "test:browser": "node --test --test-concurrency=1 tests/smoke.test.mjs tests/color-mode.test.mjs tools/daily-puzzle-pack/browser.test.mjs tools/daily-puzzle-pack/portfolio.test.mjs",
     "lint": "eslint ."
   },

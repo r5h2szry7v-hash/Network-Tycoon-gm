@@ -1,6 +1,6 @@
 # Tinker Factory tools
 
-Test and measurement tooling for Tinker Factory (`public/tinker/index.html`). The plan these support: levels in 10-level workshops, rebuilt generators, new late-game mechanics (see `docs/TINKER-FACTORY-DIFFICULTY-ROADMAP.md`).
+Test and measurement tooling for Tinker Factory (`public/tinker/game.mjs`). The plan these support: levels in 10-level workshops, rebuilt generators, new late-game mechanics (see `docs/TINKER-FACTORY-DIFFICULTY-ROADMAP.md`).
 
 | File | What it is |
 | --- | --- |

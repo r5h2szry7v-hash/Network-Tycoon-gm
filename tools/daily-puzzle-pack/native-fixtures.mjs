@@ -31,15 +31,15 @@ export function matchFixture(date) {
   return matchContext.dailyMatchDeck(nativeMode("match", date));
 }
 
-const flowHtml = source("public/flow/index.html");
+const flowSource = source("public/flow/game.mjs");
 const flowContext = createContext({
   createFlowDaily,
   day: null
 });
 runInContext([
-  section(flowHtml, "const LEVELS=", "\nfunction buildPuzzle"),
-  section(flowHtml, "function buildPuzzle", "\nfunction levelTimeLimit"),
-  section(flowHtml, "function pipePorts", "\nfunction svgFor"),
+  section(flowSource, "const LEVELS=", "\nfunction buildPuzzle"),
+  section(flowSource, "function buildPuzzle", "\nfunction levelTimeLimit"),
+  section(flowSource, "function pipePorts", "\nfunction svgFor"),
   `const directions=['N','E','S','W'],opposite={N:'S',E:'W',S:'N',W:'E'};
   let rows,cols,start,goal,goals,sourcePorts,goalPorts;
   function generate() {
@@ -62,16 +62,16 @@ export function flowFixture(date) {
   return flowContext.generate();
 }
 
-const tinkerHtml = source("public/tinker/index.html");
+const tinkerSource = source("public/tinker/game.mjs");
 const tinkerContext = createContext({daily: null, document: {querySelectorAll: () => []}, window: {}});
 runInContext([
-  section(tinkerHtml, "const PARTS", "const HINT_BLUEPRINTS"),
-  section(tinkerHtml, "const HINT_BLUEPRINTS", "const STORE_OFFERS"),
-  section(tinkerHtml, "const DIRS = ", "const app = document"),
+  section(tinkerSource, "const PARTS", "const HINT_BLUEPRINTS"),
+  section(tinkerSource, "const HINT_BLUEPRINTS", "const STORE_OFFERS"),
+  section(tinkerSource, "const DIRS = ", "const app = document"),
   "let levelIndex=0; let placements=[]; let dailyLevel;",
-  section(tinkerHtml, "function gridSizeForLevel", "function migrateLegacyLayout"),
-  section(tinkerHtml, "function seededRandom", "\nfunction playTone"),
-  section(tinkerHtml, "function portsFor", "\nfunction iconFor"),
+  section(tinkerSource, "function gridSizeForLevel", "function migrateLegacyLayout"),
+  section(tinkerSource, "function seededRandom", "\nfunction playTone"),
+  section(tinkerSource, "function portsFor", "\nfunction iconFor"),
   `function generate() {
     levelIndex=dailyLevel=[3,8,14,24,45,74,95][daily.tier];
     GENERATED_PUZZLE_CACHE.delete(dailyLevel);
