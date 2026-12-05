@@ -92,7 +92,8 @@ async function solveRescue(page) {
       els[next].click();
       await wait(30);
     }
-    await wait(2500);
+    // The win dialog opens after the walk-home animation, which is longer on some trails.
+    for (let t = 0; t < 100 && !document.getElementById("winDialog").open && !document.getElementById("hazardDialog").open; t++) await wait(100);
     return {size: n, won: document.getElementById("winDialog").open, hit: document.getElementById("hazardDialog").open};
   });
 }
