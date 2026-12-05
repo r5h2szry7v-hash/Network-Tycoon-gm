@@ -130,14 +130,16 @@ Further work goes on new branches with a preview link; merge only when Gary says
 
 ## Architecture
 
-Network Tycoon is one file (`index.html`): HTML, CSS, and its ES modules (`app.js`, `game/*.js`) as JSON text in `<script type="application/json" id="tycoon-modules">`, loaded through blob URLs. (Until 2026-12-02 the modules were base64; text is about 120 KB smaller after compression and skips the decode.)
+Network Tycoon is built in two forms from the same sources:
+- **Single file** (`index.html` at the repo root, committed): HTML, CSS, and its ES modules (`app.js`, `game/*.js`) as JSON text in `<script type="application/json" id="tycoon-modules">`, loaded through blob URLs. It runs anywhere, even opened as a file. (Until 2026-12-02 the modules were base64.)
+- **Served at `/tycoon/`** (since 2026-12-05, built by `scripts/build_site.py`): the same page with the modules as real files under `/tycoon/js/` (`app.js`, `game/*.js`), preloaded from the end of the page, and code and CSS minified with esbuild (names kept). A return visit is ready about twice as fast, since the browser keeps compiled code for real files. QA hooks that used to patch the embedded JSON now append to `/tycoon/js/app.js` (see `qa/popup_sweep.py`).
 
 **Source: `tycoon-src/`** (since 2026-12-02; before that the page was built by patching the legacy game).
 - `page.html`: the page (markup and CSS) with a `__TYCOON_MODULES__` marker where the modules go.
 - `modules/app.js`, `modules/route-view.js`: one module scope; the page's `app.js` is these two files joined.
 - `modules/game/*.js`: the engine and mini-games.
 - `modules.json`: embed order.
-- `build.py`: only embeds (escaping `</`, `<!--` and `<script` inside the JSON so the page parser can't end the element early). `python3 tycoon-src/build.py` writes `index.html`; `--check` fails if `index.html` is stale (the live and preview workflows run it).
+- `build.py`: joins and embeds (escaping `</`, `<!--` and `<script` inside the JSON so the page parser can't end the element early). `python3 tycoon-src/build.py` writes `index.html`; `--check` fails if `index.html` is stale (the build runs it). `build_split()` writes the served form.
 - `tools/css_prune.py`: one-off tool that drops CSS rules naming classes or ids that appear nowhere.
 - `tools/deadcode.mjs`: one-off dead-code tool (acorn): unreachable statements, statements on removed elements, and functions or imports nothing references. Needs `npm i acorn acorn-walk magic-string`.
 
