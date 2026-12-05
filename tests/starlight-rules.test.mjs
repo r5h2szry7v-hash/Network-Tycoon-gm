@@ -73,7 +73,7 @@ test("unlocks: what the message announces is exactly what unlocks at that shape"
 test("a saved game is read back with anything missing or broken replaced by the defaults", () => {
   const fresh = S.loadState({});
   assert.deepEqual({...fresh, colorStudio: undefined}, {theme: "Deep Orbit", level: 1, highestLevel: 1, starStyle: "Quiet",
-    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, picturesFrom: 2, colorStudio: undefined});
+    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, picturesFrom: 2, driftFrom: 101, colorStudio: undefined});
   assert.deepEqual(fresh.colorStudio, {scene: 0, selectedColor: 0, guided: false, fills: {}});
   assert.deepEqual(S.loadState(null), fresh);
   const broken = S.loadState({level: "x", highestLevel: -4, colorStudio: {scene: 99, selectedColor: -2, fills: 5}});
@@ -135,4 +135,27 @@ test("each star picture is a path through its stars that never traces the same l
     }
     assert.ok(picture.fact && picture.art.length, `${picture.id} has a fact and a drawing`);
   }
+});
+
+test("after shape 100 the challenge rises in runs of five with an easy breather, a rising floor and a ceiling", () => {
+  const effort = d => S.shapeEffort(d), hardest = effort(S.levels[S.effortOrder.at(-1)].d);
+  const at = n => effort(S.getLevel(n, undefined, 101).d) / hardest;
+  const runAverage = start => [1, 2, 3, 4].reduce((sum, i) => sum + at(start + i), 0) / 4;
+  for (let start = 101; start < 1100; start += 5) {
+    assert.ok(at(start) < 0.3, `shape ${start} opens its run gently`);
+    assert.ok(at(start + 4) > at(start + 1), `run from ${start} climbs`);
+  }
+  assert.ok(runAverage(101) < runAverage(201) && runAverage(201) < runAverage(301), "each stretch is a little harder");
+  for (let n = 101; n < 2000; n++) assert.ok(at(n) <= 1.01, `shape ${n} is no harder than the hardest of the first 100`);
+  const titles = new Set(Array.from({length: 500}, (_, i) => S.getLevel(101 + i, undefined, 101).title.split(" · ")[0]));
+  assert.ok(titles.size > 60, `${titles.size} different shapes in 500`);
+});
+
+test("a journey past shape 100 keeps every shape it has seen", () => {
+  const saved = {level: 150, highestLevel: 160, picturesFrom: 120};
+  const state = S.loadState(saved);
+  assert.equal(state.driftFrom, 151, "curves 101-150 were already reached (ten pictures sit among shapes 120-160)");
+  for (let n = 1; n <= 160; n++) assert.equal(S.getLevel(n, state.picturesFrom, state.driftFrom).d, S.getLevel(n, 120).d, `shape ${n}`);
+  assert.equal(S.loadState({level: 3, highestLevel: 40}).driftFrom, 101, "a journey not yet past 100 gets the new order");
+  assert.equal(S.loadState({...saved, driftFrom: 140}).driftFrom, 140, "a stored value is kept");
 });

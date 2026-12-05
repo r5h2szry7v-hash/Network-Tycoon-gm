@@ -182,7 +182,47 @@ function generateLevel(number){
  });
  return {title:base.title+" · Drift "+cycle,chapter:region.name+(regionIndex>=libraryRegions.length?" "+(Math.floor(regionIndex/libraryRegions.length)+1):""),d:d,shapeKind:base.shapeKind,regionGlow:region.color}
 }
-function curveLevel(number){return number<=levels.length?levels[number-1]:generateLevel(number)}
+// How demanding each of the first 100 shapes is to trace: its length plus how much it turns.
+function shapeEffort(d){
+ var pts=[],pairs=/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g,m,length=0,turning=0;
+ while((m=pairs.exec(d)))pts.push([Number(m[1]),Number(m[2])]);
+ for(var i=1;i<pts.length;i++){
+  length+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+  if(i>1){var a1=Math.atan2(pts[i-1][1]-pts[i-2][1],pts[i-1][0]-pts[i-2][0]),a2=Math.atan2(pts[i][1]-pts[i-1][1],pts[i][0]-pts[i-1][0]),turn=Math.abs(a2-a1);if(turn>Math.PI)turn=2*Math.PI-turn;turning+=turn}
+ }
+ return length/300+turning/(2*Math.PI)
+}
+// The first 100 shapes from gentlest to most demanding (indexes into levels).
+var effortOrder=levels.map(function(level,i){return {i:i,effort:shapeEffort(level.d)}}).sort(function(a,b){return a.effort-b.effort||a.i-b.i}).map(function(e){return e.i});
+// After shape 100 the challenge moves in runs of five, like a saw's teeth: each run opens with an easy
+// breather, then climbs over four shapes. Every run starts a little higher than the one before (a rising
+// floor), and nothing goes past the hardest of the first 100. Returns 0 (gentlest) to 1 (hardest).
+var DRIFT_RUN=5;
+function driftTarget(k){
+ var run=Math.floor(k/DRIFT_RUN),step=k%DRIFT_RUN;
+ if(step===0)return Math.min(.25,.04+run*.004);
+ var floor=Math.min(.62,.3+run*.008),top=Math.min(1,floor+.3+run*.006);
+ return floor+(top-floor)*(step-1)/(DRIFT_RUN-2)
+}
+function sawtoothLevel(number){
+ var k=number-101,target=driftTarget(k),run=Math.floor(k/DRIFT_RUN);
+ // Pick near the target rank, nudged per run so the same few shapes don't keep coming back.
+ var rank=Math.round(target*(effortOrder.length-1))+((run*7+(k%DRIFT_RUN)*3)%5)-2;
+ rank=Math.max(0,Math.min(effortOrder.length-1,rank));
+ var base=levels[effortOrder[rank]],cycle=Math.floor(k/levels.length)+1;
+ var regionIndex=Math.floor(k/12),region=libraryRegions[regionIndex%libraryRegions.length];
+ return {title:base.title+" · Drift "+cycle,chapter:region.name+(regionIndex>=libraryRegions.length?" "+(Math.floor(regionIndex/libraryRegions.length)+1):""),d:rotatePath(base.d,number),shapeKind:base.shapeKind,regionGlow:region.color,effort:target}
+}
+function rotatePath(d,number){
+ var angle=((number-100)*137.50776405003785)*Math.PI/180,co=Math.cos(angle),si=Math.sin(angle);
+ return d.replace(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g,function(match,sx,sy){var x=Number(sx)-180,y=Number(sy)-180;return (180+x*co-y*si).toFixed(2)+" "+(180+x*si+y*co).toFixed(2)})
+}
+// Curve shapes by their place among the curves. Past 100, a journey keeps the old Drift order for every
+// curve it has already met (below driftFrom) and the sawtooth order after it.
+function curveLevel(number,driftFrom){
+ if(number<=levels.length)return levels[number-1];
+ return driftFrom>=101&&number>=driftFrom?sawtoothLevel(number):generateLevel(number)
+}
 // Star pictures start at shape picturesFrom and then come every PICTURE_GAP shapes; the curve shapes
 // move along to make room. Shapes before picturesFrom are exactly as they were, so a saved journey
 // never changes. Without picturesFrom the original curve numbering is used.
@@ -190,12 +230,12 @@ function picturesBefore(number,picturesFrom){
  if(!(picturesFrom>=1)||number<=picturesFrom)return 0;
  return Math.min(starPictures.length,Math.ceil((number-picturesFrom)/PICTURE_GAP))
 }
-function getLevel(number,picturesFrom){
+function getLevel(number,picturesFrom,driftFrom){
  if(picturesFrom>=1&&number>=picturesFrom&&(number-picturesFrom)%PICTURE_GAP===0){
   var index=(number-picturesFrom)/PICTURE_GAP;
   if(index<starPictures.length)return starPictureLevel(starPictures[index])
  }
- return curveLevel(number-picturesBefore(number,picturesFrom))
+ return curveLevel(number-picturesBefore(number,picturesFrom),driftFrom)
 }
 // Saved progress as the page stores it (localStorage "starlightTracer"), with anything missing or broken
 // replaced by the defaults.
@@ -204,7 +244,7 @@ function loadState(stored){
  /* picturesFrom: the shape where star pictures begin. New players meet the first at shape 2; a saved journey
     meets them just after the furthest shape it has reached, so no shape already seen changes. */
  /* New players start with music off and the finish chime on. Saves that already hold a choice keep it. */
-var state={theme:stored.theme||"Deep Orbit",level:Math.max(1,Number(stored.level)||1),highestLevel:Math.max(1,Number(stored.highestLevel)||Number(stored.level)||1),starStyle:stored.starStyle||"Quiet",sound:"sound" in stored?!!stored.sound:true,music:"music" in stored?stored.music!==false:false,haptics:stored.haptics!==false,ignoreDeviceReducedMotion:!!stored.ignoreDeviceReducedMotion,autoTrace:!!stored.autoTrace,picturesFrom:Number(stored.picturesFrom)>=1?Math.floor(Number(stored.picturesFrom)):("level" in stored||"highestLevel" in stored?Math.max(1,Number(stored.highestLevel)||Number(stored.level)||1)+1:2),colorStudio:stored.colorStudio||null};
+var state={theme:stored.theme||"Deep Orbit",level:Math.max(1,Number(stored.level)||1),highestLevel:Math.max(1,Number(stored.highestLevel)||Number(stored.level)||1),starStyle:stored.starStyle||"Quiet",sound:"sound" in stored?!!stored.sound:true,music:"music" in stored?stored.music!==false:false,haptics:stored.haptics!==false,ignoreDeviceReducedMotion:!!stored.ignoreDeviceReducedMotion,autoTrace:!!stored.autoTrace,picturesFrom:Number(stored.picturesFrom)>=1?Math.floor(Number(stored.picturesFrom)):("level" in stored||"highestLevel" in stored?Math.max(1,Number(stored.highestLevel)||Number(stored.level)||1)+1:2),driftFrom:101,colorStudio:stored.colorStudio||null};
 
 var colorStudioState=state.colorStudio&&typeof state.colorStudio==="object"?state.colorStudio:{scene:0,selectedColor:0,guided:false,fills:{}};
 if(!colorStudioState.fills||typeof colorStudioState.fills!=="object")colorStudioState.fills={};
@@ -212,6 +252,10 @@ colorStudioState.scene=Math.max(0,Math.min(13,Number(colorStudioState.scene)||0)
 colorStudioState.selectedColor=Math.max(0,Math.min(11,Number(colorStudioState.selectedColor)||0));
 colorStudioState.guided=!!colorStudioState.guided;
 state.colorStudio=colorStudioState;
+ /* driftFrom: the first curve (counted among curves, not stars) that uses the sawtooth order. A journey keeps
+    the old order for every curve it has already reached. */
+ var reachedCurve=state.highestLevel-picturesBefore(state.highestLevel+1,state.picturesFrom);
+ state.driftFrom=Number(stored.driftFrom)>=101?Math.floor(Number(stored.driftFrom)):Math.max(101,reachedCurve+1);
  return state
 }
 // The message for shapes newly reached, if they unlock something (one message, the first unlock).
@@ -224,7 +268,7 @@ function unlockMessage(oldHigh,newHigh){
 // minLength and maxLength so a trace cannot jump ahead.
 function nearestOnPath(pathSamples,totalLength,point,minLength,maxLength){var min=Math.max(0,minLength==null?0:minLength),max=Math.min(totalLength,maxLength==null?totalLength:maxLength),segments=Math.max(1,pathSamples.length-1),first=Math.max(0,Math.floor(min/totalLength*segments)-1),last=Math.min(segments-1,Math.ceil(max/totalLength*segments)+1),bestD=Infinity,bestL=min;for(var i=first;i<=last;i++){var a=pathSamples[i],b=pathSamples[i+1],dx=b.x-a.x,dy=b.y-a.y,len2=dx*dx+dy*dy,t=len2?Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/len2)):0,px=a.x+t*dx,py=a.y+t*dy,ex=point.x-px,ey=point.y-py,d=ex*ex+ey*ey;if(d<bestD){bestD=d;bestL=a.length+t*(b.length-a.length)}}return {length:bestL,distance:Math.sqrt(bestD)}}
 var api={palettes:palettes,starStyles:starStyles,levels:levels,namedLevels:namedLevels,shapeLibrary:shapeLibrary,libraryRegions:libraryRegions,
- generateLevel:generateLevel,getLevel:getLevel,starPictures:starPictures,PICTURE_GAP:PICTURE_GAP,loadState:loadState,unlockMessage:unlockMessage,nearestOnPath:nearestOnPath};
+ generateLevel:generateLevel,getLevel:getLevel,starPictures:starPictures,PICTURE_GAP:PICTURE_GAP,driftTarget:driftTarget,effortOrder:effortOrder,shapeEffort:shapeEffort,loadState:loadState,unlockMessage:unlockMessage,nearestOnPath:nearestOnPath};
 root.StarlightRules=api;
 if(typeof module==="object"&&module.exports)module.exports=api;
 })(typeof window==="undefined"?globalThis:window);
