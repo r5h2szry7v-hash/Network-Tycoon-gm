@@ -97,7 +97,15 @@ def reach(pages):
     return found
 
 
-core = reach(CORE_PAGES) | {u for u in CORE_EXTRAS if file_for(u).is_file()}
+def current(url):
+    """The content-hashed copy of a code file (scripts/hash_assets.py), if the build made one."""
+    path, _, query = url.partition("?")
+    stem, dot, ext = path.rpartition(".")
+    copies = sorted(file_for(path).parent.glob(Path(stem).name + ".v-*." + ext)) if ext in ("js", "mjs", "css") else []
+    return ("/" + copies[0].relative_to(PUBLIC).as_posix() + ("?" + query if query else "")) if len(copies) == 1 else url
+
+
+core = reach(CORE_PAGES) | {current(u) for u in CORE_EXTRAS if file_for(u).is_file()}
 per_game = {game: reach([page]) for game, page in GAME_PAGES.items()}
 uses = {}
 for files in per_game.values():
@@ -130,9 +138,14 @@ ON_DEMAND = {
 }
 cached = {u.split("?", 1)[0] for g in groups.values() for u in g}
 cached |= {u + "index.html" for u in cached if u.endswith("/")}
+# A code file with a content-hashed copy stays only for pages from older releases (and paths built in
+# code); the copy is what current pages load and what is cached.
+superseded = {url for url in cached if re.search(r"\.v-[0-9a-f]{10}\.(?:js|mjs|css)$", url)}
+superseded = {re.sub(r"\.v-[0-9a-f]{10}(?=\.)", "", url) for url in superseded}
 unaccounted = sorted(
     url for url in ("/" + f.relative_to(PUBLIC).as_posix() for f in PUBLIC.rglob("*") if f.is_file())
-    if url not in cached and not url.startswith(tuple(ON_DEMAND)) and not url.rsplit("/", 1)[-1].startswith(".")
+    if url not in cached and url not in superseded and not url.startswith(tuple(ON_DEMAND))
+    and not url.rsplit("/", 1)[-1].startswith(".")
 )
 if unaccounted:
     sys.exit("Files neither in the offline precache nor listed as on-demand in scripts/build-precache.py "

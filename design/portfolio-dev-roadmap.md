@@ -106,6 +106,20 @@ Use plain ES modules plus esbuild for minification in `build_site.py`. No framew
 
 ## Phase 7: caching and asset weight
 
+**Status: steps 1 and 4 done; 2 and 3 open.**
+
+- `scripts/hash_assets.py` (run by the build) gives every script, module and stylesheet a page loads a copy named `name.v-<hash>.ext` and points pages, imports and stylesheets at it, bottom-up, so a change renames only the files that lead to it. Originals stay for pages from older releases and paths built in code. 48 files are hashed; images and fonts keep their names (they already cache for a day and the service worker serves them from its cache).
+- `firebase.json` serves the copies with `public, max-age=31536000, immutable`, and the service worker answers them from its cache without asking the network. Firebase does not document which of two matching header rules wins, so the preview workflow checks the deployed headers and fails if they are wrong (the later rule wins). That check also showed pages at folder URLs (`/tycoon/`) matched no rule and got Firebase's default one-hour cache; a first `**` rule now makes every page revalidate. If a page open across a deploy asks for a hashed file the new release no longer has, the service worker falls back to the unhashed original.
+- `scripts/check_size.py` reports each page's first-load weight (page plus the code it reaches, compressed) and fails the build over the limits in `scripts/size-budgets.json`, set about 5% above today's sizes. `tests/caching.test.mjs` checks hashed loading, headers and the service worker.
+- Return visits, same throttled phone, median of 9 (the local server now answers revalidations with 304, as Firebase does):
+
+| Return visit | Tycoon before → after | Flow before → after | Tinker before → after |
+| --- | --- | --- | --- |
+| With the service worker (ready) | 308 → 280 ms | 294 → 251 ms | 220 → 177 ms |
+| HTTP cache only (ready) | 1,043 → 372 ms | 698 → 392 ms | 680 → 313 ms |
+
+"HTTP cache only" is a return visit before the service worker has installed, or after the browser has dropped it (iOS does this for sites not opened in a while): every code file used to cost a round trip to revalidate; now only the page does.
+
 1. With Phase 6 output, add content hashes to JS, CSS and image file names, and serve them with `Cache-Control: public, max-age=31536000, immutable`. HTML stays `no-cache`. Repeat visits then download only the HTML.
 2. Flow banners: generate AVIF plus a 2× and 1× size, served through `<picture>`. Expect a 40–60% cut. Move the source art out of git, to Git LFS or Cloud Storage, so clones stop growing by 85 MB.
 3. Audit `public/rebuild` (8.4 MB) and `archive/network-tycoon-legacy` for files nothing references, and remove them.

@@ -128,12 +128,15 @@ self.addEventListener("fetch", event => {
   const isPage = request.mode === "navigate";
   const isCode = /\.(?:html|css|js|mjs|json|webmanifest)$/i.test(url.pathname);
   const isMedia = /\.(?:svg|png|webp|jpe?g|gif|woff2?)$/i.test(url.pathname);
+  // Content-hashed code (name.v-<hash>.js, scripts/hash_assets.py) never changes under its name.
+  const isImmutable = /\.v-[0-9a-f]{10}\.(?:js|mjs|css)$/.test(url.pathname);
   if (isVersion) {
     // The version endpoint must reflect the current deployment while online.
     event.respondWith(fetch(request, { cache: "no-store" }));
     return;
   }
-  if (isPage || isCode) event.respondWith(networkFirst(event, request, isPage));
+  if (isImmutable) event.respondWith(cacheOnlyFirst(request));
+  else if (isPage || isCode) event.respondWith(networkFirst(event, request, isPage));
   else if (isMedia) event.respondWith(cacheFirst(event, request));
 });
 
@@ -163,6 +166,18 @@ async function networkFirst(event, request, isPage) {
       return Response.error();
     }
   }
+}
+
+// Content-hashed code: the cached copy is always right, so the network is asked only when it is missing.
+async function cacheOnlyFirst(request) {
+  const cache = await caches.open(CACHE_NAME);
+  const cached = await cache.match(request, { ignoreSearch: true });
+  if (cached) return cached;
+  const response = await fetch(request);
+  // A page still open from the previous release can ask for a hashed file this release no longer has:
+  // fall back to the unhashed original, which every release keeps.
+  if (response.status === 404) return fetch(request.url.replace(/\.v-[0-9a-f]{10}(?=\.(?:js|mjs|css)(?:\?|$))/, ""));
+  return saveResponse(cache, request, response);
 }
 
 // Images and fonts: serve the cached copy straight away and refresh it in the background.
