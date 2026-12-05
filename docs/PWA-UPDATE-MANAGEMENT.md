@@ -1,6 +1,6 @@
 # Shared PWA update management
 
-Network Tycoon portfolio pages use the root-scoped `public/service-worker.js` and the shared `public/update-manager.js`. `scripts/build_site.py` (run by both the live and preview workflows) copies `public/` to `dist/` and injects the manager into every HTML file there, including the generated `/tycoon/` route, so new portfolio games receive the same update handling without local game changes.
+Network Tycoon portfolio pages use the root-scoped `public/service-worker.js` and the shared `public/update-manager.js`. Every HTML page under `public/` and `tycoon-src/page.html` (served at `/tycoon/`) loads the manager directly; `scripts/sync-page-includes.py` adds the tag to new pages and `scripts/build_site.py` fails the build if one is missing, so new portfolio games receive the same update handling without local game changes.
 
 ## Release flow
 

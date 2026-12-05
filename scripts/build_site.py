@@ -6,15 +6,17 @@
 
 Steps, in order:
 1. Source checks: Flow levels solvable, Daily Pack puzzles, companion art and tycoon-src builds
-   match their checked-in output.
+   match their checked-in output, and every page carries the shared markup
+   (scripts/sync-page-includes.py --check).
 2. Copy public/ to dist/ (the source tree is never modified).
-3. Stage Network Tycoon at /tycoon/ and add its site nav, cloud save, map touch panning and
-   companions. Google Tag Manager is added on the live channel only, so previews don't count
-   as real traffic.
-4. Add the loading cookie, feedback and share links to every game page.
-5. Stamp the PWA release (version.json, service worker) and add the update manager to every page.
-6. Build the offline precache list.
-7. Release checks: Story Mode module, search basics, app icons, PWA artifacts.
+3. Stage Network Tycoon at /tycoon/ from the root index.html. Google Tag Manager is added on the
+   live channel only, so previews and local builds don't count as real traffic.
+4. Stamp the PWA release (version.json, service worker).
+5. Build the offline precache list.
+6. Release checks: Story Mode module, search basics, app icons, PWA artifacts.
+
+Pages are served as they are in the repo apart from steps 3-5: site nav, cloud save, companions,
+the loading cookie and the update manager all live in the page sources.
 
 firebase.json serves dist/, so deploy only after this script has run.
 """
@@ -48,13 +50,6 @@ def run(*command, env=None):
         sys.exit(f"Failed: {' '.join(map(str, command))}")
 
 
-def insert_before_head_close(html, snippet, page):
-    offset = html.lower().rfind("</head>")
-    if offset < 0:
-        sys.exit(f"Page has no head close tag: {page}")
-    return html[:offset] + snippet + html[offset:]
-
-
 # 1. Source checks ---------------------------------------------------------------------------
 
 def source_checks():
@@ -66,6 +61,8 @@ def source_checks():
     run(sys.executable, "tools/companion-art/build.py", "--check")
     log("Check Network Tycoon index.html matches tycoon-src")
     run(sys.executable, "tycoon-src/build.py", "--check")
+    log("Check shared page markup (loading cookie, feedback, share, update manager)")
+    run(sys.executable, "scripts/sync-page-includes.py", "--check")
 
 
 # 2. Copy ------------------------------------------------------------------------------------
@@ -89,21 +86,6 @@ def copy_public(out):
 
 # 3. Network Tycoon --------------------------------------------------------------------------
 
-TYCOON_NAV_CSS = """<style>
-.cross-game-links{display:flex;justify-content:flex-end;gap:8px;margin:0 0 10px}
-.cross-game-links a,.setup-nav a{display:inline-flex;align-items:center;justify-content:center;padding:9px 12px;border:1px solid #cfe0d8;border-radius:10px;background:#f7fffb;color:#267568;text-decoration:none;font:800 12px system-ui,sans-serif}
-.setup-nav{display:flex;align-items:center;gap:8px;margin-bottom:14px}
-.setup-nav .setup-back{margin:0}
-.game-home-menu{position:relative;z-index:100;display:inline-block}
-.game-home-menu summary{list-style:none;cursor:pointer;white-space:nowrap;border:1px solid #57717e;border-radius:10px;background:#285061;color:#fff;padding:8px 10px;font:800 12px system-ui,sans-serif}
-.game-home-menu summary::-webkit-details-marker{display:none}
-.game-home-menu-list{display:none;position:absolute;top:calc(100% + 6px);left:0;min-width:145px;padding:6px;border:1px solid #dbe5e6;border-radius:12px;background:#fff;box-shadow:0 12px 28px #102b3a30}
-.game-home-menu[open] .game-home-menu-list{display:grid;gap:3px}
-.game-home-menu-list a{display:block;padding:9px 10px;border-radius:8px;color:#173143;text-decoration:none;font:800 12px system-ui,sans-serif;white-space:nowrap}
-.game-home-menu-list a:hover{background:#edf7f3}
-@media(max-width:700px){.game-home-menu summary{padding:7px 8px;font-size:11px}}
-</style>"""
-
 GTM_ID = "GTM-TS2V39LR"
 GTM_HEAD = """<!-- Google Tag Manager -->
 <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!=='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-TS2V39LR');</script>
@@ -120,29 +102,22 @@ COMPANION_TAGS = [
 ]
 
 
+# Markup Network Tycoon must carry from tycoon-src/page.html (text selection, cloud save, map touch panning).
+TYCOON_REQUIRED = [
+    '<link rel="stylesheet" href="/disable-text-selection.css">',
+    '<script type="module">import { startCloudSync } from "/cloud-save.js?v=portfolio-cloud-v1"; startCloudSync("networkTycoon");</script>',
+    '<script src="/map-touch-pan.js" defer></script>',
+]
+
+
 def stage_tycoon(out, channel):
     log("Stage Network Tycoon under its game route")
     page = out / "tycoon" / "index.html"
     page.parent.mkdir(parents=True, exist_ok=True)
     html = (ROOT / "index.html").read_text()
-
-    link = '<link rel="stylesheet" href="/disable-text-selection.css">'
-    if link not in html:
-        html = html.replace("</head>", link + "</head>", 1)
-
-    if 'class="game-home-menu"' not in html:
-        html = html.replace("</head>", TYCOON_NAV_CSS + "</head>", 1)
-        html = html.replace('<div class="setup-card home-card">', '<div class="setup-card home-card"><nav class="cross-game-links"><a href="/">← All games</a></nav>', 1)
-        html = html.replace('<button id="setup-back" class="setup-back" type="button">← Home</button>', '<nav class="setup-nav"><button id="setup-back" class="setup-back" type="button">← Tycoon home</button><a href="/">All games</a></nav>', 1)
-        html = html.replace('<div class="top-actions">', '<div class="top-actions"><details class="game-home-menu"><summary>⌂ Home</summary><div class="game-home-menu-list"><a href="/tycoon/">Tycoon home</a><a href="/">All games</a></div></details>', 1)
-    login_nav = '<nav class="cross-game-links"><a href="/">← All games</a></nav>'
-    login_nav_with_button = '<nav class="cross-game-links"><a href="/">← All games</a><button type="button" class="cloud-home-login" data-cloud-login><span data-cloud-label>☁ Log in to sync</span></button></nav>'
-    if 'data-cloud-login' not in html and 'data-cloud-slot' not in html:
-        html = html.replace(login_nav, login_nav_with_button, 1)
-    cloud = '<script type="module">import { startCloudSync } from "/cloud-save.js?v=portfolio-cloud-v1"; startCloudSync("networkTycoon");</script>'
-    if cloud not in html:
-        html = html.replace("</body>", cloud + "</body>", 1)
-
+    missing = [tag for tag in TYCOON_REQUIRED + COMPANION_TAGS if tag not in html]
+    if missing:
+        sys.exit("Network Tycoon page is missing: " + ", ".join(missing))
     if channel == "live" and GTM_ID not in html:
         log("Add Google Tag Manager to Network Tycoon (live only)")
         analytics = '<script src="/analytics.js"></script>'
@@ -151,20 +126,10 @@ def stage_tycoon(out, channel):
         else:
             html = html.replace("<head>", "<head>\n" + GTM_HEAD, 1)
         html = re.sub(r"(<body(?:\s[^>]*)?>)", lambda m: m.group(1) + "\n" + GTM_BODY, html, count=1, flags=re.I)
-
-    log("Enable touch panning on the map")
-    pan = '<script src="/map-touch-pan.js" defer></script>'
-    if pan not in html:
-        html = html.replace("</head>", pan + "</head>", 1)
-
-    log("Add Network Tycoon character companions")
-    for tag in COMPANION_TAGS:
-        html = html.replace(tag, "")
-    html = insert_before_head_close(html, "".join(COMPANION_TAGS), page)
     page.write_text(html)
 
 
-# 4-6. Shared page additions, PWA release, precache -----------------------------------------
+# 4-5. PWA release, precache -----------------------------------------
 
 def helper(script, out):
     run(sys.executable, str(SCRIPTS / script), env={**os.environ, "SITE_ROOT": str(out)})
@@ -178,14 +143,9 @@ def pwa_release(out, version):
     if "__DEPLOYMENT_VERSION__" not in source:
         sys.exit("Service worker deployment version token is missing.")
     worker.write_text(source.replace("__DEPLOYMENT_VERSION__", version))
-    script = '<script src="/update-manager.js" defer></script>'
-    for page in sorted(out.rglob("*.html")):
-        html = page.read_text()
-        if script not in html:
-            page.write_text(insert_before_head_close(html, script, page))
 
 
-# 7. Release checks --------------------------------------------------------------------------
+# 6. Release checks --------------------------------------------------------------------------
 
 def check_story_mode(out):
     log("Validate embedded Story Mode module")
@@ -293,8 +253,6 @@ def main():
         source_checks()
     copy_public(out)
     stage_tycoon(out, args.channel)
-    log("Add loading cookie to game pages")
-    helper("inject-cookie-loader.py", out)
     pwa_release(out, version)
     check_story_mode(out)
     log("Build offline precache list")

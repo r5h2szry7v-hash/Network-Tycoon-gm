@@ -31,13 +31,11 @@ Done when one command builds `dist/` locally, a byte-for-byte match of what depl
 
 ## Phase 2: move patches into source
 
-Each deploy-time patch is code the repo doesn't show. Move them into the pages or into small shared includes:
+**Status: done.** Pages are now served as they are in the repo, apart from three build steps: Network Tycoon is copied to `/tycoon/`, Google Tag Manager is added on the live channel only, and the PWA release is stamped.
 
-- GTM, the cookie loader, companions and the cloud tag become `<script src>` tags in each page (or a shared `site-head` partial the build inserts by one marker).
-- Network Tycoon's nav and map touch panning move into `tycoon-src/` modules.
-- The PWA release stamp stays a build step, but it is a single token replacement.
-
-Done when `build_site.py` only copies, stamps and validates.
+- Network Tycoon's text-selection stylesheet, nav styles, cloud save, map touch panning and companion tags live in `tycoon-src/page.html`. The old nav markup replacements matched nothing in the current page and were dropped.
+- The loading cookie (`scripts/cookie-loader.html`), feedback and share scripts, and the update manager live in every page. `scripts/sync-page-includes.py` copies the cookie between its start and end comments and adds missing tags; its `--check` mode runs in the build. `scripts/inject-cookie-loader.py` is gone.
+- Checked against the Phase 1 build: the only differences are the cookie's comments, two comment lines, the service worker fingerprints that follow from them, and the Tag Manager `<noscript>` now sitting before the cookie on the live Tycoon page.
 
 ## Phase 3: finish the portfolio shell
 
