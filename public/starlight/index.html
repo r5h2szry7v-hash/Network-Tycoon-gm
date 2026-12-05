@@ -866,8 +866,12 @@ var packScript=null,levelPending=false;
 function loadPacksScript(){if(S.packsLoaded())return Promise.resolve(true);if(!packScript)packScript=new Promise(function(resolve){var tag=document.createElement("script");tag.src="./js/star-packs.js";tag.onload=function(){resolve(S.packsLoaded())};tag.onerror=function(){packScript=null;resolve(false)};document.body.appendChild(tag)}).then(function(ok){if(ok)packsArrived();return ok});return packScript}
 function packsNeededBy(last){if(S.packsLoaded())return false;for(var n=1;n<=last;n++)if(S.needsPacks(n,state.picturesFrom,state.packStarts))return true;return false}
 function packsArrived(){if(levelPending)renderLevel();var cover=document.getElementById("mapCover");if(cover&&cover.classList.contains("open")){renderMap();if(mapMode==="sky")renderSky()}}
+/* "Finish the picture": part of the line is already drawn. Tracing (and the start marker) begin where it stops. */
+function prelight(at){progress=at;board.classList.add("has-progress");while(traceSparkleIndex<traceSparkleNodes.length&&traceSparkleNodes[traceSparkleIndex].at<=progress)traceSparkleNodes[traceSparkleIndex++].element.classList.add("is-visible");updateSkyStars(true);paintTraceProgress();
+ var p=guide.getPointAtLength(totalLength*at);startCore.setAttribute("cx",p.x);startCore.setAttribute("cy",p.y);startRing.setAttribute("cx",p.x);startRing.setAttribute("cy",p.y);startText.setAttribute("x",p.x);startText.setAttribute("y",p.y+31);hint.textContent="Finish the picture from the glowing star"}
 function renderLevel(){
  drawLevel();levelPending=!!currentLevel().pending;board.classList.toggle("pending",levelPending);
+ var level=currentLevel();if(level.prelit&&!levelPending)prelight(level.prelit);
  if(levelPending){hint.textContent="Your next picture is on its way…";loadPacksScript().then(function(ok){if(!ok&&levelPending)hint.textContent="This picture needs a connection. Tap to try again."})}
  else if(packsNeededBy(Math.max(state.level,state.highestLevel)+8))setTimeout(loadPacksScript,1200);
 }

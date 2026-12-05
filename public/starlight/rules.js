@@ -167,7 +167,7 @@ var starPictures=[
 // Later packs are loaded from js/star-packs.js when a journey reaches them (see addPacks). Until then
 // only their size and kind are known here, which is all the shape numbering needs.
 // Every pack of pictures, in the order a journey meets them.
-var picturePacks=[{id:"first-sky",count:starPictures.length,pictures:starPictures},{id:"more-constellations",count:10,kind:"constellation"},{id:"ocean-friends",count:10,kind:"picture"},{id:"space-travel",count:10,kind:"picture"},{id:"cozy-things",count:10,kind:"picture"},{id:"animals",count:10,kind:"picture"},{id:"two-part",count:10,kind:"picture"}];
+var picturePacks=[{id:"first-sky",count:starPictures.length,pictures:starPictures},{id:"more-constellations",count:10,kind:"constellation"},{id:"ocean-friends",count:10,kind:"picture"},{id:"space-travel",count:10,kind:"picture"},{id:"cozy-things",count:10,kind:"picture"},{id:"animals",count:10,kind:"picture"},{id:"two-part",count:10,kind:"picture"},{id:"finish-the-picture",count:10,kind:"picture"}];
 // Adds the pictures of later packs ({pack id: [pictures]}, from js/star-packs.js).
 function addPacks(data){
  picturePacks.forEach(function(pack){var list=data&&data[pack.id];if(!pack.pictures&&Array.isArray(list)&&list.length===pack.count)pack.pictures=list});
@@ -186,9 +186,11 @@ function starPictureLevel(picture){
   pts.forEach(function(p,i){if(i)total+=Math.hypot(p[0]-pts[i-1][0],p[1]-pts[i-1][1]);stars.push({x:p[0],y:p[1],at:total,part:part,first:i===0,last:i===pts.length-1})});
  });
  stars.forEach(function(star){star.at=total?star.at/total:0});
+ /* "Finish the picture": the first prelit stars are already joined, and tracing starts from the last of them. */
+ var prelit=picture.prelit>1&&picture.prelit<stars.length?stars[picture.prelit-1].at:0;
  return {title:picture.title,chapter:picture.kind==="constellation"?"Constellations":"Star Pictures",pictureId:picture.id,kind:picture.kind,fact:picture.fact,art:picture.art,
   regionGlow:picture.kind==="constellation"?"#6f8fd8":"#b07fd0",shapeKind:"stars",d:d,stars:stars,
-  breaks:breaks.map(function(at){return total?at/total:0})}
+  breaks:breaks.map(function(at){return total?at/total:0}),prelit:prelit}
 }
 var PICTURE_GAP=4;
 var starStyles=[{name:"Quiet",desc:"A few gentle stars",unlockLevel:1},{name:"Aurora",desc:"More colored glimmers",unlockLevel:13},{name:"Stardust",desc:"A fuller starfield",unlockLevel:25},
