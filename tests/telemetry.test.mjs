@@ -79,6 +79,11 @@ test("unhandled rejections are reported, and nothing is sent when analytics is o
 test("web vitals are sent once, when the page is first hidden", async () => {
   const {context, page} = await open("/flow/");
   try {
+    // Browsers stop measuring LCP at the first input, so let the page paint before clicking (a slow
+    // CI runner can otherwise click first, and then no LCP exists to report).
+    await page.evaluate(() => new Promise(resolve => new PerformanceObserver((list, observer) => {
+      observer.disconnect(); resolve();
+    }).observe({type: "largest-contentful-paint", buffered: true})));
     await page.mouse.click(200, 400);
     await page.waitForTimeout(300);
     assert.deepEqual(await events(page, "web_vital"), [], "nothing before the page is hidden");
