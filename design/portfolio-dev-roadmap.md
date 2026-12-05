@@ -1,0 +1,96 @@
+# Network Tycoon portfolio: development optimization roadmap
+
+Survey date: December 2026, after PR #125. Scope: every game on networktycoongames.com — Network Tycoon (root, built from `tycoon-src/`), Great Flow Expedition (`/flow`), Tinker Factory (`/tinker`), Pawprint Pursuit (`/paws`), Starlight Tracer (`/starlight`), Critter Rescue (`/rescue`), Match (`/match`), Daily Puzzle Pack (`/daily`), Rebuild (`/rebuild`) and the home page.
+
+This roadmap covers engineering health, not game content. Each phase can ship on its own, and the order puts the changes that cut risk on every later PR first.
+
+## Where things stand
+
+| Area | Finding |
+| --- | --- |
+| Page weight | Network Tycoon ships as one 1.27 MB `index.html`. Flow is 476 KB, Tinker 218 KB, Paws 179 KB, Starlight 137 KB (18 script tags), Rescue 111 KB, Match 73 KB, home 62 KB. |
+| Assets | 500 Flow banners (webp) total 85 MB, about 175 KB each. `public/rebuild` is 8.4 MB. The git pack is 120 MB after 133 commits. |
+| Caching | `firebase.json` sends JS, CSS and HTML as `no-cache`. Images get `max-age=86400` plus stale-while-revalidate. No file names carry a content hash. |
+| CI duplication | `firebase-hosting-live.yml` and `firebase-hosting-preview.yml` repeat about 300 lines of inline Python that patches HTML at deploy time: tycoon nav and cloud tag, GTM, map touch panning, companions, cookie loader, PWA release stamp, precache, SEO, icon and PWA checks. |
+| Previews | The preview workflow triggers only on about 25 hard-coded old branch names, so `claude/*` and other new branches get no preview channel. `story-guide-qa.yml` targets a branch that no longer exists. |
+| Shared shell | `mountPortfolioShell` runs Flow, Paws, Tinker and Rebuild. Match, Rescue and Starlight still call `cloud-save.js` directly (see `docs/PORTFOLIO-GAME-SHELL.md`). |
+| Tests in CI | Only the Daily puzzle unit test (`puzzles.test.mjs`), Flow level validation, the companion-art and tycoon build checks, SEO and PWA checks. |
+| Tests outside CI | The Daily browser and portfolio tests (7 tests) hard-code `/usr/bin/chromium` and expect a staged server on `localhost:3100` that no script starts, so they fail on a fresh checkout. Tinker and Road Depot have large Python QA suites (`tools/*/qa`) that only run by hand. `paws-sim` (maze check, difficulty sim) is not in CI. Match, Rescue, Starlight and home have no tests. |
+| Tooling | No `package.json`, lint, formatter or type checking. Precache entries come from regex matches in `scripts/build-precache.py`, so any templated asset path silently drops out of the offline cache (this happened with the Paws pups). |
+
+## Phase 1: one build script, real previews
+
+1. Move the deploy-time Python from both workflows into `scripts/build_site.py` (stage to `dist/`, apply patches, build precache, run checks). Both workflows call it, so live and preview can no longer drift.
+2. Run previews on `pull_request` for every branch, with one channel per PR number, and post the URL on the PR.
+3. Delete `story-guide-qa.yml` and the hard-coded branch list.
+4. Add `scripts/serve_dist.py` so the build output can be served locally exactly as Firebase serves it.
+
+Done when one command builds `dist/` locally, a byte-for-byte match of what deploys, and every PR gets a preview link.
+
+## Phase 2: move patches into source
+
+Each deploy-time patch is code the repo doesn't show. Move them into the pages or into small shared includes:
+
+- GTM, the cookie loader, companions and the cloud tag become `<script src>` tags in each page (or a shared `site-head` partial the build inserts by one marker).
+- Network Tycoon's nav and map touch panning move into `tycoon-src/` modules.
+- The PWA release stamp stays a build step, but it is a single token replacement.
+
+Done when `build_site.py` only copies, stamps and validates.
+
+## Phase 3: finish the portfolio shell
+
+Migrate Match, Rescue and Starlight to `mountPortfolioShell` as described in `docs/PORTFOLIO-GAME-SHELL.md`. That gives all games the same settings, cloud save, update prompt and analytics events, and lets `cloud-save.js` drop its direct-call paths. Add one shared smoke test (below) that opens every game and checks the shell mounted.
+
+## Phase 4: a test harness in the repo and in CI
+
+1. Add `package.json` at the root with Playwright pinned to the version CI uses, and scripts: `test:unit`, `test:browser`, `test:smoke`.
+2. Fix the Daily browser tests: read the browser from Playwright's default (or `DAILY_CHROME`), and start the staged server in a test fixture instead of assuming port 3100.
+3. Commit a portfolio smoke test: each game loads without console errors, starts a level, saves, reloads, plays offline from the service worker, and opens in dark mode on a phone viewport.
+4. Run `paws-sim/check-mazes.mjs` and the Tinker `tinker_verify.js` level check on PRs that touch those games (path filters keep CI fast).
+5. Add rule-level unit tests for Match, Rescue and Starlight, following the Paws pattern: pull the rules into an `engine.mjs` the page and the tests share.
+6. Make `tools/tycoon-road-depot/qa/run_all.sh` runnable in CI (or a nightly job) against the preview build.
+
+Done when a PR shows a green "Test" check covering unit, smoke and the per-game generators.
+
+## Phase 5: lint, format, and safer asset lists
+
+- Add ESLint (flat config, browser + module globals) and Prettier, with formatting applied once in a commit of its own. Start with lint in warn-only mode on the big single-file pages.
+- Replace the regex precache scan with an explicit manifest per game (`precache.json` next to each page), checked in CI: every file listed must exist and every file under `images/` must be listed or excluded by rule. This removes the "templated path missing from offline cache" class of bug.
+
+## Phase 6: split the big pages
+
+- **Network Tycoon (1.27 MB):** `tycoon-src/build.py` already joins 8 modules. Emit separate JS and CSS files instead of inlining, and load rarely used parts (story chapters, road depot, companion art) on demand. Target: under 300 KB for the first screen.
+- **Flow (476 KB):** pull level data and the generator into `flow/levels.mjs` and `flow/engine.mjs`, like Paws.
+- **Tinker (218 KB):** same split. Its QA scripts already load the generators by parsing the HTML, and they get simpler with a module.
+- **Starlight:** bundle its 18 script tags into one or two modules.
+
+Use plain ES modules plus esbuild for minification in `build_site.py`. No framework change.
+
+## Phase 7: caching and asset weight
+
+1. With Phase 6 output, add content hashes to JS, CSS and image file names, and serve them with `Cache-Control: public, max-age=31536000, immutable`. HTML stays `no-cache`. Repeat visits then download only the HTML.
+2. Flow banners: generate AVIF plus a 2× and 1× size, served through `<picture>`. Expect a 40–60% cut. Move the source art out of git, to Git LFS or Cloud Storage, so clones stop growing by 85 MB.
+3. Audit `public/rebuild` (8.4 MB) and `archive/network-tycoon-legacy` for files nothing references, and remove them.
+4. Add a size budget check in CI: fail if a page's first-load bytes grow past its budget.
+
+## Phase 8: production visibility
+
+- Error reporting: a small `window.onerror` and `unhandledrejection` handler in the shared shell that sends errors through `analytics.js` (`ntTrack`), rate-limited and without personal data.
+- Web vitals (LCP, INP, CLS) per game through the same channel.
+- Firestore rules tests with the emulator (`@firebase/rules-unit-testing`) for the 3 match blocks, run in CI before the rules deploy step.
+- An accessibility check (axe-core) inside the smoke test, failing on new serious issues.
+
+## Suggested order and size
+
+| Phase | Effort | Why this position |
+| --- | --- | --- |
+| 1 Build script and previews | 1–2 days | Every later phase changes the build. Previews let you review each PR on a phone. |
+| 2 Patches into source | 1–2 days | Makes the deployed pages match the repo. |
+| 4 Test harness | 2–3 days | Protects phases 3, 6 and 7, which touch every game. |
+| 3 Shell migration | 2–3 days | Uniform save, settings and update behaviour. |
+| 5 Lint and manifests | 1 day | Cheap, and catches the offline-cache bug class. |
+| 6 Split big pages | 3–5 days | Biggest load-time win for Network Tycoon. |
+| 7 Caching and assets | 2–3 days | Depends on 6 for hashed files. |
+| 8 Visibility | 1–2 days | Tells you whether the rest worked for real players. |
+
+Phase 4 is listed third in the order so tests land before the larger refactors.
