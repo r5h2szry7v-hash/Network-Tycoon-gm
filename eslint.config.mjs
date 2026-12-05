@@ -55,9 +55,9 @@ export default [
     files: ["scripts/**/*.{js,mjs}", "tools/**/*.{js,mjs}", "tests/**/*.mjs", "tycoon-src/tools/**/*.mjs", "*.mjs"],
     languageOptions: {sourceType: "module", globals: {...globals.node}},
   },
-  // Browser tests: code passed to page.evaluate runs in the page.
+  // Browser tests and the load-time script: code passed to page.evaluate runs in the page.
   {
-    files: ["tests/**/*.mjs", "tools/**/*.test.mjs"],
+    files: ["tests/**/*.mjs", "tools/**/*.test.mjs", "scripts/measure-load.mjs"],
     languageOptions: {globals: {...globals.node, ...globals.browser, axe: "readonly"}},
   },
   {

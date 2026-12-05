@@ -1,5 +1,5 @@
 // Tinker Factory review: run the game's own generators and win check for levels 1..N and measure each puzzle.
-// Usage: node tinker_review.js <tinker/index.html> [last level=200] [out.json]
+// Usage: node tinker_review.js <tinker/game.mjs> [last level=200] [out.json]
 const fs = require('fs'), vm = require('vm');
 const [file, last = '200', out = 'review.json'] = process.argv.slice(2);
 const s = fs.readFileSync(file, 'utf8');

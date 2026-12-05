@@ -3,7 +3,7 @@
 // the same puzzle-generation and flow functions used by gameplay.
 const fs = require('node:fs');
 const vm = require('node:vm');
-const file = 'public/flow/index.html';
+const file = 'public/flow/game.mjs';
 const html = fs.readFileSync(file, 'utf8');
 const marker = 'const LEVELS=';
 const startAt = html.indexOf(marker);

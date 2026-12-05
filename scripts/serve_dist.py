@@ -2,12 +2,14 @@
 
     python3 scripts/build_site.py && python3 scripts/serve_dist.py [--port 8080] [--dir dist]
 
-Folders serve their index.html, missing paths get 404.html with status 404, and the
-Cache-Control headers come from firebase.json.
+Folders serve their index.html, missing paths get 404.html with status 404, the
+Cache-Control headers come from firebase.json, and text files are gzip-compressed for browsers
+that accept it (as Firebase compresses them), so transfer sizes and load times are realistic.
 """
 import argparse
-import fnmatch
 import functools
+import gzip
+import io
 import json
 import re
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -41,6 +43,26 @@ HEADER_RULES = [
 class Handler(SimpleHTTPRequestHandler):
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".mjs": "text/javascript",
                       ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml"}
+
+    COMPRESSIBLE = (".html", ".js", ".mjs", ".css", ".json", ".svg", ".webmanifest", ".txt", ".xml")
+
+    def send_head(self):
+        path = Path(self.translate_path(self.path))
+        if path.is_dir():
+            path = path / "index.html"
+        if (path.suffix not in self.COMPRESSIBLE or not path.is_file()
+                or "gzip" not in self.headers.get("Accept-Encoding", "")):
+            return super().send_head()
+        if path.name == "index.html" and not self.path.split("?", 1)[0].endswith(("/", ".html")):
+            return super().send_head()  # let the parent redirect /folder to /folder/
+        body = gzip.compress(path.read_bytes(), 6)
+        self.send_response(200)
+        self.send_header("Content-Type", self.guess_type(str(path)))
+        self.send_header("Content-Encoding", "gzip")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Vary", "Accept-Encoding")
+        self.end_headers()
+        return io.BytesIO(body)
 
     def end_headers(self):
         path = self.path.split("?", 1)[0].lstrip("/")

@@ -12,7 +12,6 @@ Run by scripts/build_site.py after all pages are staged and patched (SITE_ROOT, 
 
 Large level banners and download-only files load on demand and stay out of the manifest.
 """
-import base64
 import hashlib
 import json
 import os
@@ -44,27 +43,10 @@ SKIP_PREFIXES = ("/flow/assets/banners/", "/rebuild/", "/service-worker.js", "/v
                  "/starlight/shape-library.svg")  # the shape library is a download link only
 LIMIT_BYTES = 8 * 1024 * 1024
 REF = re.compile(r"""["'(]((?:\.{1,2}/|/)?[A-Za-z0-9_\-./]+\.(?:js|mjs|css|webp|png|svg|jpe?g|gif|woff2|json|webmanifest))(?:\?[^"')]*)?["')]""")
-BLOB = re.compile(r"atob\('([A-Za-z0-9+/=]{200,})'\)")
-JSON_MODULES = re.compile(r'<script type="application/json" id="tycoon-modules">(.*?)</script>', re.S)
 
 
 def texts_in(path: Path):
-    text = path.read_text(errors="ignore")
-    yield text
-    for raw in JSON_MODULES.findall(text):  # Network Tycoon embeds its modules as JSON text
-        try:
-            modules = json.loads(raw)
-        except Exception:
-            continue
-        if isinstance(modules, dict):
-            yield from (v for v in modules.values() if isinstance(v, str))
-    for blob in BLOB.findall(text):  # older pages embedded them as base64 JSON
-        try:
-            modules = json.loads(base64.b64decode(blob))
-        except Exception:
-            continue
-        if isinstance(modules, dict):
-            yield from (v for v in modules.values() if isinstance(v, str))
+    yield path.read_text(errors="ignore")
 
 
 def resolve(ref: str, base_dir: str):

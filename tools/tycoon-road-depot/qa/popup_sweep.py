@@ -113,13 +113,9 @@ async def check_open(page, scope, name):
 async def main():
     async with async_playwright() as p:
         b, ctx = await phone(p); total = 0; checked = 0; bad_cards = []; owners = {}
-        async def patch(route):
+        async def patch(route):  # the served game loads its code from /tycoon/js/app.js
             r = await route.fetch(); body = await r.text()
-            m = re.search(r'(<script type="application/json" id="tycoon-modules">)(.*?)(</script>)', body, re.S)
-            mods = json.loads(m.group(2)); mods['app.js'] += HOOK
-            t = json.dumps(mods, separators=(',', ':'), ensure_ascii=False).replace('</', '<\\/').replace('<!--', '\\u003c!--')
-            t = re.sub(r'<(?=script)', r'\\u003c', t, flags=re.I)
-            await route.fulfill(response=r, body=body[:m.start(2)] + t + body[m.end(2):])
+            await route.fulfill(response=r, body=body + HOOK)
         pages = {}
         for card in CARDS:
             name, save, js = card[:3]; scope = card[3] if len(card) > 3 else '#modal'
@@ -128,7 +124,7 @@ async def main():
                 for pg in pages.values(): await pg.close()
                 pages = {}
                 page = await ctx.new_page(); logs = []; watch(page, logs)
-                await page.route(re.compile(r'.*/tycoon/(index\.html)?(\?.*)?$'), patch)
+                await page.route(re.compile(r'.*/tycoon/js/app\.js(\?.*)?$'), patch)
                 await page.add_init_script("window.__routeViewDay=0.4;if(!sessionStorage.getItem('q')){sessionStorage.setItem('q',1);localStorage.setItem(%s,%s);localStorage.setItem('network-tycoon-route-view-v1',JSON.stringify({speed:'relaxed',hintSeen:true}));localStorage.setItem(%s,%s)}" % (json.dumps(KEY), json.dumps(saves[save]), json.dumps(PREF), json.dumps(json.dumps({'darkMode': MODE == 'dark'}))))
                 await page.goto(BASE + '/tycoon/', wait_until='load'); await page.wait_for_timeout(1400)
                 await page.evaluate("()=>document.getElementById('resume-game').click()"); await page.wait_for_timeout(1200)

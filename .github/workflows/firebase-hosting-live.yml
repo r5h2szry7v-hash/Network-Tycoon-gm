@@ -17,6 +17,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install build tools (esbuild)
+        run: npm ci
       - name: Build and check the site (scripts/build_site.py)
         run: python3 scripts/build_site.py --channel live --release "${{ github.sha }}"
       - uses: FirebaseExtended/action-hosting-deploy@v0

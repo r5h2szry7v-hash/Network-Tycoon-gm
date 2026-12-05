@@ -71,6 +71,32 @@ Done when a PR shows a green "Test" check covering unit, smoke and the per-game 
 
 ## Phase 6: split the big pages
 
+**Status: Network Tycoon, Great Flow and Tinker Factory step 1 done; Starlight not started.**
+
+- `/tycoon/` is now served split: the modules are real files under `/tycoon/js/`, preloaded together from the end of the page, and code and CSS are minified with esbuild (pinned in `package.json`; the deploy workflows run `npm ci`). Code keeps its names, so error reports and the QA hooks stay readable; renaming would save another 18 KB. The committed single-file `index.html` is unchanged, for the QA tools and for opening as a file.
+- The main stylesheet stays inline. As a separate file it competed with the code on a slow connection and delayed the first paint from about 0.9 s to 1.7 s.
+- `scripts/measure-load.mjs` times a page on a throttled phone (Lighthouse's slow 4G, 4x CPU slowdown; median of 9). `scripts/serve_dist.py` now gzips text as Firebase does, so the byte counts are real.
+
+| `/tycoon/` | Before | After |
+| --- | --- | --- |
+| Game's own files (compressed) | 347 KB | 333 KB |
+| All bytes before ready | 509 KB | 501 KB |
+| First paint, first visit | 916 ms | 872 ms |
+| Ready (New Game wired), first visit | 3.04 s | 2.98 s |
+| Ready, return visit (offline copy) | 673 ms | 361 ms |
+
+**Great Flow and Tinker Factory:** each game's inline module (333 KB and 137 KB) moved unchanged into `flow/game.mjs` and `tinker/game.mjs`. The pages preload it and its imports from the head (without preloading the imports, the browser found them only after the module arrived, which made a first visit slower than before). `build_site.py` minifies both in `dist/` with names kept. The Flow validator, the Tinker QA scripts and the Daily fixtures now read the `.mjs` files with the same markers. Median of 9, same phone profile:
+
+| | Flow before | Flow after | Tinker before | Tinker after |
+| --- | --- | --- | --- | --- |
+| Bytes, first visit | 420 KB | 420 KB | 83 KB | 78 KB |
+| DOMContentLoaded, first visit | 2.44 s | 2.28 s | 832 ms | 808 ms |
+| DOMContentLoaded, return visit | 435 ms | 315 ms | 199 ms | 163 ms |
+
+Flow's code is mostly level data (about 220 KB raw), which minifying barely shrinks. Splitting it into `levels.mjs` would not cut a first visit, since the opening level needs it; it would only help maintainability, and the generators share globals with play code, so that is a refactor.
+
+For Network Tycoon, a first visit stays bandwidth-bound: everything the home screen pulls in, including 70 KB of fonts and 54 KB of companion art, crosses a 200 KB/s link before the game is ready. Getting the first screen under 300 KB means loading part of `app.js` later, and its seven parts share one module scope, so that is a refactor (route view, drive, depot look, townsfolk and recap become modules that import what they use), not a build change.
+
 - **Network Tycoon (1.27 MB):** `tycoon-src/build.py` already joins 8 modules. Emit separate JS and CSS files instead of inlining, and load rarely used parts (story chapters, road depot, companion art) on demand. Target: under 300 KB for the first screen.
 - **Flow (476 KB):** pull level data and the generator into `flow/levels.mjs` and `flow/engine.mjs`, like Paws.
 - **Tinker (218 KB):** same split. Its QA scripts already load the generators by parsing the HTML, and they get simpler with a module.

@@ -1,6 +1,6 @@
 // Tinker Factory: build every generated puzzle with the game's own generators, place its own solution, and run
 // the game's own win checks (findPath + findSignalPaths, as runMachine does). Also reports per-level metrics.
-// Usage: node tinker_verify.js <tinker/index.html> [first level] [last level] [out.json]
+// Usage: node tinker_verify.js <tinker/game.mjs> [first level] [last level] [out.json]
 const fs = require('fs'), vm = require('vm');
 const [file, from = '1', to = '80', out] = process.argv.slice(2);
 const s = fs.readFileSync(file, 'utf8');

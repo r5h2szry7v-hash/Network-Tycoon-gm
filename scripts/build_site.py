@@ -9,11 +9,13 @@ Steps, in order:
    match their checked-in output, and every page carries the shared markup
    (scripts/sync-page-includes.py --check).
 2. Copy public/ to dist/ (the source tree is never modified).
-3. Stage Network Tycoon at /tycoon/ from the root index.html. Google Tag Manager is added on the
-   live channel only, so previews and local builds don't count as real traffic.
+3. Stage Network Tycoon at /tycoon/, split into the page and its module files, and minified
+   (tycoon-src/build.py build_split; live and preview builds need esbuild from npm ci). Google Tag
+   Manager is added on the live channel only, so previews and local builds don't count as real traffic.
+   The other games' large modules (MINIFIED) are minified in dist/ the same way; the repo keeps them readable.
 4. Stamp the PWA release (version.json, service worker).
 5. Build the offline precache list.
-6. Release checks: Story Mode module, search basics, app icons, PWA artifacts.
+6. Release checks: Story Mode in the game's sources and staged code, search basics, app icons, PWA artifacts.
 
 Pages are served as they are in the repo apart from steps 3-5: site nav, cloud save, companions,
 the loading cookie and the update manager all live in the page sources.
@@ -35,6 +37,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
+sys.path.insert(0, str(ROOT / "tycoon-src"))
+import build as tycoon_build  # noqa: E402  (tycoon-src/build.py)
 # Files the build may rewrite are copied; everything else is hard-linked when possible to save
 # time and disk (the build never writes to those).
 REWRITTEN_SUFFIXES = {".html", ".js", ".mjs", ".json", ".css", ".txt", ".xml", ".webmanifest"}
@@ -111,10 +115,12 @@ TYCOON_REQUIRED = [
 
 
 def stage_tycoon(out, channel):
-    log("Stage Network Tycoon under its game route")
+    log("Stage Network Tycoon under its game route (page and js/)")
     page = out / "tycoon" / "index.html"
     page.parent.mkdir(parents=True, exist_ok=True)
-    html = (ROOT / "index.html").read_text()
+    staged = tycoon_build.build_split(page.parent, require_minify=channel != "local")
+    print(f"{len(staged['files'])} files, {'minified' if staged['minified'] else 'not minified (no esbuild: run npm ci)'}")
+    html = page.read_text()
     missing = [tag for tag in TYCOON_REQUIRED + COMPANION_TAGS if tag not in html]
     if missing:
         sys.exit("Network Tycoon page is missing: " + ", ".join(missing))
@@ -127,6 +133,24 @@ def stage_tycoon(out, channel):
             html = html.replace("<head>", "<head>\n" + GTM_HEAD, 1)
         html = re.sub(r"(<body(?:\s[^>]*)?>)", lambda m: m.group(1) + "\n" + GTM_BODY, html, count=1, flags=re.I)
     page.write_text(html)
+
+
+MINIFIED = ["flow/game.mjs", "tinker/game.mjs"]  # big game modules, minified in dist/ (names kept)
+
+
+def minify_modules(out, channel):
+    if not tycoon_build.ESBUILD.is_file():
+        if channel != "local":
+            sys.exit("esbuild is missing: run npm ci")
+        return
+    log("Minify game modules: " + ", ".join(MINIFIED))
+    for name in MINIFIED:
+        file = out / name
+        file.write_text(tycoon_build.minify(file.read_text(encoding="utf-8"), "js"), encoding="utf-8")
+        with tempfile.TemporaryDirectory() as folder:  # the minified module must still parse
+            copy = Path(folder, "check.mjs")
+            shutil.copy(file, copy)
+            run("node", "--check", str(copy))
 
 
 # 4-5. PWA release, precache -----------------------------------------
@@ -148,17 +172,10 @@ def pwa_release(out, version):
 # 6. Release checks --------------------------------------------------------------------------
 
 def check_story_mode(out):
-    log("Validate embedded Story Mode module")
-    page = (out / "tycoon" / "index.html").read_text()
-    match = re.search(r'<script type="application/json" id="tycoon-modules">(.*?)</script>', page, re.S)
-    if match:
-        modules = json.loads(match.group(1))
-    else:
-        match = re.search(r"atob\('([^']+)'\)", page)
-        if not match:
-            sys.exit("Embedded Network Tycoon module map not found")
-        modules = json.loads(base64.b64decode(match.group(1)).decode("utf-8"))
-    app = modules["app.js"]
+    log("Validate Story Mode in Network Tycoon")
+    # Content checks read the sources (the staged code may be minified); the staged files must parse.
+    app = tycoon_build.modules()["app.js"]
+    page = (ROOT / "tycoon-src" / "page.html").read_text()
     chapter_match = re.search(r"const storyChapters=\[([\s\S]*?)\];", app)
     assert chapter_match, "Story chapter list is missing"
     chapter_count = len(re.findall(r"(?m)^\s*\{title:", chapter_match.group(1)))
@@ -173,10 +190,13 @@ def check_story_mode(out):
     assert "Recorded Story Mode time" in app and "View chapter timing" in app
     assert "grid-column:1/-1" in page, "Inline Story coach must span the mobile tile grid"
     assert ".nt-coach-voice.portfolio-companion>span" in page, "Companion voice text must be allowed to shrink and wrap"
-    with tempfile.TemporaryDirectory() as folder:
-        app_file = Path(folder, "network-tycoon-app.js")
-        app_file.write_text(app)
-        run("node", "--check", str(app_file))
+    staged = out / "tycoon"
+    assert '<link rel="modulepreload" href="/tycoon/js/app.js">' in (staged / "index.html").read_text()
+    with tempfile.TemporaryDirectory() as folder:  # node --check needs .mjs to parse a file as a module
+        for name in tycoon_build.modules():
+            copy = Path(folder, name.replace("/", "-") + ".mjs")
+            shutil.copy(staged / "js" / name, copy)
+            run("node", "--check", str(copy))
 
 
 def png_size(data, label):
@@ -253,6 +273,7 @@ def main():
         source_checks()
     copy_public(out)
     stage_tycoon(out, args.channel)
+    minify_modules(out, args.channel)
     pwa_release(out, version)
     check_story_mode(out)
     log("Build offline precache list")
