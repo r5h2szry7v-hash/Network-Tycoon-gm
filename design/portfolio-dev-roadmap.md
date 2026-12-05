@@ -127,6 +127,12 @@ Use plain ES modules plus esbuild for minification in `build_site.py`. No framew
 
 ## Phase 8: production visibility
 
+**Status: done in code; Tag Manager and GA4 need a one-time update (`docs/analytics/README.md`).**
+
+- `public/analytics.js` (on every page, first in the head) now sends `js_error` for uncaught errors and rejections from the site's own code: at most 5 different ones per visit, message cut to 100 characters with quoted text and addresses removed, source as file (without content hash) and line. And `web_vital` once per visit when the page is first hidden: LCP, CLS and INP from the browser's own performance entries, with Google's rating. Both respect the analytics opt-out and Global Privacy Control; the privacy page says so (effective date moved to December 5). `docs/analytics/gtm-ga4-network-tycoon.json` adds both events and the `metric_value`, `message` and `source` parameters: re-import it (Merge → Overwrite), publish, and add the custom definitions. `tests/telemetry.test.mjs` covers both.
+- `tests/firestore-rules.test.mjs` runs `firestore.rules` on the emulator (`npm run test:rules`, pinned firebase-tools, Java 21): owner-only access, no listing, the exact save and settings shapes, everything else closed, and every game `cloud-save.js` syncs allowed by the rules. Loosening a read rule fails it. It runs on every PR and before the live workflow deploys the rules.
+- `tests/a11y.test.mjs` runs axe-core (WCAG 2.1 A/AA) on ten pages, light and dark, and fails on any serious or critical issue not in `tests/a11y-baseline.json`. It found six, all fixed, so the baseline is empty: the home page's game cards had labels that hid their visible text, Critter Rescue had a label on a plain `div` and a Next button just under 4.5:1, and Match Garden and Tinker Factory had small grey text just under 4.5:1 (Tinker's dark eyebrow at 3.1:1). It checks each page's first screen, not dialogs or play.
+
 - Error reporting: a small `window.onerror` and `unhandledrejection` handler in the shared shell that sends errors through `analytics.js` (`ntTrack`), rate-limited and without personal data.
 - Web vitals (LCP, INP, CLS) per game through the same channel.
 - Firestore rules tests with the emulator (`@firebase/rules-unit-testing`) for the 3 match blocks, run in CI before the rules deploy step.

@@ -25,6 +25,11 @@
      rival_campaign  The Rival Returns: herald, start, spread, answer, end  nt_kind (that step), nt_how (end only: beaten or left)
      speed_wave      a Speed Wave is announced or arrives                  nt_kind (herald, or the wave: game-night, movie-marathon, smart-home)
      garage          a vehicle bought or picked in the Garage              nt_kind (vehicle id), nt_how (buy or drive)
+   Every page (site health):
+     js_error        an uncaught error or unhandled promise rejection from the site's own code
+                                                                           nt_kind (error or rejection), nt_message, nt_source
+     web_vital       sent once when the page is first hidden: LCP, CLS and INP as the player saw them
+                                                                           nt_kind (LCP, CLS or INP), nt_metric_value, nt_how (good, needs-improvement, poor)
 
    Games call window.ntTrack(eventName, params). Unknown event names are ignored.
    Players can turn analytics off on /privacy/; a browser Global Privacy Control signal does the same. */
@@ -32,8 +37,10 @@
   const MEASUREMENT_ID = "G-7KFBVB9P6D";
   const OPT_OUT_KEY = "nt-analytics-off";
   const EVENTS = ["game_start", "level_complete", "session_end", "return_visit", "share", "month_reached", "career_stage", "goal_reached", "bankruptcy", "year_plan",
-    "depot_visit", "depot_room", "road_choice", "road_action", "road_find", "story_tip", "rival_campaign", "garage", "speed_wave"];
-  const PARAMS = ["game", "level", "moves", "seconds", "session_seconds", "days_since_first", "days_since_last", "method", "month", "stage", "goal", "scenario", "mode", "year", "plan", "kind", "how", "changes"];
+    "depot_visit", "depot_room", "road_choice", "road_action", "road_find", "story_tip", "rival_campaign", "garage", "speed_wave",
+    "js_error", "web_vital"];
+  const PARAMS = ["game", "level", "moves", "seconds", "session_seconds", "days_since_first", "days_since_last", "method", "month", "stage", "goal", "scenario", "mode", "year", "plan", "kind", "how", "changes",
+    "metric_value", "message", "source"];
   // Games that call ntTrack("game_start") themselves at the real start of play.
   // Every other game page counts its first tap or key press as the start.
   const EXPLICIT_START = ["flow", "match", "paws"];
@@ -68,6 +75,84 @@
     window.dataLayer.push(entry);
   };
   window.ntTrack = track;
+
+  // js_error: uncaught errors and unhandled rejections from this site's scripts (not other sites' or
+  // browser extensions'), at most 5 different ones per page visit. The message is cut to 100 characters
+  // with quoted text and addresses removed, since a message can repeat what a player typed (a company
+  // name, say); the source is the file (without its content hash) and line.
+  const reported = new Set();
+  const cleanMessage = text => String(text ?? "").replace(/(["'`])(?:(?!\1)[^\n]){1,200}\1/g, "$1…$1")
+    .replace(/https?:\/\/\S+/g, "…").replace(/\s+/g, " ").trim().slice(0, 100);
+  const sourceOf = (file, line, message) => {
+    // Another site's script gives only "Script error." with no file; code added to the page at run time
+    // also has no file, and counts as the page's.
+    if (!file) return /^Script error\.?$/.test(String(message)) ? null : location.pathname;
+    try {
+      const url = new URL(file, location.href);
+      if (url.origin !== location.origin) return null;
+      return url.pathname.replace(/\.v-[0-9a-f]{10}(?=\.)/, "") + (line ? ":" + line : "");
+    } catch { return null; }
+  };
+  const reportError = (kind, message, file, line) => {
+    const source = sourceOf(file, line, message);
+    const text = cleanMessage(message);
+    const key = kind + text + source;
+    if (!source || reported.has(key) || reported.size >= 5) return;
+    reported.add(key);
+    track("js_error", { kind, message: text, source });
+  };
+  addEventListener("error", event => reportError("error", event.message, event.filename, event.lineno));
+  addEventListener("unhandledrejection", event => {
+    const reason = event.reason;
+    const at = String(reason?.stack ?? "").match(/((?:https?:)?\/\/[^\s()]+?):(\d+):\d+/);
+    reportError("rejection", reason?.message ?? reason, at ? at[1] : location.href, at ? Number(at[2]) : 0);
+  });
+
+  // web_vital: Largest Contentful Paint, Cumulative Layout Shift and Interaction to Next Paint, measured
+  // with the browser's own performance entries (as Google's web-vitals library does) and sent once, the
+  // first time the page is hidden. Values: LCP and INP in milliseconds, CLS in thousandths.
+  if ("PerformanceObserver" in window && document.visibilityState !== "hidden") {
+    const vitals = {};
+    const observe = (type, onEntry, options = {}) => {
+      try { new PerformanceObserver(list => list.getEntries().forEach(onEntry)).observe({ type, buffered: true, ...options }); }
+      catch {}
+    };
+    observe("largest-contentful-paint", entry => { vitals.LCP = entry.startTime; });
+    if (PerformanceObserver.supportedEntryTypes?.includes("layout-shift")) vitals.CLS = 0;
+    let windowValue = 0, windowStart = 0, lastShift = 0;
+    observe("layout-shift", entry => {
+      if (entry.hadRecentInput) return;
+      if (windowValue && entry.startTime - lastShift < 1000 && entry.startTime - windowStart < 5000) windowValue += entry.value;
+      else { windowValue = entry.value; windowStart = entry.startTime; }
+      lastShift = entry.startTime;
+      vitals.CLS = Math.max(vitals.CLS ?? 0, windowValue);
+    });
+    const interactions = new Map();
+    const noteInteraction = entry => {
+      if (entry.interactionId) interactions.set(entry.interactionId, Math.max(interactions.get(entry.interactionId) ?? 0, entry.duration));
+    };
+    observe("event", noteInteraction, { durationThreshold: 40 });
+    observe("first-input", noteInteraction);
+    const LIMITS = { LCP: [2500, 4000], CLS: [100, 250], INP: [200, 500] };
+    let sent = false;
+    const sendVitals = event => {
+      if (sent || (event.type === "visibilitychange" && document.visibilityState !== "hidden")) return;
+      sent = true;
+      if (interactions.size) {
+        // INP: the slowest interaction, ignoring one per 50 on long visits.
+        const slowest = [...interactions.values()].sort((a, b) => b - a);
+        vitals.INP = slowest[Math.min(slowest.length - 1, Math.floor(slowest.length / 50))];
+      }
+      if (vitals.CLS !== undefined) vitals.CLS *= 1000;
+      for (const [kind, raw] of Object.entries(vitals)) {
+        const value = Math.round(raw);
+        const [good, poor] = LIMITS[kind];
+        track("web_vital", { kind, metric_value: value, how: value <= good ? "good" : value <= poor ? "needs-improvement" : "poor" });
+      }
+    };
+    document.addEventListener("visibilitychange", sendVitals);
+    addEventListener("pagehide", sendVitals);  // Safari can close a page without a visibilitychange
+  }
 
   window.ntAnalytics = {
     isOff: optedOut,

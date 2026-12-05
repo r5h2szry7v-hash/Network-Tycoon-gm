@@ -38,5 +38,11 @@ jobs:
       - name: Tinker Factory levels 1-1000 solvable (tools/tinker-factory/qa/tinker_verify.js)
         run: node tools/tinker-factory/qa/tinker_verify.js public/tinker/game.mjs 1 1000 | tail -n 3; test "${PIPESTATUS[0]}" -eq 0
         shell: bash
-      - name: Browser tests (smoke test, Daily Pack)
+      - name: Browser tests (smoke, colour mode, caching, site health events, accessibility, Daily Pack)
         run: npm run test:browser
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Firestore rules (tests/firestore-rules.test.mjs on the emulator)
+        run: npm run test:rules
