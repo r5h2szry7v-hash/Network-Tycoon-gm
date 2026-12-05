@@ -1,0 +1,98 @@
+// Starlight's rules (public/starlight/rules.js), the same file the page runs.
+//
+//   node --test tests/starlight-rules.test.mjs
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import test from "node:test";
+
+const S = createRequire(import.meta.url)("../public/starlight/rules.js");
+
+const points = d => [...d.matchAll(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g)].map(m => ({x: +m[1], y: +m[2]}));
+const DRIFT = Array.from({length: 500}, (_, i) => S.getLevel(101 + i));
+
+test("100 library shapes: the 12 named trails first, then every title different", () => {
+  assert.equal(S.levels.length, 100);
+  assert.equal(S.namedLevels, 12);
+  assert.deepEqual(S.levels.slice(0, 3).map(l => l.title), ["First Light", "Three Stars", "Crescent Trail"]);
+  assert.equal(new Set(S.levels.map(l => l.title)).size, 100);
+  const kinds = {};
+  for (const level of S.levels) kinds[level.shapeKind] = (kinds[level.shapeKind] ?? 0) + 1;
+  assert.deepEqual(kinds, {wave: 25, spiral: 25, arc: 20, oval: 15, squiggle: 15});
+});
+
+test("every shape, Drift levels included, is one smooth path that fits on the board", () => {
+  for (const [i, level] of [...S.levels, ...DRIFT].entries()) {
+    const where = `shape ${i + 1} (${level.title})`;
+    assert.match(level.d, /^M-?[\d.]+ -?[\d.]+( C(-?[\d.]+ -?[\d.]+ ?){3})+$/, where);
+    const ps = points(level.d);
+    assert.ok(ps.length > 20, where);
+    for (const p of ps) {
+      // fitShapeToBoard scales each shape to 136 from the centre; control points may sit a little outside.
+      assert.ok(p.x >= 0 && p.x <= 360 && p.y >= 0 && p.y <= 360, `${where}: ${p.x} ${p.y}`);
+    }
+    const onCurve = ps.filter((_, k) => k % 3 === 0);  // M point, then each curve's end point
+    assert.ok(onCurve.every(p => Math.hypot(p.x - 180, p.y - 180) <= 136.1), where);
+  }
+});
+
+test("after shape 100 the library repeats as Drift levels, turned to a new angle each time", () => {
+  assert.equal(S.getLevel(101).title, "First Light · Drift 1");
+  assert.equal(S.getLevel(201).title, "First Light · Drift 2");
+  assert.equal(S.getLevel(150).shapeKind, S.levels[49].shapeKind);
+  assert.notEqual(S.getLevel(101).d, S.levels[0].d);
+  assert.deepEqual(S.getLevel(345), S.getLevel(345), "the same every time");
+  assert.equal(new Set(DRIFT.map(l => l.d)).size, DRIFT.length, "no two Drift levels draw the same path");
+  assert.equal(S.getLevel(101).chapter, "Nebula Fields");
+  assert.equal(S.getLevel(113).chapter, "Aurora Reach");
+  assert.equal(S.getLevel(101 + 12 * 5).chapter, "Nebula Fields 2");
+});
+
+test("chapters: the named trails, then a new region every 12 shapes", () => {
+  assert.ok(S.levels.slice(0, 12).every(l => !l.regionGlow));
+  const regions = S.libraryRegions.map(r => r.name);
+  S.levels.slice(12).forEach((level, i) => {
+    const region = Math.floor(i / 12);
+    assert.equal(level.chapter.replace(/ \d+$/, ""), regions[region % regions.length], level.title);
+  });
+});
+
+test("unlocks: what the message announces is exactly what unlocks at that shape", () => {
+  const unlockAt = level => [...S.palettes, ...S.starStyles].filter(x => x.unlockLevel === level).map(x => x.name);
+  const levelsWithUnlocks = [...new Set([...S.palettes, ...S.starStyles].map(x => x.unlockLevel))].sort((a, b) => a - b);
+  assert.deepEqual(levelsWithUnlocks, [1, 13, 25]);
+  for (const level of [13, 25]) {
+    const message = S.unlockMessage(level - 1, level);
+    for (const name of unlockAt(level)) assert.ok(message.includes(name), `${message} should name ${name}`);
+  }
+  assert.equal(S.unlockMessage(13, 14), null);
+  assert.equal(S.unlockMessage(30, 40), null);
+  assert.ok(S.palettes.some(p => p.name === "Deep Orbit" && p.unlockLevel === 1), "the default palette is open");
+  assert.ok(S.starStyles.some(s => s.name === "Quiet" && s.unlockLevel === 1), "the default stars are open");
+});
+
+test("a saved game is read back with anything missing or broken replaced by the defaults", () => {
+  const fresh = S.loadState({});
+  assert.deepEqual({...fresh, colorStudio: undefined}, {theme: "Deep Orbit", level: 1, highestLevel: 1, starStyle: "Quiet",
+    sound: false, music: true, haptics: true, ignoreDeviceReducedMotion: false, colorStudio: undefined});
+  assert.deepEqual(fresh.colorStudio, {scene: 0, selectedColor: 0, guided: false, fills: {}});
+  assert.deepEqual(S.loadState(null), fresh);
+  const broken = S.loadState({level: "x", highestLevel: -4, colorStudio: {scene: 99, selectedColor: -2, fills: 5}});
+  assert.equal(broken.level, 1);
+  assert.equal(broken.highestLevel, 1);
+  assert.deepEqual(broken.colorStudio, {scene: 13, selectedColor: 0, guided: false, fills: {}});
+  const saved = S.loadState({level: 40, highestLevel: 52, theme: "Lunar", music: false, colorStudio: {scene: 3, fills: {a: 1}}});
+  assert.deepEqual([saved.level, saved.highestLevel, saved.theme, saved.music, saved.colorStudio.fills], [40, 52, "Lunar", false, {a: 1}]);
+});
+
+test("tracing finds the nearest point along the path, only within the allowed stretch", () => {
+  // A straight path from (0,0) to (100,0), sampled every 1, as the page samples its paths finely.
+  const samples = Array.from({length: 101}, (_, i) => ({x: i, y: 0, length: i}));
+  const near = (x, y, min, max) => S.nearestOnPath(samples, 100, {x, y}, min, max);
+  assert.deepEqual(near(42.5, 5), {length: 42.5, distance: 5});
+  assert.deepEqual(near(-10, 0), {length: 0, distance: 10});
+  // A finger far ahead is held at the end of the allowed stretch (the search keeps a sample of slack).
+  const held = near(90, 0, 0, 30);
+  assert.ok(held.length >= 30 && held.length <= 32, String(held.length));
+  assert.ok(held.distance >= 58);
+  assert.ok(near(10, 0, 50, 100).length <= 50 && near(10, 0, 50, 100).length >= 48, "and cannot slide far back");
+});
