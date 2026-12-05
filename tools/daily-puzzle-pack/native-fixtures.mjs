@@ -1,4 +1,5 @@
 import {readFileSync} from "node:fs";
+import {createRequire} from "node:module";
 import {createContext, runInContext} from "node:vm";
 import {createFlowDaily} from "../../public/daily/flow-config.mjs";
 import * as pawsEngine from "../../public/paws/engine.mjs";
@@ -21,14 +22,10 @@ export function nativeMode(game, date) {
   return context.window.NTDaily;
 }
 
-const matchHtml = source("public/match/index.html");
-const matchContext = createContext({});
-runInContext([
-  section(matchHtml, "const categories=", "\n// The colourless decks"),
-  section(matchHtml, "function dailyMatchDeck", "\nconst $=")
-].join("\n"), matchContext);
+// Match Garden's rules live in public/match/rules.js; the page calls them the same way.
+const matchRules = createRequire(import.meta.url)("../../public/match/rules.js");
 export function matchFixture(date) {
-  return matchContext.dailyMatchDeck(nativeMode("match", date));
+  return matchRules.dailyMatchDeck(nativeMode("match", date));
 }
 
 const flowSource = source("public/flow/game.mjs");
