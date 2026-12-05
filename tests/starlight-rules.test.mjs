@@ -5,7 +5,11 @@ import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import test from "node:test";
 
-const S = createRequire(import.meta.url)("../public/starlight/rules.js");
+const require = createRequire(import.meta.url);
+const S = require("../public/starlight/rules.js");
+// Later picture packs arrive from js/star-packs.js. Before they do, their shapes are placeholders.
+const beforeLoad = {needs: S.needsPacks(42, 2), level: S.getLevel(42, 2), curve: S.getLevel(41, 2).d, loaded: S.packsLoaded()};
+S.addPacks(require("../public/starlight/js/star-packs.js"));
 
 const points = d => [...d.matchAll(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g)].map(m => ({x: +m[1], y: +m[2]}));
 const DRIFT = Array.from({length: 500}, (_, i) => S.getLevel(101 + i));
@@ -203,4 +207,15 @@ test("a new pack lands after the pack before it, or after a saved journey's furt
     const start = state.packStarts[second];
     S.picturePacks[1].pictures.forEach((picture, k) => assert.equal(S.getLevel(start + k * S.PICTURE_GAP, state.picturesFrom, state.driftFrom, state.packStarts).pictureId, picture.id));
   }
+});
+
+test("later packs load on their own, and shape numbers don't depend on whether they have", () => {
+  assert.equal(beforeLoad.loaded, false);
+  assert.equal(beforeLoad.needs, true, "shape 42 waits for its pack");
+  assert.equal(beforeLoad.level.pending, true);
+  assert.equal(beforeLoad.level.kind, "constellation");
+  assert.equal(beforeLoad.curve, S.getLevel(41, 2).d, "shapes around it are the same either way");
+  assert.equal(S.packsLoaded(), true);
+  assert.equal(S.needsPacks(42, 2), false);
+  for (const pack of S.picturePacks) assert.equal(pack.pictures.length, pack.count, `${pack.id} has the pictures it promised`);
 });
