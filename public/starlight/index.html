@@ -88,7 +88,8 @@ html.pref-reduced-motion .space-splash.show .splash-star{opacity:.72;animation:n
 html body.starlight-page .portfolio-companion{background:color-mix(in srgb,var(--trace) 9%,#0d1629);border-color:color-mix(in srgb,var(--trace) 30%,#ffffff14);border-left-color:var(--trace);color:#e9f1ff;box-shadow:0 8px 24px #0006}html body.starlight-page .portfolio-companion strong{color:var(--trace)}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}.board:focus-visible{outline:3px solid var(--trace);outline-offset:3px}
 .reveal-art{opacity:0;filter:url(#watercolor);transition:opacity 1.6s ease;pointer-events:none}.reveal-art.show{opacity:.5}.board.star-level .guide{stroke:#d1e3ff1f;stroke-dasharray:2 9}.board.star-level .guide-halo{opacity:.04}
-.board.pending #nodes,.board.pending #startRing,.board.pending #startCore,.board.pending #startText,.board.pending #finishCore,.board.pending #trailHalo,.board.pending #trailStar,.board.pending .guide,.board.pending .guide-halo{visibility:hidden}.sky-star{fill:#e9f1ff;opacity:.55;transition:opacity .3s,r .3s}.sky-star.lit{opacity:1;fill:#fff;filter:drop-shadow(0 0 6px var(--trace))}.sky-star.next{opacity:1;animation:skyStarPulse 1.3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes skyStarPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.6)}}@media(prefers-reduced-motion:reduce){html:not(.motion-override) .sky-star.next{animation:none}html:not(.motion-override) .reveal-art{transition:none}}
+.board.pending #nodes,.board.pending #startRing,.board.pending #startCore,.board.pending #startText,.board.pending #finishCore,.board.pending #trailHalo,.board.pending #trailStar,.board.pending .guide,.board.pending .guide-halo{visibility:hidden}.sky-star{fill:#e9f1ff;opacity:.55;transition:opacity .3s,r .3s}.sky-star.lit{opacity:1;fill:#fff;filter:drop-shadow(0 0 6px var(--trace))}
+.sky-star.part-start.next{fill:#fff;filter:drop-shadow(0 0 6px #8fe3ff) drop-shadow(0 0 14px #8fe3ff)}.sky-star.next{opacity:1;animation:skyStarPulse 1.3s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes skyStarPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.6)}}@media(prefers-reduced-motion:reduce){html:not(.motion-override) .sky-star.next{animation:none}html:not(.motion-override) .reveal-art{transition:none}}
 .settings-links{display:flex;gap:9px;flex-wrap:wrap}.settings-link-btn{flex:1 1 140px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:#ffffff08;color:var(--ink);font:inherit;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer}.settings-link-btn:hover,.settings-link-btn:focus-visible{border-color:color-mix(in srgb,var(--trace) 55%,transparent)}
 .setting-row{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px;background:#ffffff05}
 .setting-copy{flex:1}.setting-copy b{display:block;font-size:13px}.setting-copy small{display:block;color:var(--muted);font-size:11px;line-height:1.4;margin-top:3px}
@@ -529,6 +530,7 @@ html.pref-reduced-motion .compass-wheel,html.pref-reduced-motion .compass-label{
       <g id="revealArt" class="reveal-art" aria-hidden="true"></g>
       <path id="haloPath" class="guide-halo"></path>
       <path id="guidePath" class="guide"></path>
+      <path id="traceDone" class="trace"></path>
       <path id="tracePath" class="trace"></path>
       <g id="traceSparkles" aria-hidden="true"></g>
       <g id="nodes"></g>
@@ -883,10 +885,10 @@ function cachePathSamples(){pathSamples=[];var count=Math.max(240,Math.min(1600,
 function nearestLength(point,minLength,maxLength){return S.nearestOnPath(pathSamples,totalLength,point,minLength,maxLength)}
 function sendHaptic(pattern){if(!state.haptics)return false;try{return !!(navigator.vibrate&&navigator.vibrate(pattern))}catch(e){return false}}
 function paintTraceProgress(){
- progressFrame=null;var point=guide.getPointAtLength(totalLength*progress),trailStar=document.getElementById("trailStar"),trailHalo=document.getElementById("trailHalo"),pct=Math.round(progress*100);trailStar.setAttribute("cx",point.x);trailStar.setAttribute("cy",point.y);trailHalo.setAttribute("cx",point.x);trailHalo.setAttribute("cy",point.y);trace.style.strokeDashoffset=String(totalLength*(1-progress));document.getElementById("progressFill").style.width=pct+"%";document.querySelector('[role="progressbar"]').setAttribute("aria-valuenow",String(pct));document.getElementById("percentText").textContent=pct+"%"
+ progressFrame=null;var point=guide.getPointAtLength(totalLength*progress),trailStar=document.getElementById("trailStar"),trailHalo=document.getElementById("trailHalo"),pct=Math.round(progress*100);trailStar.setAttribute("cx",point.x);trailStar.setAttribute("cy",point.y);trailHalo.setAttribute("cx",point.x);trailHalo.setAttribute("cy",point.y);trace.style.strokeDashoffset=String(totalLength*(1-progress));if(levelParts.length>1)paintParts();document.getElementById("progressFill").style.width=pct+"%";document.querySelector('[role="progressbar"]').setAttribute("aria-valuenow",String(pct));document.getElementById("percentText").textContent=pct+"%"
 }
 function updateProgress(value){
- var previous=progress;progress=Math.max(progress,Math.min(1,value));if(progress>previous&&progress<.995&&Math.floor(progress*12)>hapticStep){hapticStep=Math.floor(progress*12);sendHaptic(8)}if(progress>previous){board.classList.add("has-progress");while(traceSparkleIndex<traceSparkleNodes.length&&traceSparkleNodes[traceSparkleIndex].at<=progress)traceSparkleNodes[traceSparkleIndex++].element.classList.add("is-visible")}if(progress>previous)updateSkyStars();if(!skyStars.length&&progress<.995&&Math.floor(progress*4)>announcedStep){announcedStep=Math.floor(progress*4);announce(announcedStep*25+"% traced")}if(progress>=.995){finishLevel();return}if(progress>previous&&progressFrame===null)progressFrame=requestAnimationFrame(paintTraceProgress)
+ var previous=progress;progress=Math.max(progress,Math.min(1,value));if(progress>previous&&progress<.995&&Math.floor(progress*12)>hapticStep){hapticStep=Math.floor(progress*12);sendHaptic(8)}if(progress>previous){board.classList.add("has-progress");while(traceSparkleIndex<traceSparkleNodes.length&&traceSparkleNodes[traceSparkleIndex].at<=progress)traceSparkleNodes[traceSparkleIndex++].element.classList.add("is-visible")}if(progress>previous)updateSkyStars();if(progress>previous&&progress<.995){var waiting=waitingBreak();if(waiting!==null&&waiting!==breakHinted){breakHinted=waiting;hint.textContent="Lift your finger, then start at the next bright star";announce("Part done. Start the next part at the glowing star")}}if(!skyStars.length&&progress<.995&&Math.floor(progress*4)>announcedStep){announcedStep=Math.floor(progress*4);announce(announcedStep*25+"% traced")}if(progress>=.995){finishLevel();return}if(progress>previous&&progressFrame===null)progressFrame=requestAnimationFrame(paintTraceProgress)
 }
 function startTrace(e){
  if(levelPending){loadPacksScript();return}
@@ -894,6 +896,7 @@ function startTrace(e){
  /* On a shape that ends where it starts, the first star is also the last: prefer the start. */
  if(progress===0){var fromStart=nearestLength(p,0,startZone);if(fromStart.distance<=near.distance+2)near=fromStart}
  if(progress===0&&near.length>startZone){hint.textContent="Start at the bright star";return}
+ var waiting=waitingBreak();if(waiting!==null){var partStart=nearestLength(p,waiting*totalLength,waiting*totalLength+startZone);if(partStart.distance>44){hint.textContent="Start at the next bright star";return}}
  isTracing=true;lastInputPoint=p;traceCredit=traceStartCredit();if(!shapeStartedAt)shapeStartedAt=Date.now();board.classList.add("tracing");hint.textContent="Keep following the glow";board.setPointerCapture&&board.setPointerCapture(e.pointerId);moveTrace(e)
 }
 function moveTrace(e,release){
@@ -911,7 +914,7 @@ function moveTrace(e,release){
  }
  if(release&&!complete&&progress>=.97)updateProgress(1)
 }
-function stopTrace(){isTracing=false;lastInputPoint=null;board.classList.remove("tracing");if(!complete&&progress>0)hint.textContent=state.autoTrace?"Hold again to keep going":"Pick up where you left off"}
+function stopTrace(){isTracing=false;lastInputPoint=null;board.classList.remove("tracing");if(!complete&&progress>0)hint.textContent=waitingBreak()!==null?"Now start at the next bright star":state.autoTrace?"Hold again to keep going":"Pick up where you left off"}
 function syncMusicButton(){var b=document.getElementById("musicButton"),on=!!state.music;b.setAttribute("aria-pressed",on?"true":"false");b.setAttribute("aria-label",on?"Turn ambient music off":"Turn ambient music on");b.title=on?"Ambient music on":"Ambient music off"}
 function ambientChord(){return [[146.83,220,293.66,369.99],[110,164.81,220,329.63],[98,146.83,196,293.66],[123.47,185,246.94,369.99]][Math.floor(ambientMusic.step/5)%4]}
 function playAmbientNote(){if(!ambientMusic.context||ambientMusic.context.state!=="running"||!ambientMusic.master)return;var ctx=ambientMusic.context,now=ctx.currentTime,scale=[293.66,369.99,440,554.37,659.25,739.99,880,1108.73],freq=scale[(ambientMusic.step*3+Math.floor(ambientMusic.step/4))%scale.length],osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();osc.type="sine";osc.frequency.setValueAtTime(freq,now);filter.type="lowpass";filter.frequency.value=1500;gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.018,now+.45);gain.gain.exponentialRampToValueAtTime(.0001,now+3.7);osc.connect(filter);filter.connect(gain);gain.connect(ambientMusic.master);osc.start(now);osc.stop(now+3.8)}
@@ -920,7 +923,7 @@ function startAmbientMusic(){if(!state.music)return;try{var AudioCtor=window.Aud
 function stopAmbientMusic(){if(ambientMusic.timer){clearTimeout(ambientMusic.timer);ambientMusic.timer=null}if(ambientMusic.context&&ambientMusic.context.state==="running")ambientMusic.context.suspend().catch(function(){})}
 function playCompletionSound(){if(!state.sound)return;try{var AudioCtor=window.AudioContext||window.webkitAudioContext;if(!AudioCtor)return;var context=new AudioCtor(),now=context.currentTime;[[523.25,0],[783.99,.16]].forEach(function(note){var osc=context.createOscillator(),gain=context.createGain();osc.type="sine";osc.frequency.value=note[0];gain.gain.setValueAtTime(.0001,now+note[1]);gain.gain.exponentialRampToValueAtTime(.045,now+note[1]+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+note[1]+.42);osc.connect(gain);gain.connect(context.destination);osc.start(now+note[1]);osc.stop(now+note[1]+.45)});setTimeout(function(){context.close()},800)}catch(e){}}
 function finishLevel(){
- if(complete)return;complete=true;if(window.ntTrack)window.ntTrack("level_complete",{level:state.level,seconds:shapeStartedAt?Math.round((Date.now()-shapeStartedAt)/1000):0});if(progressFrame!==null){cancelAnimationFrame(progressFrame);progressFrame=null}while(traceSparkleIndex<traceSparkleNodes.length)traceSparkleNodes[traceSparkleIndex++].element.classList.add("is-visible");sendHaptic([32,38,72,46,125]);playCompletionSound();isTracing=false;board.classList.remove("tracing");board.classList.add("finished","has-progress");progress=1;var endPoint=guide.getPointAtLength(totalLength),burst=document.getElementById("finishBurst"),trailStar=document.getElementById("trailStar"),trailHalo=document.getElementById("trailHalo");trailStar.setAttribute("cx",endPoint.x);trailStar.setAttribute("cy",endPoint.y);trailHalo.setAttribute("cx",endPoint.x);trailHalo.setAttribute("cy",endPoint.y);burst.setAttribute("cx",endPoint.x);burst.setAttribute("cy",endPoint.y);trace.style.strokeDashoffset="0";
+ if(complete)return;complete=true;if(window.ntTrack)window.ntTrack("level_complete",{level:state.level,seconds:shapeStartedAt?Math.round((Date.now()-shapeStartedAt)/1000):0});if(progressFrame!==null){cancelAnimationFrame(progressFrame);progressFrame=null}while(traceSparkleIndex<traceSparkleNodes.length)traceSparkleNodes[traceSparkleIndex++].element.classList.add("is-visible");sendHaptic([32,38,72,46,125]);playCompletionSound();isTracing=false;board.classList.remove("tracing");board.classList.add("finished","has-progress");progress=1;var endPoint=guide.getPointAtLength(totalLength),burst=document.getElementById("finishBurst"),trailStar=document.getElementById("trailStar"),trailHalo=document.getElementById("trailHalo");trailStar.setAttribute("cx",endPoint.x);trailStar.setAttribute("cy",endPoint.y);trailHalo.setAttribute("cx",endPoint.x);trailHalo.setAttribute("cy",endPoint.y);burst.setAttribute("cx",endPoint.x);burst.setAttribute("cy",endPoint.y);if(levelParts.length>1){trace.setAttribute("d",guide.getAttribute("d"));trace.style.strokeDasharray="none";document.getElementById("traceDone").setAttribute("d","")}trace.style.strokeDashoffset="0";
  document.getElementById("progressFill").style.width="100%";document.querySelector('[role="progressbar"]').setAttribute("aria-valuenow","100");document.getElementById("percentText").textContent="100%";
  hint.textContent="Beautifully traced";if(skyStars.length){updateSkyStars(true);document.getElementById("revealArt").classList.add("show")}announce("Shape "+state.level+" traced. Constellation found. Tap the board or press Enter to continue.");document.getElementById("completion").classList.remove("show");document.getElementById("nextBtn").classList.remove("show");document.getElementById("restartBtn").style.display="none";startSplashSequence();
  save()
@@ -933,19 +936,29 @@ var skyStars=[],litStars=0,levelArt=null;
    pulses, and the soft drawing fades in at the end. Curve shapes leave both layers empty. */
 function renderStarLayer(level){
  var nodes=document.getElementById("nodes"),art=document.getElementById("revealArt"),ns="http://www.w3.org/2000/svg";
- nodes.innerHTML="";art.innerHTML="";art.classList.remove("show");skyStars=[];litStars=0;levelArt=level.stars?level:null;
+ nodes.innerHTML="";art.innerHTML="";art.classList.remove("show");skyStars=[];litStars=0;levelBreaks=(level.breaks||[]).slice();breakHinted=-1;levelParts=levelBreaks.length?level.d.split(/ (?=M)/):[];document.getElementById("traceDone").setAttribute("d","");levelArt=level.stars?level:null;
  board.classList.toggle("star-level",!!level.stars);board.classList.toggle("gold-lines",S.hasSkyUnlock("goldLines",state.highestLevel));
  document.getElementById("completionTitle").textContent=level.kind==="constellation"?"You found "+level.title.replace(/^The /,"the "):level.kind==="picture"?level.title+" appears!":"Constellation found";
  document.getElementById("completionText").textContent=level.fact||"A new little light joins your sky.";
  if(!level.stars)return;
  (level.art||[]).forEach(function(item){var p=document.createElementNS(ns,"path");p.setAttribute("d",item.d);if(item.fill){p.setAttribute("fill",item.fill)}else{p.setAttribute("fill","none");p.setAttribute("stroke",item.stroke);p.setAttribute("stroke-width",item.width||8);p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round")}art.appendChild(p)});
- level.stars.forEach(function(star,i){var c=document.createElementNS(ns,"circle");c.setAttribute("class","sky-star");c.setAttribute("cx",star.x);c.setAttribute("cy",star.y);c.setAttribute("r",i===0||i===level.stars.length-1?0:4.2);nodes.appendChild(c);skyStars.push({at:star.at,el:c})});
+ level.stars.forEach(function(star,i){var c=document.createElementNS(ns,"circle");c.setAttribute("class","sky-star"+(star.first&&star.part>0?" part-start":""));c.setAttribute("cx",star.x);c.setAttribute("cy",star.y);c.setAttribute("r",i===0||i===level.stars.length-1?0:star.first&&star.part>0?6:4.2);nodes.appendChild(c);skyStars.push({at:star.at,el:c,partStart:star.first&&star.part>0})});
  updateSkyStars(true)
 }
+/* Pictures in parts: levelBreaks lists where each later part begins (0 to 1). Tracing stops at a break until a
+   finger starts again at the next part's first star; the gap between parts is never part of the line. */
+var levelBreaks=[],breakHinted=-1,levelParts=[];
+/* Browsers restart a dashed line at each part, so for pictures in parts the finished parts are drawn whole
+   (traceDone) and only the part being traced is drawn by length. */
+function paintParts(){var bounds=[0].concat(levelBreaks,[1]),k=0;while(k<levelParts.length-1&&progress>bounds[k+1]+.001)k++;var span=bounds[k+1]-bounds[k],len=span*totalLength;document.getElementById("traceDone").setAttribute("d",levelParts.slice(0,k).join(" "));trace.setAttribute("d",levelParts[k]);trace.style.strokeDasharray=len+" "+len;trace.style.strokeDashoffset=String(len*(1-Math.min(1,Math.max(0,(progress-bounds[k])/span))))}
+function waitingBreak(){var slack=Math.max(.006,4/Math.max(1,totalLength));for(var i=0;i<levelBreaks.length;i++){var b=levelBreaks[i];if(progress<=b+1e-9&&progress>=b-slack)return b}return null}
 function updateSkyStars(quiet){
  if(!skyStars.length)return;var lit=0;
- skyStars.forEach(function(star){if(star.at<=progress+.004){star.el.classList.add("lit");lit++}else star.el.classList.remove("lit")});
- var next=skyStars.find(function(star){return star.at>progress+.004});skyStars.forEach(function(star){star.el.classList.toggle("next",star===next&&!complete)});
+ var waiting=waitingBreak();
+ /* The first star of a later part lights once that part has been started. */
+ function isLit(star){return star.partStart?progress>star.at+.001:star.at<=progress+.004}
+ skyStars.forEach(function(star){if(isLit(star)){star.el.classList.add("lit");lit++}else star.el.classList.remove("lit")});
+ var next=waiting!==null?skyStars.find(function(star){return star.partStart&&Math.abs(star.at-waiting)<1e-6}):skyStars.find(function(star){return !isLit(star)});skyStars.forEach(function(star){star.el.classList.toggle("next",star===next&&!complete)});
  if(!quiet&&lit>litStars&&lit>1&&!complete){playStarTing(lit);announce("Star "+lit+" of "+skyStars.length)}
  litStars=lit
 }

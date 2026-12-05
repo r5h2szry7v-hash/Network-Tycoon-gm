@@ -167,7 +167,7 @@ var starPictures=[
 // Later packs are loaded from js/star-packs.js when a journey reaches them (see addPacks). Until then
 // only their size and kind are known here, which is all the shape numbering needs.
 // Every pack of pictures, in the order a journey meets them.
-var picturePacks=[{id:"first-sky",count:starPictures.length,pictures:starPictures},{id:"more-constellations",count:10,kind:"constellation"},{id:"ocean-friends",count:10,kind:"picture"},{id:"space-travel",count:10,kind:"picture"},{id:"cozy-things",count:10,kind:"picture"},{id:"animals",count:10,kind:"picture"}];
+var picturePacks=[{id:"first-sky",count:starPictures.length,pictures:starPictures},{id:"more-constellations",count:10,kind:"constellation"},{id:"ocean-friends",count:10,kind:"picture"},{id:"space-travel",count:10,kind:"picture"},{id:"cozy-things",count:10,kind:"picture"},{id:"animals",count:10,kind:"picture"},{id:"two-part",count:10,kind:"picture"}];
 // Adds the pictures of later packs ({pack id: [pictures]}, from js/star-packs.js).
 function addPacks(data){
  picturePacks.forEach(function(pack){var list=data&&data[pack.id];if(!pack.pictures&&Array.isArray(list)&&list.length===pack.count)pack.pictures=list});
@@ -176,13 +176,19 @@ function addPacks(data){
 function needsPacks(number,picturesFrom,packStarts){var slot=pictureAt(number,picturesFrom,packStarts);return !!slot&&!slot.pack.pictures}
 function packsLoaded(){return picturePacks.every(function(pack){return !!pack.pictures})}
 // Builds the tracing path and each star's place along it (0 at the first star, 1 at the last).
+// A picture may come in parts ({parts: [[stars], [stars]]}): trace one, lift, and start the next from its
+// first star. Each star knows its part, and breaks lists where along the path each later part begins.
 function starPictureLevel(picture){
- var pts=picture.stars,total=0,lengths=[0];
- for(var i=1;i<pts.length;i++){total+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);lengths.push(total)}
+ var parts=picture.parts||[picture.stars],total=0,stars=[],breaks=[],d="";
+ parts.forEach(function(pts,part){
+  if(part)breaks.push(total);
+  d+=(part?" ":"")+"M"+pts.map(function(p){return p[0]+" "+p[1]}).join(" L");
+  pts.forEach(function(p,i){if(i)total+=Math.hypot(p[0]-pts[i-1][0],p[1]-pts[i-1][1]);stars.push({x:p[0],y:p[1],at:total,part:part,first:i===0,last:i===pts.length-1})});
+ });
+ stars.forEach(function(star){star.at=total?star.at/total:0});
  return {title:picture.title,chapter:picture.kind==="constellation"?"Constellations":"Star Pictures",pictureId:picture.id,kind:picture.kind,fact:picture.fact,art:picture.art,
-  regionGlow:picture.kind==="constellation"?"#6f8fd8":"#b07fd0",shapeKind:"stars",
-  d:"M"+pts.map(function(p){return p[0]+" "+p[1]}).join(" L"),
-  stars:pts.map(function(p,i){return {x:p[0],y:p[1],at:total?lengths[i]/total:0}})}
+  regionGlow:picture.kind==="constellation"?"#6f8fd8":"#b07fd0",shapeKind:"stars",d:d,stars:stars,
+  breaks:breaks.map(function(at){return total?at/total:0})}
 }
 var PICTURE_GAP=4;
 var starStyles=[{name:"Quiet",desc:"A few gentle stars",unlockLevel:1},{name:"Aurora",desc:"More colored glimmers",unlockLevel:13},{name:"Stardust",desc:"A fuller starfield",unlockLevel:25},
@@ -327,7 +333,7 @@ function unlockMessage(oldHigh,newHigh){
 }
 // The point along a traced path (samples of {x,y,length}) nearest to a finger, searched between
 // minLength and maxLength so a trace cannot jump ahead.
-function nearestOnPath(pathSamples,totalLength,point,minLength,maxLength){var min=Math.max(0,minLength==null?0:minLength),max=Math.min(totalLength,maxLength==null?totalLength:maxLength),segments=Math.max(1,pathSamples.length-1),first=Math.max(0,Math.floor(min/totalLength*segments)-1),last=Math.min(segments-1,Math.ceil(max/totalLength*segments)+1),bestD=Infinity,bestL=min;for(var i=first;i<=last;i++){var a=pathSamples[i],b=pathSamples[i+1],dx=b.x-a.x,dy=b.y-a.y,len2=dx*dx+dy*dy,t=len2?Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/len2)):0,px=a.x+t*dx,py=a.y+t*dy,ex=point.x-px,ey=point.y-py,d=ex*ex+ey*ey;if(d<bestD){bestD=d;bestL=a.length+t*(b.length-a.length)}}return {length:bestL,distance:Math.sqrt(bestD)}}
+function nearestOnPath(pathSamples,totalLength,point,minLength,maxLength){var min=Math.max(0,minLength==null?0:minLength),max=Math.min(totalLength,maxLength==null?totalLength:maxLength),segments=Math.max(1,pathSamples.length-1),first=Math.max(0,Math.floor(min/totalLength*segments)-1),last=Math.min(segments-1,Math.ceil(max/totalLength*segments)+1),bestD=Infinity,bestL=min;for(var i=first;i<=last;i++){var a=pathSamples[i],b=pathSamples[i+1],dx=b.x-a.x,dy=b.y-a.y,len2=dx*dx+dy*dy,gap=3*(b.length-a.length)+2;if(len2>gap*gap)continue;var t=len2?Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/len2)):0,px=a.x+t*dx,py=a.y+t*dy,ex=point.x-px,ey=point.y-py,d=ex*ex+ey*ey;if(d<bestD){bestD=d;bestL=a.length+t*(b.length-a.length)}}return {length:bestL,distance:Math.sqrt(bestD)}}
 var api={palettes:palettes,starStyles:starStyles,levels:levels,namedLevels:namedLevels,shapeLibrary:shapeLibrary,libraryRegions:libraryRegions,
  generateLevel:generateLevel,getLevel:getLevel,skyUnlocks:skyUnlocks,allUnlocks:allUnlocks,unlocksBetween:unlocksBetween,hasSkyUnlock:hasSkyUnlock,starPictures:starPictures,picturePacks:picturePacks,addPacks:addPacks,needsPacks:needsPacks,packsLoaded:packsLoaded,PICTURE_GAP:PICTURE_GAP,driftTarget:driftTarget,effortOrder:effortOrder,shapeEffort:shapeEffort,loadState:loadState,unlockMessage:unlockMessage,nearestOnPath:nearestOnPath};
 root.StarlightRules=api;
