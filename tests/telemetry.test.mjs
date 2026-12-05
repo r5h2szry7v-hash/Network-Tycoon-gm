@@ -1,0 +1,97 @@
+// Site health events from public/analytics.js: js_error and web_vital, pushed to the data layer.
+//
+//   node --test tests/telemetry.test.mjs   (serves dist/, building it if missing)
+import assert from "node:assert/strict";
+import test from "node:test";
+import {launchBrowser, siteUrl} from "./helpers/site.mjs";
+
+const base = await siteUrl();
+let browser;
+test.before(async () => { browser = await launchBrowser(); });
+test.after(async () => { await browser?.close(); });
+
+async function open(route, storage = {}) {
+  const context = await browser.newContext({serviceWorkers: "block", viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
+  await context.route(/^https:\/\//, r => r.abort());
+  await context.addInitScript(storage => {
+    sessionStorage.setItem("nt-intro-seen", "1");
+    for (const [key, value] of Object.entries(storage)) localStorage.setItem(key, value);
+  }, storage);
+  const page = await context.newPage();
+  page.on("pageerror", () => {});  // the errors below are thrown on purpose
+  await page.goto(base + route, {waitUntil: "load"});
+  return {context, page};
+}
+const events = (page, name) => page.evaluate(name => window.dataLayer.filter(e => e.event === name), name);
+const hide = page => page.evaluate(() => {
+  Object.defineProperty(document, "visibilityState", {value: "hidden", configurable: true});
+  document.dispatchEvent(new Event("visibilitychange"));
+});
+
+test("errors from the site's code are reported once each, at most five, without what a player typed", async () => {
+  const {context, page} = await open("/tinker/");
+  try {
+    await page.addScriptTag({content: `
+      const fail = text => setTimeout(() => { throw new Error(text); });
+      fail('Could not save "Acme Fiber Co" to https://example.com/save?id=42');
+      fail('Could not save "Acme Fiber Co" to https://example.com/save?id=42');
+      for (let i = 0; i < 6; i++) fail("Broken part " + i);
+      Promise.reject(new TypeError("missing piece"));`});
+    await page.waitForTimeout(300);
+    const errors = await events(page, "js_error");
+    assert.equal(errors.length, 5, JSON.stringify(errors.map(e => e.nt_message)));
+    assert.deepEqual(
+      {kind: errors[0].nt_kind, message: errors[0].nt_message, game: errors[0].nt_game},
+      {kind: "error", message: 'Uncaught Error: Could not save "…" to …', game: "tinker"});
+    assert.equal(errors[0].nt_source, "/tinker/");  // code added at run time has no file of its own
+  } finally { await context.close(); }
+});
+
+test("an error in one of the site's files names the file without its hash, and the line", async () => {
+  const {context, page} = await open("/paws/");
+  try {
+    await page.route("**/boom.v-0123456789.js", route => route.fulfill({contentType: "text/javascript", body: "\n\nthrow new Error('boom');"}));
+    await page.addScriptTag({url: base + "/boom.v-0123456789.js"}).catch(() => {});
+    await page.waitForTimeout(300);
+    const errors = await events(page, "js_error");
+    assert.deepEqual(errors.map(e => e.nt_source), ["/boom.js:3"]);
+  } finally { await context.close(); }
+});
+
+test("unhandled rejections are reported, and nothing is sent when analytics is off", async () => {
+  let {context, page} = await open("/match/");
+  try {
+    await page.addScriptTag({content: `Promise.reject(new TypeError("missing piece"));`});
+    await page.waitForTimeout(300);
+    const [rejection] = await events(page, "js_error");
+    assert.equal(rejection.nt_kind, "rejection");
+    assert.equal(rejection.nt_message, "missing piece");
+  } finally { await context.close(); }
+  ({context, page} = await open("/match/", {"nt-analytics-off": "1"}));
+  try {
+    await page.addScriptTag({content: `setTimeout(() => { throw new Error("quiet"); });`});
+    await page.waitForTimeout(300);
+    await hide(page);
+    assert.deepEqual([...await events(page, "js_error"), ...await events(page, "web_vital")], []);
+  } finally { await context.close(); }
+});
+
+test("web vitals are sent once, when the page is first hidden", async () => {
+  const {context, page} = await open("/flow/");
+  try {
+    await page.mouse.click(200, 400);
+    await page.waitForTimeout(300);
+    assert.deepEqual(await events(page, "web_vital"), [], "nothing before the page is hidden");
+    await hide(page);
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    const vitals = await events(page, "web_vital");
+    const kinds = vitals.map(v => v.nt_kind);
+    assert.ok(kinds.includes("LCP") && kinds.includes("CLS"), kinds.join());
+    assert.equal(new Set(kinds).size, kinds.length, "each metric once");
+    for (const v of vitals) {
+      assert.ok(Number.isInteger(v.nt_metric_value) && v.nt_metric_value >= 0, `${v.nt_kind} ${v.nt_metric_value}`);
+      assert.ok(["good", "needs-improvement", "poor"].includes(v.nt_how));
+      assert.equal(v.nt_game, "flow");
+    }
+  } finally { await context.close(); }
+});

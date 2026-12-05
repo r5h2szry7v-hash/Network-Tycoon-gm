@@ -1,6 +1,6 @@
 # GA4 through Google Tag Manager
 
-The games push eighteen events to `window.dataLayer` from `public/analytics.js`. Tag Manager
+The games push the events below to `window.dataLayer` from `public/analytics.js`. Tag Manager
 container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 **G-7KFBVB9P6D**.
 
@@ -26,6 +26,9 @@ container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 | `speed_wave` | Network Tycoon Speed Wave: `kind` is `herald` (announced 3 months ahead) or the wave that arrived (`game-night`, `movie-marathon`, `smart-home`) | `game`, `kind`, `month`, `scenario`, `mode`, `stage` |
 | `garage` | Network Tycoon Garage: `kind` is the vehicle (`bucket`, `pickup`, `van`, `rig`, `ev`, `bus`), `how` is `buy` or `drive` (picked one already owned) | `game`, `kind`, `how`, `month`, `scenario`, `mode`, `stage` |
 
+| `js_error` | Any page: an uncaught error or unhandled promise rejection from the site's own scripts (not other sites' or browser extensions'). At most 5 different ones per page visit. `kind` is `error` or `rejection`; `message` is cut to 100 characters with quoted text and web addresses replaced by `…` (a message can repeat what a player typed); `source` is the file without its content hash and the line (`/tycoon/js/app.js:812`), or the page path | `game`, `kind`, `message`, `source` |
+| `web_vital` | Any page, once per visit, when it is first hidden: `kind` is `LCP` (Largest Contentful Paint, ms), `CLS` (Cumulative Layout Shift, in thousandths: 100 = 0.1) or `INP` (Interaction to Next Paint, ms; only after an interaction). `how` is Google's rating: `good`, `needs-improvement` or `poor` | `game`, `kind`, `metric_value`, `how` |
+
 `game` is the URL slug: `flow`, `match`, `paws`, `rescue`, `starlight`, `tinker`, `tycoon`, `rebuild`.
 
 Players can turn analytics off on `/privacy/`; a Global Privacy Control signal does the same.
@@ -40,8 +43,11 @@ Both set `window['ga-disable-G-7KFBVB9P6D']` before Tag Manager loads.
 The container already has a Google tag for G-7KFBVB9P6D (it sends page views and enhanced
 measurement), so the import adds only the game events:
 - **GA4 event - Network Tycoon game events**: event name `{{Event}}`, sent to G-7KFBVB9P6D, fired by the
-  custom-event trigger `^(game_start|level_complete|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy|year_plan|depot_visit|depot_room|road_choice|road_action|road_find|story_tip|rival_campaign|garage|speed_wave)$`.
-- Eighteen data layer variables `DLV - nt_*` that fill the event parameters, and the built-in `Event` variable.
+  custom-event trigger `^(game_start|level_complete|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy|year_plan|depot_visit|depot_room|road_choice|road_action|road_find|story_tip|rival_campaign|garage|speed_wave|js_error|web_vital)$`.
+- Data layer variables `DLV - nt_*` that fill the event parameters, and the built-in `Event` variable.
+
+Since 2026-12-05 the file also sends `js_error` and `web_vital` with three new parameters (`metric_value`,
+`message`, `source`): re-import it with **Merge → Overwrite**, publish, and add the custom definitions below.
 
 ## 2. Test before publishing
 
@@ -55,8 +61,8 @@ measurement), so the import adds only the game events:
 - **Admin → Data collection and modification → Data collection**: Google signals **off**; ads personalization **off** for all regions.
 - **Admin → Data collection and modification → Data retention**: event data **14 months** (the privacy policy says this).
 - **Admin → Data display → Custom definitions**:
-  - Custom dimensions (event scope): `game`, `level`, `method`, `days_since_first`, `days_since_last`, `goal`, `scenario`, `mode`, `stage`, `month`, `year`, `plan`, `kind`, `how`
-  - Custom metrics (event scope): `session_seconds` (unit: seconds), `seconds` (seconds), `moves` (standard), `changes` (standard)
+  - Custom dimensions (event scope): `game`, `level`, `method`, `days_since_first`, `days_since_last`, `goal`, `scenario`, `mode`, `stage`, `month`, `year`, `plan`, `kind`, `how`, `message`, `source`
+  - Custom metrics (event scope): `session_seconds` (unit: seconds), `seconds` (seconds), `moves` (standard), `changes` (standard), `metric_value` (standard)
 
 Custom definitions only apply to data collected after they are created, so add them before the soft launch.
 
@@ -74,3 +80,8 @@ Custom definitions only apply to data collected after they are created, so add t
 - **Do players fight back?** `rival_campaign` with `kind` = `answer` per `start`; `end` with `how` = `beaten` per `start`.
 - **Do Speed Waves reach players?** `speed_wave` by `kind`, against `road_action` `tuneup`.
 - **Where does Story onboarding stop?** `story_tip` by `kind`, in the order listed above. A big drop between two tips marks the confusing step.
+
+## Reading site health (js_error, web_vital)
+
+- **What breaks for players?** Explore → Free form: event `js_error`, dimensions `source` and `message`, metric *Event count*, broken down by `game`. A new `source` right after a release points at the change.
+- **How fast does each game feel?** Event `web_vital`, dimensions `game` and `kind`, metric average `metric_value`; or count by `how` for the share rated `good`. Google's thresholds: LCP good up to 2500 ms, poor over 4000; CLS good up to 100 (0.1), poor over 250; INP good up to 200 ms, poor over 500. Averages hide the slow tail, so also look at the `poor` share.
