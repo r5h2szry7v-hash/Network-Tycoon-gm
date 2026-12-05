@@ -74,7 +74,7 @@ test("unlocks: what the message announces is exactly what unlocks at that shape"
 test("a saved game is read back with anything missing or broken replaced by the defaults", () => {
   const fresh = S.loadState({});
   assert.deepEqual({...fresh, colorStudio: undefined}, {theme: "Deep Orbit", level: 1, highestLevel: 1, starStyle: "Quiet",
-    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, unlockSeen: 1, newUnlock: false, skyDecor: {}, picturesFrom: 2, driftFrom: 101, packStarts: {"more-constellations": 42}, colorStudio: undefined});
+    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, unlockSeen: 1, newUnlock: false, skyDecor: {}, picturesFrom: 2, driftFrom: 101, packStarts: {"more-constellations": 42, "ocean-friends": 82}, colorStudio: undefined});
   assert.deepEqual(fresh.colorStudio, {scene: 0, selectedColor: 0, guided: false, fills: {}});
   assert.deepEqual(S.loadState(null), fresh);
   const broken = S.loadState({level: "x", highestLevel: -4, colorStudio: {scene: 99, selectedColor: -2, fills: 5}});
@@ -184,6 +184,10 @@ test("a new pack lands after the pack before it, or after a saved journey's furt
   assert.equal(S.loadState({level: 60, highestLevel: 70, picturesFrom: 2}).packStarts[second], 71, "after the furthest shape");
   assert.equal(S.loadState({level: 150, highestLevel: 160, picturesFrom: 120}).packStarts[second], 161);
   assert.equal(S.loadState({level: 3, highestLevel: 300, picturesFrom: 2, packStarts: {[second]: 99}}).packStarts[second], 99, "a stored start is kept");
+  const third = S.picturePacks[2].id, secondLength = S.picturePacks[1].pictures.length * S.PICTURE_GAP;
+  assert.equal(S.loadState({}).packStarts[third], 2 + first + secondLength, "and the next pack straight after that");
+  assert.equal(S.loadState({level: 90, highestLevel: 95, picturesFrom: 2, packStarts: {[second]: 42}}).packStarts[third], 96, "a journey saved before a pack existed meets it after its furthest shape");
+  assert.equal(S.loadState({level: 50, highestLevel: 50, picturesFrom: 2, packStarts: {[second]: 42}}).packStarts[third], 2 + first + secondLength);
   // Every shape a saved journey has reached is exactly what it was before the pack existed.
   const before = (n, from, driftFrom) => {
     const k = n - from;
