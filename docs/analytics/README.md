@@ -7,7 +7,7 @@ container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 | Event | When it fires | Parameters |
 |---|---|---|
 | `game_start` | Once per page visit, when play starts (Flow, Match, Paws: real level start; other games: first tap or key) | `game`, `level` |
-| `level_complete` | A level is won (Flow, Match, Paws, Tinker). Tinker: `moves` is how many times Run was pressed on that level, `seconds` is time since the board was shown this visit, `kind` is `first` (first clear) or `replay` | `game`, `level`, `moves`, `seconds`, `kind` (Tinker) |
+| `level_complete` | A level is won (Flow, Match, Paws, Tinker, Starlight). Starlight: `level` is the shape number and `seconds` is the time from the first touch on that shape to finishing it. Tinker: `moves` is how many times Run was pressed on that level, `seconds` is time since the board was shown this visit, `kind` is `first` (first clear) or `replay` | `game`, `level`, `moves`, `seconds`, `kind` (Tinker) |
 | `session_end` | The page is hidden or closed after at least 5 s of visible play | `game`, `session_seconds` |
 | `return_visit` | A player opens a game on a later calendar day than their last visit to it | `game`, `days_since_first`, `days_since_last` |
 | `share` | A successful `navigator.share()` (the Phase 3 share card) | `game`, `method` |

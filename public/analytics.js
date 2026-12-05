@@ -4,7 +4,7 @@
 
    Events pushed to window.dataLayer (each sets every nt_* key so values never leak between events):
      game_start      first time a game is started in this page visit        nt_game, nt_level
-     level_complete  a level is won                                        nt_game, nt_level, nt_moves, nt_seconds
+     level_complete  a level is won (Starlight: a shape traced)            nt_game, nt_level, nt_moves, nt_seconds
      session_end     the page is hidden or closed after play               nt_game, nt_session_seconds (visible seconds)
      return_visit    a player opens a game on a later calendar day         nt_game, nt_days_since_first, nt_days_since_last
      share           a successful navigator.share() call                   nt_game, nt_method
