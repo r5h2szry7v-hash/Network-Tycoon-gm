@@ -12,8 +12,8 @@ let browser;
 test.before(async () => { browser = await launchBrowser(); });
 test.after(async () => { await browser?.close(); });
 
-async function open(route, storage = {}) {
-  const context = await browser.newContext({viewport: {width: 390, height: 844}, serviceWorkers: "block"});
+async function open(route, storage = {}, options = {}) {
+  const context = await browser.newContext({viewport: {width: 390, height: 844}, serviceWorkers: "block", ...options});
   await context.route(/^https:\/\//, r => r.abort());
   await context.addInitScript(storage => {
     sessionStorage.setItem("nt-intro-seen", "1");
@@ -127,17 +127,20 @@ async function traceShape(page) {
   await page.waitForTimeout(500);
 }
 
-for (const [from, unlock] of [[1, ""], [12, "Comet Dust palette and Aurora starfield unlocked"], [140, ""]]) {
-  test(`Starlight: tracing shape ${from} moves on to shape ${from + 1}${unlock ? " and unlocks new looks" : ""}`, async () => {
-    const save = {level: from, highestLevel: from};
-    const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify(save)});
+// Shape 142 with every pack from the start is the Crescent Moon, a star picture that ends where it starts.
+const allPacks = {highestLevel: 200, picturesFrom: 2, packStarts: {"more-constellations": 42, "ocean-friends": 82, "space-travel": 122}};
+for (const [from, unlock, extra] of [[1, ""], [12, "Comet Dust palette and Aurora starfield unlocked"], [140, ""], [142, "", allPacks]]) {
+  test(`Starlight: tracing shape ${from} moves on to shape ${from + 1}${unlock ? " and unlocks new looks" : ""}${extra ? " (a picture that ends at its first star)" : ""}`, async () => {
+    const save = {level: from, highestLevel: from, ...extra};
+    // A sharp phone screen: there a touch on the first star of a closed picture used to land on its last.
+    const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify(save)}, extra ? {deviceScaleFactor: 2} : {});
     try {
       await page.evaluate(() => document.getElementById("playSelected").click());
       await page.waitForTimeout(1500);
       assert.equal(await page.locator("#levelText").textContent(), `Shape ${from}`);
       await traceShape(page);
       assert.equal(await page.locator("#levelText").textContent(), `Shape ${from + 1}`);
-      assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("starlightTracer"))).highestLevel, from + 1);
+      assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("starlightTracer"))).highestLevel, Math.max(from + 1, save.highestLevel));
       if (unlock) assert.ok((await page.locator("body").textContent()).includes(unlock));
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
