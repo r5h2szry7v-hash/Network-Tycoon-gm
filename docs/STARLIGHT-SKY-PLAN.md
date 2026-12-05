@@ -1,4 +1,4 @@
-# Starlight Tracer: a sky worth filling (plan, steps 1–4 built)
+# Starlight Tracer: a sky worth filling (plan, steps 1–4 built, step 5 started)
 
 Starlight Tracer promises constellations, but today every shape is a curve drawn from a formula: a wave,
 a spiral, an arc, an oval or a squiggle (25 of the first 100 are waves). After shape 100 the same curves
@@ -105,4 +105,4 @@ that gets samey. The goal is for the curves to become the seasoning rather than 
 2. Your Sky. **Built:** the Sky map is now Your Sky. Every shape sits on a spiral out from the middle, keeping its spot as the sky grows. Drag, pinch or press +/− to look around, and tap a shape to trace it again. A List tab keeps the old grouped list.
 3. The new difficulty curve after shape 100. **Built:** after the first 100 curves, shapes come in runs of five. Each run opens with an easy breather and climbs over four shapes. The floor rises run by run and levels off around shape 250, and nothing goes past the hardest of the first 100. Curves a journey has already reached keep their old order and path.
 4. Unlocks across the journey. **Built:** the table above through shape 205. Saves from before this change get one "New in your sky" note for anything they had already passed.
-5. The shape library (section 6), one pack at a time: more constellations first, then ocean friends and space travel.
+5. The shape library (section 6), one pack at a time: more constellations first, then ocean friends and space travel. **Built so far:** the first pack, ten more constellations: the Little Dipper, Lyra, Pegasus, Gemini, Taurus, Boötes, the Northern Crown, the Southern Cross, Draco and Andromeda. New players meet them straight after the first ten pictures, still one every 4 shapes. A saved journey meets them just after its furthest shape. Cygnus waits for two-part pictures, because its cross can't be drawn in one line without going over a line twice.

@@ -164,6 +164,52 @@ var starPictures=[
   stars:[[180,276],[116,248],[88,186],[100,122],[106,56],[150,100],[210,100],[254,56],[260,122],[272,186],[244,248],[192,274]],
   art:[{d:"M180 276 C130 272 92 236 88 186 C86 150 96 128 100 122 L106 56 L150 100 C170 94 190 94 210 100 L254 56 L260 122 C266 132 274 150 272 186 C268 236 230 272 180 276 Z",fill:"#b9a6e6"},{d:"M146 170 m-12 0 a12 15 0 1 0 24 0 a12 15 0 1 0 -24 0 M214 170 m-12 0 a12 15 0 1 0 24 0 a12 15 0 1 0 -24 0",fill:"#f6e58d"},{d:"M168 214 L192 214 L180 228 Z",fill:"#f6a6c1"}]}
 ];
+// Pack 2, "More constellations". Each pack lands after the one before it, or after a saved journey's
+// furthest shape if that is later, so no shape a player has already seen changes.
+var moreConstellations=[
+ {id:"little-dipper",kind:"constellation",title:"The Little Dipper",
+  fact:"The star at the end of the Little Dipper's handle is Polaris, the North Star. It barely moves all night.",
+  stars:[[64,76],[106,96],[140,132],[168,180],[236,212],[266,160],[204,136],[168,180]],
+  art:[{d:"M168 180 L236 212 L266 160 L204 136 Z",fill:"#9fc4ff"},{d:"M64 76 L106 96 L140 132 L168 180",stroke:"#9fc4ff",width:14},{d:"M64 76 m-14 0 a14 14 0 1 0 28 0 a14 14 0 1 0 -28 0",fill:"#f6e58d"}]},
+ {id:"lyra",kind:"constellation",title:"Lyra the Harp",
+  fact:"Vega, Lyra's brightest star, was the North Star 12,000 years ago, and it will be again one day.",
+  stars:[[118,72],[164,140],[150,250],[236,268],[250,156],[164,140]],
+  art:[{d:"M164 140 L150 250 L236 268 L250 156 Z",fill:"#c9b6f2"},{d:"M182 150 L172 256 M204 154 L194 262 M226 156 L216 266",stroke:"#f4efff",width:4},{d:"M118 72 m-14 0 a14 14 0 1 0 28 0 a14 14 0 1 0 -28 0",fill:"#bfe3ff"}]},
+ {id:"pegasus",kind:"constellation",title:"Pegasus the Winged Horse",
+  fact:"The Great Square of Pegasus is so wide that about 30 full Moons could sit side by side across it.",
+  stars:[[56,234],[110,214],[168,196],[172,98],[286,92],[288,200],[168,196]],
+  art:[{d:"M168 196 L172 98 L286 92 L288 200 Z",fill:"#a9c8f5"},{d:"M56 234 C80 220 130 204 168 196",stroke:"#a9c8f5",width:16},{d:"M196 96 C190 64 216 36 262 34 C246 46 244 52 256 56 C238 62 236 70 248 76 C230 80 226 86 236 92 C220 94 208 96 196 96 Z",fill:"#f4f1e6"}]},
+ {id:"gemini",kind:"constellation",title:"Gemini the Twins",
+  fact:"The twins' heads are two bright stars side by side, named Castor and Pollux.",
+  stars:[[80,290],[100,236],[112,176],[118,112],[130,60],[214,70],[218,130],[214,192],[226,240],[244,288]],
+  art:[{d:"M80 292 L100 236 L112 176 L118 112 L130 60",stroke:"#9fd6f0",width:22},{d:"M214 70 L218 130 L214 192 L226 240 L244 290",stroke:"#f6c27a",width:22},{d:"M130 60 m-16 0 a16 16 0 1 0 32 0 a16 16 0 1 0 -32 0",fill:"#9fd6f0"},{d:"M214 70 m-16 0 a16 16 0 1 0 32 0 a16 16 0 1 0 -32 0",fill:"#f6c27a"}]},
+ {id:"taurus",kind:"constellation",title:"Taurus the Bull",
+  fact:"Aldebaran, the bull's red eye, is a giant star about 44 times wider than the Sun.",
+  stars:[[256,58],[204,136],[176,164],[148,196],[212,206],[300,150]],
+  art:[{d:"M148 196 L204 136 L240 150 L212 206 Z",fill:"#e8b48a"},{d:"M204 136 C222 100 240 76 256 58 M212 206 C250 190 280 170 300 150",stroke:"#f4e3c8",width:9},{d:"M212 206 m-10 0 a10 10 0 1 0 20 0 a10 10 0 1 0 -20 0",fill:"#ff7a5c"},{d:"M80 86 m-5 0 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 M96 76 m-4 0 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M92 96 m-4 0 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M108 90 m-4 0 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M72 102 m-3 0 a3 3 0 1 0 6 0 a3 3 0 1 0 -6 0",fill:"#cfe3ff"}]},
+ {id:"bootes",kind:"constellation",title:"Bo\u00f6tes the Herdsman",
+  fact:"Follow the curve of the Big Dipper's handle and you'll arc to Arcturus, Bo\u00f6tes's bright orange star.",
+  stars:[[150,276],[216,198],[224,118],[176,52],[126,104],[130,192],[150,276]],
+  art:[{d:"M150 276 L216 198 L224 118 L176 52 L126 104 L130 192 Z",fill:"#9db7ff"},{d:"M150 276 m-16 0 a16 16 0 1 0 32 0 a16 16 0 1 0 -32 0",fill:"#ffb066"}]},
+ {id:"northern-crown",kind:"constellation",title:"The Northern Crown",
+  fact:"The Northern Crown is a little half circle of stars. Its brightest jewel is called Alphecca.",
+  stars:[[70,150],[96,206],[140,244],[190,256],[238,240],[276,200],[294,148]],
+  art:[{d:"M70 150 C80 230 140 262 190 262 C246 262 290 220 294 148 L274 160 C268 214 236 238 190 238 C146 238 100 212 92 160 Z",fill:"#f2c46d"},{d:"M140 244 m-12 0 a12 12 0 1 0 24 0 a12 12 0 1 0 -24 0",fill:"#f6a6c1"}]},
+ {id:"southern-cross",kind:"constellation",title:"The Southern Cross",
+  fact:"The Southern Cross is the smallest constellation of all, and it shines on the flags of Australia and New Zealand.",
+  stars:[[176,54],[256,166],[186,300],[110,150],[176,54]],
+  art:[{d:"M176 54 L256 166 L186 300 L110 150 Z",fill:"#7fa6e8"},{d:"M176 54 L186 300 M110 150 L256 166",stroke:"#f4f1e6",width:10}]},
+ {id:"draco",kind:"constellation",title:"Draco the Dragon",
+  fact:"Draco curls between the two Dippers. About 5,000 years ago its star Thuban was the North Star.",
+  stars:[[306,290],[256,262],[204,270],[160,240],[170,190],[220,168],[238,120],[196,92],[150,96],[108,112],[92,66],[140,52],[150,96]],
+  art:[{d:"M306 290 C280 270 240 262 204 270 C170 276 150 250 160 220 C170 186 220 184 234 140 C242 110 220 92 196 92 L150 96",stroke:"#7fd1a8",width:14},{d:"M150 96 L108 112 L92 66 L140 52 Z",fill:"#7fd1a8"},{d:"M126 74 m-6 0 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0",fill:"#f6e58d"}]},
+ {id:"andromeda",kind:"constellation",title:"Andromeda",
+  fact:"The fuzzy patch near Andromeda is a whole galaxy, the farthest thing most people can see with just their eyes.",
+  stars:[[92,108],[120,172],[160,236],[236,226],[296,176]],
+  art:[{d:"M92 108 C100 150 130 210 160 236 C200 240 260 214 296 176",stroke:"#d9b8f0",width:16},{d:"M160 92 m-34 0 a34 13 0 1 0 68 0 a34 13 0 1 0 -68 0",fill:"#e8dcff"},{d:"M160 92 m-10 0 a10 5 0 1 0 20 0 a10 5 0 1 0 -20 0",fill:"#fff8e6"}]}
+];
+// Every pack of pictures, in the order a journey meets them.
+var picturePacks=[{id:"first-sky",pictures:starPictures},{id:"more-constellations",pictures:moreConstellations}];
 // Builds the tracing path and each star's place along it (0 at the first star, 1 at the last).
 function starPictureLevel(picture){
  var pts=picture.stars,total=0,lengths=[0];
@@ -249,17 +295,32 @@ function curveLevel(number,driftFrom){
 }
 // Star pictures start at shape picturesFrom and then come every PICTURE_GAP shapes; the curve shapes
 // move along to make room. Shapes before picturesFrom are exactly as they were, so a saved journey
-// never changes. Without picturesFrom the original curve numbering is used.
-function picturesBefore(number,picturesFrom){
- if(!(picturesFrom>=1)||number<=picturesFrom)return 0;
- return Math.min(starPictures.length,Math.ceil((number-picturesFrom)/PICTURE_GAP))
-}
-function getLevel(number,picturesFrom,driftFrom){
- if(picturesFrom>=1&&number>=picturesFrom&&(number-picturesFrom)%PICTURE_GAP===0){
-  var index=(number-picturesFrom)/PICTURE_GAP;
-  if(index<starPictures.length)return starPictureLevel(starPictures[index])
+// never changes. Without picturesFrom the original curve numbering is used. Each later pack starts at
+// packStarts[pack id], or straight after the pack before it.
+function packStartList(picturesFrom,packStarts){
+ var starts=[],from=picturesFrom;
+ for(var p=0;p<picturePacks.length;p++){
+  if(p){var after=from+picturePacks[p-1].pictures.length*PICTURE_GAP,stored=packStarts&&Number(packStarts[picturePacks[p].id]);from=stored>=after?Math.floor(stored):after}
+  starts.push(from)
  }
- return curveLevel(number-picturesBefore(number,picturesFrom),driftFrom)
+ return starts
+}
+function picturesBefore(number,picturesFrom,packStarts){
+ if(!(picturesFrom>=1))return 0;
+ var starts=packStartList(picturesFrom,packStarts),count=0;
+ for(var p=0;p<starts.length;p++)if(number>starts[p])count+=Math.min(picturePacks[p].pictures.length,Math.ceil((number-starts[p])/PICTURE_GAP));
+ return count
+}
+function pictureAt(number,picturesFrom,packStarts){
+ if(!(picturesFrom>=1))return null;
+ var starts=packStartList(picturesFrom,packStarts);
+ for(var p=0;p<starts.length;p++)if(number>=starts[p]&&(number-starts[p])%PICTURE_GAP===0){var index=(number-starts[p])/PICTURE_GAP;if(index<picturePacks[p].pictures.length)return picturePacks[p].pictures[index]}
+ return null
+}
+function getLevel(number,picturesFrom,driftFrom,packStarts){
+ var picture=pictureAt(number,picturesFrom,packStarts);
+ if(picture)return starPictureLevel(picture);
+ return curveLevel(number-picturesBefore(number,picturesFrom,packStarts),driftFrom)
 }
 // Saved progress as the page stores it (localStorage "starlightTracer"), with anything missing or broken
 // replaced by the defaults.
@@ -278,7 +339,16 @@ colorStudioState.guided=!!colorStudioState.guided;
 state.colorStudio=colorStudioState;
  /* driftFrom: the first curve (counted among curves, not stars) that uses the sawtooth order. A journey keeps
     the old order for every curve it has already reached. */
- var reachedCurve=state.highestLevel-picturesBefore(state.highestLevel+1,state.picturesFrom);
+ /* packStarts: where each later pack begins. Stored starts are kept. A new pack lands straight after the
+    pack before it, or just after a saved journey's furthest shape if that is later. */
+ var savedJourney="level" in stored||"highestLevel" in stored,storedStarts=stored.packStarts&&typeof stored.packStarts==="object"?stored.packStarts:{};
+ state.packStarts={};
+ for(var p=1;p<picturePacks.length;p++){
+  var id=picturePacks[p].id,kept=Number(storedStarts[id]);
+  if(kept>=1)state.packStarts[id]=Math.floor(kept);
+  else{var after=packStartList(state.picturesFrom,state.packStarts)[p];state.packStarts[id]=savedJourney?Math.max(after,state.highestLevel+1):after}
+ }
+ var reachedCurve=state.highestLevel-picturesBefore(state.highestLevel+1,state.picturesFrom,state.packStarts);
  state.driftFrom=Number(stored.driftFrom)>=101?Math.floor(Number(stored.driftFrom)):Math.max(101,reachedCurve+1);
  return state
 }
@@ -291,7 +361,7 @@ function unlockMessage(oldHigh,newHigh){
 // minLength and maxLength so a trace cannot jump ahead.
 function nearestOnPath(pathSamples,totalLength,point,minLength,maxLength){var min=Math.max(0,minLength==null?0:minLength),max=Math.min(totalLength,maxLength==null?totalLength:maxLength),segments=Math.max(1,pathSamples.length-1),first=Math.max(0,Math.floor(min/totalLength*segments)-1),last=Math.min(segments-1,Math.ceil(max/totalLength*segments)+1),bestD=Infinity,bestL=min;for(var i=first;i<=last;i++){var a=pathSamples[i],b=pathSamples[i+1],dx=b.x-a.x,dy=b.y-a.y,len2=dx*dx+dy*dy,t=len2?Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/len2)):0,px=a.x+t*dx,py=a.y+t*dy,ex=point.x-px,ey=point.y-py,d=ex*ex+ey*ey;if(d<bestD){bestD=d;bestL=a.length+t*(b.length-a.length)}}return {length:bestL,distance:Math.sqrt(bestD)}}
 var api={palettes:palettes,starStyles:starStyles,levels:levels,namedLevels:namedLevels,shapeLibrary:shapeLibrary,libraryRegions:libraryRegions,
- generateLevel:generateLevel,getLevel:getLevel,skyUnlocks:skyUnlocks,allUnlocks:allUnlocks,unlocksBetween:unlocksBetween,hasSkyUnlock:hasSkyUnlock,starPictures:starPictures,PICTURE_GAP:PICTURE_GAP,driftTarget:driftTarget,effortOrder:effortOrder,shapeEffort:shapeEffort,loadState:loadState,unlockMessage:unlockMessage,nearestOnPath:nearestOnPath};
+ generateLevel:generateLevel,getLevel:getLevel,skyUnlocks:skyUnlocks,allUnlocks:allUnlocks,unlocksBetween:unlocksBetween,hasSkyUnlock:hasSkyUnlock,starPictures:starPictures,picturePacks:picturePacks,PICTURE_GAP:PICTURE_GAP,driftTarget:driftTarget,effortOrder:effortOrder,shapeEffort:shapeEffort,loadState:loadState,unlockMessage:unlockMessage,nearestOnPath:nearestOnPath};
 root.StarlightRules=api;
 if(typeof module==="object"&&module.exports)module.exports=api;
 })(typeof window==="undefined"?globalThis:window);

@@ -74,7 +74,7 @@ test("unlocks: what the message announces is exactly what unlocks at that shape"
 test("a saved game is read back with anything missing or broken replaced by the defaults", () => {
   const fresh = S.loadState({});
   assert.deepEqual({...fresh, colorStudio: undefined}, {theme: "Deep Orbit", level: 1, highestLevel: 1, starStyle: "Quiet",
-    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, unlockSeen: 1, newUnlock: false, skyDecor: {}, picturesFrom: 2, driftFrom: 101, colorStudio: undefined});
+    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, unlockSeen: 1, newUnlock: false, skyDecor: {}, picturesFrom: 2, driftFrom: 101, packStarts: {"more-constellations": 42}, colorStudio: undefined});
   assert.deepEqual(fresh.colorStudio, {scene: 0, selectedColor: 0, guided: false, fills: {}});
   assert.deepEqual(S.loadState(null), fresh);
   const broken = S.loadState({level: "x", highestLevel: -4, colorStudio: {scene: 99, selectedColor: -2, fills: 5}});
@@ -121,8 +121,11 @@ test("star pictures start after a saved journey, so no shape a player has seen c
 });
 
 test("each star picture is a path through its stars that never traces the same line twice", () => {
-  for (const picture of S.starPictures) {
-    const level = S.getLevel(2 + S.starPictures.indexOf(picture) * S.PICTURE_GAP, 2);
+  const all = S.picturePacks.flatMap(pack => pack.pictures);
+  assert.equal(new Set(all.map(p => p.id)).size, all.length, "every picture has its own name");
+  for (const picture of all) {
+    const level = S.getLevel(2 + all.indexOf(picture) * S.PICTURE_GAP, 2);
+    assert.equal(level.pictureId, picture.id, "new players meet every pack in turn, one picture every few shapes");
     assert.equal(level.stars.length, picture.stars.length);
     assert.equal(level.stars[0].at, 0);
     assert.equal(level.stars.at(-1).at, 1);
@@ -172,4 +175,28 @@ test("unlocks keep coming across the whole journey, and returning players hear a
   assert.deepEqual(S.unlocksBetween(old.unlockSeen, old.highestLevel), ["shooting stars in Your Sky", "Sunrise palette", "gold lines for finished star pictures", "a moon to place in Your Sky"]);
   assert.equal(S.loadState({}).unlockSeen, 1);
   assert.ok(S.hasSkyUnlock("moon", 85) && !S.hasSkyUnlock("moon", 84));
+});
+
+test("a new pack lands after the pack before it, or after a saved journey's furthest shape", () => {
+  const second = S.picturePacks[1].id, first = S.starPictures.length * S.PICTURE_GAP;
+  assert.equal(S.loadState({}).packStarts[second], 2 + first, "new players: straight after the first pack");
+  assert.equal(S.loadState({level: 5, highestLevel: 10, picturesFrom: 2}).packStarts[second], 2 + first);
+  assert.equal(S.loadState({level: 60, highestLevel: 70, picturesFrom: 2}).packStarts[second], 71, "after the furthest shape");
+  assert.equal(S.loadState({level: 150, highestLevel: 160, picturesFrom: 120}).packStarts[second], 161);
+  assert.equal(S.loadState({level: 3, highestLevel: 300, picturesFrom: 2, packStarts: {[second]: 99}}).packStarts[second], 99, "a stored start is kept");
+  // Every shape a saved journey has reached is exactly what it was before the pack existed.
+  const before = (n, from, driftFrom) => {
+    const k = n - from;
+    if (k >= 0 && k % S.PICTURE_GAP === 0 && k / S.PICTURE_GAP < S.starPictures.length) return S.starPictures[k / S.PICTURE_GAP].id;
+    return S.getLevel(n - Math.min(S.starPictures.length, Math.max(0, Math.ceil(k / S.PICTURE_GAP))), undefined, driftFrom).d;
+  };
+  for (const saved of [{level: 60, highestLevel: 70, picturesFrom: 2}, {level: 150, highestLevel: 160, picturesFrom: 120}, {level: 90, highestLevel: 99, picturesFrom: 61}]) {
+    const state = S.loadState(saved);
+    for (let n = 1; n <= saved.highestLevel; n++) {
+      const level = S.getLevel(n, state.picturesFrom, state.driftFrom, state.packStarts);
+      assert.equal(level.pictureId || level.d, before(n, state.picturesFrom, state.driftFrom), `shape ${n} of a journey at ${saved.highestLevel}`);
+    }
+    const start = state.packStarts[second];
+    S.picturePacks[1].pictures.forEach((picture, k) => assert.equal(S.getLevel(start + k * S.PICTURE_GAP, state.picturesFrom, state.driftFrom, state.packStarts).pictureId, picture.id));
+  }
 });
