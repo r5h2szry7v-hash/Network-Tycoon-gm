@@ -59,13 +59,14 @@ test("chapters: the named trails, then a new region every 12 shapes", () => {
 test("unlocks: what the message announces is exactly what unlocks at that shape", () => {
   const unlockAt = level => [...S.palettes, ...S.starStyles].filter(x => x.unlockLevel === level).map(x => x.name);
   const levelsWithUnlocks = [...new Set([...S.palettes, ...S.starStyles].map(x => x.unlockLevel))].sort((a, b) => a - b);
-  assert.deepEqual(levelsWithUnlocks, [1, 13, 25]);
+  assert.deepEqual(levelsWithUnlocks, [1, 13, 25, 55, 100, 115, 130, 160, 175, 190]);
   for (const level of [13, 25]) {
     const message = S.unlockMessage(level - 1, level);
     for (const name of unlockAt(level)) assert.ok(message.includes(name), `${message} should name ${name}`);
   }
   assert.equal(S.unlockMessage(13, 14), null);
-  assert.equal(S.unlockMessage(30, 40), null);
+  assert.equal(S.unlockMessage(30, 39), null);
+  assert.equal(S.unlockMessage(39, 40), "Shooting stars in Your Sky unlocked");
   assert.ok(S.palettes.some(p => p.name === "Deep Orbit" && p.unlockLevel === 1), "the default palette is open");
   assert.ok(S.starStyles.some(s => s.name === "Quiet" && s.unlockLevel === 1), "the default stars are open");
 });
@@ -73,7 +74,7 @@ test("unlocks: what the message announces is exactly what unlocks at that shape"
 test("a saved game is read back with anything missing or broken replaced by the defaults", () => {
   const fresh = S.loadState({});
   assert.deepEqual({...fresh, colorStudio: undefined}, {theme: "Deep Orbit", level: 1, highestLevel: 1, starStyle: "Quiet",
-    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, picturesFrom: 2, driftFrom: 101, colorStudio: undefined});
+    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, unlockSeen: 1, newUnlock: false, skyDecor: {}, picturesFrom: 2, driftFrom: 101, colorStudio: undefined});
   assert.deepEqual(fresh.colorStudio, {scene: 0, selectedColor: 0, guided: false, fills: {}});
   assert.deepEqual(S.loadState(null), fresh);
   const broken = S.loadState({level: "x", highestLevel: -4, colorStudio: {scene: 99, selectedColor: -2, fills: 5}});
@@ -158,4 +159,17 @@ test("a journey past shape 100 keeps every shape it has seen", () => {
   for (let n = 1; n <= 160; n++) assert.equal(S.getLevel(n, state.picturesFrom, state.driftFrom).d, S.getLevel(n, 120).d, `shape ${n}`);
   assert.equal(S.loadState({level: 3, highestLevel: 40}).driftFrom, 101, "a journey not yet past 100 gets the new order");
   assert.equal(S.loadState({...saved, driftFrom: 140}).driftFrom, 140, "a stored value is kept");
+});
+
+test("unlocks keep coming across the whole journey, and returning players hear about new ones once", () => {
+  const levels = S.allUnlocks().map(u => u.level);
+  for (let i = 1; i < levels.length; i++) assert.ok(levels[i] - levels[i - 1] <= 30, `a gap of ${levels[i] - levels[i - 1]} shapes before shape ${levels[i]}`);
+  assert.ok(levels.at(-1) >= 200, "unlocks run past shape 200");
+  assert.deepEqual(S.unlocksBetween(13, 25), ["Pulsar Blue palette", "Stardust starfield"]);
+  // A save from before this change, past several new unlocks, has seen the old ones only.
+  const old = S.loadState({level: 90, highestLevel: 90});
+  assert.equal(old.unlockSeen, 25);
+  assert.deepEqual(S.unlocksBetween(old.unlockSeen, old.highestLevel), ["shooting stars in Your Sky", "Sunrise palette", "gold lines for finished star pictures", "a moon to place in Your Sky"]);
+  assert.equal(S.loadState({}).unlockSeen, 1);
+  assert.ok(S.hasSkyUnlock("moon", 85) && !S.hasSkyUnlock("moon", 84));
 });

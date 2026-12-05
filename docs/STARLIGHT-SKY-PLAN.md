@@ -1,4 +1,4 @@
-# Starlight Tracer: a sky worth filling (plan, steps 1–3 built)
+# Starlight Tracer: a sky worth filling (plan, steps 1–4 built)
 
 Starlight Tracer promises constellations, but today every shape is a curve drawn from a formula: a wave,
 a spiral, an arc, an oval or a squiggle (25 of the first 100 are waves). After shape 100 the same curves
@@ -42,7 +42,7 @@ line at 101. Instead, from shape 101 on:
 
 ## 4. Unlocks spread across the whole journey
 
-Today the last unlock arrives at shape 25. Instead there's something small and new every 10–15 shapes, forever:
+Before, the last unlock arrived at shape 25. Instead there's something small and new every 10–15 shapes, forever:
 
 | Around shape | Unlock |
 |---|---|
@@ -52,9 +52,12 @@ Today the last unlock arrives at shape 25. Instead there's something small and n
 | 70 | Gold-tinted star lines for finished pictures |
 | 85 | A moon you can place in Your Sky |
 | 100 | "Northern Lights" starfield |
-| then every ~15 | A new picture pack (ocean animals, toys, space travel …), a color, or a sky decoration |
+| 115 · 130 · 145 | "Sea Glass" colors · "Lanterns" starfield · a comet that crosses Your Sky |
+| 160 · 175 · 190 | "Twilight Plum" colors · "Twinkle" starfield · "Moonbeam" colors |
+| 205 | A ringed planet you can place in Your Sky |
+| after that, every ~15 | A new picture pack from the shape library (section 6) |
 
-Each unlock shows as a small toast and a sparkle on the Settings button.
+Each unlock shows as a small toast and a sparkle on the Settings button. **Built:** everything through shape 205.
 
 ## 5. Existing saves and shape numbers
 
@@ -67,9 +70,39 @@ Each unlock shows as a small toast and a sparkle on the Settings button.
   every newer unlock up to their shape straight away, with one friendly "New in your sky" note.
 - The save gains a few new fields with safe defaults. Old saves load as they are, and nothing is renamed or removed.
 
+## 6. A big library of more interesting shapes
+
+Ten star pictures are a start, but most shapes are still curves drawn from a handful of formulas, and
+that gets samey. The goal is for the curves to become the seasoning rather than the meal.
+
+- **Size:** grow to about 150 hand-made shapes over time, released in packs of 10–15, so that past
+  the first few shapes about half of everything you trace is a real picture or constellation.
+- **Packs to make:**
+  - *More constellations:* Ursa Minor, Cygnus, Lyra, Pegasus, Gemini, Taurus, Andromeda, the Southern
+    Cross, Draco and the zodiac.
+  - *Ocean friends:* an octopus, a seahorse, a turtle, a jellyfish, a crab and a starfish.
+  - *Space travel:* a satellite, a space station, a lunar lander, an astronaut and a telescope.
+  - *Cozy things:* a teacup, a hot-air balloon, a kite, a lighthouse, a house with a chimney and an umbrella.
+  - *Animals:* a fox, an owl, a rabbit, a hummingbird, a deer and a bear.
+  - *Letters and numbers:* players trace their own initials, a short word or the year, made of stars.
+  - *Seasonal:* a snowflake, a pumpkin, a heart and a lantern, shown around those times of year.
+- **New kinds of tracing, mixed in:**
+  - *Two-part pictures:* lift your finger and start the second part from a fresh glowing star, like a
+    paw print's toes.
+  - *Dot-to-dot with numbers:* for younger players.
+  - *Mirror shapes:* trace one half and the other half draws itself.
+  - *"Finish the picture":* half the stars are already lit.
+- **How they fit in:** each new pack lands after the furthest shape a player has reached, like the
+  first ten did, so no saved shape ever changes. Packs also work as the "every ~15 shapes" unlocks in
+  section 4 once the colors and sky decorations run out.
+- **Behind the scenes:** shapes are drawn on a 360-point board as a list of stars plus a soft drawing,
+  with a short fact. A small checker makes sure every new shape can be finished with a careful trace,
+  that a straight swipe across it doesn't count, and that no line is traced twice.
+
 ## Suggested order
 
 1. Star-to-star tracing with five constellations and five pictures, plus the reveal. **Built:** the Big Dipper, Cassiopeia, Orion, Leo and Scorpius; a whale, a rocket, a paw print, a sailboat and a cat. New players meet one every 4 shapes from shape 2. A saved journey meets them just after its furthest shape.
 2. Your Sky. **Built:** the Sky map is now Your Sky. Every shape sits on a spiral out from the middle, keeping its spot as the sky grows. Drag, pinch or press +/− to look around, and tap a shape to trace it again. A List tab keeps the old grouped list.
 3. The new difficulty curve after shape 100. **Built:** after the first 100 curves, shapes come in runs of five. Each run opens with an easy breather and climbs over four shapes. The floor rises run by run and levels off around shape 250, and nothing goes past the hardest of the first 100. Curves a journey has already reached keep their old order and path.
-4. Unlocks across the journey, then picture packs over time.
+4. Unlocks across the journey. **Built:** the table above through shape 205. Saves from before this change get one "New in your sky" note for anything they had already passed.
+5. The shape library (section 6), one pack at a time: more constellations first, then ocean friends and space travel.
