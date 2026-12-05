@@ -7,7 +7,7 @@
 // starts a game and saves it, survives a reload, and opens again offline from the service worker.
 import assert from "node:assert/strict";
 import test from "node:test";
-import {launchBrowser, siteUrl} from "./helpers/site.mjs";
+import {backgroundBrightness, launchBrowser, siteUrl} from "./helpers/site.mjs";
 
 const base = await siteUrl();
 
@@ -19,8 +19,7 @@ async function closeRescueTutorial(page) {
 // start: steps from the page's first screen into play. ready: what must be visible once playing.
 // save: the localStorage key the game writes once a game has started (null if it keeps none).
 // savesOnLoad: the game writes its save as soon as it opens, so the save only has to exist.
-// seed: localStorage entries set before the first load. Match Garden and Critter Rescue predate the
-// shared settings and keep their own dark-mode switch.
+// Nothing is seeded: with no colour choice saved, every page follows the (dark) phone.
 const PAGES = [
   {route: "/", ready: ".games a[href='/paws/']", save: null},
   {route: "/daily/", ready: "[data-game=match]", save: null},
@@ -28,56 +27,22 @@ const PAGES = [
     save: "network-tycoon-prototype-v2"},
   {route: "/paws/", start: ["#play-button"], ready: "#maze", save: "pawprintPursuit"},
   {route: "/flow/", start: ["#new-game-button"], ready: "#pipe-grid", save: "greatFlowExpedition"},
-  {route: "/match/", start: ["#home .actions .primary"], ready: "#board button", save: "matchGarden",
-    seed: {matchGarden: JSON.stringify({darkMode: true})}},
+  {route: "/match/", start: ["#home .actions .primary"], ready: "#board button", save: "matchGarden"},
   {route: "/tinker/", start: ["#new-game-button"], ready: "#board .cell", save: "tinkerFactory"},
   // Critter Rescue keeps no game in progress: it saves only when an animal is rescued.
-  {route: "/rescue/", start: [closeRescueTutorial, "#board button"], ready: "#board", save: null,
-    seed: {"critterRescue.darkMode": "on"}},
+  {route: "/rescue/", start: [closeRescueTutorial, "#board button"], ready: "#board", save: null},
   {route: "/starlight/", start: ["#playgroundOpen", "#playSelected"], ready: "#board", save: "starlightTracer",
     savesOnLoad: true},
   {route: "/rebuild/", ready: "body", save: "network-tycoon-challenge-save-v1"},
 ];
 
-// Average brightness (0-255) of the colours the page background is painted with: body, then html.
-function backgroundBrightness() {
-  const colours = el => {
-    const style = getComputedStyle(el);
-    return [style.backgroundColor, ...(style.backgroundImage.match(/(?:rgba?|color)\([^)]*\)/g) || [])];
-  };
-  const brightness = colour => {
-    const srgb = colour.startsWith("color(");
-    const parts = (colour.match(/[\d.]+/g) || []).map(Number);
-    const [r, g, b] = parts.slice(0, 3).map(v => srgb ? v * 255 : v);
-    const alpha = srgb ? (colour.includes("/") ? parts[3] : 1) : (parts[3] ?? 1);
-    return alpha >= 0.5 ? 0.2126 * r + 0.7152 * g + 0.0722 * b : null;
-  };
-  for (const el of [document.body, document.documentElement]) {
-    const values = colours(el).map(brightness).filter(v => v !== null);
-    if (values.length) return Math.round(values.reduce((a, b) => a + b) / values.length);
-  }
-  return null;
-}
-
-async function phoneContext(browser, seed = {}) {
+async function phoneContext(browser) {
   const context = await browser.newContext({
     viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, colorScheme: "dark",
   });
   // No third-party requests (analytics, fonts CDN, Firebase): the pages must work without them.
   await context.route(/^https:\/\//, route => route.abort());
-  await context.addInitScript(seed => {
-    sessionStorage.setItem("nt-intro-seen", "1");
-    if (!sessionStorage.getItem("smoke-seeded")) {
-      sessionStorage.setItem("smoke-seeded", "1");
-      for (const [key, value] of Object.entries(seed)) localStorage.setItem(key, value);
-    }
-    if (!localStorage.getItem("network-tycoon-player-preferences-v1")) {
-      localStorage.setItem("network-tycoon-player-preferences-v1", JSON.stringify({darkMode: true}));
-    }
-    if (!localStorage.getItem("portfolio.settings.v1")) {
-      localStorage.setItem("portfolio.settings.v1", JSON.stringify({schemaVersion: 1, appearance: {colorMode: "dark"}}));
-    }
-  }, seed);
+  await context.addInitScript(() => sessionStorage.setItem("nt-intro-seen", "1"));
   return context;
 }
 
@@ -87,7 +52,7 @@ test.after(async () => { await browser?.close(); });
 
 for (const spec of PAGES) {
   test(`${spec.route} loads, plays, saves and works offline on a dark phone`, {timeout: 60000}, async () => {
-    const context = await phoneContext(browser, spec.seed);
+    const context = await phoneContext(browser);
     try {
       const page = await context.newPage();
       page.setDefaultTimeout(10000);

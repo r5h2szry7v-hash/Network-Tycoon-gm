@@ -22,6 +22,22 @@ Import mountPortfolioShell from ../portfolio-shell.js and call it during game st
 
 The shell starts the existing Firebase account/cloud-save flow and exposes getSettings(), updateSettings(patch), and dispose(). Games may also listen for the portfolio:settings event.
 
+Every game uses the shell. Paws, Flow, Tinker and Rebuild show its top bar. Match Garden, Critter Rescue and Starlight Tracer keep their own headers and mount it with `bar: false`: no markup, just shared settings and cloud save:
+
+    mountPortfolioShell({ gameId: "matchGarden", title: "Match Garden", bar: false });
+
+`storageKeys` is optional: without it the shell keeps the keys `public/cloud-save.js` already lists for the game.
+
+## Colour mode
+
+One dark-mode setting covers every page, inside the shell or not. `public/color-mode.js` loads first in every page's `<head>` (`scripts/sync-page-includes.py` adds it) and works out the mode:
+
+1. `network-tycoon-player-preferences-v1` `.darkMode`, if set (the home page and Network Tycoon write it; it syncs with Network Tycoon's save);
+2. otherwise the shell's `appearance.colorMode`;
+3. otherwise `system`: follow the device.
+
+It sets `html.dark-mode` while the page is dark, so page CSS should hang dark styles on `html.dark-mode` (Flow and Rebuild do; Paws and Tinker also handle `system` with media queries). Every dark switch saves through `NTColorMode.set("dark" | "light" | "system")`, which writes both stores and fires `nt:color-mode`; the shell does this for its Color setting. Match Garden and Critter Rescue adopt their old per-game dark switch once, if no shared choice exists yet. The Daily Pack applies its own mode for the day and saves nothing.
+
 ## Preference model
 
     {

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><link rel="manifest" href="/manifest.webmanifest?v=icons-6"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-v6.png"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=cookie-6"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32-v6.png">
+<head><script src="/color-mode.js"></script><link rel="manifest" href="/manifest.webmanifest?v=icons-6"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-v6.png"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=cookie-6"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32-v6.png">
 <script src="/analytics.js"></script>
 <!-- Google Tag Manager -->
 <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!=='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-TS2V39LR');</script>
@@ -1072,7 +1072,7 @@ if(motionQuery){if(motionQuery.addEventListener)motionQuery.addEventListener("ch
 applyMotion();applyPalette();syncMusicButton();renderLevel();showLanding();
 })();
 </script>
-<script type="module">import{startCloudSync}from"/cloud-save.js?v=portfolio-cloud-v1";startCloudSync("starlightTracer");</script>
+<script type="module">/* Shared settings and cloud save through the portfolio shell, without its top bar (this game keeps its own header). */import("/portfolio-shell.js").then(({mountPortfolioShell})=>mountPortfolioShell({gameId:"starlightTracer",title:"Starlight Tracer",bar:false})).catch(()=>{})</script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("/service-worker.js", { scope: "/" }).catch(() => {}));

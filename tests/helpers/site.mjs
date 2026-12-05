@@ -62,3 +62,24 @@ export function launchBrowser() {
   const executablePath = process.env.CHROME_PATH ?? process.env.DAILY_CHROME;
   return chromium.launch(executablePath ? {executablePath} : {});
 }
+
+// In-page: average brightness (0-255) of the colours the page background is painted with (body, then
+// html), or null if neither paints one. Pass to page.evaluate.
+export function backgroundBrightness() {
+  const colours = el => {
+    const style = getComputedStyle(el);
+    return [style.backgroundColor, ...(style.backgroundImage.match(/(?:rgba?|color)\([^)]*\)/g) || [])];
+  };
+  const brightness = colour => {
+    const srgb = colour.startsWith("color(");
+    const parts = (colour.match(/[\d.]+/g) || []).map(Number);
+    const [r, g, b] = parts.slice(0, 3).map(v => srgb ? v * 255 : v);
+    const alpha = srgb ? (colour.includes("/") ? parts[3] : 1) : (parts[3] ?? 1);
+    return alpha >= 0.5 ? 0.2126 * r + 0.7152 * g + 0.0722 * b : null;
+  };
+  for (const el of [document.body, document.documentElement]) {
+    const values = colours(el).map(brightness).filter(v => v !== null);
+    if (values.length) return Math.round(values.reduce((a, b) => a + b) / values.length);
+  }
+  return null;
+}

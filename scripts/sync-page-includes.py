@@ -7,7 +7,8 @@ What it manages:
 - Game pages (GAMES below, plus tycoon-src/page.html for Network Tycoon): the loading cookie from
   scripts/cookie-loader.html, placed right after <body> and kept between its start and end comments,
   and the "Send feedback" and "Share" scripts (public/feedback-link.js, public/share.js).
-- Every page under public/ and Network Tycoon: the shared update manager (public/update-manager.js).
+- Every page under public/ and Network Tycoon: the shared colour mode (public/color-mode.js) first
+  thing in <head>, so pages paint in the right mode, and the update manager (public/update-manager.js).
 
 Edit scripts/cookie-loader.html, then run this script and commit the pages it changes. New pages get
 the tags added; existing tags are left where they are.
@@ -26,6 +27,7 @@ COOKIE_START = "<!-- Loading cookie:"
 COOKIE_END = "<!-- End loading cookie -->"
 GAME_TAGS = ['<script src="/feedback-link.js" defer></script>', '<script src="/share.js" defer></script>']
 UPDATE_MANAGER = '<script src="/update-manager.js" defer></script>'
+COLOR_MODE = '<script src="/color-mode.js"></script>'
 
 assert COOKIE.startswith(COOKIE_START) and COOKIE.endswith(COOKIE_END + "\n"), \
     "cookie-loader.html must start with its start comment and end with its end comment"
@@ -61,6 +63,11 @@ def synced(page):
         for tag in GAME_TAGS:
             if tag not in html:
                 html = before_head_close(html, tag, page)
+    if COLOR_MODE not in html:
+        head = re.search(r"<head\b[^>]*>", html, re.I)
+        if not head:
+            sys.exit(f"No <head> tag in {page}")
+        html = html[:head.end()] + COLOR_MODE + html[head.end():]
     if UPDATE_MANAGER not in html:
         html = before_head_close(html, UPDATE_MANAGER, page)
     return html
