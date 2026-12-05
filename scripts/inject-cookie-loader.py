@@ -1,9 +1,10 @@
 """Insert the loading cookie (scripts/cookie-loader.html) right after <body> in every game page,
 and load the shared "Send feedback" and "Share" link scripts (public/feedback-link.js, public/share.js).
 
-Run by the deploy workflows after Network Tycoon is staged under public/tycoon/.
+Run by scripts/build_site.py on the staged site (SITE_ROOT, default public).
 The game picker (public/index.html) has its own loading screen, and the offline page needs none.
 """
+import os
 import re
 import sys
 from pathlib import Path
@@ -12,7 +13,7 @@ GAMES = ["flow", "match", "rescue", "starlight", "tinker", "paws", "tycoon", "re
 snippet = Path(__file__).with_name("cookie-loader.html").read_text()
 
 for game in GAMES:
-    page = Path("public", game, "index.html")
+    page = Path(os.environ.get("SITE_ROOT", "public"), game, "index.html")
     if not page.exists():
         sys.exit(f"Game page not found: {page}")
     html = page.read_text()
