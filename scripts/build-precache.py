@@ -1,7 +1,7 @@
 """Write the service worker's offline manifest: every local file the portfolio pages load,
 grouped by game, each with a short content fingerprint.
 
-Run by the deploy workflows after all pages are staged and patched.
+Run by scripts/build_site.py after all pages are staged and patched (SITE_ROOT, default public).
 
 - "core" holds the game picker, offline page, privacy page, shared scripts, fonts, icons and
   any file two or more games use. The service worker installs it first.
@@ -15,11 +15,12 @@ Large level banners and download-only files load on demand and stay out of the m
 import base64
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
 
-PUBLIC = Path("public")
+PUBLIC = Path(os.environ.get("SITE_ROOT", "public"))
 SW = PUBLIC / "service-worker.js"
 MARKER = "/* __PRECACHE_MANIFEST__ */ {}"
 CORE_PAGES = ["index.html", "daily/index.html", "offline.html", "privacy/index.html"]

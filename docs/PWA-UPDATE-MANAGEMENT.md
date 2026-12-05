@@ -1,10 +1,10 @@
 # Shared PWA update management
 
-Network Tycoon portfolio pages use the root-scoped `public/service-worker.js` and the shared `public/update-manager.js`. The live and preview Firebase Hosting workflows inject the manager into every HTML file under `public/`, including the generated `/tycoon/` route, so new portfolio games receive the same update handling without local game changes.
+Network Tycoon portfolio pages use the root-scoped `public/service-worker.js` and the shared `public/update-manager.js`. `scripts/build_site.py` (run by both the live and preview workflows) copies `public/` to `dist/` and injects the manager into every HTML file there, including the generated `/tycoon/` route, so new portfolio games receive the same update handling without local game changes.
 
 ## Release flow
 
-Each hosting build writes `public/version.json` with the checked-out commit SHA and substitutes that SHA into the service worker. The unique worker bytes and cache name make each deployment detectable. Firebase serves HTML, JavaScript, CSS, the service worker, and the version file with revalidation or no-store policies. Images and fonts use a short cache lifetime.
+Each hosting build writes `dist/version.json` with the checked-out commit SHA and substitutes that SHA into the service worker. The unique worker bytes and cache name make each deployment detectable. Firebase serves HTML, JavaScript, CSS, the service worker, and the version file with revalidation or no-store policies. Images and fonts use a short cache lifetime.
 
 On launch, foreground resume, reconnection, and every 30 minutes while the page is active, the manager checks the deployment version and asks the root registration to update. A new worker remains waiting until the player chooses **Update Now**. The manager then asks the waiting worker to activate, waits for the controller change, and reloads once. It does not reload automatically.
 
@@ -24,6 +24,6 @@ Each cache keeps its fingerprints and groups in `/__precache-meta.json`. A cache
 
 Requests use network-first behavior for pages and code while online and cached responses when the connection is unavailable; images and fonts are served from the cache first.
 
-## Validation in the preview workflow
+## Validation in the build
 
-The preview workflow checks JavaScript syntax, release-version substitution, Firebase configuration parsing, and manager injection into every generated HTML page before deploying a temporary Hosting channel. Browser smoke checks should confirm the manager is included and each game route loads. Device acceptance should additionally cover an installed iPhone Home Screen app across a subsequent deployment, offline/reconnect, foreground resume, safe update acceptance during/after a round, and desktop browsers. The preview pipeline does not emulate iOS standalone mode or actual offline network transitions.
+`scripts/build_site.py` checks JavaScript syntax, release-version substitution, Firebase configuration parsing, and manager injection into every generated HTML page before either workflow deploys; every pull request into main gets a temporary Hosting preview channel. Browser smoke checks should confirm the manager is included and each game route loads. Device acceptance should additionally cover an installed iPhone Home Screen app across a subsequent deployment, offline/reconnect, foreground resume, safe update acceptance during/after a round, and desktop browsers. The preview pipeline does not emulate iOS standalone mode or actual offline network transitions.

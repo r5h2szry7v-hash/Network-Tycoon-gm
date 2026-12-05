@@ -1,5 +1,5 @@
 # Remove CSS rules whose selectors name a class or id that no longer appears anywhere
-# (page markup, game scripts, shared scripts, or markup the deploy workflow injects).
+# (page markup, game scripts, shared scripts, or markup scripts/build_site.py injects).
 import re,tinycss2,glob,os
 REPO='/home/claude/network-tycoon-gm'
 def alive_corpus(html,js_sources):

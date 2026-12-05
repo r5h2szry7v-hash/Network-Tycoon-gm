@@ -1,4 +1,4 @@
-"""Check search basics on the staged site (run after public/tycoon/index.html is staged).
+"""Check search basics on the staged site (SITE_ROOT, default public; run by scripts/build_site.py).
 
 - robots.txt points at the sitemap.
 - Every sitemap page has a sensible title and description, a canonical (and og:url, if set) that match its
@@ -6,12 +6,13 @@
 - Every other page is marked noindex, so betas, feedback, offline and 404 pages stay out of search.
 """
 import json
+import os
 import re
 import sys
 from pathlib import Path
 
 SITE = "https://networktycoongames.com"
-PUBLIC = Path("public")
+PUBLIC = Path(os.environ.get("SITE_ROOT", "public"))
 errors = []
 
 robots = (PUBLIC / "robots.txt").read_text()

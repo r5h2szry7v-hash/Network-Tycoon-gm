@@ -20,6 +20,8 @@ This roadmap covers engineering health, not game content. Each phase can ship on
 
 ## Phase 1: one build script, real previews
 
+**Status: done.** `scripts/build_site.py` builds `dist/` (firebase.json now serves `dist/`), both workflows call it, every pull request into main gets a preview channel and a link comment, `story-guide-qa.yml` and the old branch list are gone, and `scripts/serve_dist.py` serves a build locally with Firebase's headers and 404 page. The live and preview builds were checked file for file against the old workflows' output.
+
 1. Move the deploy-time Python from both workflows into `scripts/build_site.py` (stage to `dist/`, apply patches, build precache, run checks). Both workflows call it, so live and preview can no longer drift.
 2. Run previews on `pull_request` for every branch, with one channel per PR number, and post the URL on the PR.
 3. Delete `story-guide-qa.yml` and the hard-coded branch list.

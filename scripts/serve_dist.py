@@ -1,0 +1,84 @@
+"""Serve dist/ the way Firebase Hosting does, for testing a build locally.
+
+    python3 scripts/build_site.py && python3 scripts/serve_dist.py [--port 8080] [--dir dist]
+
+Folders serve their index.html, missing paths get 404.html with status 404, and the
+Cache-Control headers come from firebase.json.
+"""
+import argparse
+import fnmatch
+import functools
+import json
+import re
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def firebase_glob(pattern):
+    """Turn a Firebase glob such as **/*.@(js|mjs) into a regex."""
+    out, i = "", 0
+    while i < len(pattern):
+        if pattern.startswith("**/", i):
+            out, i = out + "(?:.*/)?", i + 3
+        elif pattern.startswith("@(", i):
+            end = pattern.index(")", i)
+            out, i = out + "(?:" + "|".join(map(re.escape, pattern[i + 2:end].split("|"))) + ")", end + 1
+        elif pattern[i] == "*":
+            out, i = out + "[^/]*", i + 1
+        else:
+            out, i = out + re.escape(pattern[i]), i + 1
+    return re.compile(out + r"\Z")
+
+
+HEADER_RULES = [
+    (firebase_glob(rule["source"]), rule["headers"])
+    for rule in json.loads((ROOT / "firebase.json").read_text())["hosting"]["headers"]
+]
+
+
+class Handler(SimpleHTTPRequestHandler):
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".mjs": "text/javascript",
+                      ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml"}
+
+    def end_headers(self):
+        path = self.path.split("?", 1)[0].lstrip("/")
+        if not path or path.endswith("/"):
+            path += "index.html"
+        headers = {}
+        for pattern, rule_headers in HEADER_RULES:  # later rules win, as on Firebase
+            if pattern.match(path):
+                headers.update({h["key"]: h["value"] for h in rule_headers})
+        for key, value in headers.items():
+            self.send_header(key, value)
+        super().end_headers()
+
+    def send_error(self, code, message=None, explain=None):
+        page = Path(self.directory, "404.html")
+        if code != 404 or not page.is_file():
+            return super().send_error(code, message, explain)
+        body = page.read_bytes()
+        self.send_response(404)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--port", type=int, default=8080)
+    parser.add_argument("--dir", default="dist")
+    args = parser.parse_args()
+    folder = (ROOT / args.dir).resolve()
+    if not (folder / "index.html").is_file():
+        raise SystemExit(f"No build in {folder}: run python3 scripts/build_site.py first.")
+    server = ThreadingHTTPServer(("127.0.0.1", args.port), functools.partial(Handler, directory=str(folder)))
+    print(f"Serving {folder} at http://localhost:{args.port}/")
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

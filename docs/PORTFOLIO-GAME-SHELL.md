@@ -38,4 +38,4 @@ Theme IDs remain game-specific. Color mode, motion preference, and text scale ar
 1. Build new games on the shell first, beginning with Tinker Factory.
 2. Migrate existing games one at a time, preserving current local save keys and themes.
 3. Keep Firestore rules aligned with registered game IDs and settings schema versions.
-4. Review behavior on a development branch before merging to main; the main-branch workflow publishes to Firebase Hosting.
+4. Open a pull request: it gets a Firebase preview link (`python3 scripts/build_site.py && python3 scripts/serve_dist.py` gives the same build locally). Merging to main publishes to Firebase Hosting.
