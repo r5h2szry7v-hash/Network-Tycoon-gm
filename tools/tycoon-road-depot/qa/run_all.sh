@@ -12,6 +12,7 @@
 #   QA_WORK=<dir>   work folder (default .qa-work/ in the repo); QA_SHOTS defaults to its shots/
 #   QA_CHROME=<bin> a Chrome or Chromium binary (default: Playwright's own Chromium)
 #   OLD=1           also play older pages from git history to make real saves (about 8 minutes; needs full history)
+#   QA_ONLY=a,b     run only the named tests (the names after each "run" below)
 #   FULL=1          also check contrast on every Depot desk in both modes (about 8 minutes)
 set -u
 QA=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$QA/../../.." && pwd)
@@ -35,11 +36,13 @@ fi
 echo "Testing $QA_BASE; logs and screenshots in $WORK"
 
 # FAILURE: a test exits non-zero (a Python error included) or runs out of time, or its output has a page
-# error, a console error, or a line the test marks FAIL or WRONG.
-FAILURE='Traceback|PAGEERROR|^FAIL|WRONG|(^|[^a-z])error: '
+# error, a console error, a line the test marks FAIL or WRONG, or a contrast or theme audit that found
+# something ("dark issues: ...", "3 problems", "5 low-contrast lines").
+FAILURE='Traceback|PAGEERROR|^FAIL|WRONG|(^|[^a-z])error: |issues: [^n]| [1-9][0-9]* (problems|low-contrast)'
 FAILED=()
 run(){
   local name=$1; shift
+  [ -n "${QA_ONLY:-}" ] && [[ ",$QA_ONLY," != *",$name,"* ]] && return
   echo "== $name"
   timeout 320 "$@" > "logs/$name.log" 2>&1; local status=$?
   grep -E "console|Error|Timeout|district now|after ->|after tune|^later|^end|after \{|continued|S1 after|S3 after|^analytics|^a11y|^road list|^card:|issues:|reduce:|^pacing|beats|^PASS|^FAIL|^oldsaves|^[1-4] |^desks|new company|^add room|^contrast|^   [0-9]|^pressure|^road:|^answer:|^herald|^reduce motion|^townsfolk|^new game:|^mid-game:|^older save:|^recap|^away|^home menu|^skip:|^new town|^card|^repair card|^after rush|^depot|^day/night|^portrait|^old save shop|^company tile|^garage|^after buy|^drive bucket|^analytics garage|^frames|^art:|^popup contrast|^live pop-up contrast|^   glare|^late game|^analytics herald|^analytics beaten|^story tip|^home|^  cards from home|^  keep driving|^reduce motion: running|^wheels|WRONG" "logs/$name.log"
@@ -58,7 +61,7 @@ run tray    python3 rv_test.py tray
 run stuck   python3 stuck_test.py
 run story   python3 story_test.py
 run analytics python3 analytics_test.py
-python3 - <<'PY'
+[ -f story_save.json ] && python3 - <<'PY'
 import json
 s=json.loads(open('story_save.json').read())
 def v(**kw):

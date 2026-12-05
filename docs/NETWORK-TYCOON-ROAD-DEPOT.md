@@ -156,17 +156,18 @@ Key pieces in `route-view.js`:
 
 Save compatibility: new optional fields `routeFinds` and `storyCampaign.roadTips`. Road preferences live in `localStorage['network-tycoon-route-view-v1']`. Old saves load; a gap in a stuck month is booked once as prize money.
 
-## Rebuild and test (fresh session)
+## Rebuild and test
 
 ```
-bash /home/claude/network-tycoon-gm/tools/tycoon-road-depot/setup.sh   # harness, tests, engine modules, test saves
-cd /home/claude/network-tycoon-gm && python3 tycoon-src/build.py
-python3 /home/claude/tools/build.py /home/claude/network-tycoon-gm /home/claude/build   # mirrors the deploy workflow
-bash /home/claude/work/run_all.sh   # rooms, people, cards, native, drive, tray, stuck, story, analytics, story2, a11y, dark, reduce, motion-override, desks, pacing
-OLD=1 bash /home/claude/work/run_all.sh   # adds the older-save test (about 8 more minutes)
+pip install -r tools/tycoon-road-depot/qa/requirements.txt   # once: Python Playwright, Pillow, tinycss2
+python3 tycoon-src/build.py                       # after editing tycoon-src/
+python3 scripts/build_site.py                     # the site in dist/, as deploys build it
+bash tools/tycoon-road-depot/qa/run_all.sh        # every road + Depot test, about 20 minutes; exits 1 on a failure
+QA_ONLY=rooms,dark bash tools/tycoon-road-depot/qa/run_all.sh   # just those tests
+OLD=1 bash tools/tycoon-road-depot/qa/run_all.sh  # adds the older-save test (about 8 more minutes)
 ```
 
-Edit `tycoon-src/` directly, rebuild, run the tests, and commit `index.html` with the sources. Screenshots go to `/home/claude/shots`.
+Edit `tycoon-src/` directly, rebuild, run the tests, and commit `index.html` with the sources. Each test's full output goes to `.qa-work/logs/` and screenshots to `.qa-work/shots/`. The "Network Tycoon QA" workflow runs the same suite on pull requests that change Network Tycoon or its tests, every night, and on demand, and keeps the logs and screenshots as the run's `tycoon-qa` artifact.
 
 ## Roadmap (next, in suggested order)
 
