@@ -115,6 +115,61 @@ for(var libraryIndex=0;libraryIndex<shapeLibrary.length;libraryIndex++){
   d:shapeLibrary[libraryIndex].d,shapeKind:shapeLibrary[libraryIndex].kind,regionGlow:libraryRegion.color
  })
 }
+// Star pictures: real constellations and picture shapes, traced star to star. Each lists its stars in
+// tracing order (no line is ever traced twice) and a soft drawing ("art") revealed when it is finished.
+// Art items are {d, fill} or {d, stroke, width}; they use the same 360 x 360 board as the stars.
+var starPictures=[
+ {id:"big-dipper",kind:"constellation",title:"The Big Dipper",
+  fact:"Sailors followed the two stars at the end of the bowl to find the North Star.",
+  stars:[[62,128],[110,110],[148,122],[184,140],[194,194],[268,204],[280,138],[184,140]],
+  art:[{d:"M184 140 L194 194 L268 204 L280 138 Z",fill:"#8fb8ff"},{d:"M62 128 L110 110 L148 122 L184 140",stroke:"#8fb8ff",width:15}]},
+ {id:"whale",kind:"picture",title:"A Gentle Whale",
+  fact:"Blue whales are the biggest animals that have ever lived, even bigger than dinosaurs.",
+  stars:[[62,192],[90,146],[158,124],[226,136],[262,162],[300,124],[290,170],[304,206],[258,190],[214,224],[140,234],[86,220]],
+  art:[{d:"M62 192 C68 160 100 130 158 124 C212 120 246 140 262 162 L300 124 L290 170 L304 206 L258 190 C240 214 200 230 140 234 C100 236 70 220 62 192 Z",fill:"#6fa8dc"},{d:"M80 208 C120 222 180 224 230 206",stroke:"#d8ecff",width:10},{d:"M118 160 m-6 0 a6 6 0 1 0 12 0 a6 6 0 1 0 -12 0",fill:"#1b2a44"}]},
+ {id:"cassiopeia",kind:"constellation",title:"Cassiopeia",
+  fact:"Cassiopeia's W of stars circles the North Star all night long.",
+  stars:[[58,142],[114,204],[170,152],[230,208],[298,136]],
+  art:[{d:"M52 232 L58 142 L114 204 L170 152 L230 208 L298 136 L304 236 Z",fill:"#f2c46d"},{d:"M58 142 m-9 0 a9 9 0 1 0 18 0 a9 9 0 1 0 -18 0 M170 152 m-9 0 a9 9 0 1 0 18 0 a9 9 0 1 0 -18 0 M298 136 m-9 0 a9 9 0 1 0 18 0 a9 9 0 1 0 -18 0",fill:"#f6a6c1"}]},
+ {id:"rocket",kind:"picture",title:"Little Rocket",
+  fact:"A rocket has to fly about 28,000 kilometres an hour to stay in orbit around Earth.",
+  stars:[[180,48],[214,106],[214,214],[252,262],[210,250],[180,290],[150,250],[108,262],[146,214],[146,106]],
+  art:[{d:"M180 48 C204 70 214 92 214 110 L214 214 L252 262 L210 250 L150 250 L108 262 L146 214 L146 110 C146 92 156 70 180 48 Z",fill:"#dfe8f6"},{d:"M180 152 m-17 0 a17 17 0 1 0 34 0 a17 17 0 1 0 -34 0",fill:"#7cc8f0"},{d:"M156 252 C164 270 172 284 180 292 C188 284 196 270 204 252 Z",fill:"#ffb066"}]},
+ {id:"orion",kind:"constellation",title:"Orion the Hunter",
+  fact:"Orion's Belt is three stars in an almost perfect row, easy to spot on a winter night.",
+  stars:[[228,104],[134,98],[164,176],[184,182],[204,188],[236,268],[138,262],[164,176]],
+  art:[{d:"M134 98 C150 84 214 88 228 104 L216 176 L236 268 L138 262 L156 178 Z",fill:"#9db7ff"},{d:"M150 176 L218 190",stroke:"#f2c46d",width:12},{d:"M104 84 C68 130 68 214 104 260",stroke:"#f6a6c1",width:7}]},
+ {id:"paw",kind:"picture",title:"Paw Print",
+  fact:"A dog's paw pads are thick and bouncy, like built-in sneakers.",
+  stars:[[100,170],[142,118],[218,118],[260,170],[224,206],[234,250],[206,274],[180,262],[154,274],[126,250],[136,206],[180,192]],
+  art:[{d:"M136 206 C150 192 210 192 224 206 C240 222 240 256 206 274 C194 280 186 262 180 262 C174 262 166 280 154 274 C120 256 120 222 136 206 Z",fill:"#e6a77d"},{d:"M100 170 m-20 0 a20 24 0 1 0 40 0 a20 24 0 1 0 -40 0 M142 118 m-20 0 a20 24 0 1 0 40 0 a20 24 0 1 0 -40 0 M218 118 m-20 0 a20 24 0 1 0 40 0 a20 24 0 1 0 -40 0 M260 170 m-20 0 a20 24 0 1 0 40 0 a20 24 0 1 0 -40 0",fill:"#e6a77d"}]},
+ {id:"leo",kind:"constellation",title:"Leo the Lion",
+  fact:"Leo's mane is a backwards question mark of stars called the Sickle.",
+  stars:[[166,76],[128,92],[140,132],[118,168],[112,212],[246,206],[298,190],[248,150],[140,132]],
+  art:[{d:"M140 132 m-46 0 a46 50 0 1 0 92 0 a46 50 0 1 0 -92 0",fill:"#f2b45e"},{d:"M150 150 C190 140 240 142 298 188 C270 214 220 222 150 214 Z",fill:"#f6d08a"},{d:"M298 190 C318 180 326 160 316 146",stroke:"#f2b45e",width:8}]},
+ {id:"sailboat",kind:"picture",title:"Starlight Sailboat",
+  fact:"Long ago, sailors crossed whole oceans by steering with the stars.",
+  stars:[[118,214],[190,52],[272,214],[192,236],[290,238],[256,282],[124,282],[92,238],[170,238]],
+  art:[{d:"M190 52 L118 214 L190 214 Z",fill:"#f4f1e6"},{d:"M192 52 L272 214 L192 214 Z",fill:"#cfe3ff"},{d:"M92 238 L290 238 L256 282 L124 282 Z",fill:"#c98a5c"},{d:"M60 296 C110 286 150 300 190 294 C230 288 270 300 310 292",stroke:"#7cc8f0",width:8}]},
+ {id:"scorpius",kind:"constellation",title:"Scorpius",
+  fact:"The scorpion's heart is Antares, a red giant star hundreds of times wider than the Sun.",
+  stars:[[96,62],[124,84],[146,116],[156,152],[164,188],[182,220],[210,246],[244,258],[274,246],[286,218],[268,198]],
+  art:[{d:"M96 62 C140 90 150 130 160 180 C170 230 230 270 280 240 C292 226 286 206 268 198",stroke:"#f08a7a",width:16},{d:"M146 116 m-13 0 a13 13 0 1 0 26 0 a13 13 0 1 0 -26 0",fill:"#ff6f61"}]},
+ {id:"cat",kind:"picture",title:"Moon Cat",
+  fact:"Cats can see in light about six times dimmer than people need.",
+  stars:[[180,276],[116,248],[88,186],[100,122],[106,56],[150,100],[210,100],[254,56],[260,122],[272,186],[244,248],[192,274]],
+  art:[{d:"M180 276 C130 272 92 236 88 186 C86 150 96 128 100 122 L106 56 L150 100 C170 94 190 94 210 100 L254 56 L260 122 C266 132 274 150 272 186 C268 236 230 272 180 276 Z",fill:"#b9a6e6"},{d:"M146 170 m-12 0 a12 15 0 1 0 24 0 a12 15 0 1 0 -24 0 M214 170 m-12 0 a12 15 0 1 0 24 0 a12 15 0 1 0 -24 0",fill:"#f6e58d"},{d:"M168 214 L192 214 L180 228 Z",fill:"#f6a6c1"}]}
+];
+// Builds the tracing path and each star's place along it (0 at the first star, 1 at the last).
+function starPictureLevel(picture){
+ var pts=picture.stars,total=0,lengths=[0];
+ for(var i=1;i<pts.length;i++){total+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);lengths.push(total)}
+ return {title:picture.title,chapter:picture.kind==="constellation"?"Constellations":"Star Pictures",pictureId:picture.id,kind:picture.kind,fact:picture.fact,art:picture.art,
+  regionGlow:picture.kind==="constellation"?"#6f8fd8":"#b07fd0",shapeKind:"stars",
+  d:"M"+pts.map(function(p){return p[0]+" "+p[1]}).join(" L"),
+  stars:pts.map(function(p,i){return {x:p[0],y:p[1],at:total?lengths[i]/total:0}})}
+}
+var PICTURE_GAP=4;
 var starStyles=[{name:"Quiet",desc:"A few gentle stars",unlockLevel:1},{name:"Aurora",desc:"More colored glimmers",unlockLevel:13},{name:"Stardust",desc:"A fuller starfield",unlockLevel:25}];
 function generateLevel(number){
  var baseIndex=(number-101)%shapeLibrary.length,base=levels[baseIndex],cycle=Math.floor((number-101)/shapeLibrary.length)+1;
@@ -127,13 +182,29 @@ function generateLevel(number){
  });
  return {title:base.title+" · Drift "+cycle,chapter:region.name+(regionIndex>=libraryRegions.length?" "+(Math.floor(regionIndex/libraryRegions.length)+1):""),d:d,shapeKind:base.shapeKind,regionGlow:region.color}
 }
-function getLevel(number){return number<=levels.length?levels[number-1]:generateLevel(number)}
+function curveLevel(number){return number<=levels.length?levels[number-1]:generateLevel(number)}
+// Star pictures start at shape picturesFrom and then come every PICTURE_GAP shapes; the curve shapes
+// move along to make room. Shapes before picturesFrom are exactly as they were, so a saved journey
+// never changes. Without picturesFrom the original curve numbering is used.
+function picturesBefore(number,picturesFrom){
+ if(!(picturesFrom>=1)||number<=picturesFrom)return 0;
+ return Math.min(starPictures.length,Math.ceil((number-picturesFrom)/PICTURE_GAP))
+}
+function getLevel(number,picturesFrom){
+ if(picturesFrom>=1&&number>=picturesFrom&&(number-picturesFrom)%PICTURE_GAP===0){
+  var index=(number-picturesFrom)/PICTURE_GAP;
+  if(index<starPictures.length)return starPictureLevel(starPictures[index])
+ }
+ return curveLevel(number-picturesBefore(number,picturesFrom))
+}
 // Saved progress as the page stores it (localStorage "starlightTracer"), with anything missing or broken
 // replaced by the defaults.
 function loadState(stored){
  stored=stored&&typeof stored==="object"?stored:{};
+ /* picturesFrom: the shape where star pictures begin. New players meet the first at shape 2; a saved journey
+    meets them just after the furthest shape it has reached, so no shape already seen changes. */
  /* New players start with music off and the finish chime on. Saves that already hold a choice keep it. */
-var state={theme:stored.theme||"Deep Orbit",level:Math.max(1,Number(stored.level)||1),highestLevel:Math.max(1,Number(stored.highestLevel)||Number(stored.level)||1),starStyle:stored.starStyle||"Quiet",sound:"sound" in stored?!!stored.sound:true,music:"music" in stored?stored.music!==false:false,haptics:stored.haptics!==false,ignoreDeviceReducedMotion:!!stored.ignoreDeviceReducedMotion,autoTrace:!!stored.autoTrace,colorStudio:stored.colorStudio||null};
+var state={theme:stored.theme||"Deep Orbit",level:Math.max(1,Number(stored.level)||1),highestLevel:Math.max(1,Number(stored.highestLevel)||Number(stored.level)||1),starStyle:stored.starStyle||"Quiet",sound:"sound" in stored?!!stored.sound:true,music:"music" in stored?stored.music!==false:false,haptics:stored.haptics!==false,ignoreDeviceReducedMotion:!!stored.ignoreDeviceReducedMotion,autoTrace:!!stored.autoTrace,picturesFrom:Number(stored.picturesFrom)>=1?Math.floor(Number(stored.picturesFrom)):("level" in stored||"highestLevel" in stored?Math.max(1,Number(stored.highestLevel)||Number(stored.level)||1)+1:2),colorStudio:stored.colorStudio||null};
 
 var colorStudioState=state.colorStudio&&typeof state.colorStudio==="object"?state.colorStudio:{scene:0,selectedColor:0,guided:false,fills:{}};
 if(!colorStudioState.fills||typeof colorStudioState.fills!=="object")colorStudioState.fills={};
@@ -153,7 +224,7 @@ function unlockMessage(oldHigh,newHigh){
 // minLength and maxLength so a trace cannot jump ahead.
 function nearestOnPath(pathSamples,totalLength,point,minLength,maxLength){var min=Math.max(0,minLength==null?0:minLength),max=Math.min(totalLength,maxLength==null?totalLength:maxLength),segments=Math.max(1,pathSamples.length-1),first=Math.max(0,Math.floor(min/totalLength*segments)-1),last=Math.min(segments-1,Math.ceil(max/totalLength*segments)+1),bestD=Infinity,bestL=min;for(var i=first;i<=last;i++){var a=pathSamples[i],b=pathSamples[i+1],dx=b.x-a.x,dy=b.y-a.y,len2=dx*dx+dy*dy,t=len2?Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/len2)):0,px=a.x+t*dx,py=a.y+t*dy,ex=point.x-px,ey=point.y-py,d=ex*ex+ey*ey;if(d<bestD){bestD=d;bestL=a.length+t*(b.length-a.length)}}return {length:bestL,distance:Math.sqrt(bestD)}}
 var api={palettes:palettes,starStyles:starStyles,levels:levels,namedLevels:namedLevels,shapeLibrary:shapeLibrary,libraryRegions:libraryRegions,
- generateLevel:generateLevel,getLevel:getLevel,loadState:loadState,unlockMessage:unlockMessage,nearestOnPath:nearestOnPath};
+ generateLevel:generateLevel,getLevel:getLevel,starPictures:starPictures,PICTURE_GAP:PICTURE_GAP,loadState:loadState,unlockMessage:unlockMessage,nearestOnPath:nearestOnPath};
 root.StarlightRules=api;
 if(typeof module==="object"&&module.exports)module.exports=api;
 })(typeof window==="undefined"?globalThis:window);

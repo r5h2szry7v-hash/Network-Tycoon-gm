@@ -73,7 +73,7 @@ test("unlocks: what the message announces is exactly what unlocks at that shape"
 test("a saved game is read back with anything missing or broken replaced by the defaults", () => {
   const fresh = S.loadState({});
   assert.deepEqual({...fresh, colorStudio: undefined}, {theme: "Deep Orbit", level: 1, highestLevel: 1, starStyle: "Quiet",
-    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, colorStudio: undefined});
+    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, picturesFrom: 2, colorStudio: undefined});
   assert.deepEqual(fresh.colorStudio, {scene: 0, selectedColor: 0, guided: false, fills: {}});
   assert.deepEqual(S.loadState(null), fresh);
   const broken = S.loadState({level: "x", highestLevel: -4, colorStudio: {scene: 99, selectedColor: -2, fills: 5}});
@@ -97,4 +97,42 @@ test("tracing finds the nearest point along the path, only within the allowed st
   assert.ok(held.length >= 30 && held.length <= 32, String(held.length));
   assert.ok(held.distance >= 58);
   assert.ok(near(10, 0, 50, 100).length <= 50 && near(10, 0, 50, 100).length >= 48, "and cannot slide far back");
+});
+
+test("star pictures start after a saved journey, so no shape a player has seen changes", () => {
+  assert.equal(S.loadState({}).picturesFrom, 2, "new players meet the first picture at shape 2");
+  assert.equal(S.loadState({level: 40, highestLevel: 52}).picturesFrom, 53, "a saved journey meets them after its furthest shape");
+  assert.equal(S.loadState({level: 3, highestLevel: 30, picturesFrom: 9}).picturesFrom, 9, "a stored start is kept");
+  for (const from of [2, 31, 53, 140]) {
+    for (let n = 1; n < from; n++) assert.equal(S.getLevel(n, from).d, S.getLevel(n).d, `shape ${n} unchanged for a journey starting pictures at ${from}`);
+    const seen = [];
+    for (let k = 0; k < S.starPictures.length; k++) {
+      const level = S.getLevel(from + k * S.PICTURE_GAP, from);
+      assert.equal(level.pictureId, S.starPictures[k].id);
+      seen.push(level.pictureId);
+    }
+    assert.equal(new Set(seen).size, S.starPictures.length, "every picture appears once");
+    // Curves carry on in order around the pictures: no curve is skipped or repeated.
+    const curves = [];
+    for (let n = from; n < from + S.starPictures.length * S.PICTURE_GAP + 8; n++) if (!S.getLevel(n, from).stars) curves.push(S.getLevel(n, from).d);
+    curves.forEach((d, i) => assert.equal(d, S.getLevel(from + i).d));
+  }
+});
+
+test("each star picture is a path through its stars that never traces the same line twice", () => {
+  for (const picture of S.starPictures) {
+    const level = S.getLevel(2 + S.starPictures.indexOf(picture) * S.PICTURE_GAP, 2);
+    assert.equal(level.stars.length, picture.stars.length);
+    assert.equal(level.stars[0].at, 0);
+    assert.equal(level.stars.at(-1).at, 1);
+    level.stars.forEach((star, i) => i && assert.ok(star.at > level.stars[i - 1].at, `${picture.id} stars in order`));
+    for (const [x, y] of picture.stars) assert.ok(x >= 40 && x <= 320 && y >= 40 && y <= 320, `${picture.id} star (${x}, ${y}) on the board`);
+    const edges = new Set();
+    for (let i = 1; i < picture.stars.length; i++) {
+      const key = [picture.stars[i - 1].join(","), picture.stars[i].join(",")].sort().join("|");
+      assert.ok(!edges.has(key), `${picture.id} traces ${key} twice`);
+      edges.add(key);
+    }
+    assert.ok(picture.fact && picture.art.length, `${picture.id} has a fact and a drawing`);
+  }
 });
