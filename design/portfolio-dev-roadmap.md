@@ -62,8 +62,12 @@ Done when a PR shows a green "Test" check covering unit, smoke and the per-game 
 
 ## Phase 5: lint, format, and safer asset lists
 
-- Add ESLint (flat config, browser + module globals) and Prettier, with formatting applied once in a commit of its own. Start with lint in warn-only mode on the big single-file pages.
-- Replace the regex precache scan with an explicit manifest per game (`precache.json` next to each page), checked in CI: every file listed must exist and every file under `images/` must be listed or excluded by rule. This removes the "templated path missing from offline cache" class of bug.
+**Status: done, without a formatter.**
+
+- `npm run lint` runs ESLint's recommended rules over every standalone script and, through `eslint-plugin-html`, the scripts inside every page, with errors enforced (the inline scripts were already clean, so no warn-only stage was needed). CI runs it first. Network Tycoon's modules share one scope, so undefined/unused names are not checked there. Six unused-name warnings remain in shared scripts and Starlight activities.
+- It found one real slip: Starlight's Liquid Nebula assigned an undeclared variable on every frame, creating a page global. Fixed, along with a confusing reused name in Comet Tether.
+- Offline files: rather than a hand-kept list per game (which could drift from the pages), `scripts/build-precache.py` now accounts for every file the site serves. Each is either found by the scan and cached, or named in `ON_DEMAND` with its reason (level banners, link-preview images, the companions' blink frames, and so on). A file in neither place fails the build with its path, which is exactly what a path built from pieces produces. Checked by hiding a Paws pup's path: the build stopped and named the file.
+- No Prettier: the games are written in a deliberately compact style, and reformatting them would rewrite most shipped files without catching anything. `no-irregular-whitespace` and the other recommended rules cover the mistakes a formatter would surface.
 
 ## Phase 6: split the big pages
 

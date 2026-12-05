@@ -126,6 +126,37 @@ groups = {"core": sorted(core)}
 for game, files in per_game.items():
     groups[game] = sorted(files - core)
 
+# Every file the site serves is either cached for offline play or listed here as loaded on demand.
+# A file in neither place is almost always a path the scan above could not see (built in code from
+# pieces), which would quietly break that picture or script offline. Write the path out in full where
+# the page loads it, or add it here with the reason it stays online-only.
+ON_DEMAND = {
+    "/flow/assets/banners/": "500 level banners (85 MB), each loaded when its level opens",
+    "/rebuild/": "beta page, not part of the offline portfolio",
+    "/starlight/shape-library.svg": "download link only",
+    "/images/companions/mack-blink.svg": "blink frame, loaded on first use by companion-art.js",
+    "/images/companions/pooch-blink.svg": "blink frame, loaded on first use by companion-art.js",
+    "/og/": "link-preview images for other sites",
+    "/feedback/": "feedback form, needs a connection to send",
+    "/404.html": "served by Firebase Hosting for missing pages",
+    "/favicon.ico": "browser default icon request",
+    "/robots.txt": "for search engines",
+    "/sitemap.xml": "for search engines",
+    "/fonts/LICENSE.txt": "font licence",
+    "/service-worker.js": "the worker itself",
+    "/version.json": "release check, always from the network",
+}
+cached = {u.split("?", 1)[0] for g in groups.values() for u in g}
+cached |= {u + "index.html" for u in cached if u.endswith("/")}
+unaccounted = sorted(
+    url for url in ("/" + f.relative_to(PUBLIC).as_posix() for f in PUBLIC.rglob("*") if f.is_file())
+    if url not in cached and not url.startswith(tuple(ON_DEMAND)) and not url.rsplit("/", 1)[-1].startswith(".")
+)
+if unaccounted:
+    sys.exit("Files neither in the offline precache nor listed as on-demand in scripts/build-precache.py "
+             "(write their paths out in full where they are loaded, or add them to ON_DEMAND with a reason):\n  "
+             + "\n  ".join(unaccounted))
+
 missing = [u for g in groups.values() for u in g if not file_for(u).is_file()]
 if missing:
     sys.exit("Precache entries with no file: " + ", ".join(missing))
