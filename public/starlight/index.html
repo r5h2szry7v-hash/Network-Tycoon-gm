@@ -878,8 +878,10 @@ function updateProgress(value){
  var previous=progress;progress=Math.max(progress,Math.min(1,value));if(progress>previous&&progress<.995&&Math.floor(progress*12)>hapticStep){hapticStep=Math.floor(progress*12);sendHaptic(8)}if(progress>previous){board.classList.add("has-progress");while(traceSparkleIndex<traceSparkleNodes.length&&traceSparkleNodes[traceSparkleIndex].at<=progress)traceSparkleNodes[traceSparkleIndex++].element.classList.add("is-visible")}if(progress>previous)updateSkyStars();if(!skyStars.length&&progress<.995&&Math.floor(progress*4)>announcedStep){announcedStep=Math.floor(progress*4);announce(announcedStep*25+"% traced")}if(progress>=.995){finishLevel();return}if(progress>previous&&progressFrame===null)progressFrame=requestAnimationFrame(paintTraceProgress)
 }
 function startTrace(e){
- if(complete)return;var p=svgPoint(e),near=nearestLength(p);
- if(progress===0&&near.length>Math.max(48,totalLength*.12)){hint.textContent="Start at the bright star";return}
+ if(complete)return;var p=svgPoint(e),near=nearestLength(p),startZone=Math.max(48,totalLength*.12);
+ /* On a shape that ends where it starts, the first star is also the last: prefer the start. */
+ if(progress===0){var fromStart=nearestLength(p,0,startZone);if(fromStart.distance<=near.distance+2)near=fromStart}
+ if(progress===0&&near.length>startZone){hint.textContent="Start at the bright star";return}
  isTracing=true;lastInputPoint=p;traceCredit=traceStartCredit();if(!shapeStartedAt)shapeStartedAt=Date.now();board.classList.add("tracing");hint.textContent="Keep following the glow";board.setPointerCapture&&board.setPointerCapture(e.pointerId);moveTrace(e)
 }
 function moveTrace(e,release){
