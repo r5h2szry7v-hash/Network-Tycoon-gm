@@ -85,6 +85,8 @@ html.pref-reduced-motion .space-splash.show .splash-star{opacity:.72;animation:n
 .theme-choice.selected{border-color:var(--trace);background:color-mix(in srgb,var(--trace) 10%,#111a2c);box-shadow:0 0 0 2px color-mix(in srgb,var(--trace) 12%,transparent)}
 .swatches{display:flex;flex:none}.swatches i{width:15px;height:27px;border-radius:8px;border:1px solid #ffffff32;margin-right:-4px}
 .theme-copy b{display:block;font-size:12px}.theme-copy small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+html body.starlight-page .portfolio-companion{background:color-mix(in srgb,var(--trace) 9%,#0d1629);border-color:color-mix(in srgb,var(--trace) 30%,#ffffff14);border-left-color:var(--trace);color:#e9f1ff;box-shadow:0 8px 24px #0006}html body.starlight-page .portfolio-companion strong{color:var(--trace)}
+.settings-links{display:flex;gap:9px;flex-wrap:wrap}.settings-link-btn{flex:1 1 140px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:#ffffff08;color:var(--ink);font:inherit;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer}.settings-link-btn:hover,.settings-link-btn:focus-visible{border-color:color-mix(in srgb,var(--trace) 55%,transparent)}
 .setting-row{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;padding:12px;background:#ffffff05}
 .setting-copy{flex:1}.setting-copy b{display:block;font-size:13px}.setting-copy small{display:block;color:var(--muted);font-size:11px;line-height:1.4;margin-top:3px}
 .switch{position:relative;width:46px;height:27px;flex:none}.switch input{position:absolute;opacity:0;width:1px;height:1px}.switch span{display:block;width:46px;height:27px;border-radius:99px;background:#39465a;transition:background .2s;cursor:pointer}.switch span:after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#eaf1fa;transition:transform .2s}.switch input:checked+span{background:var(--trace)}.switch input:checked+span:after{transform:translateX(19px);background:#091222}.switch input:focus-visible+span{outline:3px solid var(--accent);outline-offset:3px}.music-btn[aria-pressed="true"]{border-color:color-mix(in srgb,var(--trace) 58%,transparent);background:color-mix(in srgb,var(--trace) 19%,#111a2c);box-shadow:0 0 18px var(--glow)}
@@ -117,7 +119,7 @@ html.pref-reduced-motion *,html.pref-reduced-motion *:before,html.pref-reduced-m
 .color-brand{display:flex;align-items:center;gap:9px;font-weight:850;font-size:14px;letter-spacing:-.2px}.color-brand-mark{color:var(--trace);font-size:20px;text-shadow:0 0 14px var(--glow)}
 .color-intro{text-align:center;margin:15px 0 22px}.color-intro h1{margin:4px 0;font-size:clamp(27px,5vw,38px);letter-spacing:-1px}.color-intro p:last-child{margin:7px 0 0;color:var(--muted);font-size:13px}
 .color-scene-section{max-width:950px;margin:0 auto 15px}.color-section-heading,.color-tools-heading,.color-art-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.color-section-heading{margin:0 0 9px}.color-section-heading h2,.color-tools-heading h2,.color-art-heading h2{margin:0;font-size:15px;letter-spacing:-.2px}.color-section-heading>span{color:var(--muted);font-size:11px}
-.color-scene-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.color-scene-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.color-scene-loading{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:9px;margin:2px 0 0;color:var(--muted);font-size:12px}.color-loading-dot{width:8px;height:8px;border-radius:50%;background:var(--trace);box-shadow:0 0 10px var(--trace);animation:colorLoadingPulse 1s ease-in-out infinite alternate}@keyframes colorLoadingPulse{from{opacity:.3;transform:scale(.7)}to{opacity:1;transform:scale(1)}}@media(prefers-reduced-motion:reduce){.color-loading-dot{animation:none}}
 .color-scene-card{min-height:55px;padding:9px 12px;border:1px solid var(--line);border-radius:14px;background:#ffffff06;color:var(--muted);display:flex;align-items:center;gap:10px;text-align:left;font:inherit;transition:border-color .2s,background .2s,transform .2s}
 .color-scene-card:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--trace) 45%,transparent)}.color-scene-card[aria-pressed="true"]{border-color:color-mix(in srgb,var(--trace) 63%,transparent);background:color-mix(in srgb,var(--trace) 11%,#111a2c);color:var(--ink);box-shadow:0 0 18px color-mix(in srgb,var(--trace) 10%,transparent)}
 .color-scene-icon{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:11px;background:#ffffff0a;font-size:19px}.color-scene-card b{font-size:12px}.color-scene-card small{display:block;margin-top:2px;color:var(--muted);font-size:10px}
@@ -144,7 +146,10 @@ html.pref-reduced-motion *,html.pref-reduced-motion *:before,html.pref-reduced-m
 @media(prefers-reduced-motion:reduce){.color-zone,.color-complete-glow,.color-scene-card,.color-swatch{transition:none!important;animation:none!important}}
 @media(max-width:600px){.landing-screen{min-height:calc(100svh - 36px);padding:18px 0 25px}.landing-card{border-radius:24px}.landing-emblem{width:66px;height:66px;border-radius:23px;margin-bottom:15px}.landing-copy{font-size:13px;margin-bottom:20px}.landing-action{min-height:66px}.landing-secondary-action{min-height:46px;font-size:11px}}
 @media(max-width:600px){.starlight-page .top-actions{gap:6px}.starlight-page .top-actions .cloud-account-button{width:36px;height:36px;min-height:36px;padding:0!important;display:grid;place-items:center}.starlight-page .top-actions .cloud-account-button [data-cloud-label]{font-size:0}.starlight-page .top-actions .cloud-account-button [data-cloud-label]::before{content:"☁";font-size:15px;line-height:1}.map-btn .label{display:none}.shell{padding:12px 14px 24px}.topbar{min-height:48px}.brand-mark{width:37px;height:37px;border-radius:13px}.brand-title{font-size:15px}.brand-sub{font-size:10px}.quiet-link{font-size:11px;padding:9px 10px}.settings-btn{font-size:12px;padding:9px 11px}.settings-btn .label{display:none}.main{padding:18px 0 4px}.subline{font-size:13px;margin-bottom:14px}.board{border-radius:20px;padding:10px}.board-hint{bottom:14px;font-size:11px;padding:7px 10px}.progress-row{margin-top:11px}.footer-note{margin-top:11px}}
-@media(max-width:370px){.topbar{gap:8px}.brand{gap:8px;min-width:0}.brand-mark{width:32px;height:32px}.brand-title{font-size:13px;white-space:nowrap}.brand-sub{display:none}.top-actions{gap:6px}.quiet-link{font-size:0;max-width:36px;width:36px;padding:9px 0;text-align:center}.quiet-link:before{content:"←";font-size:14px}.settings-btn{padding:9px 10px}.map-grid{grid-template-columns:1fr}.map-region-list{grid-template-columns:1fr}.theme-grid{grid-template-columns:1fr}.board-hint{bottom:10px}}
+.top-actions .quiet-link,.top-actions .settings-btn{white-space:nowrap}.top-actions{flex:none}.brand{min-width:0}
+@media(max-width:440px){.topbar{gap:10px}.brand{gap:8px}.brand-sub{display:none}.top-actions{gap:6px}.top-actions .quiet-link{font-size:0;width:40px;padding:9px 0;justify-content:center}.top-actions .quiet-link:before{content:"←";font-size:15px}}
+@media(max-width:600px){.top-actions .quiet-link{white-space:nowrap;min-height:40px;display:inline-flex;align-items:center}.top-actions .settings-btn{min-width:40px;min-height:40px;justify-content:center}}
+@media(max-width:370px){.topbar{gap:8px}.brand{gap:8px;min-width:0}.brand-mark{width:32px;height:32px}.brand-title{font-size:13px;white-space:nowrap}.brand-sub{display:none}.top-actions{gap:6px}.quiet-link{font-size:0;max-width:40px;width:40px;padding:9px 0;text-align:center;justify-content:center}.top-actions{gap:5px}.top-actions .settings-btn{padding:9px 0}.quiet-link:before{content:"←";font-size:14px}.settings-btn{padding:9px 10px}.map-grid{grid-template-columns:1fr}.map-region-list{grid-template-columns:1fr}.theme-grid{grid-template-columns:1fr}.board-hint{bottom:10px}}
 @media(prefers-reduced-motion:reduce){html:not(.motion-override) *{scroll-behavior:auto}}
 
 /* Cosmic Orbit Spinner */
@@ -286,7 +291,7 @@ html.pref-reduced-motion .compass-wheel,html.pref-reduced-motion .compass-label{
 .compass-wheel:before{display:none!important}
 .carousel-core{display:none!important}
 .carousel-track{z-index:2}
-.carousel-card:not(.is-selected) small{opacity:0}.carousel-card:not(.is-selected){background:transparent;border-color:transparent;box-shadow:none}.carousel-card:not(.is-selected) .carousel-icon{opacity:.72}
+.carousel-card b,.carousel-card small{opacity:var(--label-opacity,1)}.carousel-card.is-selected{background:radial-gradient(ellipse at 50% 15%,color-mix(in srgb,var(--trace) 16%,transparent),transparent 58%),linear-gradient(145deg,#13213a,#0a1427)}.carousel-card:not(.is-selected) small{opacity:0}.carousel-card:not(.is-selected){background:transparent;border-color:transparent;box-shadow:none}.carousel-card:not(.is-selected) .carousel-icon{opacity:.72}
 .landing-action[hidden]{display:none!important}
 .carousel-card{transition:border-color .14s ease,box-shadow .14s ease}
 </style>
@@ -361,7 +366,8 @@ html.pref-reduced-motion .compass-wheel,html.pref-reduced-motion .compass-label{
    <button class="landing-action landing-primary" id="newGameBtn" type="button"><span class="landing-action-icon" aria-hidden="true">✧</span><span><b>Start a new game</b><small>Begin again with the first shape</small></span><span class="landing-arrow" aria-hidden="true">→</span></button>
    <button class="landing-action" id="resumeBtn" type="button"><span class="landing-action-icon" aria-hidden="true">☾</span><span><b>Resume game</b><small id="resumeDescription">Continue your saved journey</small></span><span class="landing-arrow" aria-hidden="true">→</span></button>
    <button class="landing-action color-launch-action" id="colorStudioOpen" type="button"><span class="landing-action-icon" aria-hidden="true">✿</span><span><b>Cosmic Color Studio</b><small>Color a space scene at your own pace</small></span><span class="landing-arrow" aria-hidden="true">→</span></button>
-      <button class="landing-action landing-primary" id="playgroundOpen" type="button"><span class="landing-action-icon" aria-hidden="true">✦</span><span><b>Starlight Playground</b><small>Browse all activities or let the wheel choose</small></span><span class="landing-arrow" aria-hidden="true">→</span></button>
+   <button class="landing-action landing-primary" id="traceStart" type="button"><span class="landing-action-icon" aria-hidden="true">✧</span><span><b id="traceStartTitle">Start tracing</b><small id="traceStartDescription">Begin with the first shape</small></span><span class="landing-arrow" aria-hidden="true">→</span></button>
+   <button class="landing-action" id="playgroundOpen" type="button"><span class="landing-action-icon" aria-hidden="true">✦</span><span><b>Starlight Playground</b><small>Browse all activities or let the wheel choose</small></span><span class="landing-arrow" aria-hidden="true">→</span></button>
 <button class="landing-action" id="orbitSpinnerOpen" type="button"><span class="landing-action-icon" aria-hidden="true">✦</span><span><b>Cosmic Orbit Spinner</b><small>Flick glowing comet rings and watch them coast</small></span><span class="landing-arrow" aria-hidden="true">→</span></button>
    <button class="landing-action" id="ripplePoolOpen" type="button"><span class="landing-action-icon" aria-hidden="true">◉</span><span><b>Ripple Pool</b><small>Touch the still water and watch light ripple</small></span><span class="landing-arrow" aria-hidden="true">→</span></button>
    <button class="landing-action" id="orbitingOrbsOpen" type="button"><span class="landing-action-icon" aria-hidden="true">☼</span><span><b>Orbiting Orbs</b><small>Guide glowing beads along gentle curved paths</small></span><span class="landing-arrow" aria-hidden="true">→</span></button>
@@ -373,7 +379,7 @@ html.pref-reduced-motion .compass-wheel,html.pref-reduced-motion .compass-label{
     <button class="landing-secondary-action" id="landingSettingsOpen" type="button"><span aria-hidden="true">⚙</span> Adjust settings</button>
    </div><div class="nt-sync-slot" data-cloud-slot></div>
   </div>
-  <a class="shape-library-link" href="./shape-library.svg" download="starlight-shape-library.svg">Browse the full shape library <span aria-hidden="true">↗</span></a><span aria-hidden="true" style="margin:0 10px;opacity:.55">·</span><a class="shape-library-link nt-feedback-link" href="/feedback/?game=starlight" data-feedback-added="true">Send feedback</a>
+  <a class="shape-library-link nt-feedback-link" href="/feedback/?game=starlight" data-feedback-added="true">Send feedback</a>
  </div>
 </section>
 <section class="color-studio" id="colorStudio" data-activity-id="paint-by-number" aria-labelledby="colorStudioTitle" aria-hidden="true">
@@ -502,7 +508,7 @@ html.pref-reduced-motion .compass-wheel,html.pref-reduced-motion .compass-label{
 <div class="game-screen" id="gameScreen" data-activity-id="tracer" aria-hidden="true">
 <header class="topbar">
   <div class="brand"><div class="brand-mark" aria-hidden="true">✦</div><div><span class="brand-title">Starlight Tracer</span><span class="brand-sub">A little space to unwind</span></div></div>
-  <div class="top-actions"><a class="quiet-link" href="/" aria-label="Return to game home">← Games</a><button class="settings-btn menu-btn" id="landingOpen" type="button" aria-label="Return to Starlight Playground"><span aria-hidden="true">⌂</span><span class="label">Playground</span></button><button class="settings-btn map-btn" id="mapOpen" type="button"><span aria-hidden="true">✦</span><span class="label">Sky map</span></button><button class="settings-btn music-btn" id="musicButton" type="button" aria-pressed="false" aria-label="Turn ambient music on"><span aria-hidden="true">♫</span><span class="label">Music</span></button><button class="settings-btn" id="settingsOpen" type="button"><span aria-hidden="true">⚙</span><span class="label">Settings</span></button></div>
+  <div class="top-actions"><a class="quiet-link" href="/" aria-label="Return to game home" data-feedback-added="true">← Games</a><button class="settings-btn menu-btn" id="landingOpen" type="button" aria-label="Return to Starlight Playground"><span aria-hidden="true">⌂</span><span class="label">Playground</span></button><button class="settings-btn map-btn" id="mapOpen" type="button"><span aria-hidden="true">✦</span><span class="label">Sky map</span></button><button class="settings-btn music-btn" id="musicButton" type="button" aria-pressed="false" aria-label="Turn ambient music on"><span aria-hidden="true">♫</span><span class="label">Music</span></button><button class="settings-btn" id="settingsOpen" type="button"><span aria-hidden="true">⚙</span><span class="label">Settings</span></button></div>
 </header>
 <main class="main">
   <div class="eyebrow" id="chapter">Drifting · 1</div>
@@ -537,7 +543,7 @@ html.pref-reduced-motion .compass-wheel,html.pref-reduced-motion .compass-label{
     <div class="modal-head"><div><h2 id="settingsTitle">Make it yours</h2></div><button class="modal-close" id="settingsClose" type="button" aria-label="Close settings">×</button></div>
     <p class="modal-intro">Choose a quiet corner of space and tune the motion to your liking.</p>
     <div class="settings-section"><h3 class="section-title">Space colors</h3><div class="theme-grid" id="themeGrid"></div></div>
-    <div class="settings-section"><h3 class="section-title">Starfield</h3><div class="theme-grid" id="starStyleGrid"></div></div><div class="settings-section"><h3 class="section-title">Haptics</h3><div class="setting-row"><div class="setting-copy"><b>Trace feedback</b><small>Gentle pulses as you draw, with a burst when the constellation is complete.</small></div><label class="switch" aria-label="Enable haptic feedback"><input id="hapticToggle" type="checkbox"><span></span></label></div></div><div class="settings-section"><h3 class="section-title">Sound</h3><div class="setting-row"><div class="setting-copy"><b>Ambient music</b><small>A soft, looping synth soundscape. Playback begins after your first tap.</small></div><label class="switch" aria-label="Enable ambient music"><input id="musicToggle" type="checkbox"><span></span></label></div><div class="setting-row" style="margin-top:9px"><div class="setting-copy"><b>Completion chime</b><small>A soft two-note signal when a trace is complete. Sound starts off.</small></div><label class="switch" aria-label="Enable completion chime"><input id="soundToggle" type="checkbox"><span></span></label></div></div><div class="settings-section"><h3 class="section-title">Motion</h3><div class="setting-row"><div class="setting-copy"><b>Ignore device reduced-motion setting</b><small>By default, Starlight Tracer follows your device preference. Turn this on to restore the full effects.</small></div><label class="switch"><input id="motionToggle" type="checkbox"><span></span></label></div></div>
+    <div class="settings-section"><h3 class="section-title">Starfield</h3><div class="theme-grid" id="starStyleGrid"></div></div><div class="settings-section"><h3 class="section-title">Haptics</h3><div class="setting-row"><div class="setting-copy"><b>Trace feedback</b><small>Gentle pulses as you draw, with a burst when the constellation is complete.</small></div><label class="switch" aria-label="Enable haptic feedback"><input id="hapticToggle" type="checkbox"><span></span></label></div></div><div class="settings-section"><h3 class="section-title">Sound</h3><div class="setting-row"><div class="setting-copy"><b>Ambient music</b><small>A soft, looping synth soundscape. Playback begins after your first tap.</small></div><label class="switch" aria-label="Enable ambient music"><input id="musicToggle" type="checkbox"><span></span></label></div><div class="setting-row" style="margin-top:9px"><div class="setting-copy"><b>Completion chime</b><small>A soft two-note signal when a trace is complete. Sound starts off.</small></div><label class="switch" aria-label="Enable completion chime"><input id="soundToggle" type="checkbox"><span></span></label></div></div><div class="settings-section"><h3 class="section-title">Share &amp; feedback</h3><div class="settings-links"><button class="settings-link-btn" type="button" data-nt-share aria-label="Share this game"><span aria-hidden="true">↗</span> Share Starlight</button><a class="settings-link-btn" href="/feedback/?game=starlight" data-feedback-added="true" aria-label="Send feedback about this game"><span aria-hidden="true">✉</span> Send feedback</a></div></div><div class="settings-section"><h3 class="section-title">Motion</h3><div class="setting-row"><div class="setting-copy"><b>Ignore device reduced-motion setting</b><small>By default, Starlight Tracer follows your device preference. Turn this on to restore the full effects.</small></div><label class="switch"><input id="motionToggle" type="checkbox"><span></span></label></div></div>
   </section>
 </div>
 <div class="modal-cover" id="tutorialCover" aria-hidden="true">
@@ -651,10 +657,19 @@ function loadColorArtworkLibrary(){
    var allPaths=Array.prototype.slice.call(group.getElementsByTagNameNS(svgNamespace,"path"));
    colorScenes.push({id:group.getAttribute("data-scene-id"),title:group.getAttribute("data-title")||"Space scene",icon:group.getAttribute("data-icon")||"✦",tagline:group.getAttribute("data-tagline")||"Color a little piece of space",viewBox:group.getAttribute("data-viewbox")||"0 0 360 300",zones:zones,decorations:allPaths.filter(function(path){return path.classList.contains("decorative-region")}).map(function(path){return path.getAttribute("d")})})
   });
+  colorArtworkState="ready";
   if(document.getElementById("colorStudio").classList.contains("active")){renderColorScenes();renderColorArtwork()}
- }).catch(function(error){console.warn("Starlight coloring art library:",error)})
+  return true
+ }).catch(function(error){console.warn("Starlight coloring art library:",error);return false})
 }
-var colorArtworkReady=loadColorArtworkLibrary();
+/* The scene library is about 100 KB, so it is fetched the first time Color Studio opens rather than with the page. */
+var colorArtworkReady=null,colorArtworkState="idle";
+function ensureColorArtwork(){
+ if(colorArtworkReady)return colorArtworkReady;
+ colorArtworkState="loading";
+ colorArtworkReady=loadColorArtworkLibrary().then(function(ok){colorArtworkState=ok?"ready":"idle";if(!ok)colorArtworkReady=null;if(document.getElementById("colorStudio").classList.contains("active"))renderColorScenes()});
+ return colorArtworkReady
+}
 function studioPalette(){
  var theme=palettes.find(function(p){return p.name===state.theme})||palettes[0];
  return [{name:"Theme glow",hex:theme.trace},{name:"Theme accent",hex:theme.accent}].concat(extraColorSwatches)
@@ -665,10 +680,11 @@ function showColorStudio(){
  document.getElementById("gameScreen").classList.remove("active");
  document.getElementById("gameScreen").setAttribute("aria-hidden","true");
  var studio=document.getElementById("colorStudio");studio.classList.add("active");studio.setAttribute("aria-hidden","false");
+ var artworkReady=ensureColorArtwork();
  if(colorStudioState.scene>=colorScenes.length){
-  document.getElementById("colorSceneGrid").textContent="Loading space scenes…";
+  document.getElementById("colorSceneGrid").innerHTML='<p class="color-scene-loading" role="status"><span class="color-loading-dot" aria-hidden="true"></span>Loading space scenes…</p>';
   document.getElementById("colorSceneTitle").textContent="Preparing your canvas";
-  colorArtworkReady.then(function(){if(!studio.classList.contains("active"))return;if(colorStudioState.scene>=colorScenes.length)colorStudioState.scene=0;renderColorScenes();renderColorPalette();renderColorArtwork()})
+  artworkReady.then(function(){if(!studio.classList.contains("active"))return;if(colorStudioState.scene>=colorScenes.length)colorStudioState.scene=0;renderColorScenes();renderColorPalette();renderColorArtwork()})
  }else{renderColorScenes();renderColorPalette();renderColorArtwork()}
  window.scrollTo({top:0,behavior:reduced()?"auto":"smooth"});
  document.getElementById("colorBack").focus()
@@ -685,7 +701,8 @@ function renderColorScenes(){
   var b=document.createElement("button");b.type="button";b.className="color-scene-card";b.setAttribute("aria-pressed",colorStudioState.scene===index?"true":"false");
   b.innerHTML='<span class="color-scene-icon" aria-hidden="true">'+scene.icon+'</span><span><b>'+scene.title+'</b><small>'+scene.tagline+'</small></span>';
   b.addEventListener("click",function(){colorStudioState.scene=index;persistColorStudio();renderColorScenes();renderColorArtwork()});grid.appendChild(b)
- })
+ });
+ if(colorArtworkState==="loading"){var note=document.createElement("p");note.className="color-scene-loading";note.setAttribute("role","status");note.innerHTML='<span class="color-loading-dot" aria-hidden="true"></span>Loading more scenes…';grid.appendChild(note)}
 }
 function renderColorPalette(){
  var palette=studioPalette(),grid=document.getElementById("colorPalette");grid.innerHTML="";
@@ -796,11 +813,12 @@ function clearColorScene(){
 
 var starStyles=S.starStyles;
 var svg=document.getElementById("traceSvg"),guide=document.getElementById("guidePath"),trace=document.getElementById("tracePath"),halo=document.getElementById("haloPath");
-var isTracing=false,complete=false,progress=0,totalLength=0,toastTimer=null,pathSamples=[],lastInputPoint=null,splashStartTimer=null,splashFinishTimer=null,hapticStep=0,traceSparkleNodes=[],traceSparkleIndex=0,progressFrame=null;
+var isTracing=false,complete=false,progress=0,totalLength=0,toastTimer=null,pathSamples=[],lastInputPoint=null,splashStartTimer=null,splashFinishTimer=null,hapticStep=0,traceSparkleNodes=[],traceSparkleIndex=0,progressFrame=null,traceCredit=0,shapeStartedAt=0;
+function traceStartCredit(){return 40}
 var board=document.getElementById("board"),hint=document.getElementById("boardHint"),startCore=document.getElementById("startCore"),startRing=document.getElementById("startRing"),finishCore=document.getElementById("finishCore"),startText=document.getElementById("startText");
 var motionQuery=window.matchMedia?window.matchMedia("(prefers-reduced-motion: reduce)"):null;
 var ambientMusic={context:null,master:null,pads:[],padGains:[],timer:null,step:0,started:false};
-function save(){try{localStorage.setItem(storageKey,JSON.stringify(state))}catch(e){}}
+function save(){try{localStorage.setItem(storageKey,JSON.stringify(state))}catch(e){}if(document.getElementById("traceStart"))renderLanding()}
 function reduced(){return !!(motionQuery&&motionQuery.matches&&!state.ignoreDeviceReducedMotion)}
 function applyMotion(){document.documentElement.classList.toggle("pref-reduced-motion",reduced());document.documentElement.classList.toggle("motion-override",state.ignoreDeviceReducedMotion)}
 function applyPalette(){
@@ -835,7 +853,7 @@ function renderLevel(){
  document.getElementById("levelText").textContent="Shape "+state.level;document.getElementById("levelOf").textContent="· "+l.chapter;
  guide.setAttribute("d",l.d);trace.setAttribute("d",l.d);halo.setAttribute("d",l.d);
  totalLength=guide.getTotalLength();cachePathSamples();trace.style.strokeDasharray=totalLength+" "+totalLength;trace.style.strokeDashoffset=totalLength;
- positionMarkers();makeStars();makeTraceSparkles();progress=0;complete=false;isTracing=false;
+ positionMarkers();makeStars();makeTraceSparkles();progress=0;complete=false;isTracing=false;shapeStartedAt=0;
  document.getElementById("progressFill").style.width="0%";document.querySelector('[role="progressbar"]').setAttribute("aria-valuenow","0");document.getElementById("percentText").textContent="0%";
  board.classList.remove("finished","has-progress","tracing");hapticStep=0;if(splashStartTimer)clearTimeout(splashStartTimer);if(splashFinishTimer)clearTimeout(splashFinishTimer);var splash=document.getElementById("spaceSplash");splash.classList.remove("show");splash.setAttribute("aria-hidden","true");document.getElementById("splashItems").innerHTML="";hint.textContent="Touch the bright star, then trace";document.getElementById("completion").classList.remove("show");document.getElementById("nextBtn").classList.remove("show");
  document.getElementById("restartBtn").style.display="";hint.textContent="Touch the bright star, then trace";
@@ -854,11 +872,22 @@ function updateProgress(value){
 function startTrace(e){
  if(complete)return;var p=svgPoint(e),near=nearestLength(p);
  if(progress===0&&near.length>Math.max(48,totalLength*.12)){hint.textContent="Start at the bright star";return}
- isTracing=true;lastInputPoint=p;board.classList.add("tracing");hint.textContent="Keep following the glow";board.setPointerCapture&&board.setPointerCapture(e.pointerId);moveTrace(e)
+ isTracing=true;lastInputPoint=p;traceCredit=traceStartCredit();if(!shapeStartedAt)shapeStartedAt=Date.now();board.classList.add("tracing");hint.textContent="Keep following the glow";board.setPointerCapture&&board.setPointerCapture(e.pointerId);moveTrace(e)
 }
 function moveTrace(e,release){
  if(!isTracing||complete)return;var events=[];try{events=e.getCoalescedEvents?e.getCoalescedEvents():[]}catch(err){}if(!events||!events.length)events=[e];var tail=events[events.length-1];if(tail.clientX!==e.clientX||tail.clientY!==e.clientY)events.push(e);var matrix=svg.getScreenCTM().inverse(),scale=svg.getBoundingClientRect().width/360,corridorScale=Math.max(scale,.1);
- for(var i=0;i<events.length;i++){var sample=events[i],p=svgPoint(sample,matrix),travel=lastInputPoint?Math.hypot(p.x-lastInputPoint.x,p.y-lastInputPoint.y):0,current=progress*totalLength,forward=release?totalLength:Math.max(totalLength*.15,travel*3.2+54),near=nearestLength(p,Math.max(0,current-Math.max(10,totalLength*.012)),Math.min(totalLength,current+forward)),corridor=(sample.pointerType==="touch"?48:38)/corridorScale;if(near.distance<=corridor)updateProgress(near.length/totalLength);lastInputPoint=p;if(complete)break}
+ for(var i=0;i<events.length&&!complete;i++){
+  var sample=events[i],p=svgPoint(sample,matrix),corridor=(sample.pointerType==="touch"?48:38)/corridorScale,maxStep=corridor*1.25,from=lastInputPoint||p,travel=Math.hypot(p.x-from.x,p.y-from.y),steps=Math.max(1,Math.ceil(travel/6));
+  /* Walk the stroke in short steps. Each step may only reach a little way further along the path (about one corridor width), and only as far as the finger has really moved (with slack for cut corners), so a straight swipe cannot jump across loops. */
+  for(var k=1;k<=steps&&!complete;k++){
+   var q={x:from.x+(p.x-from.x)*k/steps,y:from.y+(p.y-from.y)*k/steps},current=progress*totalLength;
+   traceCredit=Math.min(maxStep,traceCredit+travel/steps*1.7);
+   var near=nearestLength(q,Math.max(0,current-Math.max(10,totalLength*.012)),Math.min(totalLength,current+traceCredit));
+   if(near.distance<=corridor&&near.length>current){traceCredit=Math.max(0,traceCredit-(near.length-current));updateProgress(near.length/totalLength)}
+  }
+  lastInputPoint=p
+ }
+ if(release&&!complete&&progress>=.97)updateProgress(1)
 }
 function stopTrace(){isTracing=false;lastInputPoint=null;board.classList.remove("tracing");if(!complete&&progress>0)hint.textContent="Pick up where you left off"}
 function syncMusicButton(){var b=document.getElementById("musicButton"),on=!!state.music;b.setAttribute("aria-pressed",on?"true":"false");b.setAttribute("aria-label",on?"Turn ambient music off":"Turn ambient music on");b.title=on?"Ambient music on":"Ambient music off"}
@@ -869,14 +898,15 @@ function startAmbientMusic(){if(!state.music)return;try{var AudioCtor=window.Aud
 function stopAmbientMusic(){if(ambientMusic.timer){clearTimeout(ambientMusic.timer);ambientMusic.timer=null}if(ambientMusic.context&&ambientMusic.context.state==="running")ambientMusic.context.suspend().catch(function(){})}
 function playCompletionSound(){if(!state.sound)return;try{var AudioCtor=window.AudioContext||window.webkitAudioContext;if(!AudioCtor)return;var context=new AudioCtor(),now=context.currentTime;[[523.25,0],[783.99,.16]].forEach(function(note){var osc=context.createOscillator(),gain=context.createGain();osc.type="sine";osc.frequency.value=note[0];gain.gain.setValueAtTime(.0001,now+note[1]);gain.gain.exponentialRampToValueAtTime(.045,now+note[1]+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+note[1]+.42);osc.connect(gain);gain.connect(context.destination);osc.start(now+note[1]);osc.stop(now+note[1]+.45)});setTimeout(function(){context.close()},800)}catch(e){}}
 function finishLevel(){
- if(complete)return;complete=true;if(progressFrame!==null){cancelAnimationFrame(progressFrame);progressFrame=null}while(traceSparkleIndex<traceSparkleNodes.length)traceSparkleNodes[traceSparkleIndex++].element.classList.add("is-visible");sendHaptic([32,38,72,46,125]);playCompletionSound();isTracing=false;board.classList.remove("tracing");board.classList.add("finished","has-progress");progress=1;var endPoint=guide.getPointAtLength(totalLength),burst=document.getElementById("finishBurst"),trailStar=document.getElementById("trailStar"),trailHalo=document.getElementById("trailHalo");trailStar.setAttribute("cx",endPoint.x);trailStar.setAttribute("cy",endPoint.y);trailHalo.setAttribute("cx",endPoint.x);trailHalo.setAttribute("cy",endPoint.y);burst.setAttribute("cx",endPoint.x);burst.setAttribute("cy",endPoint.y);trace.style.strokeDashoffset="0";
+ if(complete)return;complete=true;if(window.ntTrack)window.ntTrack("level_complete",{level:state.level,seconds:shapeStartedAt?Math.round((Date.now()-shapeStartedAt)/1000):0});if(progressFrame!==null){cancelAnimationFrame(progressFrame);progressFrame=null}while(traceSparkleIndex<traceSparkleNodes.length)traceSparkleNodes[traceSparkleIndex++].element.classList.add("is-visible");sendHaptic([32,38,72,46,125]);playCompletionSound();isTracing=false;board.classList.remove("tracing");board.classList.add("finished","has-progress");progress=1;var endPoint=guide.getPointAtLength(totalLength),burst=document.getElementById("finishBurst"),trailStar=document.getElementById("trailStar"),trailHalo=document.getElementById("trailHalo");trailStar.setAttribute("cx",endPoint.x);trailStar.setAttribute("cy",endPoint.y);trailHalo.setAttribute("cx",endPoint.x);trailHalo.setAttribute("cy",endPoint.y);burst.setAttribute("cx",endPoint.x);burst.setAttribute("cy",endPoint.y);trace.style.strokeDashoffset="0";
  document.getElementById("progressFill").style.width="100%";document.querySelector('[role="progressbar"]').setAttribute("aria-valuenow","100");document.getElementById("percentText").textContent="100%";
  hint.textContent="Beautifully traced";document.getElementById("completion").classList.remove("show");document.getElementById("nextBtn").classList.remove("show");document.getElementById("restartBtn").style.display="none";startSplashSequence();
  save()
 }
 function startSplashSequence(){if(splashStartTimer)clearTimeout(splashStartTimer);if(splashFinishTimer)clearTimeout(splashFinishTimer);showSpaceSplash()}
 function showSpaceSplash(){var items=document.getElementById("splashItems");items.innerHTML="";for(var i=0;i<24;i++){var star=document.createElement("i");star.className="splash-star";star.style.setProperty("--x",(3+Math.random()*94).toFixed(1)+"%");star.style.setProperty("--y",(4+Math.random()*90).toFixed(1)+"%");star.style.setProperty("--size",(2+Math.random()*3).toFixed(1)+"px");star.style.setProperty("--star-color",["#bfeaff","#fff1c9","#c9d6ff","#d5fff4"][Math.floor(Math.random()*4)]);star.style.setProperty("--duration",(0.65+Math.random()*1.05).toFixed(2)+"s");star.style.setProperty("--delay",(-Math.random()*1.5).toFixed(2)+"s");items.appendChild(star)}var splash=document.getElementById("spaceSplash");splash.setAttribute("aria-hidden","false");splash.classList.add("show");splashFinishTimer=setTimeout(finishSpaceSplash,3000)}
-function finishSpaceSplash(){var splash=document.getElementById("spaceSplash");splash.classList.remove("show");splash.setAttribute("aria-hidden","true");document.getElementById("splashItems").innerHTML="";document.getElementById("completion").classList.add("show");document.getElementById("nextBtn").classList.add("show")}
+function skipSpaceSplash(){if(splashFinishTimer){clearTimeout(splashFinishTimer);splashFinishTimer=null}finishSpaceSplash()}
+function finishSpaceSplash(){splashFinishTimer=null;var splash=document.getElementById("spaceSplash");splash.classList.remove("show");splash.setAttribute("aria-hidden","true");document.getElementById("splashItems").innerHTML="";document.getElementById("completion").classList.add("show");document.getElementById("nextBtn").classList.add("show")}
 function restart(){renderLevel()}
 function nextLevel(){var oldHigh=state.highestLevel;state.level++;state.highestLevel=Math.max(state.highestLevel,state.level);save();renderLevel();var unlocked=S.unlockMessage(oldHigh,state.highestLevel);if(unlocked)showToast(unlocked);window.scrollTo({top:0,behavior:reduced()?"auto":"smooth"})}
 function renderMap(){var grid=document.getElementById("mapGrid");grid.innerHTML="";var found=Math.max(0,state.highestLevel-1);document.getElementById("mapSummary").textContent=found+" constellations found · all found shapes stay replayable";var groups={};for(var number=1;number<=state.highestLevel;number++){var level=getLevel(number);if(!groups[level.chapter])groups[level.chapter]=[];groups[level.chapter].push({number:number,level:level})}Object.keys(groups).forEach(function(chapter){var details=document.createElement("details");details.className="map-region";details.open=chapter===currentLevel().chapter;var summary=document.createElement("summary");summary.innerHTML='<span>'+chapter+'</span><small>'+groups[chapter].length+' shapes</small>';details.appendChild(summary);var list=document.createElement("div");list.className="map-region-list";groups[chapter].forEach(function(entry){var b=document.createElement("button"),id=entry.number,isCurrent=id===state.level,done=id<state.highestLevel;b.type="button";b.className="map-entry"+(isCurrent?" current":"");b.setAttribute("aria-current",isCurrent?"true":"false");b.innerHTML='<span class="map-icon" aria-hidden="true">'+(done?"✧":"✦")+'</span><span><b>'+entry.level.title+'</b><small>Shape '+id+'</small></span><span class="map-status">'+(isCurrent?"Here":done?"Found":"Next")+'</span>';b.addEventListener("click",function(){state.level=id;save();renderLevel();closeMap()});list.appendChild(b)});details.appendChild(list);grid.appendChild(details)})}
@@ -889,6 +919,8 @@ function renderLanding(){
  var hasSave=state.level>1||state.highestLevel>1,resume=document.getElementById("resumeBtn");
  resume.disabled=!hasSave;
  document.getElementById("resumeDescription").textContent=hasSave?"Continue at shape "+state.level:"Your saved journey will appear here";
+ document.getElementById("traceStartTitle").textContent=hasSave?"Resume · Shape "+state.level:"Start tracing";
+ document.getElementById("traceStartDescription").textContent=hasSave?"Pick up where you left off":"Begin with the first shape";
 }
 function showLanding(){
  renderLanding();
@@ -897,7 +929,7 @@ function showLanding(){
  document.getElementById("gameScreen").setAttribute("aria-hidden","true");
  var studio=document.getElementById("colorStudio");studio.classList.remove("active");studio.setAttribute("aria-hidden","true");
  window.scrollTo({top:0,behavior:reduced()?"auto":"smooth"});
- document.getElementById("newGameBtn").focus()
+ document.getElementById("traceStart").focus()
 }
 function showGame(){
  document.getElementById("landingScreen").hidden=true;
@@ -925,6 +957,7 @@ document.getElementById("colorSettings").addEventListener("click",openSettings);
 document.getElementById("colorGuideToggle").addEventListener("change",function(){colorStudioState.guided=this.checked;persistColorStudio();renderColorPalette();renderColorArtwork()});
 document.getElementById("colorUndo").addEventListener("click",undoColor);
 document.getElementById("colorReset").addEventListener("click",clearColorScene);
+document.getElementById("traceStart").addEventListener("click",function(){window.StarlightApp.openActivity("tracer")});
 document.getElementById("newGameBtn").addEventListener("click",function(){state.level=1;save();renderLevel();showGame()});
 document.getElementById("resumeBtn").addEventListener("click",function(){if(this.disabled)return;renderLevel();showGame()});
 document.getElementById("landingOpen").addEventListener("click",function(){window.StarlightApp.returnToPlayground()});
@@ -939,7 +972,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&document.ge
 document.getElementById("hapticToggle").addEventListener("change",function(){state.haptics=this.checked;save();showToast(this.checked?"Haptic feedback on":"Haptic feedback off")});document.getElementById("musicButton").addEventListener("click",function(){state.music=!state.music;save();syncMusicButton();if(state.music)startAmbientMusic();else stopAmbientMusic();showToast(state.music?"Ambient music on":"Ambient music off")});document.getElementById("musicToggle").addEventListener("change",function(){state.music=this.checked;save();syncMusicButton();if(state.music)startAmbientMusic();else stopAmbientMusic();showToast(state.music?"Ambient music on":"Ambient music off")});document.addEventListener("pointerdown",function(){if(state.music)startAmbientMusic()},{once:true});document.addEventListener("visibilitychange",function(){if(document.hidden)stopAmbientMusic();else if(state.music&&ambientMusic.started)startAmbientMusic()});
 document.getElementById("motionToggle").addEventListener("change",function(){state.ignoreDeviceReducedMotion=this.checked;save();applyMotion();showToast(this.checked?"Full motion enabled":"Device motion setting restored")});document.getElementById("soundToggle").addEventListener("change",function(){state.sound=this.checked;save();showToast(this.checked?"Completion chime enabled":"Sound off")});
 document.getElementById("restartBtn").addEventListener("click",restart);document.getElementById("nextBtn").addEventListener("click",nextLevel);
-board.addEventListener("pointerdown",function(e){if(e.target.closest&&e.target.closest("button"))return;e.preventDefault();startTrace(e)});
+board.addEventListener("pointerdown",function(e){if(complete&&document.getElementById("spaceSplash").classList.contains("show")){e.preventDefault();skipSpaceSplash();return}if(e.target.closest&&e.target.closest("button"))return;e.preventDefault();startTrace(e)});
 board.addEventListener("pointermove",function(e){if(isTracing){e.preventDefault();moveTrace(e)}});
 board.addEventListener("pointerup",function(e){moveTrace(e,true);stopTrace()});board.addEventListener("pointercancel",stopTrace);board.addEventListener("lostpointercapture",stopTrace);
 if(motionQuery){if(motionQuery.addEventListener)motionQuery.addEventListener("change",applyMotion);else if(motionQuery.addListener)motionQuery.addListener(applyMotion)}
