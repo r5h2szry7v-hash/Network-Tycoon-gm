@@ -2,7 +2,7 @@
    Any element with data-nt-share opens the phone's share sheet (Web Share API) with this page's title,
    pitch and link; where sharing isn't available it copies the link instead.
    Native shares are counted by analytics.js; copied links are counted here as share (method: copy).
-   Loaded on game pages by scripts/inject-cookie-loader.py and on the picker directly. */
+   Loaded on game pages (kept in step by scripts/sync-page-includes.py) and on the picker directly. */
 (() => {
   if (window.ntShare) return;
   const meta = name => document.querySelector(`meta[property="${name}"]`)?.content || "";

@@ -1,5 +1,5 @@
 /* Adds a "Send feedback" link beside each game's link back to the game picker,
-   reusing that link's own styling. Loaded on every game page by scripts/inject-cookie-loader.py. */
+   reusing that link's own styling. Every game page loads it (kept in step by scripts/sync-page-includes.py). */
 (() => {
   const game = location.pathname.split("/").filter(Boolean)[0] || "home";
   const href = "/feedback/?game=" + encodeURIComponent(game);
