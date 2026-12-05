@@ -127,7 +127,7 @@ async function traceShape(page) {
   await page.waitForTimeout(500);
 }
 
-for (const [from, unlock] of [[1, ""], [12, "Comet Dust palette and Aurora stars unlocked"], [140, ""]]) {
+for (const [from, unlock] of [[1, ""], [12, "Comet Dust palette and Aurora starfield unlocked"], [140, ""]]) {
   test(`Starlight: tracing shape ${from} moves on to shape ${from + 1}${unlock ? " and unlocks new looks" : ""}`, async () => {
     const save = {level: from, highestLevel: from};
     const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify(save)});

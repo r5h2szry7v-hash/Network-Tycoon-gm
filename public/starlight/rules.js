@@ -11,7 +11,11 @@ var palettes=[
  {name:"Lunar",bg:"#101722",bg2:"#1b2633",trace:"#c7d7e8",accent:"#8ccfe0",desc:"Silver · aqua",unlockLevel:1},
  {name:"Solar Drift",bg:"#171320",bg2:"#241b2b",trace:"#ffc77a",accent:"#f49a82",desc:"Amber · coral",unlockLevel:1},
  {name:"Comet Dust",bg:"#19131b",bg2:"#2b1e25",trace:"#ffab8f",accent:"#f6d18c",desc:"Rose · gold",unlockLevel:13},
- {name:"Pulsar Blue",bg:"#0a1222",bg2:"#182641",trace:"#91a7ff",accent:"#d18df2",desc:"Iris · violet",unlockLevel:25}
+ {name:"Pulsar Blue",bg:"#0a1222",bg2:"#182641",trace:"#91a7ff",accent:"#d18df2",desc:"Iris · violet",unlockLevel:25},
+ {name:"Sunrise",bg:"#1a1120",bg2:"#2b1a2b",trace:"#ffb38a",accent:"#ffd98a",desc:"Peach · honey",unlockLevel:55},
+ {name:"Sea Glass",bg:"#08181c",bg2:"#0f2a2e",trace:"#8fe3d0",accent:"#b7d8ff",desc:"Seafoam · sky",unlockLevel:115},
+ {name:"Twilight Plum",bg:"#150f1f",bg2:"#251634",trace:"#d7a6ff",accent:"#ff9fc6",desc:"Plum · blush",unlockLevel:160},
+ {name:"Moonbeam",bg:"#0e121b",bg2:"#1a2130",trace:"#e8eefc",accent:"#a9c8ff",desc:"Pearl · ice",unlockLevel:190}
 ];
 var levels=[
  {title:"First Light",chapter:"Drifting"},
@@ -170,7 +174,27 @@ function starPictureLevel(picture){
   stars:pts.map(function(p,i){return {x:p[0],y:p[1],at:total?lengths[i]/total:0}})}
 }
 var PICTURE_GAP=4;
-var starStyles=[{name:"Quiet",desc:"A few gentle stars",unlockLevel:1},{name:"Aurora",desc:"More colored glimmers",unlockLevel:13},{name:"Stardust",desc:"A fuller starfield",unlockLevel:25}];
+var starStyles=[{name:"Quiet",desc:"A few gentle stars",unlockLevel:1},{name:"Aurora",desc:"More colored glimmers",unlockLevel:13},{name:"Stardust",desc:"A fuller starfield",unlockLevel:25},
+ {name:"Northern Lights",desc:"Soft ribbons of green light",unlockLevel:100},{name:"Lanterns",desc:"Warm floating glows",unlockLevel:130},{name:"Twinkle",desc:"Stars that gently twinkle",unlockLevel:175}];
+// Things that appear in Your Sky, unlocked along the way (palettes and starfields carry their own unlockLevel).
+var skyUnlocks=[
+ {id:"shootingStars",unlockLevel:40,label:"shooting stars in Your Sky"},
+ {id:"goldLines",unlockLevel:70,label:"gold lines for finished star pictures"},
+ {id:"moon",unlockLevel:85,label:"a moon to place in Your Sky"},
+ {id:"comet",unlockLevel:145,label:"a comet that crosses Your Sky"},
+ {id:"planet",unlockLevel:205,label:"a ringed planet to place in Your Sky"}
+];
+// Everything a journey unlocks, in order: {level, label}.
+function allUnlocks(){
+ var list=[];
+ palettes.forEach(function(p){if(p.unlockLevel>1)list.push({level:p.unlockLevel,label:p.name+" palette"})});
+ starStyles.forEach(function(st){if(st.unlockLevel>1)list.push({level:st.unlockLevel,label:st.name+" starfield"})});
+ skyUnlocks.forEach(function(u){list.push({level:u.unlockLevel,label:u.label})});
+ return list.sort(function(a,b){return a.level-b.level})
+}
+// What unlocked between two furthest shapes, as labels.
+function unlocksBetween(oldHigh,newHigh){return allUnlocks().filter(function(u){return u.level>oldHigh&&u.level<=newHigh}).map(function(u){return u.label})}
+function hasSkyUnlock(id,highestLevel){var u=skyUnlocks.find(function(x){return x.id===id});return !!u&&highestLevel>=u.unlockLevel}
 function generateLevel(number){
  var baseIndex=(number-101)%shapeLibrary.length,base=levels[baseIndex],cycle=Math.floor((number-101)/shapeLibrary.length)+1;
  var regionIndex=Math.floor((number-101)/12),region=libraryRegions[regionIndex%libraryRegions.length];
@@ -244,7 +268,7 @@ function loadState(stored){
  /* picturesFrom: the shape where star pictures begin. New players meet the first at shape 2; a saved journey
     meets them just after the furthest shape it has reached, so no shape already seen changes. */
  /* New players start with music off and the finish chime on. Saves that already hold a choice keep it. */
-var state={theme:stored.theme||"Deep Orbit",level:Math.max(1,Number(stored.level)||1),highestLevel:Math.max(1,Number(stored.highestLevel)||Number(stored.level)||1),starStyle:stored.starStyle||"Quiet",sound:"sound" in stored?!!stored.sound:true,music:"music" in stored?stored.music!==false:false,haptics:stored.haptics!==false,ignoreDeviceReducedMotion:!!stored.ignoreDeviceReducedMotion,autoTrace:!!stored.autoTrace,picturesFrom:Number(stored.picturesFrom)>=1?Math.floor(Number(stored.picturesFrom)):("level" in stored||"highestLevel" in stored?Math.max(1,Number(stored.highestLevel)||Number(stored.level)||1)+1:2),driftFrom:101,colorStudio:stored.colorStudio||null};
+var state={theme:stored.theme||"Deep Orbit",level:Math.max(1,Number(stored.level)||1),highestLevel:Math.max(1,Number(stored.highestLevel)||Number(stored.level)||1),starStyle:stored.starStyle||"Quiet",sound:"sound" in stored?!!stored.sound:true,music:"music" in stored?stored.music!==false:false,haptics:stored.haptics!==false,ignoreDeviceReducedMotion:!!stored.ignoreDeviceReducedMotion,autoTrace:!!stored.autoTrace,unlockSeen:Number(stored.unlockSeen)>=1?Math.floor(Number(stored.unlockSeen)):("level" in stored||"highestLevel" in stored?Math.min(25,Math.max(1,Number(stored.highestLevel)||Number(stored.level)||1)):1),newUnlock:!!stored.newUnlock,skyDecor:stored.skyDecor&&typeof stored.skyDecor==="object"?stored.skyDecor:{},picturesFrom:Number(stored.picturesFrom)>=1?Math.floor(Number(stored.picturesFrom)):("level" in stored||"highestLevel" in stored?Math.max(1,Number(stored.highestLevel)||Number(stored.level)||1)+1:2),driftFrom:101,colorStudio:stored.colorStudio||null};
 
 var colorStudioState=state.colorStudio&&typeof state.colorStudio==="object"?state.colorStudio:{scene:0,selectedColor:0,guided:false,fills:{}};
 if(!colorStudioState.fills||typeof colorStudioState.fills!=="object")colorStudioState.fills={};
@@ -260,15 +284,14 @@ state.colorStudio=colorStudioState;
 }
 // The message for shapes newly reached, if they unlock something (one message, the first unlock).
 function unlockMessage(oldHigh,newHigh){
- if(oldHigh<13&&newHigh>=13)return "Comet Dust palette and Aurora stars unlocked";
- if(oldHigh<25&&newHigh>=25)return "Pulsar Blue palette and Stardust unlocked";
- return null
+ var labels=unlocksBetween(oldHigh,newHigh);
+ if(!labels.length)return null;var text=labels.length>2?labels.slice(0,-1).join(", ")+" and "+labels[labels.length-1]:labels.join(" and ");return text.charAt(0).toUpperCase()+text.slice(1)+" unlocked"
 }
 // The point along a traced path (samples of {x,y,length}) nearest to a finger, searched between
 // minLength and maxLength so a trace cannot jump ahead.
 function nearestOnPath(pathSamples,totalLength,point,minLength,maxLength){var min=Math.max(0,minLength==null?0:minLength),max=Math.min(totalLength,maxLength==null?totalLength:maxLength),segments=Math.max(1,pathSamples.length-1),first=Math.max(0,Math.floor(min/totalLength*segments)-1),last=Math.min(segments-1,Math.ceil(max/totalLength*segments)+1),bestD=Infinity,bestL=min;for(var i=first;i<=last;i++){var a=pathSamples[i],b=pathSamples[i+1],dx=b.x-a.x,dy=b.y-a.y,len2=dx*dx+dy*dy,t=len2?Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/len2)):0,px=a.x+t*dx,py=a.y+t*dy,ex=point.x-px,ey=point.y-py,d=ex*ex+ey*ey;if(d<bestD){bestD=d;bestL=a.length+t*(b.length-a.length)}}return {length:bestL,distance:Math.sqrt(bestD)}}
 var api={palettes:palettes,starStyles:starStyles,levels:levels,namedLevels:namedLevels,shapeLibrary:shapeLibrary,libraryRegions:libraryRegions,
- generateLevel:generateLevel,getLevel:getLevel,starPictures:starPictures,PICTURE_GAP:PICTURE_GAP,driftTarget:driftTarget,effortOrder:effortOrder,shapeEffort:shapeEffort,loadState:loadState,unlockMessage:unlockMessage,nearestOnPath:nearestOnPath};
+ generateLevel:generateLevel,getLevel:getLevel,skyUnlocks:skyUnlocks,allUnlocks:allUnlocks,unlocksBetween:unlocksBetween,hasSkyUnlock:hasSkyUnlock,starPictures:starPictures,PICTURE_GAP:PICTURE_GAP,driftTarget:driftTarget,effortOrder:effortOrder,shapeEffort:shapeEffort,loadState:loadState,unlockMessage:unlockMessage,nearestOnPath:nearestOnPath};
 root.StarlightRules=api;
 if(typeof module==="object"&&module.exports)module.exports=api;
 })(typeof window==="undefined"?globalThis:window);

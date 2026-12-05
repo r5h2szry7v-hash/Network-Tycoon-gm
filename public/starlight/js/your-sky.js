@@ -28,12 +28,29 @@
   // Background stars, fixed per position so the sky looks the same each visit.
   var reach=SPACING*Math.sqrt(highest+1)+70,seed=11;function rand(){seed=(seed*9301+49297)%233280;return seed/233280}
   for(var i=0;i<Math.min(400,60+highest*3);i++)world.appendChild(el("circle",{cx:((rand()*2-1)*reach).toFixed(1),cy:((rand()*2-1)*reach).toFixed(1),r:(.5+rand()*1.1).toFixed(2),"class":"sky-bg-star"}));
+  var unlocked=options.unlocked||function(){return false},decor=Object.assign({},options.decor||{});
+  if(unlocked("goldLines"))svg.classList.add("sky-gold");
+  if(unlocked("comet")){var comet=el("g",{"class":"sky-comet",transform:"translate("+(-reach*.55).toFixed(1)+" "+(-reach*.62).toFixed(1)+") rotate(28)"});comet.appendChild(el("path",{d:"M0 0 C-40 -6 -90 -4 -150 0 C-90 4 -40 6 0 0 Z","class":"sky-comet-tail"}));comet.appendChild(el("circle",{cx:0,cy:0,r:5,"class":"sky-comet-head"}));world.appendChild(comet)}
   for(var n=1;n<=highest;n++)world.appendChild(drawShape(getLevel(n),n,n<highest?"found":"next",n===current));
+  var decorLayer=el("g",{});world.appendChild(decorLayer);
+  function drawDecor(){
+   decorLayer.innerHTML="";
+   if(decor.moon&&unlocked("moon")){var m=el("g",{transform:"translate("+decor.moon.x+" "+decor.moon.y+")","class":"sky-moon"});m.appendChild(el("circle",{cx:0,cy:0,r:22,"class":"sky-moon-disc"}));m.appendChild(el("circle",{cx:9,cy:-6,r:19,"class":"sky-moon-shadow"}));decorLayer.appendChild(m)}
+   if(decor.planet&&unlocked("planet")){var pl=el("g",{transform:"translate("+decor.planet.x+" "+decor.planet.y+") rotate(-18)","class":"sky-planet"});pl.appendChild(el("circle",{cx:0,cy:0,r:17,"class":"sky-planet-ball"}));pl.appendChild(el("ellipse",{cx:0,cy:0,rx:34,ry:8,"class":"sky-planet-ring"}));decorLayer.appendChild(pl)}
+  }
+  drawDecor();
+  if(unlocked("shootingStars")&&!options.reducedMotion)for(var s=0;s<3;s++){var sx=(rand()*1.4-.7)*reach,sy=(rand()*1.4-.9)*reach;world.appendChild(el("line",{x1:sx,y1:sy,x2:sx+70,y2:sy+28,"class":"sky-shooting",style:"animation-delay:"+(s*2.7+rand()*2).toFixed(1)+"s"}))}
   wrap.appendChild(svg);
   var zoomIn=document.createElement("button"),zoomOut=document.createElement("button"),chip=document.createElement("div");
   zoomIn.type=zoomOut.type="button";zoomIn.className=zoomOut.className="sky-zoom";zoomIn.textContent="+";zoomOut.textContent="−";zoomIn.setAttribute("aria-label","Zoom in");zoomOut.setAttribute("aria-label","Zoom out");
   var zooms=document.createElement("div");zooms.className="sky-zooms";zooms.append(zoomIn,zoomOut);wrap.appendChild(zooms);
   chip.className="sky-chip";chip.hidden=true;chip.setAttribute("role","status");wrap.appendChild(chip);
+  var placing=null,placeBar=document.createElement("div");placeBar.className="sky-place";
+  [["moon","☾","Place your moon"],["planet","🪐","Place your planet"]].forEach(function(item){
+   if(!unlocked(item[0]))return;var b=document.createElement("button");b.type="button";b.className="sky-place-btn";b.innerHTML='<span aria-hidden="true">'+item[1]+'</span>';b.setAttribute("aria-label",item[2]);b.title=item[2];
+   b.addEventListener("click",function(){placing=placing===item[0]?null:item[0];placeBar.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed","false")});if(placing)b.setAttribute("aria-pressed","true");chip.hidden=!placing;if(placing){chip.innerHTML="";var t=document.createElement("span");t.innerHTML="<b>Tap the sky</b><small>to put your "+item[0]+" there</small>";chip.appendChild(t)}});
+   b.setAttribute("aria-pressed","false");placeBar.appendChild(b)});
+  if(placeBar.children.length)wrap.appendChild(placeBar);
   host.appendChild(wrap);
   // View: centre and width in sky units; the height follows the element's shape.
   var full=Math.max(260,reach*2),view={x:0,y:0,w:full},here=place(current);
@@ -52,6 +69,7 @@
   function release(e){var wasTap=pointers.size===1&&moved<8;pointers.delete(e.pointerId);if(pointers.size<2)pinch=0;if(wasTap&&e.type==="pointerup")select(e.clientX,e.clientY)}
   svg.addEventListener("pointerup",release);svg.addEventListener("pointercancel",release);
   function select(clientX,clientY){
+   if(placing){var box=svg.getBoundingClientRect(),u=unitsPerPixel();decor[placing]={x:Math.round(view.x+(clientX-box.left-box.width/2)*u),y:Math.round(view.y+(clientY-box.top-box.height/2)*u)};if(options.onDecor)options.onDecor(Object.assign({},decor));drawDecor();placeBar.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed","false")});placing=null;chip.hidden=true;return}
    var hit=document.elementFromPoint(clientX,clientY),shape=hit&&hit.closest&&hit.closest(".sky-shape");
    world.querySelectorAll(".sky-selected").forEach(function(s){s.classList.remove("sky-selected")});
    if(!shape){chip.hidden=true;return}
