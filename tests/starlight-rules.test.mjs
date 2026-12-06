@@ -274,3 +274,14 @@ test("star letters: initials, a short word or the year, made of stars that fit t
   }
   for (const ch of "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789") assert.ok(S.lettersLevel(ch), `${ch} has a shape`);
 });
+
+test("a short note names each new pack of pictures where it begins", () => {
+  const starts = S.loadState({}).packStarts;
+  assert.equal(S.packNote(42, 2, starts), "New pictures: More constellations! Ten more real star patterns to find");
+  assert.match(S.packNote(322, 2, starts), /Mirror shapes/);
+  assert.equal(S.packNote(43, 2, starts), null);
+  assert.equal(S.packNote(2, 2, starts), null, "the first pictures need no note");
+  const saved = S.loadState({level: 90, highestLevel: 90});
+  assert.match(S.packNote(saved.packStarts["ocean-friends"], saved.picturesFrom, saved.packStarts), /Ocean friends/, "a saved journey hears about a pack where it really begins");
+  for (const pack of S.picturePacks.slice(1)) assert.ok(pack.note, `${pack.id} has a note`);
+});
