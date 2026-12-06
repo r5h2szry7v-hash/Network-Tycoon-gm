@@ -5,8 +5,8 @@
     python3 scripts/serve_dist.py                      # then open http://localhost:8080
 
 Steps, in order:
-1. Source checks: Flow levels solvable, Daily Pack puzzles, the Match, Rescue and Starlight rules
-   tests, companion art and tycoon-src builds
+1. Source checks: Flow levels solvable, Daily Pack puzzles, the Match, Rescue, Starlight and Twinkle
+   Tangle rules tests (Twinkle Tangle's also checks every level is solvable and matches its generator), companion art and tycoon-src builds
    match their checked-in output, and every page carries the shared markup
    (scripts/sync-page-includes.py --check).
 2. Copy public/ to dist/ (the source tree is never modified).
@@ -66,8 +66,8 @@ def source_checks():
     run("node", "scripts/validate-flow-levels.js")
     log("Validate Daily Puzzle Pack")
     run("node", "--test", "tools/daily-puzzle-pack/puzzles.test.mjs")
-    log("Test the Match Garden, Critter Rescue and Starlight rules")
-    run("node", "--test", "tests/match-rules.test.mjs", "tests/rescue-rules.test.mjs", "tests/starlight-rules.test.mjs")
+    log("Test the Match Garden, Critter Rescue, Starlight and Twinkle Tangle rules (and Twinkle Tangle's levels)")
+    run("node", "--test", "tests/match-rules.test.mjs", "tests/rescue-rules.test.mjs", "tests/starlight-rules.test.mjs", "tests/tangle-rules.test.mjs", "tests/tangle-themes.test.mjs")
     log("Check Mack and Pooch art matches its build")
     run(sys.executable, "tools/companion-art/build.py", "--check")
     log("Check Network Tycoon index.html matches tycoon-src")

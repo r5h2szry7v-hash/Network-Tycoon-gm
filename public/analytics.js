@@ -5,6 +5,12 @@
    Events pushed to window.dataLayer (each sets every nt_* key so values never leak between events):
      game_start      first time a game is started in this page visit        nt_game, nt_level
      level_complete  a level is won (Starlight: a shape traced)            nt_game, nt_level, nt_moves, nt_seconds
+                     (Twinkle Tangle adds nt_paws, nt_par and nt_kind: first or replay)
+     level_start     Twinkle Tangle: first lantern touched on a level        nt_game, nt_level, nt_par
+     hint_used       Twinkle Tangle: Mack's hint shown                       nt_game, nt_level, nt_kind (lantern or bow), nt_how (level or daily)
+     daily_played    Twinkle Tangle Midnight Knot: started, solved or replayed  nt_game, nt_kind (start, complete, replay), nt_streak;
+                     on complete/replay also nt_moves, nt_seconds, nt_paws, nt_par
+     outfit_bought   Twinkle Tangle wardrobe purchase                       nt_game, nt_kind (outfit id), nt_how (mack or pooch)
      session_end     the page is hidden or closed after play               nt_game, nt_session_seconds (visible seconds)
      return_visit    a player opens a game on a later calendar day         nt_game, nt_days_since_first, nt_days_since_last
      share           a successful navigator.share() call                   nt_game, nt_method
@@ -36,14 +42,14 @@
 (() => {
   const MEASUREMENT_ID = "G-7KFBVB9P6D";
   const OPT_OUT_KEY = "nt-analytics-off";
-  const EVENTS = ["game_start", "level_complete", "session_end", "return_visit", "share", "month_reached", "career_stage", "goal_reached", "bankruptcy", "year_plan",
+  const EVENTS = ["game_start", "level_start", "level_complete", "session_end", "return_visit", "share", "month_reached", "career_stage", "goal_reached", "bankruptcy", "year_plan",
     "depot_visit", "depot_room", "road_choice", "road_action", "road_find", "story_tip", "rival_campaign", "garage", "speed_wave",
-    "js_error", "web_vital"];
+    "hint_used", "daily_played", "outfit_bought", "js_error", "web_vital"];
   const PARAMS = ["game", "level", "moves", "seconds", "session_seconds", "days_since_first", "days_since_last", "method", "month", "stage", "goal", "scenario", "mode", "year", "plan", "kind", "how", "changes",
-    "metric_value", "message", "source"];
+    "metric_value", "message", "source", "paws", "par", "streak"];
   // Games that call ntTrack("game_start") themselves at the real start of play.
   // Every other game page counts its first tap or key press as the start.
-  const EXPLICIT_START = ["flow", "match", "paws"];
+  const EXPLICIT_START = ["flow", "match", "paws", "tangle"];
 
   const store = {
     get(key) { try { return localStorage.getItem(key); } catch { return null; } },

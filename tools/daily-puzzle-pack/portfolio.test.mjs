@@ -42,7 +42,7 @@ async function enterLegacy(page, host, mobile, assertions) {
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(host + "/", {waitUntil: "domcontentloaded"});
   const menu = await stateOfSelector(page);
-  assert.equal(menu.length, 7);
+  assert.equal(menu.length, 8);
   await page.locator("#theme-switch").click();
   assert.equal(await page.locator("#theme-switch").getAttribute("aria-checked"), "true");
   await page.reload({waitUntil: "domcontentloaded"});

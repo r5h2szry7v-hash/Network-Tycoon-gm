@@ -33,6 +33,8 @@ const PAGES = [
   {route: "/rescue/", start: [closeRescueTutorial, "#board button"], ready: "#board", save: null},
   {route: "/starlight/", start: ["#playgroundOpen", "#playSelected"], ready: "#board", save: "starlightTracer",
     savesOnLoad: true},
+  // Twinkle Tangle opens straight onto its first level and saves it.
+  {route: "/tangle/", ready: "#board .lantern", save: "twinkleTangle", savesOnLoad: true},
   {route: "/rebuild/", ready: "body", save: "network-tycoon-challenge-save-v1"},
 ];
 

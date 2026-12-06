@@ -176,7 +176,7 @@ test("home tile opens a fresh Daily window with 15 avatars and the native game r
     const pop = await popupPromise;
     await pop.waitForURL(base + "/daily/");
     assert.equal(new URL(page.url()).pathname,"/");
-    assert.equal(await page.locator(".games .game").count(),7);
+    assert.equal(await page.locator(".games .game").count(),8);
     assert.equal(await page.locator("#daily-games").count(),0);
     await pop.locator("#daily-avatar").click();
     assert.equal(await pop.locator("[data-avatar]").count(), 15);
