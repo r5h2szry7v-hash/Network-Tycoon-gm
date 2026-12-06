@@ -532,7 +532,7 @@ html.pref-reduced-motion .compass-wheel,html.pref-reduced-motion .compass-label{
       <path id="haloPath" class="guide-halo"></path>
       <path id="guidePath" class="guide"></path>
       <path id="traceDone" class="trace"></path>
-      <path id="tracePath" class="trace"></path>
+      <path id="tracePath" class="trace"></path><path id="traceMirror" class="trace"></path>
       <g id="traceSparkles" aria-hidden="true"></g>
       <g id="nodes"></g>
       <g id="starNumbers" aria-hidden="true"></g>
@@ -871,7 +871,7 @@ function prelight(at){progress=at;board.classList.add("has-progress");while(trac
  var p=guide.getPointAtLength(totalLength*at);startCore.setAttribute("cx",p.x);startCore.setAttribute("cy",p.y);startRing.setAttribute("cx",p.x);startRing.setAttribute("cy",p.y);startText.setAttribute("x",p.x);startText.setAttribute("y",p.y+31);hint.textContent="Finish the picture from the glowing star"}
 function renderLevel(){
  drawLevel();levelPending=!!currentLevel().pending;board.classList.toggle("pending",levelPending);
- var level=currentLevel();if(level.prelit&&!levelPending)prelight(level.prelit);
+ var level=currentLevel();if(level.prelit&&!levelPending)prelight(level.prelit);if(level.mirror&&!levelPending)hint.textContent="Trace one side. The other side draws itself!";
  if(levelPending){hint.textContent="Your next picture is on its way…";loadPacksScript().then(function(ok){if(!ok&&levelPending)hint.textContent="This picture needs a connection. Tap to try again."})}
  else if(packsNeededBy(Math.max(state.level,state.highestLevel)+8))setTimeout(loadPacksScript,1200);
 }
@@ -879,7 +879,7 @@ function drawLevel(){
  if(progressFrame!==null){cancelAnimationFrame(progressFrame);progressFrame=null}var l=currentLevel();document.getElementById("shapeTitle").textContent=l.title;document.getElementById("chapter").textContent=l.chapter+" · "+state.level;board.style.setProperty("--region-glow",l.regionGlow||({Drifting:"#6992d8","Soft Glow":"#aa82d8","Farther Out":"#5bb8a1","Deep Space":"#e39a78"}[l.chapter]||"#7b8eb5"));
  document.getElementById("levelText").textContent="Shape "+state.level;document.getElementById("levelOf").textContent="· "+l.chapter;
  guide.setAttribute("d",l.d);trace.setAttribute("d",l.d);halo.setAttribute("d",l.d);renderStarLayer(l);
- totalLength=guide.getTotalLength();cachePathSamples();trace.style.strokeDasharray=totalLength+" "+totalLength;trace.style.strokeDashoffset=totalLength;
+ totalLength=guide.getTotalLength();cachePathSamples();trace.style.strokeDasharray=totalLength+" "+totalLength;trace.style.strokeDashoffset=totalLength;mirrorTrace.style.strokeDasharray=trace.style.strokeDasharray;mirrorTrace.style.strokeDashoffset=totalLength;
  positionMarkers();makeStars();makeTraceSparkles();progress=0;complete=false;isTracing=false;shapeStartedAt=0;announcedStep=0;stopAutoTrace();
  document.getElementById("progressFill").style.width="0%";document.querySelector('[role="progressbar"]').setAttribute("aria-valuenow","0");document.getElementById("percentText").textContent="0%";
  board.classList.remove("finished","has-progress","tracing");hapticStep=0;if(splashStartTimer)clearTimeout(splashStartTimer);if(splashFinishTimer)clearTimeout(splashFinishTimer);var splash=document.getElementById("spaceSplash");splash.classList.remove("show");splash.setAttribute("aria-hidden","true");document.getElementById("splashItems").innerHTML="";hint.textContent="Touch the bright star, then trace";document.getElementById("completion").classList.remove("show");document.getElementById("nextBtn").classList.remove("show");
@@ -891,7 +891,7 @@ function cachePathSamples(){pathSamples=[];var count=Math.max(240,Math.min(1600,
 function nearestLength(point,minLength,maxLength){return S.nearestOnPath(pathSamples,totalLength,point,minLength,maxLength)}
 function sendHaptic(pattern){if(!state.haptics)return false;try{return !!(navigator.vibrate&&navigator.vibrate(pattern))}catch(e){return false}}
 function paintTraceProgress(){
- progressFrame=null;var point=guide.getPointAtLength(totalLength*progress),trailStar=document.getElementById("trailStar"),trailHalo=document.getElementById("trailHalo"),pct=Math.round(progress*100);trailStar.setAttribute("cx",point.x);trailStar.setAttribute("cy",point.y);trailHalo.setAttribute("cx",point.x);trailHalo.setAttribute("cy",point.y);trace.style.strokeDashoffset=String(totalLength*(1-progress));if(levelParts.length>1)paintParts();document.getElementById("progressFill").style.width=pct+"%";document.querySelector('[role="progressbar"]').setAttribute("aria-valuenow",String(pct));document.getElementById("percentText").textContent=pct+"%"
+ progressFrame=null;var point=guide.getPointAtLength(totalLength*progress),trailStar=document.getElementById("trailStar"),trailHalo=document.getElementById("trailHalo"),pct=Math.round(progress*100);trailStar.setAttribute("cx",point.x);trailStar.setAttribute("cy",point.y);trailHalo.setAttribute("cx",point.x);trailHalo.setAttribute("cy",point.y);trace.style.strokeDashoffset=String(totalLength*(1-progress));mirrorTrace.style.strokeDashoffset=trace.style.strokeDashoffset;if(levelParts.length>1)paintParts();document.getElementById("progressFill").style.width=pct+"%";document.querySelector('[role="progressbar"]').setAttribute("aria-valuenow",String(pct));document.getElementById("percentText").textContent=pct+"%"
 }
 function updateProgress(value){
  var previous=progress;progress=Math.max(progress,Math.min(1,value));if(progress>previous&&progress<.995&&Math.floor(progress*12)>hapticStep){hapticStep=Math.floor(progress*12);sendHaptic(8)}if(progress>previous){board.classList.add("has-progress");while(traceSparkleIndex<traceSparkleNodes.length&&traceSparkleNodes[traceSparkleIndex].at<=progress)traceSparkleNodes[traceSparkleIndex++].element.classList.add("is-visible")}if(progress>previous)updateSkyStars();if(progress>previous&&progress<.995){var waiting=waitingBreak();if(waiting!==null&&waiting!==breakHinted){breakHinted=waiting;hint.textContent="Lift your finger, then start at the next bright star";announce("Part done. Start the next part at the glowing star")}}if(!skyStars.length&&progress<.995&&Math.floor(progress*4)>announcedStep){announcedStep=Math.floor(progress*4);announce(announcedStep*25+"% traced")}if(progress>=.995){finishLevel();return}if(progress>previous&&progressFrame===null)progressFrame=requestAnimationFrame(paintTraceProgress)
@@ -929,7 +929,7 @@ function startAmbientMusic(){if(!state.music)return;try{var AudioCtor=window.Aud
 function stopAmbientMusic(){if(ambientMusic.timer){clearTimeout(ambientMusic.timer);ambientMusic.timer=null}if(ambientMusic.context&&ambientMusic.context.state==="running")ambientMusic.context.suspend().catch(function(){})}
 function playCompletionSound(){if(!state.sound)return;try{var AudioCtor=window.AudioContext||window.webkitAudioContext;if(!AudioCtor)return;var context=new AudioCtor(),now=context.currentTime;[[523.25,0],[783.99,.16]].forEach(function(note){var osc=context.createOscillator(),gain=context.createGain();osc.type="sine";osc.frequency.value=note[0];gain.gain.setValueAtTime(.0001,now+note[1]);gain.gain.exponentialRampToValueAtTime(.045,now+note[1]+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+note[1]+.42);osc.connect(gain);gain.connect(context.destination);osc.start(now+note[1]);osc.stop(now+note[1]+.45)});setTimeout(function(){context.close()},800)}catch(e){}}
 function finishLevel(){
- if(complete)return;complete=true;if(window.ntTrack)window.ntTrack("level_complete",{level:state.level,seconds:shapeStartedAt?Math.round((Date.now()-shapeStartedAt)/1000):0});if(progressFrame!==null){cancelAnimationFrame(progressFrame);progressFrame=null}while(traceSparkleIndex<traceSparkleNodes.length)traceSparkleNodes[traceSparkleIndex++].element.classList.add("is-visible");sendHaptic([32,38,72,46,125]);playCompletionSound();isTracing=false;board.classList.remove("tracing");board.classList.add("finished","has-progress");progress=1;var endPoint=guide.getPointAtLength(totalLength),burst=document.getElementById("finishBurst"),trailStar=document.getElementById("trailStar"),trailHalo=document.getElementById("trailHalo");trailStar.setAttribute("cx",endPoint.x);trailStar.setAttribute("cy",endPoint.y);trailHalo.setAttribute("cx",endPoint.x);trailHalo.setAttribute("cy",endPoint.y);burst.setAttribute("cx",endPoint.x);burst.setAttribute("cy",endPoint.y);if(levelParts.length>1){trace.setAttribute("d",guide.getAttribute("d"));trace.style.strokeDasharray="none";document.getElementById("traceDone").setAttribute("d","")}trace.style.strokeDashoffset="0";
+ if(complete)return;complete=true;if(window.ntTrack)window.ntTrack("level_complete",{level:state.level,seconds:shapeStartedAt?Math.round((Date.now()-shapeStartedAt)/1000):0});if(progressFrame!==null){cancelAnimationFrame(progressFrame);progressFrame=null}while(traceSparkleIndex<traceSparkleNodes.length)traceSparkleNodes[traceSparkleIndex++].element.classList.add("is-visible");sendHaptic([32,38,72,46,125]);playCompletionSound();isTracing=false;board.classList.remove("tracing");board.classList.add("finished","has-progress");progress=1;var endPoint=guide.getPointAtLength(totalLength),burst=document.getElementById("finishBurst"),trailStar=document.getElementById("trailStar"),trailHalo=document.getElementById("trailHalo");trailStar.setAttribute("cx",endPoint.x);trailStar.setAttribute("cy",endPoint.y);trailHalo.setAttribute("cx",endPoint.x);trailHalo.setAttribute("cy",endPoint.y);burst.setAttribute("cx",endPoint.x);burst.setAttribute("cy",endPoint.y);if(levelParts.length>1){trace.setAttribute("d",guide.getAttribute("d"));trace.style.strokeDasharray="none";document.getElementById("traceDone").setAttribute("d","")}trace.style.strokeDashoffset="0";mirrorTrace.style.strokeDashoffset="0";
  document.getElementById("progressFill").style.width="100%";document.querySelector('[role="progressbar"]').setAttribute("aria-valuenow","100");document.getElementById("percentText").textContent="100%";
  hint.textContent="Beautifully traced";if(skyStars.length){updateSkyStars(true);document.getElementById("revealArt").classList.add("show")}announce("Shape "+state.level+" traced. Constellation found. Tap the board or press Enter to continue.");document.getElementById("completion").classList.remove("show");document.getElementById("nextBtn").classList.remove("show");document.getElementById("restartBtn").style.display="none";startSplashSequence();
  save()
@@ -942,7 +942,7 @@ var skyStars=[],litStars=0,levelArt=null;
    pulses, and the soft drawing fades in at the end. Curve shapes leave both layers empty. */
 function renderStarLayer(level){
  var nodes=document.getElementById("nodes"),art=document.getElementById("revealArt"),ns="http://www.w3.org/2000/svg";
- nodes.innerHTML="";art.innerHTML="";art.classList.remove("show");skyStars=[];litStars=0;levelBreaks=(level.breaks||[]).slice();breakHinted=-1;levelParts=levelBreaks.length?level.d.split(/ (?=M)/):[];document.getElementById("traceDone").setAttribute("d","");levelArt=level.stars?level:null;
+ nodes.innerHTML="";art.innerHTML="";art.classList.remove("show");skyStars=[];litStars=0;levelBreaks=(level.breaks||[]).slice();breakHinted=-1;levelParts=levelBreaks.length?level.d.split(/ (?=M)/):[];document.getElementById("traceDone").setAttribute("d","");levelArt=level.stars?level:null;mirrorStars=[];mirrorTrace.setAttribute("d",level.mirror||"");
  board.classList.toggle("star-level",!!level.stars);board.classList.toggle("gold-lines",S.hasSkyUnlock("goldLines",state.highestLevel));
  document.getElementById("completionTitle").textContent=level.kind==="constellation"?"You found "+level.title.replace(/^The /,"the "):level.kind==="picture"?level.title+" appears!":"Constellation found";
  document.getElementById("completionText").textContent=level.fact||"A new little light joins your sky.";
@@ -950,11 +950,12 @@ function renderStarLayer(level){
  (level.art||[]).forEach(function(item){var p=document.createElementNS(ns,"path");p.setAttribute("d",item.d);if(item.fill){p.setAttribute("fill",item.fill)}else{p.setAttribute("fill","none");p.setAttribute("stroke",item.stroke);p.setAttribute("stroke-width",item.width||8);p.setAttribute("stroke-linecap","round");p.setAttribute("stroke-linejoin","round")}art.appendChild(p)});
  renderStarNumbers(level);
  level.stars.forEach(function(star,i){var c=document.createElementNS(ns,"circle");c.setAttribute("class","sky-star"+(star.first&&star.part>0?" part-start":""));c.setAttribute("cx",star.x);c.setAttribute("cy",star.y);c.setAttribute("r",i===0||i===level.stars.length-1?0:star.first&&star.part>0?6:4.2);nodes.appendChild(c);skyStars.push({at:star.at,el:c,partStart:star.first&&star.part>0})});
+ (level.mirrorStars||[]).forEach(function(star){var c=document.createElementNS(ns,"circle");c.setAttribute("class","sky-star mirror-star");c.setAttribute("cx",star.x);c.setAttribute("cy",star.y);c.setAttribute("r",4.2);nodes.appendChild(c);mirrorStars.push({at:star.at,el:c})});
  updateSkyStars(true)
 }
 /* Pictures in parts: levelBreaks lists where each later part begins (0 to 1). Tracing stops at a break until a
    finger starts again at the next part's first star; the gap between parts is never part of the line. */
-var levelBreaks=[],breakHinted=-1,levelParts=[],starNumbers=[];
+var levelBreaks=[],breakHinted=-1,levelParts=[],starNumbers=[],mirrorStars=[],mirrorTrace=document.getElementById("traceMirror");
 /* "Number the stars": a small number beside each star, in tracing order, like a dot-to-dot. A star the line
    comes back to keeps its first number. Numbers sit just outside the picture, away from its middle. */
 function renderStarNumbers(level){
@@ -972,7 +973,7 @@ function updateSkyStars(quiet){
  var waiting=waitingBreak();
  /* The first star of a later part lights once that part has been started. */
  function isLit(star){return star.partStart?progress>star.at+.001:star.at<=progress+.004}
- skyStars.forEach(function(star){if(isLit(star)){star.el.classList.add("lit");lit++}else star.el.classList.remove("lit")});
+ skyStars.forEach(function(star){if(isLit(star)){star.el.classList.add("lit");lit++}else star.el.classList.remove("lit")});mirrorStars.forEach(function(star){star.el.classList.toggle("lit",star.at<=progress+.004)});
  starNumbers.forEach(function(t){t.classList.remove("lit");t.classList.remove("next")});
  var next=waiting!==null?skyStars.find(function(star){return star.partStart&&Math.abs(star.at-waiting)<1e-6}):skyStars.find(function(star){return !isLit(star)});skyStars.forEach(function(star){star.el.classList.toggle("next",star===next&&!complete)});skyStars.forEach(function(star,i){var t=starNumbers[i];if(!t)return;if(isLit(star)&&!(i===skyStars.length-1&&!complete))t.classList.add("lit");if(star===next&&!complete)t.classList.add("next")});document.getElementById("starNumbers").classList.toggle("done",complete);
  if(!quiet&&lit>litStars&&lit>1&&!complete){playStarTing(lit);announce("Star "+lit+" of "+skyStars.length)}

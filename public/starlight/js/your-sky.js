@@ -13,8 +13,8 @@
   g.appendChild(el("circle",{cx:180,cy:180,r:175,"class":"sky-hit"}));
   if(level.stars){
    if(status==="found")(level.art||[]).forEach(function(item){g.appendChild(el("path",item.fill?{d:item.d,fill:item.fill,"class":"sky-art"}:{d:item.d,fill:"none",stroke:item.stroke,"stroke-width":item.width||8,"stroke-linecap":"round","class":"sky-art"}))});
-   g.appendChild(el("path",{d:level.d,"class":"sky-line"}));
-   level.stars.forEach(function(star){g.appendChild(el("circle",{cx:star.x,cy:star.y,r:9,"class":"sky-dot"}))})
+   g.appendChild(el("path",{d:level.d+(level.mirror?" "+level.mirror:""),"class":"sky-line"}));
+   level.stars.concat(level.mirrorStars||[]).forEach(function(star){g.appendChild(el("circle",{cx:star.x,cy:star.y,r:9,"class":"sky-dot"}))})
   }else g.appendChild(el("path",{d:level.d,"class":"sky-ribbon"}));
   return g
  }
