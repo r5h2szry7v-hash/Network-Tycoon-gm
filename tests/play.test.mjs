@@ -178,6 +178,8 @@ test("Starlight: the tracing screen, settings and Your Sky have no serious acces
 
 // Twinkle Tangle: drag lanterns with real pointer input. boardPoint turns a board position (360 x 480) into
 // page pixels.
+// Each season's page colour in light mode (public/tangle/themes/<season>.js).
+const TangleThemesColors = {spring: "#fff6ec", summer: "#fff8e6"};
 const boardPoint = (page, p) => page.evaluate(([x, y]) => {
   const svg = document.getElementById("board"), pt = svg.createSVGPoint();
   pt.x = x; pt.y = y;
@@ -241,13 +243,15 @@ test("Twinkle Tangle: a level in progress comes back after a reload, and lantern
 });
 
 test("Twinkle Tangle: a later season's levels load when needed, and the picker groups levels by season", async () => {
-  const save = JSON.stringify({v: 1, level: 45, unlocked: 45, best: {1: {paws: 3, moves: 1}}, introSeen: true});
+  const save = JSON.stringify({v: 1, level: 45, unlocked: 45, best: {1: {paws: 3, moves: 1}}, introSeen: true, seasonsSeen: ["spring", "summer"]});
   const {context, page, errors} = await open("/tangle/", {twinkleTangle: save});
   try {
     await page.waitForFunction(() => window.TwinkleTangle && TwinkleTangle.state()?.level === 45, null, {timeout: 5000});
     assert.match(await page.textContent("#levelLabel"), /^Summer · Level 45 · /);
     const loaded = await page.evaluate(() => [...document.scripts].map(s => s.src).filter(src => /\/tangle\/levels\//.test(src)).map(src => src.replace(/^.*\/levels\/|\.v-[0-9a-f]+/g, "")));
     assert.deepEqual(loaded.sort(), ["spring.js", "summer.js"], "only the seasons in play are fetched");
+    const themes = await page.evaluate(() => [...document.scripts].map(s => s.src).filter(src => /\/tangle\/themes\//.test(src)).map(src => src.replace(/^.*\/themes\/|\.v-[0-9a-f]+/g, "")));
+    assert.deepEqual(themes.sort(), ["spring.js", "summer.js"], "and only their themes");
     await page.click("#levelsBtn");
     assert.deepEqual(await page.$$eval("#levelGrid h3", hs => hs.map(h => h.firstChild.textContent)), ["Spring", "Summer", "Autumn", "Winter"]);
     assert.equal(await page.locator("#levelGrid .tt-level-btn").count(), 120);
@@ -260,7 +264,7 @@ test("Twinkle Tangle: a later season's levels load when needed, and the picker g
 });
 
 test("Twinkle Tangle: hooked lanterns stay put, bows swap strands, and each new idea is explained once", async () => {
-  const save = JSON.stringify({v: 1, level: 21, unlocked: 101, best: {}, introSeen: true});
+  const save = JSON.stringify({v: 1, level: 21, unlocked: 101, best: {}, introSeen: true, seasonsSeen: ["spring", "winter"]});
   const {context, page, errors} = await open("/tangle/", {twinkleTangle: save});
   try {
     // Level 21 brings in hooks: its card was shown (and remembered), and the ? button shows it again.
@@ -297,6 +301,38 @@ test("Twinkle Tangle: hooked lanterns stay put, bows swap strands, and each new 
     await page.click("#levelsBtn");
     await page.click('#levelGrid [data-n="21"]');
     assert.equal(await page.locator("#ideaDialog[open]").count(), 0);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Twinkle Tangle: a new season opens with its welcome and its own look, remembered for next time", async () => {
+  const save = JSON.stringify({v: 1, level: 30, unlocked: 31, best: {}, introSeen: true, ideasSeen: ["fixed"], seasonsSeen: ["spring"]});
+  const {context, page, errors} = await open("/tangle/", {twinkleTangle: save});
+  try {
+    const page0 = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--tt-page").trim());
+    assert.equal(page0, TangleThemesColors.spring);
+    assert.match(await page.innerHTML("#gearMack"), /<g/, "Mack wears Spring's daisies");
+    await page.click("#levelsBtn");
+    await page.click('#levelGrid [data-n="31"]');
+    await page.locator("#sceneDialog[open]").waitFor({timeout: 5000});
+    assert.equal(await page.textContent("#sceneTitle"), "Summer!");
+    // Closing the welcome shows the season's new idea.
+    await page.click("#sceneDialog .tt-btn");
+    await page.locator("#ideaDialog[open]").waitFor({timeout: 2000});
+    assert.equal(await page.textContent("#ideaList h3"), "Two colours of lights");
+    await page.click("#ideaDialog .tt-btn.primary");
+    const look = await page.evaluate(() => ({page: getComputedStyle(document.documentElement).getPropertyValue("--tt-page").trim(),
+      layers: [...document.querySelectorAll("#scenery .layer")].map(l => l.dataset.layer), paint: JSON.parse(localStorage.getItem("twinkleTangle.paint")).id}));
+    assert.deepEqual(look, {page: TangleThemesColors.summer, layers: ["sky", "sea", "dunes", "sand"], paint: "summer"});
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("twinkleTangle")));
+    assert.deepEqual(stored.seasonsSeen, ["spring", "summer"]);
+    // Back to Spring and on to Summer again: no second welcome.
+    await page.click("#levelsBtn");
+    await page.click('#levelGrid [data-n="30"]');
+    await page.click("#levelsBtn");
+    await page.click('#levelGrid [data-n="31"]');
+    await page.waitForTimeout(300);
+    assert.equal(await page.locator("#sceneDialog[open]").count(), 0);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

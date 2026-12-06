@@ -15,11 +15,13 @@ function draw(ctx,p){
  var s=p.size;
  if(p.shape==="circle"){ctx.beginPath();ctx.arc(0,0,s*.42,0,6.28);ctx.fill()}
  else if(p.shape==="petal"){ctx.beginPath();ctx.moveTo(0,-s*.6);ctx.quadraticCurveTo(s*.55,0,0,s*.6);ctx.quadraticCurveTo(-s*.55,0,0,-s*.6);ctx.fill()}
+ else if(p.shape==="leaf"){ctx.beginPath();ctx.moveTo(0,-s*.6);ctx.bezierCurveTo(s*.5,-s*.4,s*.5,s*.3,0,s*.6);ctx.bezierCurveTo(-s*.5,s*.3,-s*.5,-s*.4,0,-s*.6);ctx.fill();ctx.strokeStyle="#00000030";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,-s*.5);ctx.lineTo(0,s*.5);ctx.stroke()}
+ else if(p.shape==="snow"){ctx.strokeStyle=p.color;ctx.lineWidth=Math.max(1.4,s*.14);ctx.lineCap="round";ctx.beginPath();for(var k=0;k<3;k++){var t=k*1.047;ctx.moveTo(Math.cos(t)*s*.55,Math.sin(t)*s*.55);ctx.lineTo(-Math.cos(t)*s*.55,-Math.sin(t)*s*.55)}ctx.stroke()}
  else if(p.shape==="star"){ctx.beginPath();for(var i=0;i<10;i++){var r=i%2?s*.25:s*.6,a=i*.628-1.571;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill()}
  else ctx.fillRect(-s*.5,-s*.3,s,s*.6);
  ctx.restore();
 }
-// options: colors, shapes ("rect", "circle", "petal", "star"), count (default 150), seed.
+// options: colors, shapes ("rect", "circle", "petal", "star", "leaf", "snow"), count (default 150), seed.
 // About 30% fire from each bottom corner; the rest fall from the top a moment later.
 function burst(options){
  stop();

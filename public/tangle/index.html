@@ -34,11 +34,12 @@
  try{shared=((JSON.parse(localStorage.getItem("portfolio.settings.v1")||"{}")||{}).accessibility||{}).motion||"system"}catch(e){}
  var device=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
  if(shared==="reduce"||(shared!=="full"&&device&&save.ignoreDeviceReducedMotion!==true))root.classList.add("pref-reduced-motion");
- var theme=window.TangleThemes&&window.TangleThemes.spring;if(!theme)return;
- var dark=window.NTColorMode?NTColorMode.isDark():!!(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
- var p=theme.palette[dark?"dark":"light"];for(var k in p)root.style.setProperty(k,p[k]);
- root.style.setProperty("--tt-strand",theme.strand.idle[dark?"dark":"light"]);
- root.style.setProperty("--tt-strand2",theme.strand.idle2[dark?"dark":"light"]);
+ // The colours of the season played last (saved by the page), so a later season never flashes Spring's.
+ var dark=window.NTColorMode?NTColorMode.isDark():!!(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches),mode=dark?"dark":"light",vars=null;
+ try{vars=(JSON.parse(localStorage.getItem("twinkleTangle.paint")||"null")||{})[mode]}catch(e){}
+ var theme=window.TangleThemes&&window.TangleThemes.spring;
+ if(!vars&&theme){vars={};for(var k in theme.palette[mode])vars[k]=theme.palette[mode][k];vars["--tt-strand"]=theme.strand.idle[mode];vars["--tt-strand2"]=theme.strand.idle2[mode]}
+ if(vars&&typeof vars==="object")for(var v in vars)if(/^--tt-[a-z0-9-]+$/.test(v)&&typeof vars[v]==="string")root.style.setProperty(v,vars[v]);
 })();
 </script>
 <style>
@@ -67,8 +68,13 @@ button{font:inherit;color:inherit}
 #board{display:block;width:360px;height:480px;border-radius:22px;box-shadow:0 0 0 1px var(--tt-board-edge),0 10px 30px #3b2a3f2b;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
 .tt-bottom{display:flex;align-items:flex-end;gap:6px;padding:2px 10px 8px}
 .pup{position:relative;flex:none;width:70px;height:78px;margin:0}
-.pup img{position:absolute;inset:auto 0 0 0;width:100%;height:100%;object-fit:contain;object-position:center bottom;transform-origin:50% 100%;animation:tt-breathe 1.9s ease-in-out infinite;filter:drop-shadow(0 3px 3px #00000030)}
-.pup.pooch img{animation-duration:1.35s}
+.pup-body{position:absolute;inset:0;transform-origin:50% 100%;animation:tt-breathe 1.9s ease-in-out infinite;filter:drop-shadow(0 3px 3px #00000030)}
+.pup.pooch .pup-body{animation-duration:1.35s}
+.pup img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom}
+/* This season's hat or crown, drawn over the picture in the picture's own units. */
+.pup-gear{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.pup-gear.new{animation:tt-gear .6s cubic-bezier(.2,1.6,.4,1) both;transform-origin:50% 10%}
+@keyframes tt-gear{0%{transform:translateY(-30px) scale(.6);opacity:0}100%{transform:none;opacity:1}}
 @keyframes tt-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.025,.965)}}
 .pups-mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;align-items:stretch}
 .bubble{position:relative;margin:0;min-height:44px;padding:7px 11px;border-radius:14px;background:var(--tt-panel);border:1px solid var(--tt-line);font-size:.86em;font-weight:600;line-height:1.3;box-shadow:0 2px 6px #3b2a3f12}
@@ -143,11 +149,26 @@ html.dark-mode #board.lit .dusk{opacity:.22}
 .hint-path{fill:none;stroke:#fff;stroke-width:2.4;stroke-dasharray:3 7;stroke-linecap:round;opacity:.9}
 @keyframes tt-spin{to{transform:rotate(360deg)}}
 .tt-petal{animation:tt-fall var(--d,14s) linear var(--delay,0s) infinite}
+/* Floating particles (fireflies) drift in place and pulse. */
+.tt-float{animation:tt-float var(--d,9s) ease-in-out var(--delay,0s) infinite alternate}
+@keyframes tt-float{0%{transform:translate(var(--x0),var(--y0));opacity:.2}50%{opacity:1}100%{transform:translate(calc(var(--x0) + 18px),calc(var(--y0) - 26px));opacity:.35}}
+/* Parallax: background layers shift a little, nearer ones more, while a lantern is dragged. */
+.layer{transition:transform .5s ease-out}
+/* A new season's scenery rises into place, far layers first. */
+#board.arriving .layer{animation:tt-arrive 1.2s cubic-bezier(.2,.8,.3,1) calc(var(--depth,0) * .35s) both}
+@keyframes tt-arrive{0%{transform:translateY(calc(70px * var(--depth,0)));opacity:calc(1 - var(--depth,0))}100%{transform:none;opacity:1}}
+#sceneDialog{text-align:center;width:min(340px,calc(100vw - 40px))}
+#sceneDialog::backdrop{background:#0a061433}
+.tt-scene-kicker{margin:0;font-size:.8em;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--tt-muted)}
+#sceneTitle{margin:2px 0 6px;font:400 2.4em/1 'Bubblegum Sans','Outfit',sans-serif;color:var(--tt-accent)}
+#sceneDialog[open] #sceneTitle{animation:tt-pop .6s ease .15s both}
+#sceneText{margin:0 0 14px}
+#sceneDialog .tt-btn{width:100%}
 @keyframes tt-fall{0%{transform:translate(var(--x0),-20px) rotate(0)}50%{transform:translate(calc(var(--x0) + 24px),240px) rotate(160deg)}100%{transform:translate(var(--x0),500px) rotate(320deg)}}
 .burst{animation:tt-burst 1.3s cubic-bezier(.2,.7,.3,1) var(--delay,0s) both}
 @keyframes tt-burst{0%{opacity:0;transform:translate(var(--x),var(--y)) scale(.4)}15%{opacity:1}100%{opacity:0;transform:translate(calc(var(--x) + var(--dx)),calc(var(--y) + var(--dy))) scale(1) rotate(200deg)}}
-.pups.dance .pup img{animation:tt-dance .55s ease-in-out infinite alternate}
-.pups.dance .pup.pooch img{animation-delay:-.27s}
+.pups.dance .pup .pup-body{animation:tt-dance .55s ease-in-out infinite alternate}
+.pups.dance .pup.pooch .pup-body{animation-delay:-.27s}
 @keyframes tt-dance{0%{transform:translateY(0) rotate(-7deg) scale(1,1)}100%{transform:translateY(-12px) rotate(7deg) scale(1.03,.97)}}
 /* Win card */
 .tt-win{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));z-index:20;width:min(380px,calc(100vw - 20px));transform:translateX(-50%);padding:16px 16px 14px;border-radius:22px;background:var(--tt-panel);color:var(--tt-ink);border:1px solid var(--tt-line);box-shadow:0 18px 50px #0000004d;text-align:center;animation:tt-rise .45s cubic-bezier(.2,.9,.3,1.15) both}
@@ -197,7 +218,7 @@ dialog::backdrop{background:#1a10264d}
 @media(min-width:700px){.tt-bottom{max-width:560px;margin:0 auto;width:100%}}
 /* Reduced motion: nothing moves on its own; the lights simply come on. */
 html.pref-reduced-motion *,html.pref-reduced-motion *::before,html.pref-reduced-motion *::after{animation:none!important;transition:none!important}
-html.pref-reduced-motion .tt-petal,html.pref-reduced-motion .burst,html.pref-reduced-motion .spark,html.pref-reduced-motion .bloom,html.pref-reduced-motion .tt-confetti{display:none}
+html.pref-reduced-motion .tt-petal,html.pref-reduced-motion .tt-float,html.pref-reduced-motion .burst,html.pref-reduced-motion .spark,html.pref-reduced-motion .bloom,html.pref-reduced-motion .tt-confetti{display:none}
 </style>
 <script src="/feedback-link.js" defer></script><script src="/share.js" defer></script><script src="/update-manager.js" defer></script></head>
 <body class="tangle-page">
@@ -288,12 +309,12 @@ html.pref-reduced-motion .tt-petal,html.pref-reduced-motion .burst,html.pref-red
  </svg>
 </main>
 <div class="tt-bottom pups" id="pups">
- <figure class="pup mack" data-pup="mack"><img src="/images/companions/mack.svg" alt="" width="480" height="599"></figure>
+ <figure class="pup mack" data-pup="mack"><div class="pup-body"><img src="/images/companions/mack.svg" alt="" width="480" height="599"><svg class="pup-gear" id="gearMack" viewBox="0 0 480 599" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></div></figure>
  <div class="pups-mid">
   <p class="bubble" id="bubble" role="status" aria-live="polite"></p>
   <div class="tt-actions"><button class="tt-btn" id="restartBtn" type="button">↺ Start over</button></div>
  </div>
- <figure class="pup pooch" data-pup="pooch"><img src="/images/companions/pooch.svg" alt="" width="480" height="587"></figure>
+ <figure class="pup pooch" data-pup="pooch"><div class="pup-body"><img src="/images/companions/pooch.svg" alt="" width="480" height="587"><svg class="pup-gear" id="gearPooch" viewBox="0 0 480 587" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></div></figure>
 </div>
 
 <section class="tt-win" id="win" hidden aria-labelledby="winTitle" role="dialog">
@@ -308,6 +329,15 @@ html.pref-reduced-motion .tt-petal,html.pref-reduced-motion .burst,html.pref-red
   <div class="dialog-head"><h2 id="levelsTitle">Festival lights</h2><button class="tt-icon" type="button" data-close aria-label="Close">✕</button></div>
   <div id="levelGrid"></div>
   <p class="tt-note" id="levelsNote">Finish a level to open the next one.</p>
+ </div>
+</dialog>
+
+<dialog id="sceneDialog" aria-labelledby="sceneTitle">
+ <div class="dialog-inner">
+  <p class="tt-scene-kicker">A new season</p>
+  <h2 id="sceneTitle">Summer</h2>
+  <p id="sceneText"></p>
+  <button class="tt-btn primary" type="button" data-close autofocus>Let's go!</button>
  </div>
 </dialog>
 
@@ -348,25 +378,49 @@ function applyMotion(){root.classList.toggle("pref-reduced-motion",reduced())}
 if(motionQuery&&motionQuery.addEventListener)motionQuery.addEventListener("change",applyMotion);
 document.addEventListener("portfolio:settings",applyMotion);
 
-/* Theme: colours for the colour mode, background painting, drifting petals. */
+/* Theme: the season's look. Its colours for the colour mode (also saved, so the next visit paints them
+   before anything loads), background layers, drifting particles and what the pups wear. */
+var PAINT_KEY="twinkleTangle.paint";
+function varsFor(t,mode){
+ var v={},p=t.palette[mode];for(var k in p)v[k]=p[k];
+ v["--tt-strand"]=t.strand.idle[mode];v["--tt-strand2"]=t.strand.idle2[mode];v["--tt-strand-gold"]=t.strand.gold[mode];v["--tt-bow"]=t.knot.color[mode];
+ return v;
+}
 function applyTheme(){
- var dark=window.NTColorMode?NTColorMode.isDark():false,p=theme.palette[dark?"dark":"light"];
- for(var k in p)root.style.setProperty(k,p[k]);
- root.style.setProperty("--tt-strand",theme.strand.idle[dark?"dark":"light"]);
- root.style.setProperty("--tt-strand2",theme.strand.idle2[dark?"dark":"light"]);
- root.style.setProperty("--tt-strand-gold",theme.strand.gold[dark?"dark":"light"]);
- root.style.setProperty("--tt-bow",theme.knot.color[dark?"dark":"light"]);
- var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=p["--tt-page"];
+ var dark=window.NTColorMode?NTColorMode.isDark():false,v=varsFor(theme,dark?"dark":"light");
+ for(var k in v)root.style.setProperty(k,v[k]);
+ var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=v["--tt-page"];
  $("colorSelect").value=window.NTColorMode?NTColorMode.mode():"system";
+ try{localStorage.setItem(PAINT_KEY,JSON.stringify({id:theme.id,light:varsFor(theme,"light"),dark:varsFor(theme,"dark")}))}catch(e){}
 }
 document.addEventListener("nt:color-mode",applyTheme);
 function buildScenery(){
- $("scenery").innerHTML=theme.layers.map(function(l){return'<g class="layer" data-layer="'+l.id+'" data-depth="'+l.depth+'">'+l.svg+"</g>"}).join("");
- var parts=$("particles"),pr=theme.particles,rand=R.rng(7);parts.innerHTML="";
+ $("scenery").innerHTML=theme.layers.map(function(l){return'<g class="layer" data-layer="'+l.id+'" data-depth="'+l.depth+'" style="--depth:'+l.depth+'">'+l.svg+"</g>"}).join("");
+ var parts=$("particles"),pr=theme.particles,rand=R.rng(7),float=pr.motion==="float";parts.innerHTML="";
  for(var i=0;i<pr.count;i++){
-  var g=el("g",{class:"tt-petal",fill:pr.colors[i%pr.colors.length],opacity:".85"},parts);
+  var g=el("g",{class:float?"tt-float":"tt-petal",fill:pr.colors[i%pr.colors.length],color:pr.colors[i%pr.colors.length],opacity:".85"},parts);
   g.innerHTML=pr.svg;
-  g.style.setProperty("--x0",Math.round(rand()*340+10)+"px");g.style.setProperty("--d",(11+rand()*9).toFixed(1)+"s");g.style.setProperty("--delay",(-rand()*20).toFixed(1)+"s");
+  g.style.setProperty("--x0",Math.round(rand()*340+10)+"px");g.style.setProperty("--y0",Math.round(rand()*300+60)+"px");
+  g.style.setProperty("--d",((float?6:11)+rand()*(float?6:9)).toFixed(1)+"s");g.style.setProperty("--delay",(-rand()*20).toFixed(1)+"s");
+ }
+}
+function dressPups(fresh){
+ [["gearMack","mack"],["gearPooch","pooch"]].forEach(function(p){
+  var svg=$(p[0]);svg.innerHTML=(theme.dogs&&theme.dogs[p[1]])||"";
+  svg.classList.remove("new");if(fresh){void svg.getBoundingClientRect();svg.classList.add("new")}
+ });
+}
+function useTheme(t,fresh){
+ if(t===theme&&$("scenery").firstChild)return;
+ theme=t;applyTheme();buildScenery();dressPups(fresh);
+ if(fresh&&!reduced()){board.classList.remove("arriving");void board.getBoundingClientRect();board.classList.add("arriving");setTimeout(function(){board.classList.remove("arriving")},1800)}
+}
+/* Parallax while dragging: layers lean away from the lantern a few units, nearer layers more. */
+function parallax(p){
+ var layers=$("scenery").children;
+ for(var i=0;i<layers.length;i++){
+  var d=+layers[i].getAttribute("data-depth")||0,on=p&&!reduced();
+  layers[i].style.transform=on?"translate("+(-(p[0]-180)/180*7*d).toFixed(1)+"px,"+(-(p[1]-240)/240*4*d).toFixed(1)+"px)":"";
  }
 }
 
@@ -478,7 +532,8 @@ var LINES={
   obstacles:["Mack","Keep the strands clear of the fountains and trees."],stretch:["Pooch","Dashed strands are stretched too far. Bring their lanterns closer."],
   knots:["Mack","Tap a bow to swap where its two strands go."]},
  hook:["Mack","That one's hung on a hook. It won't budge!"],
- clear:["Mack","No more crossings! Lights on!"]
+ clear:["Mack","No more crossings! Lights on!"],
+ clearAll:["Mack","All untangled! Lights on!"]
 };
 function say(who,text){$("bubble").innerHTML="<strong>"+who+":</strong> "+text}
 /* The shared "Mack & Pooch moments" setting also quiets their speech bubble here. */
@@ -511,19 +566,31 @@ function showIdeas(list,fresh){
  $("ideaDialog").showModal();
 }
 $("ideaBtn").addEventListener("click",function(){if(L)showIdeas(ideasOf(L),false)});
+var ideasAfterScene=[];
+function showScene(ideas){
+ ideasAfterScene=ideas;
+ $("sceneTitle").textContent=theme.welcome.title;$("sceneText").textContent=theme.welcome.text;
+ $("sceneDialog").showModal();
+}
+$("sceneDialog").addEventListener("close",function(){var next=ideasAfterScene;ideasAfterScene=[];if(next.length)showIdeas(next,true)});
 
 /* Levels. Spring's levels come with the page; each later season's file loads the first time it is needed
    (and the next season's starts loading near the end of the one being played). */
-var seasonLoads={};
-function ensureSeason(season){
- if(R.getLevel(season.from))return Promise.resolve();
- if(!seasonLoads[season.id])seasonLoads[season.id]=new Promise(function(done,fail){
-  var tag=document.createElement("script");tag.src=season.file;tag.async=true;
-  tag.onload=function(){R.getLevel(season.from)?done():fail()};
-  tag.onerror=function(){delete seasonLoads[season.id];tag.remove();fail()};
+var scriptLoads={};
+function loadScript(src,ready){
+ if(ready())return Promise.resolve();
+ if(!scriptLoads[src])scriptLoads[src]=new Promise(function(done,fail){
+  var tag=document.createElement("script");tag.src=src;tag.async=true;
+  tag.onload=function(){ready()?done():fail()};
+  tag.onerror=function(){delete scriptLoads[src];tag.remove();fail()};
   document.head.appendChild(tag);
  });
- return seasonLoads[season.id];
+ return scriptLoads[src];
+}
+// A season needs its levels; its look is nice to have (without it the level plays in Spring's).
+function ensureSeason(season){
+ var look=loadScript(season.theme,function(){return!!(window.TangleThemes&&window.TangleThemes[season.id])}).catch(function(){});
+ return Promise.all([loadScript(season.file,function(){return!!R.getLevel(season.from)}),look]);
 }
 var loadingTo=0;
 function loadLevel(n,resume){
@@ -539,6 +606,10 @@ function loadLevel(n,resume){
 function levelLabel(l){return R.seasonOf(l.n).name+" · Level "+l.n+" · "+l.name}
 function showLevel(n,resume){
  loadingTo=0;L=R.getLevel(n)||R.getLevel(1);n=L.n;rules=R.rulesFor(L);
+ var season=R.seasonOf(n),newSeason=save.seasonsSeen.indexOf(season.id)<0;
+ if(newSeason){save.seasonsSeen=save.seasonsSeen.concat(season.id);persist()}
+ var welcome=newSeason&&season.id!=="spring";
+ useTheme((window.TangleThemes&&window.TangleThemes[season.id])||window.TangleThemes.spring,welcome);
  var cur=save.current,startKnots=(L.knotStart||[]).slice();
  var ok=resume&&cur&&cur.level===n&&cur.pos.length===L.start.length&&cur.pos.every(function(p,i){return R.fits(cur.pos,i,p,rules)&&(!isFixed(i)||(p[0]===L.start[i][0]&&p[1]===L.start[i][1]))})
   &&(cur.knots||[]).length===startKnots.length;
@@ -556,8 +627,10 @@ function showLevel(n,resume){
  if(n===1&&!save.introSeen){say(LINES.intro[0],LINES.intro[1]);showIntroHint()}
  else if(ideas.length){var tip=LINES.idea[(fresh[0]||ideas[(n-1)%ideas.length])];say(tip[0],tip[1])}
  else{var line=LINES.start[(n-1)%LINES.start.length];say(line[0],line[1])}
- if(fresh.length){save.ideasSeen=save.ideasSeen.concat(fresh);persist();showIdeas(fresh,true)}
- var season=R.seasonOf(n),next=R.SEASONS[R.SEASONS.indexOf(season)+1];
+ if(fresh.length){save.ideasSeen=save.ideasSeen.concat(fresh);persist()}
+ // A new season opens with its welcome; the new idea's card follows when it is closed.
+ if(welcome)showScene(fresh);else if(fresh.length)showIdeas(fresh,true);
+ var next=R.SEASONS[R.SEASONS.indexOf(season)+1];
  if(next&&season.to-n<3)ensureSeason(next).catch(function(){});
 }
 function showIntroHint(){
@@ -593,14 +666,14 @@ board.addEventListener("pointermove",function(e){
  if(!drag||e.pointerId!==drag.id)return;
  var p=toBoard(e),i=drag.i;
  pos[i]=R.placeLantern(pos,i,[p[0]+drag.off[0],p[1]+drag.off[1]],pos[i],rules);
- schedule();
+ schedule();parallax(pos[i]);
  var zero=R.countCrossings(pos,edges,rules)===0;
  if(zero&&!drag.zero)say(LINES.almost[0],LINES.almost[1]);
  drag.zero=zero;
 });
 function endDrag(e){
  if(!drag||e.pointerId!==drag.id)return;
- var d=drag;drag=null;d.g.classList.remove("lifted");
+ var d=drag;drag=null;d.g.classList.remove("lifted");parallax(null);
  if(Math.hypot(pos[d.i][0]-d.from[0],pos[d.i][1]-d.from[1])>3)moves++;
  if(pending){cancelAnimationFrame(pending);pending=0}
  afterMove();
@@ -645,7 +718,7 @@ function depths(){
 function burst(){
  var w=theme.win,rand=R.rng(Date.now()%100000);fxG.innerHTML="";
  for(var i=0;i<36;i++){
-  var p=pos[i%pos.length],g=el("g",{class:"burst",fill:w.colors[i%w.colors.length]},fxG);g.innerHTML=w.svg;
+  var p=pos[i%pos.length],g=el("g",{class:"burst",fill:w.colors[i%w.colors.length],color:w.colors[i%w.colors.length]},fxG);g.innerHTML=w.svg;
   g.style.setProperty("--x",p[0]+"px");g.style.setProperty("--y",p[1]+"px");
   g.style.setProperty("--dx",Math.round((rand()-.5)*160)+"px");g.style.setProperty("--dy",Math.round(-40-rand()*140)+"px");g.style.setProperty("--delay",(rand()*.3).toFixed(2)+"s");
  }
@@ -670,7 +743,7 @@ function win(){
  var n=L.n,paws=R.pawsFor(moves,L.par),firstTime=!save.best[n];
  R.recordWin(save,n,moves,paws);save.introSeen=true;save.level=Math.min(n+1,levelTotal());persist();
  track("level_complete",{level:n,moves:moves,seconds:levelStartedAt?Math.round((Date.now()-levelStartedAt)/1000):0,paws:paws,par:L.par,kind:firstTime?"first":"replay"});
- hintG.innerHTML="";say(LINES.clear[0],LINES.clear[1]);
+ hintG.innerHTML="";var done=rules.obstacles||rules.stretch?LINES.clearAll:LINES.clear;say(done[0],done[1]);
  if(reduced()){sag=0;render();board.classList.add("lit");lightAll();$("pups").classList.add("dance");showWin(paws);return}
  var t0=performance.now();
  (function pull(now){var t=Math.min(1,(now-t0)/380);sag=1-t*t*(3-2*t);render();if(t<1)requestAnimationFrame(pull);else runSpark()})(t0);
@@ -761,7 +834,7 @@ function fit(){
 }
 if(window.ResizeObserver)new ResizeObserver(fit).observe($("boardWrap"));else addEventListener("resize",fit);
 
-applyMotion();applyTheme();buildScenery();fit();
+applyMotion();fit();
 loadLevel(save.level,true);
 /* Read-only view of the board for tests. */
 window.TwinkleTangle={state:function(){if(!L)return null;return{level:L.n,moves:moves,won:won,crossings:R.countCrossings(pos,edges,rules),knots:knots.slice(),pos:pos.map(function(p){return p.slice()})}}};

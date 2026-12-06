@@ -12,8 +12,8 @@ Route `/tangle/`, game ID `twinkleTangle`, save key `twinkleTangle`, analytics s
 |---|---|---|
 | 1. Prototype | Board, drag, crossing detection, win animation, 10 Spring levels, placeholder art, home page card | Done |
 | 2. Generator + validator | All 120 levels from the seeded table, paws/par, difficulty curve report | Done |
-| 3. Mechanics | Fixed lanterns, two colours, obstacles, stretch limit, bow knots, each with an intro | Built, in review |
-| 4. Theme system + four seasons | Theme files, parallax, particles, season-change scenes | |
+| 3. Mechanics | Fixed lanterns, two colours, obstacles, stretch limit, bow knots, each with an intro | Done |
+| 4. Theme system + four seasons | Theme files, parallax, particles, season-change scenes | Built, in review |
 | 5. Mack & Pooch + incentives | Hints, reactions, festival map, outfits, stickers, daily puzzle, milestones | |
 | 6. Polish | Accessibility, Reduce Motion, low-end phones, analytics, README | |
 
@@ -25,9 +25,10 @@ Route `/tangle/`, game ID `twinkleTangle`, save key `twinkleTangle`, analytics s
 | `public/tangle/rules.js` | Rules shared by the page, generator and tests: board size, spacing, crossings, moving a lantern, paws, par estimate, best single move, save format |
 | `public/tangle/levels/<season>.js` | Generated levels, one file per season of 30 (never edit by hand). Spring loads with the page; a later season's file loads the first time one of its levels opens, and the next season's starts loading two levels before the end of the current one |
 | `public/tangle/confetti.js` | Full-screen confetti for a win (colours and shapes from the theme) |
-| `public/tangle/themes/spring.js` | The Spring theme: palette (light and dark), strand and lantern art, background layers, obstacles, particles, win burst, dog accessories |
+| `public/tangle/themes/<season>.js` | One theme per season: palette (light and dark), strand, bow and lantern art, background layers, obstacles, particles, win burst and confetti, welcome card, what the pups wear. The field list is at the top of `spring.js` |
 | `tools/twinkle-tangle/generate-levels.mjs` | Level generator; `--check` fails if a level file is out of step |
 | `tools/twinkle-tangle/report.mjs` | Writes `design/twinkle-tangle-difficulty.html`: lanterns, crossings and par for every level |
+| `tests/tangle-themes.test.mjs` | Every theme has every field, readable text colours in both modes, art that only uses its palette |
 | `tests/tangle-rules.test.mjs` | Rules, every level solvable and in range, files match the generator, the difficulty curve's shape, saves |
 
 ## Rules as built
@@ -103,18 +104,39 @@ shipped. The whole run takes about 30 seconds.
 
 ## Themes
 
-A season is a theme file plus art; see the field list at the top of `themes/spring.js`. A new world
-(forest, space, cozy home) is a new file registering `TangleThemes.<id>` with the same fields and a
-`season` value in the level table. Phase 4 adds lazy loading (only the current season's file loads) and
-parallax using each layer's `depth`. Theme SVG uses `style="fill:var(--tt-…)"`, not `fill="var(…)"`:
-presentation attributes do not read CSS variables.
+A season is only a theme file; the board, rules and page never change for a new one. `TangleRules.SEASONS`
+lists each season's level file and theme file (written out in full so the offline precache finds them).
+Spring's theme comes with the page; a later season's theme loads together with its levels, the first
+time one of them opens. If a theme cannot load, its levels play in Spring's look.
+
+| Season | Look | Lanterns | Particles | Confetti | Pups wear |
+|---|---|---|---|---|---|
+| Spring | Blossom garden at dusk | Paper lanterns | Falling petals | Petals, stars | Daisy crowns |
+| Summer | Seaside fair: sunny day (light), warm night (dark), lighthouse, sailboat, beach umbrella | Striped round lanterns | Floating fireflies | Circles, stars | Straw sun hats |
+| Autumn | Harvest farm under a big moon, barn, scarecrow, orchard, pumpkins | Pumpkin lanterns | Falling leaves | Leaves | A maple leaf by the ear |
+| Winter | Snowy night, cabin, snowy pines, snowman | Glass lanterns with snow caps | Falling snow | Snowflakes, stars | Bobble hats |
+
+- **Colours.** Each theme's palette has the same names in light and dark mode (tested, with WCAG contrast
+  for every kind of text). The page saves the current season's colours as `twinkleTangle.paint` (this
+  device only), so the next visit paints them before any script loads, without a flash of Spring.
+- **Parallax.** While a lantern is dragged, the background layers lean a few units away from it, nearer
+  layers (higher `depth`) more; they ease back when it is let go. Off under reduced motion.
+- **Season change.** The first level of a new season opens with a welcome card (the theme's `welcome`) while
+  the scenery rises into place, far layers first, and the pups' new outfits drop on. The season's new idea
+  card follows. Seen seasons are saved in `seasonsSeen`. Reduced motion: the card only.
+- **Pups' outfits.** Drawn as SVG over the companion pictures in each picture's own units (Mack 480 × 599,
+  Pooch 480 × 587), inside the same wrapper that breathes and dances, so they move together.
+- **A new world** (forest, space, cozy home) is a new theme file with the same fields, a `SEASONS` entry
+  and its levels. Theme SVG uses `style="fill:var(--tt-…)"`, not `fill="var(…)"`: presentation
+  attributes do not read CSS variables (tested).
 
 ## Mack & Pooch
 
-The pups are the shared companion art (`/images/companions/mack.svg`, `pooch.svg`) in `<figure class="pup">`
-wrappers that do the breathing squish (Mack 1.9 s, Pooch 1.35 s, anchored at the paws) and the win dance.
+The pups are the shared companion art (`/images/companions/mack.svg`, `pooch.svg`). Each sits in a
+`<figure class="pup">` whose `.pup-body` wrapper does the breathing squish (Mack 1.9 s, Pooch 1.35 s,
+anchored at the paws) and the win dance, and holds the picture and the season's outfit (`.pup-gear`).
 `public/companion-art.js` swaps to the still art under reduced motion. To use layered art later, replace
-the `<img>` inside each figure with the inline SVG; the figure keeps the motion, and the layer IDs follow
+the `<img>` with the inline SVG; the wrapper keeps the motion, and the layer IDs follow
 the swap contract in `docs/COMPANION-ASSET-PIPELINE.md`. The shared "Mack & Pooch moments" switch also
 hides their speech bubble here.
 
@@ -129,9 +151,9 @@ burst, the lights come on at once and the win card appears straight away.
 
     { "v": 1, "level": 2, "unlocked": 2, "best": { "1": { "paws": 3, "moves": 1 } }, "totalPaws": 3,
       "current": { "level": 2, "pos": [[x, y], …], "moves": 0, "knots": [1, 0] }, "introSeen": true,
-      "ideasSeen": ["fixed"], "ignoreDeviceReducedMotion": false }
+      "ideasSeen": ["fixed"], "seasonsSeen": ["spring"], "ignoreDeviceReducedMotion": false }
 
-Phase 3 added `ideasSeen` and `current.knots` with defaults (an older save reads as "no cards seen yet,
+Phase 3 added `ideasSeen` and `current.knots`, and Phase 4 `seasonsSeen`, each with a default (an older save reads as "no cards seen yet,
 no bows"), so the version stays 1.
 
 `TangleRules.readSave` reads any older or damaged save field by field and keeps fields it does not know,

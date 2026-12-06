@@ -254,11 +254,12 @@ function bestMove(points,edges,rules){
 
 // Seasons, 30 levels each. Each season's levels live in their own file (written out in full here so
 // the offline precache finds them) and register themselves with addLevels when loaded.
+// Each season's look is a theme file (public/tangle/themes/<id>.js), loaded with its levels.
 var SEASONS=[
- {id:"spring",name:"Spring",from:1,to:30,file:"/tangle/levels/spring.js"},
- {id:"summer",name:"Summer",from:31,to:60,file:"/tangle/levels/summer.js"},
- {id:"autumn",name:"Autumn",from:61,to:90,file:"/tangle/levels/autumn.js"},
- {id:"winter",name:"Winter",from:91,to:120,file:"/tangle/levels/winter.js"}
+ {id:"spring",name:"Spring",from:1,to:30,file:"/tangle/levels/spring.js",theme:"/tangle/themes/spring.js"},
+ {id:"summer",name:"Summer",from:31,to:60,file:"/tangle/levels/summer.js",theme:"/tangle/themes/summer.js"},
+ {id:"autumn",name:"Autumn",from:61,to:90,file:"/tangle/levels/autumn.js",theme:"/tangle/themes/autumn.js"},
+ {id:"winter",name:"Winter",from:91,to:120,file:"/tangle/levels/winter.js",theme:"/tangle/themes/winter.js"}
 ];
 var levels=[];
 function addLevels(list){if(Array.isArray(list))list.forEach(function(l){if(l&&l.n>=1)levels[l.n-1]=l})}
@@ -268,7 +269,7 @@ function seasonOf(n){for(var i=0;i<SEASONS.length;i++)if(n>=SEASONS[i].from&&n<=
 
 // Saved game, versioned. Older or damaged saves are read back field by field so an update never loses
 // progress; unknown fields are kept for later versions.
-function freshSave(){return{v:SAVE_VERSION,level:1,unlocked:1,best:{},current:null,ignoreDeviceReducedMotion:false,introSeen:false,ideasSeen:[],totalPaws:0}}
+function freshSave(){return{v:SAVE_VERSION,level:1,unlocked:1,best:{},current:null,ignoreDeviceReducedMotion:false,introSeen:false,ideasSeen:[],seasonsSeen:[],totalPaws:0}}
 function readSave(raw){
  var s=raw,out=freshSave();
  if(typeof raw==="string"){try{s=JSON.parse(raw)}catch(e){s=null}}
@@ -288,7 +289,9 @@ function readSave(raw){
    knots:Array.isArray(c.knots)?c.knots.map(function(k){return k===1?1:0}):[]};
  out.ignoreDeviceReducedMotion=s.ignoreDeviceReducedMotion===true;
  out.introSeen=s.introSeen===true;
- out.ideasSeen=Array.isArray(s.ideasSeen)?s.ideasSeen.filter(function(m,i,all){return typeof m==="string"&&all.indexOf(m)===i}):[];
+ var names=function(v){return Array.isArray(v)?v.filter(function(m,i,all){return typeof m==="string"&&all.indexOf(m)===i}):[]};
+ out.ideasSeen=names(s.ideasSeen);
+ out.seasonsSeen=names(s.seasonsSeen);
  out.v=SAVE_VERSION;
  return out;
 }

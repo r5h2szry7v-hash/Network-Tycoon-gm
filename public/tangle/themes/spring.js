@@ -2,6 +2,7 @@
 // code never change for a new world. Every theme registers one object with the same fields:
 //
 //   id, name                  theme id (matches the level table's `season`) and the name players see
+//   welcome                   title and line for the card that opens the season (not shown for Spring)
 //   palette.light / .dark     page and board colours for each colour mode (CSS custom properties)
 //   strand                    idle cord colour per mode, bulb colours when lit, glow, thickness; idle2 and
 //                             lit2 for the second (blue) strands of two-colour levels
@@ -11,18 +12,25 @@
 //   layers                    background painting, back to front: SVG markup on the 360 x 480 board,
 //                             `depth` 0 (far) to 1 (near) for parallax
 //   obstacles                 SVG markup for each obstacle kind (fountain, tree, gazebo), drawn at 0,0
-//   particles                 ambient drifting bits: kind, how many, colours
+//   particles                 ambient drifting bits: kind, motion ("fall" from the top, or "float" in
+//                             place, like fireflies), how many, colours, SVG markup for one
 //   win                       the burst shown when the lights come on: SVG markup for one piece, its
 //                             colours, and the full-screen confetti (colours; shapes rect, circle, petal,
-//                             star; how many pieces)
-//   dogs                      accessory overlays for Mack and Pooch (null for none)
+//                             star, leaf, snow; how many pieces)
+//   dogs                      what Mack and Pooch wear this season: SVG markup in each pup picture's own
+//                             units (Mack 480 x 599, Pooch 480 x 587, origin top left), or null
 //
 // The art here is clean placeholder vector art, meant to be swapped for finished art later.
 (function(root){
 "use strict";
 var themes=root.TangleThemes=root.TangleThemes||{};
+function crown(spots){
+ return'<g>'+'<path d="M'+spots.map(function(p){return p.join(" ")}).join("L")+'" fill="none" stroke="#5f9a4a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'+
+  spots.map(function(p,i){var c=["#ffffff","#ffc2d6","#fff1a8"][i%3];return'<g transform="translate('+p[0]+" "+p[1]+')"><circle cx="-11" r="11" fill="'+c+'"/><circle cx="11" r="11" fill="'+c+'"/><circle cy="-11" r="11" fill="'+c+'"/><circle cy="11" r="11" fill="'+c+'"/><circle r="8" fill="#f3a63b"/></g>'}).join("")+"</g>";
+}
 themes.spring={
  id:"spring",name:"Spring",
+ welcome:{title:"Spring!",text:"Blossoms are out and the festival lights are in a knot. Let's untangle them!"},
  palette:{
   light:{"--tt-page":"#fff6ec","--tt-page2":"#fde7f0","--tt-ink":"#3b2a3f","--tt-muted":"#7a6479","--tt-panel":"#ffffff","--tt-line":"#3b2a3f1f",
    "--tt-accent":"#c23a66","--tt-accent-ink":"#ffffff","--tt-sky-top":"#b9a4e8","--tt-sky-mid":"#f2b6c9","--tt-sky-low":"#ffd9b0",
@@ -67,9 +75,10 @@ themes.spring={
   tree:'<g><path d="M0 18V0" style="stroke:var(--tt-trunk)" stroke-width="6"/><circle cy="-8" r="20" style="fill:var(--tt-blossom)"/></g>',
   gazebo:'<g><path d="M-26 16h52M-22 16V-6M22 16V-6" stroke="#fff" stroke-width="4"/><path d="M-30-6L0-26 30-6z" style="fill:var(--tt-accent)"/></g>'
  },
- particles:{kind:"blossom",count:10,colors:["#ffc2d6","#ffe1ea","#ffd6a5"],svg:'<path d="M0-4C2-4 4-2 4 0S2 4 0 4-4 2-4 0-2-4 0-4Z"/>'},
+ particles:{kind:"blossom",motion:"fall",count:10,colors:["#ffc2d6","#ffe1ea","#ffd6a5"],svg:'<path d="M0-4C2-4 4-2 4 0S2 4 0 4-4 2-4 0-2-4 0-4Z"/>'},
  win:{svg:'<path d="M0-6C3-6 6-3 6 0S3 6 0 6-6 3-6 0-3-6 0-6Z"/>',colors:["#ff8fab","#ffd166","#ffc2d6","#ffffff"],
   confetti:{colors:["#ff8fab","#ffd166","#8fd3ff","#b8f2a6","#d7a6ff","#ffc2d6","#ffffff"],shapes:["rect","rect","petal","circle","star"],count:240}},
- dogs:{mack:null,pooch:null}
+ // A daisy crown, drawn in each pup picture's own units (Mack 480 x 599, Pooch 480 x 587).
+ dogs:{mack:crown([[140,78],[192,50],[255,40],[318,50],[372,76]]),pooch:crown([[166,62],[212,40],[258,32],[304,40],[350,62]])}
 };
 })(typeof window==="undefined"?globalThis:window);

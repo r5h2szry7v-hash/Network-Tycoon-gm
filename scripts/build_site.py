@@ -67,7 +67,7 @@ def source_checks():
     log("Validate Daily Puzzle Pack")
     run("node", "--test", "tools/daily-puzzle-pack/puzzles.test.mjs")
     log("Test the Match Garden, Critter Rescue, Starlight and Twinkle Tangle rules (and Twinkle Tangle's levels)")
-    run("node", "--test", "tests/match-rules.test.mjs", "tests/rescue-rules.test.mjs", "tests/starlight-rules.test.mjs", "tests/tangle-rules.test.mjs")
+    run("node", "--test", "tests/match-rules.test.mjs", "tests/rescue-rules.test.mjs", "tests/starlight-rules.test.mjs", "tests/tangle-rules.test.mjs", "tests/tangle-themes.test.mjs")
     log("Check Mack and Pooch art matches its build")
     run(sys.executable, "tools/companion-art/build.py", "--check")
     log("Check Network Tycoon index.html matches tycoon-src")
