@@ -8,8 +8,8 @@
  var NS="http://www.w3.org/2000/svg",SPACING=46,SHAPE_SCALE=.19,GOLDEN=137.50776405003785*Math.PI/180;
  function place(number){var r=SPACING*Math.sqrt(number-.5),a=number*GOLDEN;return {x:r*Math.cos(a),y:r*Math.sin(a)}}
  function el(tag,attrs){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);return e}
- function drawShape(level,number,status,isHere){
-  var p=place(number),g=el("g",{"class":"sky-shape sky-"+status+(isHere?" sky-here":"")+(level.stars?" sky-picture":""),"data-number":number,transform:"translate("+p.x.toFixed(1)+" "+p.y.toFixed(1)+") scale("+SHAPE_SCALE+") translate(-180 -180)"});
+ function drawShape(level,number,status,isHere,at){
+  var p=at||place(number),g=el("g",{"class":"sky-shape sky-"+status+(isHere?" sky-here":"")+(level.stars?" sky-picture":""),"data-number":number,transform:"translate("+p.x.toFixed(1)+" "+p.y.toFixed(1)+") scale("+SHAPE_SCALE+") translate(-180 -180)"});
   g.appendChild(el("circle",{cx:180,cy:180,r:175,"class":"sky-hit"}));
   if(level.stars){
    if(status==="found")(level.art||[]).forEach(function(item){g.appendChild(el("path",item.fill?{d:item.d,fill:item.fill,"class":"sky-art"}:{d:item.d,fill:"none",stroke:item.stroke,"stroke-width":item.width||8,"stroke-linecap":"round","class":"sky-art"}))});
@@ -33,7 +33,7 @@
   if(unlocked("comet")){var comet=el("g",{"class":"sky-comet",transform:"translate("+(-reach*.55).toFixed(1)+" "+(-reach*.62).toFixed(1)+") rotate(28)"});comet.appendChild(el("path",{d:"M0 0 C-40 -6 -90 -4 -150 0 C-90 4 -40 6 0 0 Z","class":"sky-comet-tail"}));comet.appendChild(el("circle",{cx:0,cy:0,r:5,"class":"sky-comet-head"}));world.appendChild(comet)}
   for(var n=1;n<=highest;n++)world.appendChild(drawShape(getLevel(n),n,n<highest?"found":"next",n===current));
   // Keepsakes (finished seasonal pictures and star letters) sit in a ring just outside the spiral.
-  keepsakes.forEach(function(level,i){var r=ring+(i%2?28:0),a=-Math.PI/2+i*82/ring,g=drawShape(level,0,"found",false);g.setAttribute("transform","translate("+(r*Math.cos(a)).toFixed(1)+" "+(r*Math.sin(a)).toFixed(1)+") scale("+SHAPE_SCALE+") translate(-180 -180)");g.removeAttribute("data-number");g.setAttribute("data-keepsake",i);g.classList.add("sky-keepsake");world.appendChild(g)});
+  keepsakes.forEach(function(level,i){var r=ring+(i%2?28:0),a=-Math.PI/2+i*82/ring,g=drawShape(level,0,"found",false,{x:r*Math.cos(a),y:r*Math.sin(a)});g.removeAttribute("data-number");g.setAttribute("data-keepsake",i);g.classList.add("sky-keepsake");world.appendChild(g)});
   var decorLayer=el("g",{});world.appendChild(decorLayer);
   function drawDecor(){
    decorLayer.innerHTML="";
