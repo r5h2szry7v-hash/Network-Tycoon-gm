@@ -78,7 +78,7 @@ test("unlocks: what the message announces is exactly what unlocks at that shape"
 test("a saved game is read back with anything missing or broken replaced by the defaults", () => {
   const fresh = S.loadState({});
   assert.deepEqual({...fresh, colorStudio: undefined}, {theme: "Deep Orbit", level: 1, highestLevel: 1, starStyle: "Quiet",
-    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, numberStars: false, unlockSeen: 1, newUnlock: false, skyDecor: {}, picturesFrom: 2, driftFrom: 101, packStarts: {"more-constellations": 42, "ocean-friends": 82, "space-travel": 122, "cozy-things": 162, "animals": 202, "two-part": 242}, colorStudio: undefined});
+    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, numberStars: false, unlockSeen: 1, newUnlock: false, skyDecor: {}, picturesFrom: 2, driftFrom: 101, packStarts: {"more-constellations": 42, "ocean-friends": 82, "space-travel": 122, "cozy-things": 162, "animals": 202, "two-part": 242, "finish-the-picture": 282}, colorStudio: undefined});
   assert.deepEqual(fresh.colorStudio, {scene: 0, selectedColor: 0, guided: false, fills: {}});
   assert.deepEqual(S.loadState(null), fresh);
   const broken = S.loadState({level: "x", highestLevel: -4, colorStudio: {scene: 99, selectedColor: -2, fills: 5}});
@@ -147,6 +147,7 @@ test("each star picture is a path through its stars that never traces the same l
         edges.add(key);
       }
     }
+    if (picture.prelit) assert.ok(level.prelit > 0 && level.prelit < .8, `${picture.id} leaves most of the picture to finish`);
     assert.ok(picture.fact && picture.art.length, `${picture.id} has a fact and a drawing`);
   }
 });
