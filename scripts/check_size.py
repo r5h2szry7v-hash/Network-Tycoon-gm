@@ -2,6 +2,8 @@
 (src/href, imports, import(), @import), counted gzip-compressed as Firebase serves them. Images and fonts
 are not counted: they load as the page needs them and are cached for a day.
 
+Each page also reports its first visit: only what its tags load straight away (see first_visit_weight).
+
 Limits live in scripts/size-budgets.json (KB). scripts/build_site.py runs this after staging and fails
 the build when a page goes over; raise a limit there, deliberately, when a page grows for a reason.
 
@@ -9,6 +11,7 @@ the build when a page goes over; raise a limit there, deliberately, when a page 
 """
 import gzip
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -33,6 +36,29 @@ def page_weight(site, page):
     return total, sorted(seen)
 
 
+EAGER_HTML = re.compile(r"<(?:script|link)\b[^>]*$")
+EAGER_IMPORT = re.compile(r"(?:\bfrom|(?:^|[;\n])\s*import)\s*$")
+
+
+def first_visit_weight(site, page):
+    """Compressed bytes of what a first visit downloads straight away: the page, the scripts and stylesheets its
+    tags name, and their static imports. Files fetched later (by script, or import()) are left out. Reported
+    only; the limits in size-budgets.json still count everything a page can reach."""
+    seen, queue = set(), [page]
+    while queue:
+        path = queue.pop()
+        if path in seen:
+            continue
+        seen.add(path)
+        text = site.file(path).read_text(encoding="utf-8", errors="ignore")
+        kind, base_dir = site.kind(path), path.rsplit("/", 1)[0] + "/"
+        for m, ref in site.refs(text, kind, base_dir, hashed=True):
+            before = text[max(0, m.start() - 300):m.start()]
+            if kind == "css" or (kind == "html" and EAGER_HTML.search(before)) or (kind in ("script", "module") and EAGER_IMPORT.search(before)):
+                queue.append(ref)
+    return sum(len(gzip.compress(site.file(p).read_bytes(), 6)) for p in seen)
+
+
 def check(root, enforce=True):
     site = Site(root)
     budgets = json.loads(BUDGETS.read_text())
@@ -40,7 +66,8 @@ def check(root, enforce=True):
     for page, limit_kb in budgets.items():
         weight, files = page_weight(site, page)
         kb = weight / 1024
-        print(f"  {page:24} {kb:7.1f} KB of {limit_kb} KB  ({len(files)} files)")
+        first = first_visit_weight(site, page) / 1024
+        print(f"  {page:24} {kb:7.1f} KB of {limit_kb} KB  ({len(files)} files; first visit {first:.1f} KB)")
         if kb > limit_kb:
             over.append(f"{page} is {kb:.1f} KB, over its {limit_kb} KB limit")
     if over and enforce:
