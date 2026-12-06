@@ -29,6 +29,7 @@ GAME_PAGES = {
     "paws": "paws/index.html",
     "rescue": "rescue/index.html",
     "starlight": "starlight/index.html",
+    "tangle": "tangle/index.html",
     "tinker": "tinker/index.html",
     "tycoon": "tycoon/index.html",
 }

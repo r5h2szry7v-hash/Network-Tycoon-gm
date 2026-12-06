@@ -7,7 +7,7 @@ import test from "node:test";
 import {launchBrowser, siteUrl} from "./helpers/site.mjs";
 
 const base = await siteUrl();
-const PAGES = ["/", "/daily/", "/tycoon/", "/paws/", "/flow/", "/match/", "/tinker/", "/rescue/", "/starlight/"];
+const PAGES = ["/", "/daily/", "/tycoon/", "/paws/", "/flow/", "/match/", "/tinker/", "/rescue/", "/starlight/", "/tangle/"];
 const HASHED = /\.v-[0-9a-f]{10}\.(?:js|mjs|css)$/;
 
 let browser;

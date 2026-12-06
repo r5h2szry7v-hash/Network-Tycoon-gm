@@ -6,8 +6,9 @@ container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 
 | Event | When it fires | Parameters |
 |---|---|---|
-| `game_start` | Once per page visit, when play starts (Flow, Match, Paws: real level start; other games: first tap or key) | `game`, `level` |
-| `level_complete` | A level is won (Flow, Match, Paws, Tinker, Starlight). Starlight: `level` is the shape number and `seconds` is the time from the first touch on that shape to finishing it. Tinker: `moves` is how many times Run was pressed on that level, `seconds` is time since the board was shown this visit, `kind` is `first` (first clear) or `replay` | `game`, `level`, `moves`, `seconds`, `kind` (Tinker) |
+| `game_start` | Once per page visit, when play starts (Flow, Match, Paws, Twinkle Tangle: real level start; other games: first tap or key) | `game`, `level` |
+| `level_start` | Twinkle Tangle: the first lantern touched on a level (so a level only counts once it is played); `par` is the move count for 3 paws | `game`, `level`, `par` |
+| `level_complete` | A level is won (Flow, Match, Paws, Tinker, Starlight). Starlight: `level` is the shape number and `seconds` is the time from the first touch on that shape to finishing it. Tinker: `moves` is how many times Run was pressed on that level, `seconds` is time since the board was shown this visit, `kind` is `first` (first clear) or `replay`. Twinkle Tangle: `moves` is lantern drags, `seconds` is from the first lantern touched, `paws` is 1-3, `par` is the move count for 3 paws, `kind` is `first` or `replay` | `game`, `level`, `moves`, `seconds`, `kind` (Tinker, Twinkle Tangle), `paws`, `par` (Twinkle Tangle) |
 | `session_end` | The page is hidden or closed after at least 5 s of visible play | `game`, `session_seconds` |
 | `return_visit` | A player opens a game on a later calendar day than their last visit to it | `game`, `days_since_first`, `days_since_last` |
 | `share` | A successful `navigator.share()` (the Phase 3 share card) | `game`, `method` |
@@ -29,7 +30,7 @@ container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 | `js_error` | Any page: an uncaught error or unhandled promise rejection from the site's own scripts (not other sites' or browser extensions'). At most 5 different ones per page visit. `kind` is `error` or `rejection`; `message` is cut to 100 characters with quoted text and web addresses replaced by `…` (a message can repeat what a player typed); `source` is the file without its content hash and the line (`/tycoon/js/app.js:812`), or the page path | `game`, `kind`, `message`, `source` |
 | `web_vital` | Any page, once per visit, when it is first hidden: `kind` is `LCP` (Largest Contentful Paint, ms), `CLS` (Cumulative Layout Shift, in thousandths: 100 = 0.1) or `INP` (Interaction to Next Paint, ms; only after an interaction). `how` is Google's rating: `good`, `needs-improvement` or `poor` | `game`, `kind`, `metric_value`, `how` |
 
-`game` is the URL slug: `flow`, `match`, `paws`, `rescue`, `starlight`, `tinker`, `tycoon`, `rebuild`.
+`game` is the URL slug: `flow`, `match`, `paws`, `rescue`, `starlight`, `tangle`, `tinker`, `tycoon`, `rebuild`.
 
 Players can turn analytics off on `/privacy/`; a Global Privacy Control signal does the same.
 Both set `window['ga-disable-G-7KFBVB9P6D']` before Tag Manager loads.
@@ -43,11 +44,14 @@ Both set `window['ga-disable-G-7KFBVB9P6D']` before Tag Manager loads.
 The container already has a Google tag for G-7KFBVB9P6D (it sends page views and enhanced
 measurement), so the import adds only the game events:
 - **GA4 event - Network Tycoon game events**: event name `{{Event}}`, sent to G-7KFBVB9P6D, fired by the
-  custom-event trigger `^(game_start|level_complete|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy|year_plan|depot_visit|depot_room|road_choice|road_action|road_find|story_tip|rival_campaign|garage|speed_wave|js_error|web_vital)$`.
+  custom-event trigger `^(game_start|level_start|level_complete|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy|year_plan|depot_visit|depot_room|road_choice|road_action|road_find|story_tip|rival_campaign|garage|speed_wave|js_error|web_vital)$`.
 - Data layer variables `DLV - nt_*` that fill the event parameters, and the built-in `Event` variable.
 
 Since 2026-12-05 the file also sends `js_error` and `web_vital` with three new parameters (`metric_value`,
 `message`, `source`): re-import it with **Merge → Overwrite**, publish, and add the custom definitions below.
+
+Since 2026-12-06 it also sends Twinkle Tangle's `level_start` event and two new parameters (`paws`, `par`):
+re-import with **Merge → Overwrite**, publish, and add `paws` and `par` as custom metrics.
 
 ## 2. Test before publishing
 
@@ -62,7 +66,7 @@ Since 2026-12-05 the file also sends `js_error` and `web_vital` with three new p
 - **Admin → Data collection and modification → Data retention**: event data **14 months** (the privacy policy says this).
 - **Admin → Data display → Custom definitions**:
   - Custom dimensions (event scope): `game`, `level`, `method`, `days_since_first`, `days_since_last`, `goal`, `scenario`, `mode`, `stage`, `month`, `year`, `plan`, `kind`, `how`, `message`, `source`
-  - Custom metrics (event scope): `session_seconds` (unit: seconds), `seconds` (seconds), `moves` (standard), `changes` (standard), `metric_value` (standard)
+  - Custom metrics (event scope): `session_seconds` (unit: seconds), `seconds` (seconds), `moves` (standard), `changes` (standard), `metric_value` (standard), `paws` (standard), `par` (standard)
 
 Custom definitions only apply to data collected after they are created, so add them before the soft launch.
 
@@ -85,3 +89,8 @@ Custom definitions only apply to data collected after they are created, so add t
 
 - **What breaks for players?** Explore → Free form: event `js_error`, dimensions `source` and `message`, metric *Event count*, broken down by `game`. A new `source` right after a release points at the change.
 - **How fast does each game feel?** Event `web_vital`, dimensions `game` and `kind`, metric average `metric_value`; or count by `how` for the share rated `good`. Google's thresholds: LCP good up to 2500 ms, poor over 4000; CLS good up to 100 (0.1), poor over 250; INP good up to 200 ms, poor over 500. Averages hide the slow tail, so also look at the `poor` share.
+
+## Reading Twinkle Tangle
+
+- **Where do players stop?** `level_start` by `level` against `level_complete` by `level` (`kind` = `first`): a big gap marks a level that is too hard.
+- **Is par fair?** Average `moves` minus `par` by `level` on `level_complete`, and the share of `paws` = 3. Par is an estimate from the level generator; this is the play data to tune it with.
