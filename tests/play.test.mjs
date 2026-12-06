@@ -208,6 +208,8 @@ test("Twinkle Tangle: one drag untangles level 1, lights it up and earns three p
     await page.locator("#win").waitFor({state: "visible", timeout: 5000});
     assert.deepEqual(await page.evaluate(() => TwinkleTangle.state()).then(s => [s.moves, s.crossings, s.won]), [1, 0, true]);
     assert.equal(await page.locator("#winPaws").getAttribute("aria-label"), "3 out of 3 paws");
+    assert.equal(await page.locator("#winPaws .tt-paw.on").count(), 3, "three paws stamp in");
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#winPaws .tt-paw .paw-on")].map(p => getComputedStyle(p).animationDelay.split(",")[0])), ["0.4s", "0.82s", "1.24s"], "one after another");
     assert.ok(await page.locator("#board.lit").count(), "the lights come on");
     const save = JSON.parse(await page.evaluate(() => localStorage.getItem("twinkleTangle")));
     assert.deepEqual([save.v, save.level, save.unlocked, save.best[1], save.treats, save.stickers], [2, 2, 2, {paws: 3, moves: 1}, 3, ["perfect"]]);
@@ -436,6 +438,7 @@ test("Twinkle Tangle: Reduce Motion stills everything; the game's own switch bri
         assert.deepEqual([moving.animations, moving.confetti], [0, 0], "nothing animates, no confetti");
         assert.match(moving.pup, /mack-still/, "the pups' still art");
         assert.ok(await page.locator("#board.lit").count(), "the lights still come on");
+        assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#winPaws .paw-on")].map(p => getComputedStyle(p).opacity)), ["1", "1", "1"], "the earned paws are simply there");
       }
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
