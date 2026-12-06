@@ -167,7 +167,7 @@ var starPictures=[
 // Later packs are loaded from js/star-packs.js when a journey reaches them (see addPacks). Until then
 // only their size and kind are known here, which is all the shape numbering needs.
 // Every pack of pictures, in the order a journey meets them.
-var picturePacks=[{id:"first-sky",count:starPictures.length,pictures:starPictures},{id:"more-constellations",count:10,kind:"constellation"},{id:"ocean-friends",count:10,kind:"picture"},{id:"space-travel",count:10,kind:"picture"},{id:"cozy-things",count:10,kind:"picture"},{id:"animals",count:10,kind:"picture"},{id:"two-part",count:10,kind:"picture"},{id:"finish-the-picture",count:10,kind:"picture"},{id:"mirror-shapes",count:10,kind:"picture"}];
+var picturePacks=[{id:"first-sky",count:starPictures.length,pictures:starPictures},{id:"more-constellations",count:10,kind:"constellation",note:"More constellations! Ten more real star patterns to find"},{id:"ocean-friends",count:10,kind:"picture",note:"Ocean friends! Sea creatures made of stars"},{id:"space-travel",count:10,kind:"picture",note:"Space travel! Things that zoom through space"},{id:"cozy-things",count:10,kind:"picture",note:"Cozy things! Warm, snug pictures to trace"},{id:"animals",count:10,kind:"picture",note:"Animals! Furry and feathered friends"},{id:"two-part",count:10,kind:"picture",note:"Two-part pictures! Lift your finger between parts"},{id:"finish-the-picture",count:10,kind:"picture",note:"Finish the picture! Part of each line is already drawn"},{id:"mirror-shapes",count:10,kind:"picture",note:"Mirror shapes! Trace one side and the other draws itself"}];
 // Adds the pictures of later packs ({pack id: [pictures]}, from js/star-packs.js).
 function addPacks(data){
  picturePacks.forEach(function(pack){var list=data&&data[pack.id];if(!pack.pictures&&Array.isArray(list)&&list.length===pack.count)pack.pictures=list});
@@ -203,7 +203,7 @@ function lettersLevel(text){
    (starLetters[ch]||[]).forEach(function(stroke){parts.push(stroke.map(function(p){return [Math.round((x+p[0]*unit)*10)/10,Math.round((top+p[1]*unit)*10)/10]}))});x+=4*unit})});
  var level=starPictureLevel({id:"letters",kind:"picture",title:text,fact:"Every letter you traced is made of stars, just like a constellation.",parts:parts,
   art:[{d:parts.map(function(pts){return "M"+pts.map(function(p){return p[0]+" "+p[1]}).join(" L")}).join(" "),stroke:"#f6a6c1",width:Math.max(10,Math.round(unit*.9))}]});
- level.chapter="Star letters";return level
+ level.chapter="Star letters";level.letters=true;return level
 }
 // True if shape number is a picture from a pack that hasn't loaded yet.
 function needsPacks(number,picturesFrom,packStarts){var slot=pictureAt(number,picturesFrom,packStarts);return !!slot&&!slot.pack.pictures}
@@ -364,6 +364,8 @@ state.colorStudio=colorStudioState;
  return state
 }
 // The message for shapes newly reached, if they unlock something (one message, the first unlock).
+// The note for a pack of pictures that begins at this shape, or null.
+function packNote(number,picturesFrom,packStarts){var i=packStartList(picturesFrom,packStarts).indexOf(number);return i>0&&picturePacks[i].note?"New pictures: "+picturePacks[i].note:null}
 function unlockMessage(oldHigh,newHigh){
  var labels=unlocksBetween(oldHigh,newHigh);
  if(!labels.length)return null;var text=labels.length>2?labels.slice(0,-1).join(", ")+" and "+labels[labels.length-1]:labels.join(" and ");return text.charAt(0).toUpperCase()+text.slice(1)+" unlocked"
@@ -372,7 +374,7 @@ function unlockMessage(oldHigh,newHigh){
 // minLength and maxLength so a trace cannot jump ahead.
 function nearestOnPath(pathSamples,totalLength,point,minLength,maxLength){var min=Math.max(0,minLength==null?0:minLength),max=Math.min(totalLength,maxLength==null?totalLength:maxLength),segments=Math.max(1,pathSamples.length-1),first=Math.max(0,Math.floor(min/totalLength*segments)-1),last=Math.min(segments-1,Math.ceil(max/totalLength*segments)+1),bestD=Infinity,bestL=min;for(var i=first;i<=last;i++){var a=pathSamples[i],b=pathSamples[i+1],dx=b.x-a.x,dy=b.y-a.y,len2=dx*dx+dy*dy,gap=3*(b.length-a.length)+2;if(len2>gap*gap)continue;var t=len2?Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/len2)):0,px=a.x+t*dx,py=a.y+t*dy,ex=point.x-px,ey=point.y-py,d=ex*ex+ey*ey;if(d<bestD){bestD=d;bestL=a.length+t*(b.length-a.length)}}return {length:bestL,distance:Math.sqrt(bestD)}}
 var api={palettes:palettes,starStyles:starStyles,levels:levels,namedLevels:namedLevels,shapeLibrary:shapeLibrary,libraryRegions:libraryRegions,
- generateLevel:generateLevel,getLevel:getLevel,skyUnlocks:skyUnlocks,allUnlocks:allUnlocks,unlocksBetween:unlocksBetween,hasSkyUnlock:hasSkyUnlock,starPictures:starPictures,picturePacks:picturePacks,addPacks:addPacks,seasons:seasons,seasonNow:seasonNow,seasonalLevel:seasonalLevel,cleanLetters:cleanLetters,lettersLevel:lettersLevel,LETTERS_MAX:LETTERS_MAX,needsPacks:needsPacks,packsLoaded:packsLoaded,PICTURE_GAP:PICTURE_GAP,driftTarget:driftTarget,effortOrder:effortOrder,shapeEffort:shapeEffort,loadState:loadState,unlockMessage:unlockMessage,nearestOnPath:nearestOnPath};
+ generateLevel:generateLevel,getLevel:getLevel,skyUnlocks:skyUnlocks,allUnlocks:allUnlocks,unlocksBetween:unlocksBetween,hasSkyUnlock:hasSkyUnlock,starPictures:starPictures,picturePacks:picturePacks,packNote:packNote,addPacks:addPacks,seasons:seasons,seasonNow:seasonNow,seasonalLevel:seasonalLevel,cleanLetters:cleanLetters,lettersLevel:lettersLevel,LETTERS_MAX:LETTERS_MAX,needsPacks:needsPacks,packsLoaded:packsLoaded,PICTURE_GAP:PICTURE_GAP,driftTarget:driftTarget,effortOrder:effortOrder,shapeEffort:shapeEffort,loadState:loadState,unlockMessage:unlockMessage,nearestOnPath:nearestOnPath};
 root.StarlightRules=api;
 if(typeof module==="object"&&module.exports)module.exports=api;
 })(typeof window==="undefined"?globalThis:window);
