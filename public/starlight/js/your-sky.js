@@ -26,12 +26,14 @@
   var defs=el("defs",{});defs.innerHTML='<filter id="skyGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>';svg.appendChild(defs);
   var world=el("g",{});svg.appendChild(world);
   // Background stars, fixed per position so the sky looks the same each visit.
-  var reach=SPACING*Math.sqrt(highest+1)+70,seed=11;function rand(){seed=(seed*9301+49297)%233280;return seed/233280}
+  var keepsakes=options.keepsakes||[],ring=SPACING*Math.sqrt(highest+1)+60,reach=ring+(keepsakes.length?110:70),seed=11;function rand(){seed=(seed*9301+49297)%233280;return seed/233280}
   for(var i=0;i<Math.min(400,60+highest*3);i++)world.appendChild(el("circle",{cx:((rand()*2-1)*reach).toFixed(1),cy:((rand()*2-1)*reach).toFixed(1),r:(.5+rand()*1.1).toFixed(2),"class":"sky-bg-star"}));
   var unlocked=options.unlocked||function(){return false},decor=Object.assign({},options.decor||{});
   if(unlocked("goldLines"))svg.classList.add("sky-gold");
   if(unlocked("comet")){var comet=el("g",{"class":"sky-comet",transform:"translate("+(-reach*.55).toFixed(1)+" "+(-reach*.62).toFixed(1)+") rotate(28)"});comet.appendChild(el("path",{d:"M0 0 C-40 -6 -90 -4 -150 0 C-90 4 -40 6 0 0 Z","class":"sky-comet-tail"}));comet.appendChild(el("circle",{cx:0,cy:0,r:5,"class":"sky-comet-head"}));world.appendChild(comet)}
   for(var n=1;n<=highest;n++)world.appendChild(drawShape(getLevel(n),n,n<highest?"found":"next",n===current));
+  // Keepsakes (finished seasonal pictures and star letters) sit in a ring just outside the spiral.
+  keepsakes.forEach(function(level,i){var r=ring+(i%2?28:0),a=-Math.PI/2+i*82/ring,g=drawShape(level,0,"found",false);g.setAttribute("transform","translate("+(r*Math.cos(a)).toFixed(1)+" "+(r*Math.sin(a)).toFixed(1)+") scale("+SHAPE_SCALE+") translate(-180 -180)");g.removeAttribute("data-number");g.setAttribute("data-keepsake",i);g.classList.add("sky-keepsake");world.appendChild(g)});
   var decorLayer=el("g",{});world.appendChild(decorLayer);
   function drawDecor(){
    decorLayer.innerHTML="";
@@ -74,6 +76,7 @@
    world.querySelectorAll(".sky-selected").forEach(function(s){s.classList.remove("sky-selected")});
    if(!shape){chip.hidden=true;return}
    shape.classList.add("sky-selected");
+   if(shape.hasAttribute("data-keepsake")){var kept=keepsakes[Number(shape.getAttribute("data-keepsake"))];chip.innerHTML="";var tag=document.createElement("span");tag.innerHTML="<b></b><small>A keepsake</small>";tag.querySelector("b").textContent=kept.title;chip.appendChild(tag);chip.hidden=false;return}
    var number=Number(shape.getAttribute("data-number")),level=getLevel(number);
    chip.innerHTML="";var label=document.createElement("span"),go=document.createElement("button");
    label.innerHTML="<b></b><small></small>";label.querySelector("b").textContent=level.title;label.querySelector("small").textContent="Shape "+number+(number===current?" · you are here":number<highest?" · found":" · next");
@@ -84,13 +87,13 @@
   requestAnimationFrame(apply);apply();
   return {destroy:function(){if(resizeObserver)resizeObserver.disconnect()}}
  }
- function summary(getLevel,highest){
+ function summary(getLevel,highest,keepsakeCount){
   var constellations=0,pictures=0;
   for(var n=1;n<highest;n++){var level=getLevel(n);if(level.kind==="constellation")constellations++;else if(level.kind==="picture")pictures++}
   var found=Math.max(0,highest-1),parts=[];
   if(constellations)parts.push(constellations+(constellations===1?" constellation":" constellations"));
   if(pictures)parts.push(pictures+(pictures===1?" picture":" pictures"));
-  parts.push(found+(found===1?" shape":" shapes")+" in your sky");
+  parts.push(found+(found===1?" shape":" shapes")+" in your sky");if(keepsakeCount)parts.push(keepsakeCount+(keepsakeCount===1?" keepsake":" keepsakes"));
   return parts.join(" · ")
  }
  window.StarlightSky={render:render,summary:summary,place:place};

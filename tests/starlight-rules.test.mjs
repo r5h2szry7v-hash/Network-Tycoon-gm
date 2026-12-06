@@ -78,7 +78,7 @@ test("unlocks: what the message announces is exactly what unlocks at that shape"
 test("a saved game is read back with anything missing or broken replaced by the defaults", () => {
   const fresh = S.loadState({});
   assert.deepEqual({...fresh, colorStudio: undefined}, {theme: "Deep Orbit", level: 1, highestLevel: 1, starStyle: "Quiet",
-    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, numberStars: false, seasonDone: {}, unlockSeen: 1, newUnlock: false, skyDecor: {}, picturesFrom: 2, driftFrom: 101, packStarts: {"more-constellations": 42, "ocean-friends": 82, "space-travel": 122, "cozy-things": 162, "animals": 202, "two-part": 242, "finish-the-picture": 282, "mirror-shapes": 322}, colorStudio: undefined});
+    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, numberStars: false, seasonDone: {}, keepsakes: [], unlockSeen: 1, newUnlock: false, skyDecor: {}, picturesFrom: 2, driftFrom: 101, packStarts: {"more-constellations": 42, "ocean-friends": 82, "space-travel": 122, "cozy-things": 162, "animals": 202, "two-part": 242, "finish-the-picture": 282, "mirror-shapes": 322}, colorStudio: undefined});
   assert.deepEqual(fresh.colorStudio, {scene: 0, selectedColor: 0, guided: false, fills: {}});
   assert.deepEqual(S.loadState(null), fresh);
   const broken = S.loadState({level: "x", highestLevel: -4, colorStudio: {scene: 99, selectedColor: -2, fills: 5}});
@@ -284,4 +284,18 @@ test("a short note names each new pack of pictures where it begins", () => {
   const saved = S.loadState({level: 90, highestLevel: 90});
   assert.match(S.packNote(saved.packStarts["ocean-friends"], saved.picturesFrom, saved.packStarts), /Ocean friends/, "a saved journey hears about a pack where it really begins");
   for (const pack of S.picturePacks.slice(1)) assert.ok(pack.note, `${pack.id} has a note`);
+});
+
+test("keepsakes: finished seasonal pictures and star letters are kept, without repeats", () => {
+  let list = S.addKeepsake([], {text: "AMY"});
+  list = S.addKeepsake(list, {season: "snowflake", key: "snowflake:2026"});
+  list = S.addKeepsake(list, {text: "AMY"});
+  assert.deepEqual(list, [{season: "snowflake", key: "snowflake:2026"}, {text: "AMY"}], "tracing AMY again moves it to the end");
+  list = S.addKeepsake(list, {season: "snowflake", key: "snowflake:2027"});
+  assert.equal(list.length, 3, "next winter's snowflake is a new keepsake");
+  assert.equal(S.keepsakeLevel({text: "AMY"}).title, "AMY");
+  assert.equal(S.keepsakeLevel({season: "pumpkin", key: "pumpkin:2026"}).title, "Pumpkin");
+  for (let i = 0; i < 80; i++) list = S.addKeepsake(list, {text: "A" + i});
+  assert.equal(list.length, 60, "at most 60");
+  assert.deepEqual(S.loadState({keepsakes: [{text: "HI"}, null, 5, {season: "heart", key: "heart:2027"}]}).keepsakes, [{text: "HI"}, {season: "heart", key: "heart:2027"}]);
 });
