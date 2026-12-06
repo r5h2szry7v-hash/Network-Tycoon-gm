@@ -76,7 +76,7 @@
    world.querySelectorAll(".sky-selected").forEach(function(s){s.classList.remove("sky-selected")});
    if(!shape){chip.hidden=true;return}
    shape.classList.add("sky-selected");
-   if(shape.hasAttribute("data-keepsake")){var kept=keepsakes[Number(shape.getAttribute("data-keepsake"))];chip.innerHTML="";var tag=document.createElement("span");tag.innerHTML="<b></b><small>A keepsake</small>";tag.querySelector("b").textContent=kept.title;chip.appendChild(tag);chip.hidden=false;return}
+   if(shape.hasAttribute("data-keepsake")){var kept=keepsakes[Number(shape.getAttribute("data-keepsake"))];var index=Number(shape.getAttribute("data-keepsake"));chip.innerHTML="";var tag=document.createElement("span"),again=document.createElement("button");tag.innerHTML="<b></b><small>A keepsake</small>";tag.querySelector("b").textContent=kept.title;again.type="button";again.textContent="Trace it again";again.addEventListener("click",function(){if(options.onKeepsake)options.onKeepsake(index)});chip.append(tag,again);chip.hidden=false;return}
    var number=Number(shape.getAttribute("data-number")),level=getLevel(number);
    chip.innerHTML="";var label=document.createElement("span"),go=document.createElement("button");
    label.innerHTML="<b></b><small></small>";label.querySelector("b").textContent=level.title;label.querySelector("small").textContent="Shape "+number+(number===current?" · you are here":number<highest?" · found":" · next");
