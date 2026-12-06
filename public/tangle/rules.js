@@ -12,7 +12,7 @@ var MIN_DIST=44;    // lanterns never come closer than this (centre to centre)
 var EDGE_PAD=26;    // lantern centres stay this far inside the board
 var TOUCH=12;       // a strand this close to a lantern it does not belong to counts as a crossing
 var SAVE_KEY="twinkleTangle";
-var SAVE_VERSION=1;
+var SAVE_VERSION=2;
 
 // Small seeded random numbers (mulberry32): the same seed always gives the same sequence.
 function rng(seed){var a=seed>>>0;return function(){a=(a+0x6D2B79F5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
@@ -245,12 +245,150 @@ function estimatePar(level){
 }
 // The single drag that clears the most tangles: [lantern, [x, y], tangles after], or null if no one
 // drag helps; among equally good spots, the one nearest the lantern. The first level's "try this one"
-// nudge uses it (and Pooch's hint will in Phase 5). Lanterns on hooks are never suggested.
+// nudge and Mack's hints use it. Lanterns on hooks are never suggested.
 function bestMove(points,edges,rules){
  var pts=points.map(function(p){return p.slice()}),total=countCrossings(pts,edges,rules);
  var best=scanMoves(pts,edges,pts.map(function(_,i){return i}).filter(function(i){return movable(rules,i)}),gridSpots(11),total,rules);
  return best&&best[2]<total?[best[0],best[1].slice(),best[2]]:null;
 }
+
+// A hint from Mack: one step, as {kind:"lantern", i, to} or {kind:"bow", k}, or null when nothing is
+// tangled. A step that clears everything comes first. Otherwise every hint is a step towards the level's
+// answer: a bow tapped back the way the answer ties it, or a lantern sent to its answer spot, picking the
+// one that leaves the fewest tangles (the more tangled lantern on a tie). No later hint undoes one, so
+// following hints always ends untangled. If another lantern stands on the spot, that one moves first: to
+// its own answer spot, or else to the nearest spot nobody needs. Lanterns on hooks are never suggested.
+function hintFor(level,points,states){
+ var rules=rulesFor(level),st=(states||[]).slice(),edges=tieKnots(level.edges,rules.knots,st),found=crossings(points,edges,rules),total=found.count;
+ if(!total)return null;
+ var pts=points.map(function(p){return p.slice()}),solved=level.solved||[],k,i;
+ // Within half a unit counts as there (a drag lands a hair off the exact spot).
+ var atHome=function(i){var h=solved[i];return!!h&&Math.hypot(pts[i][0]-h[0],pts[i][1]-h[1])<.5};
+ var hot=function(i){return edges.reduce(function(t,e,j){return t+((e[0]===i||e[1]===i)&&found.hot[j]?1:0)},0)};
+ var best=bestMove(pts,edges,rules);
+ if(best&&best[2]===0)return{kind:"lantern",i:best[0],to:best[1]};
+ var pickStep=null,after=Infinity,heat=-1;
+ for(k=0;k<rules.knots.length;k++){
+  if(!st[k])continue;
+  var flipped=st.slice();flipped[k]=0;
+  var a=countCrossings(pts,tieKnots(level.edges,rules.knots,flipped),rules);
+  if(a===0)return{kind:"bow",k:k};
+  if(a<after){pickStep={kind:"bow",k:k};after=a;heat=Infinity}
+ }
+ for(i=0;i<pts.length;i++){
+  if(!solved[i]||!movable(rules,i)||atHome(i)||!fits(pts,i,solved[i],rules))continue;
+  var keep=pts[i];pts[i]=solved[i];var c=countCrossings(pts,edges,rules);pts[i]=keep;
+  var h=hot(i);
+  if(c<after||(c===after&&h>heat)){pickStep={kind:"lantern",i:i,to:solved[i].slice()};after=c;heat=h}
+ }
+ if(pickStep)return pickStep;
+ // Every misplaced lantern's spot is taken: clear the way for the most tangled one.
+ var order=pts.map(function(_,i){return i}).filter(function(i){return solved[i]&&movable(rules,i)&&!atHome(i)}).sort(function(a,b){return hot(b)-hot(a)});
+ for(var n=0;n<order.length;n++){
+  i=order[n];
+  for(var j=0;j<pts.length;j++){
+   if(j===i||!movable(rules,j)||Math.hypot(pts[j][0]-solved[i][0],pts[j][1]-solved[i][1])>=MIN_DIST)continue;
+   var spots=gridSpots(20).filter(function(p){return fits(pts,j,p,rules)&&!solved.some(function(s2,m){return m!==j&&!atHome(m)&&Math.hypot(p[0]-s2[0],p[1]-s2[1])<MIN_DIST})});
+   spots.sort(function(a,b){return Math.hypot(a[0]-pts[j][0],a[1]-pts[j][1])-Math.hypot(b[0]-pts[j][0],b[1]-pts[j][1])});
+   if(spots.length)return{kind:"lantern",i:j,to:spots[0]};
+  }
+ }
+ return best?{kind:"lantern",i:best[0],to:best[1]}:null;
+}
+
+// The Midnight Knot: one puzzle a day, the same for everyone on that date. It takes a Spring answer
+// (from 8 lanterns up; Spring always comes with the page), mirrors it, and swaps lanterns around until it
+// is properly tangled. The date's own numbers seed everything, so it never changes once a day starts.
+var DAILY={id:"midnight",name:"Midnight Knot",theme:"/tangle/themes/midnight.js",opensAfter:5};
+var DAILY_POOL=[14,15,16,18,19,20,22,23,24,25,26,28,29,30];
+function dayKey(date){
+ var d=date||new Date(),pad=function(v){return(v<10?"0":"")+v};
+ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+}
+function dayNumber(key){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(key||"");return m?Math.round(Date.UTC(+m[1],+m[2]-1,+m[3])/864e5):NaN}
+function dailyLevel(key){
+ var day=dayNumber(key);if(!isFinite(day))return null;
+ var rand=rng(day*7919+13),base=getLevel(DAILY_POOL[Math.floor(rand()*DAILY_POOL.length)]);if(!base)return null;
+ var flipX=rand()<.5,flipY=rand()<.5;
+ var solved=base.solved.map(function(p){return[flipX?BOARD.w-p[0]:p[0],flipY?BOARD.h-p[1]:p[1]]});
+ var count=solved.length,edges=base.edges.map(function(e){return e.slice()}),lo=Math.ceil(count*.6),hi=count+3,best=null,bestGap=Infinity;
+ for(var tries=0;tries<200&&bestGap>0;tries++){
+  // Rotate a handful of lanterns into each other's spots.
+  var ids=solved.map(function(_,i){return i});
+  for(var i=ids.length-1;i>0;i--){var j=Math.floor(rand()*(i+1)),t=ids[i];ids[i]=ids[j];ids[j]=t}
+  var moved=ids.slice(0,Math.max(3,Math.ceil(count*(.5+rand()*.3)))),start=solved.map(function(p){return p.slice()});
+  moved.forEach(function(id,n){start[id]=solved[moved[(n+1)%moved.length]].slice()});
+  var c=countCrossings(start,edges),gap=c<lo?lo-c:c>hi?c-hi:0;
+  if(c>0&&gap<bestGap){best=start;bestGap=gap}
+ }
+ var level={n:0,daily:key,name:"Midnight Knot",season:"midnight",lanterns:count,mechanics:[],edges:edges,solved:solved,start:best};
+ level.crossings=countCrossings(level.start,edges);level.par=estimatePar(level);
+ return level;
+}
+// The streak as it stands today: nights in a row ending today or yesterday (else it has lapsed).
+function dailyStreak(save,key){
+ var d=save.daily,today=dayNumber(key||dayKey()),last=dayNumber(d.last);
+ return last===today||last===today-1?d.streak:0;
+}
+
+// Rewards. Treats (Mack and Pooch's bones) buy outfits. A level pays one treat per paw it adds to your
+// best; every tenth level pays a milestone sticker and 10 treats; the Midnight Knot pays 5 plus one per
+// night of streak (up to 5 more) once a day, and a sticker at 3, 7, 14 and 30 nights.
+var MILESTONE_TREATS=10,DAILY_TREATS=5,STREAK_STICKERS={3:"s3",7:"s7",14:"s14",30:"s30"};
+var STICKERS=[
+ {id:"m10",name:"Blossom",how:"Light 10 levels"},{id:"m20",name:"Sweetheart",how:"Light 20 levels"},{id:"m30",name:"Spring Glow",how:"Light 30 levels"},
+ {id:"m40",name:"Sunshine",how:"Light 40 levels"},{id:"m50",name:"Fair Star",how:"Light 50 levels"},{id:"m60",name:"Summer Bow",how:"Light 60 levels"},
+ {id:"m70",name:"Maple",how:"Light 70 levels"},{id:"m80",name:"Harvest Moon",how:"Light 80 levels"},{id:"m90",name:"Muddy Paws",how:"Light 90 levels"},
+ {id:"m100",name:"First Snow",how:"Light 100 levels"},{id:"m110",name:"Good Bone",how:"Light 110 levels"},{id:"m120",name:"Festival Crown",how:"Light all 120 levels"},
+ {id:"perfect",name:"Neat Paws",how:"Get 3 paws on a level"},{id:"dressup",name:"Dapper",how:"Buy an outfit"},
+ {id:"s3",name:"Night Owl",how:"Untie the Midnight Knot 3 nights in a row"},{id:"s7",name:"Moonbeam",how:"7 nights in a row"},
+ {id:"s14",name:"Lamplighter",how:"14 nights in a row"},{id:"s30",name:"Midnight Crown",how:"30 nights in a row"}
+];
+var OUTFITS=[
+ {id:"bandana",name:"Red bandana",slot:"neck",price:20},{id:"bowtie",name:"Bow tie",slot:"neck",price:25},
+ {id:"bell",name:"Bell collar",slot:"neck",price:30},{id:"scarf",name:"Star scarf",slot:"neck",price:35},
+ {id:"specs",name:"Heart specs",slot:"face",price:30},{id:"glasses",name:"Star glasses",slot:"face",price:40},
+ {id:"party",name:"Party hat",slot:"head",price:30},
+ {id:"lantern",name:"Lantern headband",slot:"head",price:45},{id:"crown",name:"Golden crown",slot:"head",price:60}
+];
+function knownSticker(id){return STICKERS.some(function(s){return s.id===id})}
+function outfitById(id){for(var i=0;i<OUTFITS.length;i++)if(OUTFITS[i].id===id)return OUTFITS[i];return null}
+function giveSticker(save,id,got){if(save.stickers.indexOf(id)<0){save.stickers=save.stickers.concat(id);got.push(id)}}
+// Call before recordWin. Returns {treats, stickers} earned by this solve, already added to the save.
+function levelRewards(save,level,paws){
+ var prev=save.best[String(level)],treats=Math.max(0,paws-(prev?prev.paws:0)),got=[];
+ if(level%10===0&&!prev&&save.stickers.indexOf("m"+level)<0){giveSticker(save,"m"+level,got);treats+=MILESTONE_TREATS}
+ if(paws===3)giveSticker(save,"perfect",got);
+ save.treats+=treats;
+ return{treats:treats,stickers:got};
+}
+// A Midnight Knot solved on day `key`. Pays once a day; the streak grows when yesterday's was solved too.
+function dailyRewards(save,key){
+ var d=save.daily,today=dayNumber(key),got=[];
+ if(d.last===key)return{treats:0,stickers:got,streak:d.streak,again:true};
+ d.streak=dayNumber(d.last)===today-1?d.streak+1:1;d.last=key;d.best=Math.max(d.best,d.streak);d.today=null;
+ var treats=DAILY_TREATS+Math.min(5,d.streak-1);
+ if(STREAK_STICKERS[d.streak])giveSticker(save,STREAK_STICKERS[d.streak],got);
+ save.treats+=treats;
+ return{treats:treats,stickers:got,streak:d.streak,again:false};
+}
+// Buying an outfit: true if the treats were there (it is then owned and worn by `pup`).
+function buyOutfit(save,id,pup){
+ var o=outfitById(id);if(!o||save.outfits.owned.indexOf(id)>=0||save.treats<o.price)return false;
+ save.treats-=o.price;save.outfits.owned=save.outfits.owned.concat(id);
+ wearOutfit(save,pup||"mack",id);
+ giveSticker(save,"dressup",[]);
+ return true;
+}
+// Put an owned outfit on a pup (in its slot), or take it off if already worn.
+function wearOutfit(save,pup,id){
+ var o=outfitById(id),wear=save.outfits.wear[pup];if(!o||!wear||save.outfits.owned.indexOf(id)<0)return false;
+ wear[o.slot]=wear[o.slot]===id?null:id;
+ return true;
+}
+
+// Outfit and sticker art, the festival map's pieces: loaded when first needed.
+var FESTIVAL_FILE="/tangle/festival.js";
 
 // Seasons, 30 levels each. Each season's levels live in their own file (written out in full here so
 // the offline precache finds them) and register themselves with addLevels when loaded.
@@ -269,7 +407,9 @@ function seasonOf(n){for(var i=0;i<SEASONS.length;i++)if(n>=SEASONS[i].from&&n<=
 
 // Saved game, versioned. Older or damaged saves are read back field by field so an update never loses
 // progress; unknown fields are kept for later versions.
-function freshSave(){return{v:SAVE_VERSION,level:1,unlocked:1,best:{},current:null,ignoreDeviceReducedMotion:false,introSeen:false,ideasSeen:[],seasonsSeen:[],totalPaws:0}}
+function freshSave(){return{v:SAVE_VERSION,level:1,unlocked:1,best:{},current:null,ignoreDeviceReducedMotion:false,introSeen:false,ideasSeen:[],seasonsSeen:[],totalPaws:0,
+ treats:0,stickers:[],outfits:{owned:[],wear:{mack:{head:null,face:null,neck:null},pooch:{head:null,face:null,neck:null}}},daily:{last:"",streak:0,best:0,today:null},hints:0}}
+function readPoints(v){return Array.isArray(v)&&v.every(function(p){return Array.isArray(p)&&p.length===2&&p.every(isFinite)})?v.map(function(p){return[+p[0],+p[1]]}):null}
 function readSave(raw){
  var s=raw,out=freshSave();
  if(typeof raw==="string"){try{s=JSON.parse(raw)}catch(e){s=null}}
@@ -284,14 +424,41 @@ function readSave(raw){
  }
  out.totalPaws=Object.keys(out.best).reduce(function(t,k){return t+out.best[k].paws},0);
  var c=s.current;
- if(c&&typeof c==="object"&&Array.isArray(c.pos)&&c.pos.every(function(p){return Array.isArray(p)&&p.length===2&&p.every(isFinite)}))
-  out.current={level:int(c.level,1,1),pos:c.pos.map(function(p){return[+p[0],+p[1]]}),moves:int(c.moves,0,0),
+ if(c&&typeof c==="object"&&readPoints(c.pos))
+  out.current={level:int(c.level,1,1),pos:readPoints(c.pos),moves:int(c.moves,0,0),
    knots:Array.isArray(c.knots)?c.knots.map(function(k){return k===1?1:0}):[]};
  out.ignoreDeviceReducedMotion=s.ignoreDeviceReducedMotion===true;
  out.introSeen=s.introSeen===true;
  var names=function(v){return Array.isArray(v)?v.filter(function(m,i,all){return typeof m==="string"&&all.indexOf(m)===i}):[]};
  out.ideasSeen=names(s.ideasSeen);
  out.seasonsSeen=names(s.seasonsSeen);
+ // Version 2: treats, stickers, outfits, the Midnight Knot. A version 1 save is paid what its levels
+ // would have earned: a treat per paw, and the milestone stickers and treats it has passed.
+ if(int(s.v,1,1)<2){
+  out.treats=out.totalPaws;
+  for(var m=10;m<=levelCount();m+=10)if(out.best[m]){out.stickers.push("m"+m);out.treats+=MILESTONE_TREATS}
+  if(Object.keys(out.best).some(function(k){return out.best[k].paws===3}))out.stickers.push("perfect");
+ }else{
+  out.treats=int(s.treats,0,0);
+  out.stickers=names(s.stickers).filter(knownSticker);
+  var o=s.outfits;
+  if(o&&typeof o==="object"){
+   out.outfits.owned=names(o.owned).filter(outfitById);
+   ["mack","pooch"].forEach(function(pup){
+    var w=o.wear&&o.wear[pup];if(!w||typeof w!=="object")return;
+    ["head","face","neck"].forEach(function(slot){var f=outfitById(w[slot]);if(f&&f.slot===slot&&out.outfits.owned.indexOf(f.id)>=0)out.outfits.wear[pup][slot]=f.id});
+   });
+  }
+  var d=s.daily;
+  if(d&&typeof d==="object"){
+   out.daily.last=isFinite(dayNumber(d.last))?d.last:"";
+   out.daily.streak=out.daily.last?int(d.streak,0,0):0;
+   out.daily.best=Math.max(out.daily.streak,int(d.best,0,0));
+   var t=d.today;
+   if(t&&typeof t==="object"&&isFinite(dayNumber(t.date))&&readPoints(t.pos))out.daily.today={date:t.date,pos:readPoints(t.pos),moves:int(t.moves,0,0)};
+  }
+  out.hints=int(s.hints,0,0);
+ }
  out.v=SAVE_VERSION;
  return out;
 }
@@ -308,7 +475,10 @@ function recordWin(save,level,moves,paws){
 var api={BOARD:BOARD,LANTERN_R:LANTERN_R,HIT_R:HIT_R,MIN_DIST:MIN_DIST,EDGE_PAD:EDGE_PAD,TOUCH:TOUCH,SAVE_KEY:SAVE_KEY,SAVE_VERSION:SAVE_VERSION,
  rng:rng,segmentsCross:segmentsCross,crossings:crossings,countCrossings:countCrossings,distToSeg:distToSeg,clampToBoard:clampToBoard,fits:fits,
  placeLantern:placeLantern,pawsFor:pawsFor,estimatePar:estimatePar,bestMove:bestMove,involved:involved,rulesFor:rulesFor,tieKnots:tieKnots,OBSTACLE_GAP:OBSTACLE_GAP,addLevels:addLevels,getLevel:getLevel,levelCount:levelCount,SEASONS:SEASONS,seasonOf:seasonOf,
- freshSave:freshSave,readSave:readSave,recordWin:recordWin};
+ freshSave:freshSave,readSave:readSave,recordWin:recordWin,hintFor:hintFor,
+ DAILY:DAILY,FESTIVAL_FILE:FESTIVAL_FILE,DAILY_POOL:DAILY_POOL,dayKey:dayKey,dayNumber:dayNumber,dailyLevel:dailyLevel,dailyStreak:dailyStreak,
+ STICKERS:STICKERS,OUTFITS:OUTFITS,MILESTONE_TREATS:MILESTONE_TREATS,DAILY_TREATS:DAILY_TREATS,outfitById:outfitById,
+ levelRewards:levelRewards,dailyRewards:dailyRewards,buyOutfit:buyOutfit,wearOutfit:wearOutfit};
 root.TangleRules=api;
 if(typeof module==="object"&&module.exports)module.exports=api;
 })(typeof window==="undefined"?globalThis:window);

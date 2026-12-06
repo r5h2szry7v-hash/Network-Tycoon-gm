@@ -210,7 +210,8 @@ test("Twinkle Tangle: one drag untangles level 1, lights it up and earns three p
     assert.equal(await page.locator("#winPaws").getAttribute("aria-label"), "3 out of 3 paws");
     assert.ok(await page.locator("#board.lit").count(), "the lights come on");
     const save = JSON.parse(await page.evaluate(() => localStorage.getItem("twinkleTangle")));
-    assert.deepEqual([save.v, save.level, save.unlocked, save.best[1]], [1, 2, 2, {paws: 3, moves: 1}]);
+    assert.deepEqual([save.v, save.level, save.unlocked, save.best[1], save.treats, save.stickers], [2, 2, 2, {paws: 3, moves: 1}, 3, ["perfect"]]);
+    assert.match(await page.textContent("#winRewards"), /\+3 treats.*New sticker: Neat Paws!/);
     const events = await page.evaluate(() => dataLayer.filter(e => /^(game_start|level_start|level_complete)$/.test(e.event))
       .map(e => [e.event, e.nt_game, e.nt_level, e.nt_moves, e.nt_paws, e.nt_par]));
     assert.deepEqual(events, [["game_start", "tangle", 1, undefined, undefined, undefined], ["level_start", "tangle", 1, undefined, undefined, 1],
@@ -253,6 +254,7 @@ test("Twinkle Tangle: a later season's levels load when needed, and the picker g
     const themes = await page.evaluate(() => [...document.scripts].map(s => s.src).filter(src => /\/tangle\/themes\//.test(src)).map(src => src.replace(/^.*\/themes\/|\.v-[0-9a-f]+/g, "")));
     assert.deepEqual(themes.sort(), ["spring.js", "summer.js"], "and only their themes");
     await page.click("#levelsBtn");
+    await page.locator("#mapDialog[open] .tt-node").first().waitFor();
     assert.deepEqual(await page.$$eval("#levelGrid h3", hs => hs.map(h => h.firstChild.textContent)), ["Spring", "Summer", "Autumn", "Winter"]);
     assert.equal(await page.locator("#levelGrid .tt-level-btn").count(), 120);
     assert.equal(await page.locator("#levelGrid .tt-level-btn:not([disabled])").count(), 45);
@@ -337,7 +339,72 @@ test("Twinkle Tangle: a new season opens with its welcome and its own look, reme
   } finally { await context.close(); }
 });
 
-test("Twinkle Tangle: the win card, level picker and settings have no serious accessibility issues", async () => {
+test("Twinkle Tangle: Mack's hints, the festival map, the wardrobe and the Midnight Knot", async () => {
+  const best = {};
+  for (let n = 1; n <= 9; n++) best[n] = {paws: 3, moves: 3};
+  const save = JSON.stringify({v: 1, level: 10, unlocked: 10, best, introSeen: true, seasonsSeen: ["spring"]});
+  const {context, page, errors} = await open("/tangle/", {twinkleTangle: save});
+  const events = name => page.evaluate(name => dataLayer.filter(e => e.event === name).map(e => ({kind: e.nt_kind, how: e.nt_how, level: e.nt_level, streak: e.nt_streak})), name);
+  try {
+    // A version 1 save is paid a treat for each paw it had won (9 levels at 3 paws).
+    assert.equal((await page.evaluate(() => TwinkleTangle.state())).treats, 27);
+    // Follow Mack's hints to the end of level 10, a milestone.
+    for (let i = 0; i < 20 && !(await page.evaluate(() => TwinkleTangle.state().won)); i++) {
+      await page.click("#hintBtn");
+      const h = await page.evaluate(() => { const s = TwinkleTangle.state(); return TangleRules.hintFor(TangleRules.getLevel(s.level), s.pos, s.knots); });
+      assert.match(await page.textContent("#bubble"), new RegExp("Mack: .*lantern " + (h.i + 1)));
+      assert.equal(await page.locator("#hint .hint-ring").count(), 1);
+      await dragLantern(page, (await page.evaluate(() => TwinkleTangle.state())).pos[h.i], h.to);
+    }
+    await page.locator("#win").waitFor({state: "visible", timeout: 5000});
+    assert.match(await page.textContent("#winTitle"), /Milestone! 10 levels lit/);
+    assert.match(await page.textContent("#winRewards"), /New sticker: Blossom!/);
+    await page.locator("#winRewards .sticker").waitFor();
+    assert.ok((await events("hint_used")).every(e => e.kind === "lantern" && e.how === "level" && e.level === 10) && (await events("hint_used")).length >= 1);
+    const won = await page.evaluate(() => JSON.parse(localStorage.getItem("twinkleTangle")));
+    assert.ok(won.stickers.includes("m10"));
+    assert.ok(won.treats >= 27 + 1 + 10);
+    // The map: level 10 is a gift showing its sticker; the Midnight Knot is ready (a dot on the map button).
+    await page.click("#nextBtn");
+    assert.equal(await page.locator("#mapBadge:not([hidden])").count(), 1);
+    await page.click("#levelsBtn");
+    await page.locator('#mapDialog[open] [data-n="10"] .sticker').waitFor();
+    assert.match(await page.textContent("#dailyNote"), /Ready/);
+    // The wardrobe: buy the bandana for Pooch.
+    await page.click("#wardrobeBtn");
+    await page.click('[data-who="pooch"]');
+    await page.click('[data-outfit="bandana"]');
+    assert.equal(await page.textContent('[data-outfit="bandana"]'), "Take off");
+    assert.match(await page.innerHTML("#gearPooch"), /outfit-bandana/, "Pooch wears it");
+    assert.deepEqual(await events("outfit_bought"), [{kind: "bandana", how: "pooch", level: undefined, streak: undefined}]);
+    await page.keyboard.press("Escape");
+    // Tonight's Midnight Knot: its own look, solved with hints, a one-night streak.
+    await page.click("#dailyBtn");
+    await page.waitForFunction(() => TwinkleTangle.state()?.mode === "daily", null, {timeout: 5000});
+    const daily = await page.evaluate(() => TwinkleTangle.state());
+    assert.equal(daily.daily, await page.evaluate(() => TangleRules.dayKey()));
+    assert.match(await page.textContent("#levelLabel"), /^Midnight Knot · /);
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll("#scenery .layer")].map(l => l.dataset.layer).join()), "sky,roofs,square,cobbles");
+    for (let i = 0; i < 25 && !(await page.evaluate(() => TwinkleTangle.state().won)); i++) {
+      const s = await page.evaluate(() => TwinkleTangle.state());
+      const h = await page.evaluate(() => { const s = TwinkleTangle.state(); return TangleRules.hintFor(TangleRules.dailyLevel(s.daily), s.pos, []); });
+      await dragLantern(page, s.pos[h.i], h.to);
+    }
+    await page.locator("#win").waitFor({state: "visible", timeout: 5000});
+    assert.equal(await page.textContent("#winTitle"), "Midnight Knot untied!");
+    assert.equal(await page.textContent("#nextBtn"), "Back to the festival");
+    const after = await page.evaluate(() => JSON.parse(localStorage.getItem("twinkleTangle")));
+    assert.deepEqual([after.daily.last, after.daily.streak, after.level], [daily.daily, 1, 11], "the daily does not move the season's place");
+    assert.deepEqual((await events("daily_played")).map(e => [e.kind, e.streak]), [["start", 0], ["complete", 1]]);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("twinkleTangle.paint")).id), "spring", "the next visit opens in the season's colours");
+    await page.click("#nextBtn");
+    await page.waitForFunction(() => TwinkleTangle.state()?.level === 11);
+    assert.equal(await page.locator("#mapBadge:not([hidden])").count(), 0, "tonight's is done");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Twinkle Tangle: the win card, festival map, wardrobe, stickers and settings have no serious accessibility issues", async () => {
   const {readFileSync} = await import("node:fs");
   const AXE = readFileSync(new URL("../node_modules/axe-core/axe.min.js", import.meta.url), "utf8");
   for (const colorScheme of ["light", "dark"]) {
@@ -355,7 +422,16 @@ test("Twinkle Tangle: the win card, level picker and settings have no serious ac
       await serious("win card");
       await page.click("#nextBtn");
       await page.click("#levelsBtn");
-      await serious("level picker");
+      await page.locator("#mapDialog[open] .tt-node").first().waitFor();
+      await serious("festival map");
+      await page.click("#wardrobeBtn");
+      await page.locator("#wardrobeDialog[open]").waitFor();
+      await serious("wardrobe");
+      await page.keyboard.press("Escape");
+      await page.click("#stickersBtn");
+      await page.locator("#stickersDialog[open]").waitFor();
+      await serious("sticker album");
+      await page.keyboard.press("Escape");
       await page.keyboard.press("Escape");
       await page.click("#settingsBtn");
       await serious("settings");

@@ -192,14 +192,73 @@ dialog::backdrop{background:#1a10264d}
 .dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
 .dialog-head h2{margin:0;font:400 1.6em/1 'Bubblegum Sans','Outfit',sans-serif;color:var(--tt-accent)}
 #levelsDialog .dialog-head{position:sticky;top:0;z-index:1;margin:-16px -18px 8px;padding:16px 18px 8px;background:var(--tt-panel)}
-.tt-season{margin:14px 0 8px;display:flex;align-items:baseline;justify-content:space-between;gap:8px;font:400 1.25em/1.1 'Bubblegum Sans','Outfit',sans-serif}
-.tt-season:first-child{margin-top:4px}
-.tt-season small{font:700 .62em/1 'Outfit',sans-serif;color:var(--tt-muted)}
-.tt-levels{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-.tt-level-btn{display:grid;place-items:center;gap:1px;min-height:58px;padding:4px 2px;border-radius:14px;border:1px solid var(--tt-line);background:color-mix(in srgb,var(--tt-accent) 10%,var(--tt-panel));font-weight:800;font-size:1.05em;cursor:pointer}
-.tt-level-btn small{font-size:.62em;letter-spacing:-.5px;color:#d98a1f;min-height:1em}
-.tt-level-btn[aria-current=true]{border:2px solid var(--tt-accent)}
-.tt-level-btn:disabled{opacity:.45;cursor:default;background:transparent}
+.tt-icon{position:relative}
+.tt-badge{position:absolute;top:-4px;right:-4px;width:15px;height:15px;border-radius:50%;background:var(--tt-hot);border:2px solid var(--tt-panel)}
+.tt-badge[hidden]{display:none}
+/* Festival map: each season a patch of ground with a string of lights running through its 30 lanterns. */
+#mapDialog{width:min(440px,calc(100vw - 16px));height:calc(100dvh - 24px);max-height:none}
+#mapDialog .dialog-inner{display:flex;flex-direction:column;height:100%;padding:14px 14px 0}
+#mapDialog .dialog-head{margin-bottom:10px}
+.tt-treats{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:2px 12px 2px 6px;border-radius:999px;background:color-mix(in srgb,var(--tt-accent) 10%,var(--tt-panel));border:1px solid var(--tt-line);font-weight:800;white-space:nowrap}
+.tt-treats svg,.tt-reward .bone{width:26px;height:26px;flex:none}
+.tt-head-right{display:flex;align-items:center;gap:8px}
+.tt-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}
+.tt-chip{display:grid;justify-items:center;align-content:center;gap:2px;min-height:68px;padding:6px 4px;border-radius:16px;border:1px solid var(--tt-line);background:color-mix(in srgb,var(--tt-accent) 8%,var(--tt-panel));font-weight:800;font-size:.86em;line-height:1.15;cursor:pointer;text-align:center}
+.tt-chip svg{width:26px;height:26px}
+.tt-chip small{font-weight:600;font-size:.84em;color:var(--tt-muted)}
+.tt-chip.ready{border:2px solid var(--tt-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--tt-accent) 18%,transparent)}
+.tt-chip:disabled{cursor:default}
+.tt-chip:focus-visible,.tt-node:focus-visible,.tt-who-btn:focus-visible,.pup-poke:focus-visible{outline:3px solid var(--tt-accent);outline-offset:2px}
+.tt-map-scroll{flex:1;min-height:0;overflow:auto;margin:0 -14px;padding:0 12px 16px;overscroll-behavior:contain}
+.tt-region{--sea:#ffe6ee;--sea-edge:#e8a3bd;position:relative;margin:0 0 12px;border-radius:20px;background:var(--sea);border:1px solid var(--tt-line);overflow:hidden}
+.tt-region.summer{--sea:#fff0cc;--sea-edge:#e0b75a}.tt-region.autumn{--sea:#ffe5cf;--sea-edge:#d99460}.tt-region.winter{--sea:#e4eeff;--sea-edge:#8fa9d9}
+html.dark-mode .tt-region{--sea:#38202f;--sea-edge:#a0607a}html.dark-mode .tt-region.summer{--sea:#352b18;--sea-edge:#a08040}
+html.dark-mode .tt-region.autumn{--sea:#38241a;--sea-edge:#a06a40}html.dark-mode .tt-region.winter{--sea:#1a2440;--sea-edge:#5a75a8}
+.tt-season{margin:0;padding:10px 14px 0;display:flex;align-items:baseline;justify-content:space-between;gap:8px;font:400 1.3em/1.1 'Bubblegum Sans','Outfit',sans-serif;color:var(--tt-ink)}
+.tt-season small{font:700 .6em/1 'Outfit',sans-serif;color:var(--tt-ink);opacity:.85}
+.tt-trail{position:relative}
+.tt-trail .cord{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.tt-trail .cord path{fill:none;stroke:var(--sea-edge);stroke-width:2.4;stroke-linecap:round}
+.tt-trail .cord .lit{stroke:#e0a82e}
+.tt-node{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;padding:0;border-radius:50%;border:2px solid var(--sea-edge);background:var(--tt-panel);color:var(--tt-ink);font-weight:800;font-size:1.02em;display:grid;place-items:center;cursor:pointer;line-height:1}
+.tt-node small{position:absolute;top:calc(100% + 1px);left:50%;transform:translateX(-50%);font-size:.6em;letter-spacing:-1px;white-space:nowrap}
+.tt-node.lit{background:#ffd86b;border-color:#c98a12;color:#3b2a3f;box-shadow:0 0 0 4px #ffd86b4d,0 0 14px #ffcf5c}
+.tt-node:disabled{cursor:default;opacity:.55;background:transparent;border-style:dashed}
+.tt-node[aria-current=true]{outline:3px solid var(--tt-accent);outline-offset:3px;animation:tt-here 1.6s ease-in-out infinite}
+@keyframes tt-here{50%{outline-offset:6px}}
+.tt-node.gift{width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:18px}
+.tt-node.gift svg{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px)}
+.tt-node.gift .num{position:relative;z-index:1;margin-top:30px;padding:0 5px;border-radius:8px;background:var(--tt-panel);color:var(--tt-ink);font-size:.78em}
+/* Wardrobe and stickers */
+#wardrobeDialog,#stickersDialog{width:min(420px,calc(100vw - 16px))}
+.tt-who{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
+.tt-who-btn{display:grid;justify-items:center;gap:2px;padding:8px 4px 6px;border-radius:16px;border:1px solid var(--tt-line);background:var(--tt-panel);font-weight:800;cursor:pointer}
+.tt-who-btn[aria-pressed=true]{border:2px solid var(--tt-accent);background:color-mix(in srgb,var(--tt-accent) 10%,var(--tt-panel))}
+.tt-who-pic{position:relative;width:86px;height:96px}
+.tt-who-pic img,.tt-who-pic svg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;overflow:visible}
+.tt-outfits{display:grid;gap:8px}
+.tt-outfit{display:grid;grid-template-columns:60px 1fr auto;gap:10px;align-items:center;padding:6px;border-radius:16px;border:1px solid var(--tt-line)}
+.tt-outfit>svg{width:60px;height:60px;border-radius:12px;background:#fffaf2}
+.tt-outfit h3{margin:0;font-size:.98em}
+.tt-outfit p{margin:0;font-size:.8em;color:var(--tt-muted)}
+.tt-outfit .tt-btn{min-width:96px;padding:8px 10px}
+.tt-outfit .tt-btn:disabled{opacity:.6;cursor:default}
+.tt-album{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 8px}
+.tt-sticker{display:grid;justify-items:center;gap:2px;text-align:center;font-size:.8em;line-height:1.2}
+.tt-sticker svg{width:72px;height:72px}
+.tt-sticker b{font-size:1.02em}
+.tt-sticker span{color:var(--tt-muted)}
+/* Rewards on the win card */
+.tt-rewards{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 2px}
+.tt-rewards:empty{display:none}
+.tt-reward{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:3px 12px 3px 5px;border-radius:999px;background:color-mix(in srgb,var(--tt-accent) 10%,var(--tt-panel));border:1px solid var(--tt-line);font-weight:800;font-size:.9em;animation:tt-pop .5s ease .3s both}
+.tt-reward .sticker{width:34px;height:34px}
+/* Mack and Pooch: tap them; they hop when they speak. */
+.pup-poke{position:absolute;inset:0;z-index:1;padding:0;border:0;border-radius:18px;background:transparent;cursor:pointer}
+.pup.hop .pup-body{animation:tt-hop .55s ease}
+@keyframes tt-hop{30%{transform:translateY(-12px) scale(.98,1.03)}65%{transform:translateY(0) scale(1.05,.94)}}
+.tt-actions .tt-btn{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;padding:8px 12px}
+.tt-btn svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tt-note{margin:12px 0 0;font-size:.86em;color:var(--tt-muted)}
 .tt-setting{display:grid;gap:6px;margin:12px 0;font-weight:700}
 .tt-setting select{min-height:44px;border-radius:12px;border:1px solid var(--tt-line);background:var(--tt-panel);color:var(--tt-ink);padding:6px 10px;font:inherit}
@@ -214,6 +273,7 @@ dialog::backdrop{background:#1a10264d}
 .tt-links a{color:inherit;font-weight:700}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media(min-height:800px){.pup{width:86px;height:96px}}
+@media(max-width:380px){.tt-actions .tt-btn{padding:8px 9px}}
 @media(max-height:700px){.pup{width:58px;height:62px}.bubble{font-size:.8em;min-height:40px;padding:5px 9px}.tt-name{font-size:1.25em}}
 @media(min-width:700px){.tt-bottom{max-width:560px;margin:0 auto;width:100%}}
 /* Reduced motion: nothing moves on its own; the lights simply come on. */
@@ -277,7 +337,7 @@ html.pref-reduced-motion .tt-petal,html.pref-reduced-motion .tt-float,html.pref-
 <header class="tt-top">
  <a class="tt-icon" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.8l8.5 6.7v8.2a1.4 1.4 0 0 1-1.4 1.4h-4.3v-6.3H9.2v6.3H4.9a1.4 1.4 0 0 1-1.4-1.4z"/></svg></a>
  <div class="tt-title"><h1 class="tt-name" style="margin:0;font-weight:400">Twinkle Tangle</h1><span class="tt-level" id="levelLabel">Spring</span></div>
- <button class="tt-icon" id="levelsBtn" type="button" aria-label="Choose a level" title="Levels"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg></button>
+ <button class="tt-icon" id="levelsBtn" type="button" aria-label="Festival map" title="Festival map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 3.8 6.6v13l5.2-2.1 6 2.1 5.2-2.1v-13L15 6.6z"/><path d="M9 4.5v13M15 6.6v13"/></svg><span class="tt-badge" id="mapBadge" hidden></span></button>
  <button class="tt-icon" id="settingsBtn" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.4 1.1.8-1.6 2.8-1.3-.6a7.8 7.8 0 0 1-1.6.9l-.2 1.4h-3.3l-.2-1.4a7.8 7.8 0 0 1-1.6-.9l-1.3.6-1.6-2.8 1.1-.8a7.5 7.5 0 0 1 0-1.8l-1.1-.8 1.6-2.8 1.3.6a7.8 7.8 0 0 1 1.6-.9l.2-1.4h3.3l.2 1.4a7.8 7.8 0 0 1 1.6.9l1.3-.6 1.6 2.8-1.1.8a7.5 7.5 0 0 1 0 1.8Z"/></svg></button>
 </header>
 <div class="tt-status">
@@ -309,26 +369,51 @@ html.pref-reduced-motion .tt-petal,html.pref-reduced-motion .tt-float,html.pref-
  </svg>
 </main>
 <div class="tt-bottom pups" id="pups">
- <figure class="pup mack" data-pup="mack"><div class="pup-body"><img src="/images/companions/mack.svg" alt="" width="480" height="599"><svg class="pup-gear" id="gearMack" viewBox="0 0 480 599" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></div></figure>
+ <figure class="pup mack" data-pup="mack"><button class="pup-poke" type="button" data-poke="mack" aria-label="Pet Mack"></button><div class="pup-body"><img src="/images/companions/mack.svg" alt="" width="480" height="599"><svg class="pup-gear" id="gearMack" viewBox="0 0 480 599" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></div></figure>
  <div class="pups-mid">
   <p class="bubble" id="bubble" role="status" aria-live="polite"></p>
-  <div class="tt-actions"><button class="tt-btn" id="restartBtn" type="button">↺ Start over</button></div>
+  <div class="tt-actions"><button class="tt-btn" id="restartBtn" type="button">↺ Restart</button><button class="tt-btn" id="hintBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3Z"/></svg>Hint</button></div>
  </div>
- <figure class="pup pooch" data-pup="pooch"><div class="pup-body"><img src="/images/companions/pooch.svg" alt="" width="480" height="587"><svg class="pup-gear" id="gearPooch" viewBox="0 0 480 587" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></div></figure>
+ <figure class="pup pooch" data-pup="pooch"><button class="pup-poke" type="button" data-poke="pooch" aria-label="Pet Pooch"></button><div class="pup-body"><img src="/images/companions/pooch.svg" alt="" width="480" height="587"><svg class="pup-gear" id="gearPooch" viewBox="0 0 480 587" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></div></figure>
 </div>
 
 <section class="tt-win" id="win" hidden aria-labelledby="winTitle" role="dialog">
  <h2 id="winTitle">All untangled!</h2>
  <div class="tt-paws" id="winPaws" role="img" aria-label="3 out of 3 paws"></div>
  <p id="winText"></p>
+ <div class="tt-rewards" id="winRewards"></div>
  <div class="win-actions"><button class="tt-btn" id="againBtn" type="button">Play again</button><button class="tt-btn primary" id="nextBtn" type="button">Next lights →</button></div>
 </section>
 
-<dialog id="levelsDialog" aria-labelledby="levelsTitle">
+<dialog id="mapDialog" aria-labelledby="mapTitle">
  <div class="dialog-inner">
-  <div class="dialog-head"><h2 id="levelsTitle">Festival lights</h2><button class="tt-icon" type="button" data-close aria-label="Close">✕</button></div>
-  <div id="levelGrid"></div>
-  <p class="tt-note" id="levelsNote">Finish a level to open the next one.</p>
+  <div class="dialog-head"><h2 id="mapTitle">Festival map</h2><div class="tt-head-right"><span class="tt-treats" id="mapTreats"></span><button class="tt-icon" type="button" data-close aria-label="Close">✕</button></div></div>
+  <div class="tt-chips">
+   <button class="tt-chip" id="dailyBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 3.5a8.5 8.5 0 1 0 6 13.2A7 7 0 0 1 14.5 3.5Z" fill="#5a4bb5"/><path d="M18 4l.7 1.6 1.6.2-1.2 1.1.3 1.6-1.4-.8-1.4.8.3-1.6-1.2-1.1 1.6-.2z" fill="#f5c542"/></svg>Midnight Knot<small id="dailyNote"></small></button>
+   <button class="tt-chip" id="wardrobeBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12 6 9l-3 6h18l-3-6z" fill="#e85d8f"/><path d="M12 12V9.5A2 2 0 1 0 10 7.5" fill="none" stroke="#7a5a6a" stroke-width="1.8" stroke-linecap="round"/></svg>Wardrobe<small id="wardrobeNote"></small></button>
+   <button class="tt-chip" id="stickersBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#4fb3e8"/><path d="M12 6.5l1.6 3.4 3.7.4-2.8 2.5.8 3.6-3.3-1.9-3.3 1.9.8-3.6-2.8-2.5 3.7-.4z" fill="#fff"/></svg>Stickers<small id="stickersNote"></small></button>
+  </div>
+  <div class="tt-map-scroll" id="mapScroll"><div id="levelGrid"></div><p class="tt-note">Finish a level to light the next one. Every tenth lantern holds a gift.</p></div>
+ </div>
+</dialog>
+
+<dialog id="wardrobeDialog" aria-labelledby="wardrobeTitle">
+ <div class="dialog-inner">
+  <div class="dialog-head"><h2 id="wardrobeTitle">Wardrobe</h2><div class="tt-head-right"><span class="tt-treats" id="wardrobeTreats"></span><button class="tt-icon" type="button" data-close aria-label="Close">✕</button></div></div>
+  <div class="tt-who" role="group" aria-label="Who to dress up">
+   <button class="tt-who-btn" type="button" data-who="mack" aria-pressed="true"><span class="tt-who-pic"><img src="/images/companions/mack.svg" alt="" width="480" height="599"><svg viewBox="0 0 480 599" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></span>Mack</button>
+   <button class="tt-who-btn" type="button" data-who="pooch" aria-pressed="false"><span class="tt-who-pic"><img src="/images/companions/pooch.svg" alt="" width="480" height="587"><svg viewBox="0 0 480 587" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></span>Pooch</button>
+  </div>
+  <div class="tt-outfits" id="outfitList"></div>
+  <p class="tt-note">Earn treats: one for every paw, ten at every tenth level, and more each night from the Midnight Knot.</p>
+ </div>
+</dialog>
+
+<dialog id="stickersDialog" aria-labelledby="stickersTitle">
+ <div class="dialog-inner">
+  <div class="dialog-head"><h2 id="stickersTitle">Sticker album</h2><button class="tt-icon" type="button" data-close aria-label="Close">✕</button></div>
+  <p class="tt-note" id="stickersCount" style="margin:0 0 10px"></p>
+  <div class="tt-album" id="album"></div>
  </div>
 </dialog>
 
@@ -391,7 +476,8 @@ function applyTheme(){
  for(var k in v)root.style.setProperty(k,v[k]);
  var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=v["--tt-page"];
  $("colorSelect").value=window.NTColorMode?NTColorMode.mode():"system";
- try{localStorage.setItem(PAINT_KEY,JSON.stringify({id:theme.id,light:varsFor(theme,"light"),dark:varsFor(theme,"dark")}))}catch(e){}
+ // The Midnight Knot's colours are only for the daily puzzle; the next visit opens on a season.
+ if(theme.id!==R.DAILY.id)try{localStorage.setItem(PAINT_KEY,JSON.stringify({id:theme.id,light:varsFor(theme,"light"),dark:varsFor(theme,"dark")}))}catch(e){}
 }
 document.addEventListener("nt:color-mode",applyTheme);
 function buildScenery(){
@@ -404,9 +490,20 @@ function buildScenery(){
   g.style.setProperty("--d",((float?6:11)+rand()*(float?6:9)).toFixed(1)+"s");g.style.setProperty("--delay",(-rand()*20).toFixed(1)+"s");
  }
 }
+/* What a pup wears: the season's hat (unless a bought hat replaces it), then glasses and neckwear bought
+   with treats. Bought outfits are drawn by festival.js, loaded when first needed. */
+function gearFor(pup){
+ var w=save.outfits.wear[pup],F=window.TangleFestival,out="";
+ if(F&&w.neck)out+=F.outfit(w.neck,pup);
+ if(F&&w.face)out+=F.outfit(w.face,pup);
+ out+=F&&w.head?F.outfit(w.head,pup):(theme.dogs&&theme.dogs[pup])||"";
+ return out;
+}
+function dressedUp(){var w=save.outfits.wear;return["mack","pooch"].some(function(p){return!!(w[p].head||w[p].face||w[p].neck)})}
+function festival(){return loadScript(R.FESTIVAL_FILE,function(){return!!window.TangleFestival})}
 function dressPups(fresh){
  [["gearMack","mack"],["gearPooch","pooch"]].forEach(function(p){
-  var svg=$(p[0]);svg.innerHTML=(theme.dogs&&theme.dogs[p[1]])||"";
+  var svg=$(p[0]);svg.innerHTML=gearFor(p[1]);
   svg.classList.remove("new");if(fresh){void svg.getBoundingClientRect();svg.classList.add("new")}
  });
 }
@@ -532,10 +629,28 @@ var LINES={
   obstacles:["Mack","Keep the strands clear of the fountains and trees."],stretch:["Pooch","Dashed strands are stretched too far. Bring their lanterns closer."],
   knots:["Mack","Tap a bow to swap where its two strands go."]},
  hook:["Mack","That one's hung on a hook. It won't budge!"],
+ // Reactions while playing.
+ great:[["Pooch","Wow, that cleared a bunch!"],["Mack","Ooh, nice one. Lots fewer tangles."],["Pooch","Look at that! The knots are coming loose."]],
+ worse:[["Mack","Hmm, that made more tangles. Try another spot?"],["Pooch","Oops, more red now. Wiggle it somewhere else!"]],
+ close:[["Pooch","Almost there! Just a couple left."],["Mack","So close. One more good move!"]],
+ idle:["Pooch","Stuck? Tap Hint and Mack will sniff out a move."],
+ hintLantern:["Mack","*sniff sniff* Try lantern {n}: drag it to the dotted circle."],
+ hintBow:["Mack","*sniff sniff* Try tapping the bow I'm pointing at."],
+ poke:{mack:[["Mack","Woof! I love the festival lights."],["Mack","Ruff! Pooch and I promise not to tangle them again. Probably."],["Mack","Scratch behind my ears? Thanks!"],["Mack","I'm saving my treats for something fancy."]],
+  pooch:[["Pooch","Yip! Is it party time yet?"],["Pooch","I helped tangle these. Sorry! Hee hee."],["Pooch","Do I look festive? I feel festive."],["Pooch","Belly rubs later, untangling now!"]]},
+ daily:["Pooch","Tonight's Midnight Knot! A new one every night. Untie it to keep your streak."],
+ dailyAgain:["Mack","You already untied tonight's knot. Play again just for fun!"],
  clear:["Mack","No more crossings! Lights on!"],
  clearAll:["Mack","All untangled! Lights on!"]
 };
-function say(who,text){$("bubble").innerHTML="<strong>"+who+":</strong> "+text}
+var lastLineAt=0;
+function say(who,text){
+ $("bubble").innerHTML="<strong>"+who+":</strong> "+text;lastLineAt=Date.now();
+ // The pup who speaks gives a little hop.
+ var fig=document.querySelector('.pup[data-pup="'+who.toLowerCase()+'"]');
+ if(fig&&!reduced()){fig.classList.remove("hop");void fig.offsetWidth;fig.classList.add("hop");setTimeout(function(){fig.classList.remove("hop")},600)}
+}
+function pick(list){return list[Math.floor(Math.random()*list.length)]}
 /* The shared "Mack & Pooch moments" setting also quiets their speech bubble here. */
 function syncPups(){var on=!window.PortfolioCompanionAssets||window.PortfolioCompanionAssets.areCompanionsEnabled()!==false;$("bubble").hidden=!on}
 window.addEventListener("portfolio-companions:change",syncPups);document.addEventListener("DOMContentLoaded",syncPups);
@@ -603,51 +718,96 @@ function loadLevel(n,resume){
   else showLevel(1,false);
  });
 }
-function levelLabel(l){return R.seasonOf(l.n).name+" · Level "+l.n+" · "+l.name}
+function dateLabel(key){var d=key.split("-");return new Date(+d[0],+d[1]-1,+d[2]).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})}
+function levelLabel(l){return l.daily?R.DAILY.name+" · "+dateLabel(l.daily):R.seasonOf(l.n).name+" · Level "+l.n+" · "+l.name}
 function showLevel(n,resume){
- loadingTo=0;L=R.getLevel(n)||R.getLevel(1);n=L.n;rules=R.rulesFor(L);
- var season=R.seasonOf(n),newSeason=save.seasonsSeen.indexOf(season.id)<0;
- if(newSeason){save.seasonsSeen=save.seasonsSeen.concat(season.id);persist()}
- var welcome=newSeason&&season.id!=="spring";
- useTheme((window.TangleThemes&&window.TangleThemes[season.id])||window.TangleThemes.spring,welcome);
- var cur=save.current,startKnots=(L.knotStart||[]).slice();
- var ok=resume&&cur&&cur.level===n&&cur.pos.length===L.start.length&&cur.pos.every(function(p,i){return R.fits(cur.pos,i,p,rules)&&(!isFixed(i)||(p[0]===L.start[i][0]&&p[1]===L.start[i][1]))})
+ loadingTo=0;var level=R.getLevel(n)||R.getLevel(1),cur=save.current;
+ begin(level,resume&&cur&&cur.level===level.n?cur:null);
+}
+/* Open a level (a season's, or the night's Midnight Knot, whose `daily` is its date), from `cur` (saved
+   lantern spots, moves and bows) when that still fits the level. */
+var mode="level",settled=0,idleTimer=0,nudged=false;
+function begin(level,cur){
+ L=level;var n=L.n,daily=!!L.daily,season=R.seasonOf(n),welcome=false;mode=daily?"daily":"level";rules=R.rulesFor(L);
+ if(!daily){
+  var newSeason=save.seasonsSeen.indexOf(season.id)<0;
+  if(newSeason){save.seasonsSeen=save.seasonsSeen.concat(season.id);persist()}
+  welcome=newSeason&&season.id!=="spring";
+ }
+ var T=window.TangleThemes||{};
+ useTheme((daily?T[R.DAILY.id]:T[season.id])||T.spring,welcome);
+ var startKnots=(L.knotStart||[]).slice();
+ var ok=cur&&cur.pos.length===L.start.length&&cur.pos.every(function(p,i){return R.fits(cur.pos,i,p,rules)&&(!isFixed(i)||(p[0]===L.start[i][0]&&p[1]===L.start[i][1]))})
   &&(cur.knots||[]).length===startKnots.length;
  pos=(ok?cur.pos:L.start).map(function(p){return p.slice()});
  knots=ok?cur.knots.slice():startKnots;retie();
- moves=ok?cur.moves:0;won=false;drag=null;levelTouched=false;sag=1;lastCount=Infinity;
- save.level=n;storeProgress();
+ moves=ok?cur.moves:0;won=false;drag=null;levelTouched=false;sag=1;lastCount=Infinity;nudged=false;
+ if(!daily)save.level=n;
+ storeProgress();
  board.classList.remove("lit","twinkle");if(window.TangleConfetti)window.TangleConfetti.stop();$("pups").classList.remove("dance");$("win").hidden=true;fxG.innerHTML="";
  $("levelLabel").textContent=levelLabel(L);
  $("parNum").textContent=L.par+(L.par===1?" move":" moves");
- buildBoard();render();lastCount=R.countCrossings(pos,edges,rules);
+ buildBoard();render();lastCount=settled=R.countCrossings(pos,edges,rules);
  hintG.innerHTML="";
- var ideas=ideasOf(L),fresh=ideas.filter(function(m){return save.ideasSeen.indexOf(m)<0});
+ var ideas=daily?[]:ideasOf(L),fresh=ideas.filter(function(m){return save.ideasSeen.indexOf(m)<0});
  $("ideaBtn").hidden=!ideas.length;
- if(n===1&&!save.introSeen){say(LINES.intro[0],LINES.intro[1]);showIntroHint()}
+ if(daily){var d=save.daily.last===L.daily?LINES.dailyAgain:LINES.daily;say(d[0],d[1])}
+ else if(n===1&&!save.introSeen){say(LINES.intro[0],LINES.intro[1]);showIntroHint()}
  else if(ideas.length){var tip=LINES.idea[(fresh[0]||ideas[(n-1)%ideas.length])];say(tip[0],tip[1])}
  else{var line=LINES.start[(n-1)%LINES.start.length];say(line[0],line[1])}
  if(fresh.length){save.ideasSeen=save.ideasSeen.concat(fresh);persist()}
  // A new season opens with its welcome; the new idea's card follows when it is closed.
  if(welcome)showScene(fresh);else if(fresh.length)showIdeas(fresh,true);
  var next=R.SEASONS[R.SEASONS.indexOf(season)+1];
- if(next&&season.to-n<3)ensureSeason(next).catch(function(){});
+ if(!daily&&next&&season.to-n<3)ensureSeason(next).catch(function(){});
+ waitIdle();updateBadge();
 }
-function showIntroHint(){
- var best=R.bestMove(pos,edges,rules);if(!best)return;
- var from=pos[best[0]],to=best[1];
- el("path",{class:"hint-path",d:"M"+from[0]+" "+from[1]+"L"+to[0]+" "+to[1]},hintG);
- el("circle",{class:"hint-target",cx:to[0],cy:to[1],r:R.LANTERN_R+4},hintG);
- el("circle",{class:"hint-ring",cx:from[0],cy:from[1],r:R.HIT_R},hintG);
+/* A dotted path from a lantern to a spot, with a spinning ring on the lantern. */
+function drawHint(i,to){
+ var from=pos[i];hintG.innerHTML="";
+ el("path",{class:"hint-path",d:"M"+from[0].toFixed(1)+" "+from[1].toFixed(1)+"L"+to[0].toFixed(1)+" "+to[1].toFixed(1)},hintG);
+ el("circle",{class:"hint-target",cx:to[0].toFixed(1),cy:to[1].toFixed(1),r:R.LANTERN_R+4},hintG);
+ el("circle",{class:"hint-ring",cx:from[0].toFixed(1),cy:from[1].toFixed(1),r:R.HIT_R},hintG);
+}
+function showIntroHint(){var best=R.bestMove(pos,edges,rules);if(best)drawHint(best[0],best[1])}
+/* Mack's hint: the most helpful next step (hints are free and never cost paws). */
+function giveHint(){
+ if(!L||won||drag)return;
+ var h=R.hintFor(L,pos,knots);if(!h)return;
+ save.hints++;persist();
+ track("hint_used",{level:L.n,kind:h.kind,how:mode});
+ if(h.kind==="bow"){
+  var m1=strandMid(edges[rules.knots[h.k][0]]),m2=strandMid(edges[rules.knots[h.k][1]]);hintG.innerHTML="";
+  el("circle",{class:"hint-ring",cx:((m1[0]+m2[0])/2).toFixed(1),cy:((m1[1]+m2[1])/2).toFixed(1),r:R.HIT_R},hintG);
+  say(LINES.hintBow[0],LINES.hintBow[1]);
+ }else{drawHint(h.i,h.to);say(LINES.hintLantern[0],LINES.hintLantern[1].replace("{n}",h.i+1))}
+ waitIdle();
 }
 function noteStart(){
  if(levelTouched)return;levelTouched=true;levelStartedAt=Date.now();
+ if(mode==="daily"){track("game_start",{level:0});track("daily_played",{kind:"start",streak:R.dailyStreak(save,L.daily)});return}
  track("game_start",{level:L.n});track("level_start",{level:L.n,par:L.par});
 }
-function storeProgress(){save.current={level:L.n,pos:pos,moves:moves,knots:knots.slice()};persist()}
+function storeProgress(){
+ if(mode==="daily")save.daily.today={date:L.daily,pos:pos,moves:moves};
+ else save.current={level:L.n,pos:pos,moves:moves,knots:knots.slice()};
+ persist();
+}
 function afterMove(){
  storeProgress();
- if(render()===0)win();
+ var before=settled,after=settled=render();
+ if(after===0)win();else{react(before,after);waitIdle()}
+}
+/* Mack and Pooch react to a move now and then: a big clear-out, a step backwards, nearly there. */
+function react(before,after){
+ if(Date.now()-lastLineAt<3500)return;
+ var line=before-after>=2?pick(LINES.great):after>before&&Math.random()<.6?pick(LINES.worse):after<=2&&after<before?pick(LINES.close):null;
+ if(line)say(line[0],line[1]);
+}
+/* After 30 quiet seconds on a level, Pooch suggests a hint (once a level). */
+function waitIdle(){
+ clearTimeout(idleTimer);if(nudged)return;
+ idleTimer=setTimeout(function(){if(won||drag||nudged||document.querySelector("dialog[open]"))return waitIdle();nudged=true;say(LINES.idle[0],LINES.idle[1])},30000);
 }
 
 /* Dragging */
@@ -728,7 +888,7 @@ function lightAll(){
  lanternEls.forEach(function(g){g.classList.add("on")});
 }
 function flare(i){var g=lanternEls[i];g.classList.remove("flaring");void g.getBoundingClientRect();g.classList.add("flaring","on")}
-function celebrate(paws){
+function celebrate(paws,reward){
  burst();
  var bloom=el("rect",{class:"bloom",x:-60,y:-60,width:480,height:600,fill:"url(#ttBloom)"},fxG);
  board.classList.add("twinkle");
@@ -736,15 +896,23 @@ function celebrate(paws){
  $("pups").classList.add("dance");
  if(window.TangleConfetti)window.TangleConfetti.burst(theme.win.confetti);
  setTimeout(function(){bloom.remove()},1300);
- setTimeout(function(){showWin(paws)},1500);
+ setTimeout(function(){showWin(paws,reward)},1500);
 }
 function win(){
- if(won)return;won=true;
- var n=L.n,paws=R.pawsFor(moves,L.par),firstTime=!save.best[n];
- R.recordWin(save,n,moves,paws);save.introSeen=true;save.level=Math.min(n+1,levelTotal());persist();
- track("level_complete",{level:n,moves:moves,seconds:levelStartedAt?Math.round((Date.now()-levelStartedAt)/1000):0,paws:paws,par:L.par,kind:firstTime?"first":"replay"});
- hintG.innerHTML="";var done=rules.obstacles||rules.stretch?LINES.clearAll:LINES.clear;say(done[0],done[1]);
- if(reduced()){sag=0;render();board.classList.add("lit");lightAll();$("pups").classList.add("dance");showWin(paws);return}
+ if(won)return;won=true;clearTimeout(idleTimer);
+ var n=L.n,paws=R.pawsFor(moves,L.par),firstTime=!save.best[n],seconds=levelStartedAt?Math.round((Date.now()-levelStartedAt)/1000):0,reward;
+ if(mode==="daily"){
+  reward=R.dailyRewards(save,L.daily);persist();
+  track("daily_played",{kind:reward.again?"replay":"complete",moves:moves,seconds:seconds,paws:paws,par:L.par,streak:reward.streak});
+ }else{
+  // Rewards first: they compare this solve with the best so far.
+  reward=R.levelRewards(save,n,paws);
+  R.recordWin(save,n,moves,paws);save.introSeen=true;save.level=Math.min(n+1,levelTotal());persist();
+  track("level_complete",{level:n,moves:moves,seconds:seconds,paws:paws,par:L.par,kind:firstTime?"first":"replay"});
+ }
+ if(reward.stickers.length)festival().catch(function(){});
+ hintG.innerHTML="";var done=rules.obstacles||rules.stretch?LINES.clearAll:LINES.clear;say(done[0],done[1]);updateBadge();
+ if(reduced()){sag=0;render();board.classList.add("lit");lightAll();$("pups").classList.add("dance");showWin(paws,reward);return}
  var t0=performance.now();
  (function pull(now){var t=Math.min(1,(now-t0)/380);sag=1-t*t*(3-2*t);render();if(t<1)requestAnimationFrame(pull);else runSpark()})(t0);
  function runSpark(){
@@ -771,55 +939,178 @@ function win(){
      if(at>=1){run.done=true;run.spark.remove();s.g.classList.add("lit");flare(run.b)}
     });
    });
-   if(current<waves.length)requestAnimationFrame(step);else{lightAll();celebrate(paws)}
+   if(current<waves.length)requestAnimationFrame(step);else{lightAll();celebrate(paws,reward)}
   })(start);
  }
 }
 function pawIcon(on){return'<svg viewBox="0 0 40 40" aria-hidden="true" class="'+(on?"paw-on":"paw-off")+'"><ellipse cx="20" cy="26" rx="9" ry="8"/><ellipse cx="9" cy="16" rx="4" ry="5"/><ellipse cx="16" cy="9" rx="4" ry="5"/><ellipse cx="24" cy="9" rx="4" ry="5"/><ellipse cx="31" cy="16" rx="4" ry="5"/></svg>'}
-function showWin(paws){
- var n=L.n,last=n>=levelTotal(),card=$("win");
- $("winTitle").textContent=paws===3?"Perfectly untangled!":"All untangled!";
+var BONE='<svg class="bone" viewBox="0 0 32 32" aria-hidden="true"><g transform="rotate(-30 16 16)" fill="#e8c48a" stroke="#8a5a2c" stroke-width="1.5"><circle cx="7.5" cy="12.5" r="3.6"/><circle cx="7.5" cy="19.5" r="3.6"/><circle cx="24.5" cy="12.5" r="3.6"/><circle cx="24.5" cy="19.5" r="3.6"/><rect x="7" y="12.6" width="18" height="6.8" rx="2" stroke="none"/></g></svg>';
+function treatsText(n){return n+(n===1?" treat":" treats")}
+function stickerName(id){for(var i=0;i<R.STICKERS.length;i++)if(R.STICKERS[i].id===id)return R.STICKERS[i].name;return id}
+/* What a solve earned: treats, and any new sticker (a milestone every tenth level). */
+function showRewards(reward){
+ var box=$("winRewards");box.innerHTML="";if(!reward)return;
+ if(reward.treats){var t=document.createElement("span");t.className="tt-reward";t.innerHTML=BONE;t.appendChild(document.createTextNode("+"+treatsText(reward.treats)));box.appendChild(t)}
+ reward.stickers.forEach(function(id){
+  var s=document.createElement("span");s.className="tt-reward";s.dataset.sticker=id;
+  s.appendChild(document.createTextNode("New sticker: "+stickerName(id)+"!"));box.appendChild(s);
+  festival().then(function(){s.insertAdjacentHTML("afterbegin",window.TangleFestival.sticker(id))},function(){});
+ });
+}
+function showWin(paws,reward){
+ var n=L.n,daily=mode==="daily",last=!daily&&n>=levelTotal(),card=$("win"),milestone=!daily&&reward&&reward.stickers.indexOf("m"+n)>=0;
+ $("winTitle").textContent=daily?"Midnight Knot untied!":milestone?"Milestone! "+n+" levels lit":paws===3?"Perfectly untangled!":"All untangled!";
  $("winPaws").innerHTML=pawIcon(paws>=1)+pawIcon(paws>=2)+pawIcon(paws>=3);
  $("winPaws").setAttribute("aria-label",paws+" out of 3 paws");
- $("winText").textContent="You did it in "+moves+(moves===1?" move":" moves")+"."+(paws<3?" Try it in "+L.par+(L.par===1?" move":" moves")+" for 3 paws.":"")+(last?" Every light in town is shining. Happy festival!":(n===R.seasonOf(n).to?" "+R.seasonOf(n).name+" is all lit up! "+R.seasonOf(n+1).name+" is next.":""));
- $("nextBtn").textContent=last?"Choose a level":"Next lights →";
+ var text="You did it in "+moves+(moves===1?" move":" moves")+"."+(paws<3?" Try it in "+L.par+(L.par===1?" move":" moves")+" for 3 paws.":"");
+ if(daily)text+=reward.again?" Come back after midnight for a new knot.":" That's "+reward.streak+(reward.streak===1?" night":" nights in a row")+". A new knot ties itself at midnight.";
+ else text+=last?" Every light in town is shining. Happy festival!":(n===R.seasonOf(n).to?" "+R.seasonOf(n).name+" is all lit up! "+R.seasonOf(n+1).name+" is next.":"");
+ $("winText").textContent=text;
+ showRewards(reward);
+ $("nextBtn").textContent=daily?"Back to the festival":last?"Festival map":"Next lights →";
  card.querySelector(".portfolio-companion")&&card.querySelector(".portfolio-companion").remove();
  card.hidden=false;
- if(window.PortfolioCompanions)window.PortfolioCompanions.announce(card,{pup:n%2?"Pooch":"Mack",mood:"celebrate",line:n%2?["The whole street is glowing. You're a lantern champ!","Every strand is shining. Let's do the next one!","Look at it sparkle! Mack is wagging his tail."]:["Lights on, and not a single knot. Nice work.","That untangle was neat and tidy. Well done!","The festival thanks you. Ready for the next string?"]});
+ var line=daily?["Mack","Midnight knot, all undone. See you tomorrow night!"]:milestone?["Pooch","A milestone! There's a new sticker in your album."]:null;
+ if(window.PortfolioCompanions)window.PortfolioCompanions.announce(card,line?{pup:line[0],mood:"celebrate",line:[line[1]]}:{pup:n%2?"Pooch":"Mack",mood:"celebrate",line:n%2?["The whole street is glowing. You're a lantern champ!","Every strand is shining. Let's do the next one!","Look at it sparkle! Mack is wagging his tail."]:["Lights on, and not a single knot. Nice work.","That untangle was neat and tidy. Well done!","The festival thanks you. Ready for the next string?"]});
  setTimeout(function(){$("nextBtn").focus({preventScroll:true})},50);
  setTimeout(function(){$("pups").classList.remove("dance")},4000);
 }
 $("nextBtn").addEventListener("click",function(){
+ if(mode==="daily"){loadLevel(save.level,true);return}
  if(L.n>=levelTotal()){$("win").hidden=true;openLevels();return}
  loadLevel(L.n+1,false);
 });
-$("againBtn").addEventListener("click",function(){loadLevel(L.n,false)});
-$("restartBtn").addEventListener("click",function(){if(won)return;loadLevel(L.n,false)});
+function replay(){if(mode==="daily")begin(L,null);else loadLevel(L.n,false)}
+$("againBtn").addEventListener("click",replay);
+$("restartBtn").addEventListener("click",function(){if(!won)replay()});
+$("hintBtn").addEventListener("click",giveHint);
+document.querySelectorAll("[data-poke]").forEach(function(b){
+ var count=0;
+ b.addEventListener("click",function(){var list=LINES.poke[b.dataset.poke],line=list[count++%list.length];say(line[0],line[1])});
+});
 
-/* Level picker and settings */
+/* Festival map: every season is a patch of ground with a string of lights winding through its levels,
+   five to a row; solved lanterns glow and the cord between two of them lights up. Every tenth lantern is
+   a gift (its sticker once won). Up top: the Midnight Knot, the wardrobe and the sticker album. */
+var COLS=5,ROW=74,TOP=34;
+var GIFT='<svg viewBox="0 0 50 50" aria-hidden="true"><rect x="9" y="20" width="32" height="24" rx="4" fill="#e85d8f"/><rect x="6" y="14" width="38" height="9" rx="3" fill="#ff8fab"/><path d="M25 14V44" stroke="#ffd166" stroke-width="6"/><path d="M25 14c-4-8-13-8-11-2 1 3 7 2 11 2zM25 14c4-8 13-8 11-2-1 3-7 2-11 2z" fill="#ffd166"/></svg>';
+function trailSpot(i,w){var r=Math.floor(i/COLS),c=i%COLS;if(r%2)c=COLS-1-c;return[w*(.1+.2*c),TOP+r*ROW]}
 function openLevels(){
- var grid=$("levelGrid");grid.innerHTML="";
- R.SEASONS.forEach(function(season){
-  var head=document.createElement("h3"),got=0;head.className="tt-season";
-  for(var k=season.from;k<=season.to;k++)got+=save.best[k]?save.best[k].paws:0;
-  head.innerHTML=season.name+"<small>"+got+" of "+(season.to-season.from+1)*3+" paws</small>";
-  var list=document.createElement("div");list.className="tt-levels";
-  grid.appendChild(head);grid.appendChild(list);
-  for(var n=season.from;n<=season.to;n++)list.appendChild(levelButton(n));
+ festival().catch(function(){}).then(function(){
+  renderMap();
+  if(!$("mapDialog").open)$("mapDialog").showModal();
+  var here=$("levelGrid").querySelector("[aria-current]");if(here)here.scrollIntoView({block:"center"});
  });
- $("levelsDialog").showModal();
- var here=grid.querySelector("[aria-current]");if(here)here.scrollIntoView({block:"center"});
+}
+function renderMap(){
+ var grid=$("levelGrid"),w=Math.min(416,$("mapScroll").clientWidth||window.innerWidth-40)-26;grid.innerHTML="";
+ R.SEASONS.forEach(function(season){
+  var region=document.createElement("section"),head=document.createElement("h3"),got=0,count=season.to-season.from+1,rows=Math.ceil(count/COLS);
+  region.className="tt-region "+season.id;head.className="tt-season";
+  for(var k=season.from;k<=season.to;k++)got+=save.best[k]?save.best[k].paws:0;
+  head.innerHTML=season.name+"<small>"+got+" of "+count*3+" paws</small>";
+  var trail=document.createElement("div");trail.className="tt-trail";trail.style.height=(TOP+(rows-1)*ROW+42)+"px";
+  // The cord: a sagging line along a row, a loop round the end down to the next row.
+  var cord="",lit="";
+  for(var i=0;i+1<count;i++){
+   var a=trailSpot(i,w),b=trailSpot(i+1,w),seg;
+   if(a[1]===b[1])seg="M"+a[0].toFixed(1)+" "+a[1]+"Q"+((a[0]+b[0])/2).toFixed(1)+" "+(a[1]+14)+" "+b[0].toFixed(1)+" "+b[1];
+   else{var out=a[0]>w/2?34:-34;seg="M"+a[0].toFixed(1)+" "+a[1]+"C"+(a[0]+out).toFixed(1)+" "+a[1]+" "+(b[0]+out).toFixed(1)+" "+b[1]+" "+b[0].toFixed(1)+" "+b[1]}
+   if(save.best[season.from+i]&&save.best[season.from+i+1])lit+=seg;else cord+=seg;
+  }
+  trail.innerHTML='<svg class="cord" width="'+w+'" height="100%" aria-hidden="true"><path d="'+cord+'"/><path class="lit" d="'+lit+'"/></svg>';
+  for(var n=season.from;n<=season.to;n++){var b2=levelButton(n),p=trailSpot(n-season.from,w);b2.style.left=p[0].toFixed(1)+"px";b2.style.top=p[1]+"px";trail.appendChild(b2)}
+  region.appendChild(head);region.appendChild(trail);grid.appendChild(region);
+ });
+ // The chips above the map.
+ $("mapTreats").innerHTML=BONE+save.treats;$("mapTreats").setAttribute("aria-label",treatsText(save.treats));
+ var streak=R.dailyStreak(save,R.dayKey()),open=dailyOpen();
+ $("dailyNote").textContent=!open?"Opens after level "+R.DAILY.opensAfter:dailyDone()?"Done! "+streak+(streak===1?" night":" nights"):streak?"Ready · "+streak+(streak===1?" night":" nights"):"Ready!";
+ $("dailyBtn").disabled=!open;$("dailyBtn").classList.toggle("ready",open&&!dailyDone());
+ $("wardrobeNote").textContent=save.outfits.owned.length+" of "+R.OUTFITS.length;
+ $("stickersNote").textContent=save.stickers.length+" of "+R.STICKERS.length;
 }
 function levelButton(n){
- var b=document.createElement("button"),best=save.best[n],open=n<=save.unlocked;
- b.type="button";b.className="tt-level-btn";b.disabled=!open;b.dataset.n=n;
- b.innerHTML=(open?n:"🔒")+"<small>"+(best?"🐾".repeat(best.paws):"")+"</small>";
- b.setAttribute("aria-label","Level "+n+(open?(best?", "+best.paws+(best.paws===1?" paw":" paws"):", not solved yet"):", locked"));
- if(L&&n===L.n)b.setAttribute("aria-current","true");
+ var b=document.createElement("button"),best=save.best[n],open=n<=save.unlocked,gift=n%10===0,F=window.TangleFestival;
+ b.type="button";b.className="tt-level-btn tt-node"+(best?" lit":"")+(gift?" gift":"");b.disabled=!open;b.dataset.n=n;
+ if(gift)b.innerHTML=(save.stickers.indexOf("m"+n)>=0&&F?F.sticker("m"+n):GIFT)+'<span class="num">'+n+"</span>";
+ else b.innerHTML=(open?n:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>')+"<small>"+(best?"🐾".repeat(best.paws):"")+"</small>";
+ b.setAttribute("aria-label","Level "+n+(open?(best?", "+best.paws+(best.paws===1?" paw":" paws"):", not solved yet"):", locked")+(gift?(save.stickers.indexOf("m"+n)>=0?", sticker won":", a gift inside"):""));
+ if(L&&mode==="level"&&n===L.n)b.setAttribute("aria-current","true");
  return b;
 }
-$("levelGrid").addEventListener("click",function(e){var b=e.target.closest("button");if(!b||b.disabled)return;$("levelsDialog").close();loadLevel(+b.dataset.n,+b.dataset.n===save.level)});
+$("levelGrid").addEventListener("click",function(e){var b=e.target.closest("button");if(!b||b.disabled)return;$("mapDialog").close();loadLevel(+b.dataset.n,+b.dataset.n===save.level)});
 $("levelsBtn").addEventListener("click",openLevels);
+
+/* The Midnight Knot: opens once level 5 is lit; a red dot on the map button while tonight's is untied. */
+function dailyOpen(){return save.unlocked>R.DAILY.opensAfter}
+function dailyDone(){return save.daily.last===R.dayKey()}
+function updateBadge(){var on=dailyOpen()&&!dailyDone();$("mapBadge").hidden=!on;$("levelsBtn").setAttribute("aria-label","Festival map"+(on?" (tonight's Midnight Knot is ready)":""))}
+function startDaily(){
+ var key=R.dayKey();loadingTo=-1;$("levelLabel").textContent="Tying tonight's knot…";
+ loadScript(R.DAILY.theme,function(){return!!(window.TangleThemes&&window.TangleThemes[R.DAILY.id])}).catch(function(){}).then(function(){
+  if(loadingTo!==-1)return;loadingTo=0;
+  var level=R.dailyLevel(key),t=save.daily.today;if(!level)return;
+  begin(level,t&&t.date===key?{pos:t.pos,moves:t.moves,knots:[]}:null);
+ });
+}
+$("dailyBtn").addEventListener("click",function(){if(!dailyOpen())return;$("mapDialog").close();startDaily()});
+
+/* Wardrobe: buy outfits with treats, then dress either pup. */
+var dressing="mack";
+function renderWardrobe(){
+ var F=window.TangleFestival;
+ $("wardrobeTreats").innerHTML=BONE+save.treats;$("wardrobeTreats").setAttribute("aria-label",treatsText(save.treats));
+ document.querySelectorAll("[data-who]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.who===dressing));b.querySelector("svg").innerHTML=gearFor(b.dataset.who)});
+ var list=$("outfitList"),SLOT={head:"Hat",face:"Glasses",neck:"Neckwear"};list.innerHTML="";
+ R.OUTFITS.forEach(function(o){
+  var owned=save.outfits.owned.indexOf(o.id)>=0,worn=save.outfits.wear[dressing][o.slot]===o.id,pic=F.preview(o.id,o.slot),row=document.createElement("div");
+  row.className="tt-outfit";
+  row.innerHTML='<svg viewBox="'+pic[0]+'" aria-hidden="true">'+pic[1]+"</svg>";
+  var words=document.createElement("div"),h=document.createElement("h3"),t=document.createElement("p"),b=document.createElement("button");
+  h.textContent=o.name;t.textContent=SLOT[o.slot]+(owned?"":" · "+treatsText(o.price));words.appendChild(h);words.appendChild(t);
+  b.type="button";b.className="tt-btn"+(owned?"":" primary");b.dataset.outfit=o.id;
+  var name=dressing==="mack"?"Mack":"Pooch";
+  // Spoken names start with the words on the button.
+  if(owned){b.textContent=worn?"Take off":"Wear";b.setAttribute("aria-label",(worn?"Take off "+o.name+" from ":"Wear "+o.name+" on ")+name)}
+  else if(save.treats>=o.price){b.innerHTML=BONE+o.price;b.setAttribute("aria-label",o.price+" treats: buy "+o.name)}
+  else{b.innerHTML=BONE+o.price;b.disabled=true;b.className="tt-btn";b.setAttribute("aria-label",o.price+" treats for "+o.name+": "+(o.price-save.treats)+" more needed")}
+  row.appendChild(words);row.appendChild(b);list.appendChild(row);
+ });
+}
+function openWardrobe(){
+ festival().then(function(){renderWardrobe();$("wardrobeDialog").showModal()},function(){say("Pooch","The dress-up box is stuck. Check your connection and try again.")});
+}
+$("wardrobeBtn").addEventListener("click",openWardrobe);
+document.querySelectorAll("[data-who]").forEach(function(b){b.addEventListener("click",function(){dressing=b.dataset.who;renderWardrobe()})});
+$("outfitList").addEventListener("click",function(e){
+ var b=e.target.closest("[data-outfit]");if(!b||b.disabled)return;
+ var id=b.dataset.outfit,name=dressing==="mack"?"Mack":"Pooch";
+ if(save.outfits.owned.indexOf(id)<0){
+  if(!R.buyOutfit(save,id,dressing))return;
+  track("outfit_bought",{kind:id,how:dressing});
+  say(name,"Ooh, "+R.outfitById(id).name.toLowerCase()+"! How do I look?");
+ }else R.wearOutfit(save,dressing,id);
+ persist();dressPups(true);renderWardrobe();
+ var again=$("outfitList").querySelector('[data-outfit="'+id+'"]');if(again)again.focus();
+});
+$("wardrobeDialog").addEventListener("close",function(){if($("mapDialog").open)renderMap()});
+
+/* Sticker album */
+function openStickers(){
+ festival().then(function(){
+  var box=$("album");box.innerHTML="";
+  R.STICKERS.forEach(function(st){
+   var got=save.stickers.indexOf(st.id)>=0,cell=document.createElement("div");cell.className="tt-sticker";
+   cell.innerHTML=window.TangleFestival.sticker(st.id,!got);
+   var b=document.createElement("b"),how=document.createElement("span");b.textContent=got?st.name:"???";how.textContent=st.how;
+   cell.appendChild(b);cell.appendChild(how);box.appendChild(cell);
+  });
+  $("stickersCount").textContent=save.stickers.length+" of "+R.STICKERS.length+" stickers";
+  $("stickersDialog").showModal();
+ },function(){say("Pooch","The sticker album is stuck. Check your connection and try again.")});
+}
+$("stickersBtn").addEventListener("click",openStickers);
 $("settingsBtn").addEventListener("click",function(){$("motionToggle").checked=!!save.ignoreDeviceReducedMotion;applyTheme();$("settingsDialog").showModal()});
 document.querySelectorAll("dialog").forEach(function(d){
  d.addEventListener("click",function(e){if(e.target===d||e.target.closest("[data-close]"))d.close()});
@@ -836,8 +1127,10 @@ if(window.ResizeObserver)new ResizeObserver(fit).observe($("boardWrap"));else ad
 
 applyMotion();fit();
 loadLevel(save.level,true);
+// Outfits bought earlier need festival.js to be drawn.
+if(dressedUp())festival().then(function(){dressPups(false)},function(){});
 /* Read-only view of the board for tests. */
-window.TwinkleTangle={state:function(){if(!L)return null;return{level:L.n,moves:moves,won:won,crossings:R.countCrossings(pos,edges,rules),knots:knots.slice(),pos:pos.map(function(p){return p.slice()})}}};
+window.TwinkleTangle={state:function(){if(!L)return null;return{level:L.n,mode:mode,daily:L.daily||null,par:L.par,treats:save.treats,moves:moves,won:won,crossings:R.countCrossings(pos,edges,rules),knots:knots.slice(),pos:pos.map(function(p){return p.slice()})}}};
 })();
 </script>
 <script type="module">/* Shared settings and cloud save through the portfolio shell, without its top bar (this game keeps its own header). */import("/portfolio-shell.js").then(({mountPortfolioShell})=>mountPortfolioShell({gameId:"twinkleTangle",title:"Twinkle Tangle",bar:false,storageKeys:["twinkleTangle"]})).catch(()=>{})</script>

@@ -177,7 +177,7 @@ test("saves: versioned, damaged saves read back safely, and progress only grows"
   assert.equal(old.totalPaws, 3);
   assert.equal(old.current, null);
   // Fields from a later version are kept.
-  assert.deepEqual(R.readSave({v: 2, outfits: ["scarf"]}).outfits, ["scarf"]);
+  assert.deepEqual(R.readSave({v: 3, garden: ["rose"]}).garden, ["rose"]);
   // A round trip through JSON changes nothing.
   const save = R.readSave({});
   R.recordWin(save, 1, 4, 1);
@@ -226,4 +226,111 @@ test("mechanics: colours, obstacles, stretch, hooks and bows follow their rules"
     pts[i] = [30 + rand() * 300, 30 + rand() * 420];
     assert.equal(total - before + R.involved(pts, e6, i, rules), R.countCrossings(pts, e6, rules));
   }
+});
+
+test("save version 2: a version 1 save is paid its treats and milestone stickers; damaged fields are dropped", () => {
+  const best = {};
+  for (let n = 1; n <= 21; n++) best[n] = {paws: n === 5 ? 3 : 2, moves: 4};
+  const v1 = R.readSave({v: 1, level: 22, unlocked: 22, best});
+  assert.equal(v1.v, 2);
+  assert.equal(v1.treats, 21 * 2 + 1 + 2 * R.MILESTONE_TREATS, "a treat per paw, plus levels 10 and 20");
+  assert.deepEqual(v1.stickers, ["m10", "m20", "perfect"]);
+  assert.deepEqual(R.readSave({v: 1}).treats, 0);
+  const v2 = R.readSave({v: 2, treats: -4, stickers: ["m10", "m10", "nope", 3],
+    outfits: {owned: ["scarf", "cape", "party"], wear: {mack: {neck: "scarf", head: "bowtie", face: "cape"}, pooch: {head: "crown"}}},
+    daily: {last: "2026-12-05", streak: 4, best: 2, today: {date: "2026-12-06", pos: [[40, 40]], moves: 3}}, hints: "x"});
+  assert.equal(v2.treats, 0);
+  assert.deepEqual(v2.stickers, ["m10"]);
+  assert.deepEqual(v2.outfits.owned, ["scarf", "party"]);
+  assert.deepEqual(v2.outfits.wear, {mack: {head: null, face: null, neck: "scarf"}, pooch: {head: null, face: null, neck: null}}, "only owned outfits, in their own slot");
+  assert.deepEqual(v2.daily, {last: "2026-12-05", streak: 4, best: 4, today: {date: "2026-12-06", pos: [[40, 40]], moves: 3}});
+  assert.equal(v2.hints, 0);
+  assert.deepEqual(R.readSave({v: 2, daily: {last: "soon", streak: 9, today: {date: "x", pos: []}}}).daily, {last: "", streak: 0, best: 0, today: null});
+  assert.deepEqual(R.readSave(JSON.stringify(v2)), v2);
+});
+
+test("rewards: treats per new paw, a sticker and 10 treats every tenth level, outfits bought once", () => {
+  const save = R.freshSave();
+  assert.deepEqual(R.levelRewards(save, 9, 2), {treats: 2, stickers: []});
+  R.recordWin(save, 9, 5, 2);
+  assert.deepEqual(R.levelRewards(save, 9, 2), {treats: 0, stickers: []}, "a replay pays only for paws above the best");
+  assert.deepEqual(R.levelRewards(save, 9, 3), {treats: 1, stickers: ["perfect"]});
+  R.recordWin(save, 9, 3, 3);
+  assert.deepEqual(R.levelRewards(save, 10, 1), {treats: 1 + R.MILESTONE_TREATS, stickers: ["m10"]});
+  R.recordWin(save, 10, 9, 1);
+  assert.deepEqual(R.levelRewards(save, 10, 3), {treats: 2, stickers: []}, "a milestone pays once");
+  assert.equal(save.treats, 2 + 1 + 11 + 2);
+  // Outfits: bought with treats, worn in their slot, taken off with a second tap.
+  assert.equal(R.buyOutfit(save, "crown", "mack"), false, "not enough treats");
+  assert.equal(R.buyOutfit(save, "bandana", "pooch"), false);
+  save.treats = 100;
+  assert.equal(R.buyOutfit(save, "bandana", "pooch"), true);
+  assert.equal(save.treats, 80);
+  assert.equal(save.outfits.wear.pooch.neck, "bandana");
+  assert.ok(save.stickers.includes("dressup"));
+  assert.equal(R.buyOutfit(save, "bandana", "mack"), false, "bought once, for both pups");
+  assert.equal(R.wearOutfit(save, "mack", "bandana"), true);
+  assert.equal(save.outfits.wear.mack.neck, "bandana");
+  R.wearOutfit(save, "mack", "bandana");
+  assert.equal(save.outfits.wear.mack.neck, null);
+  assert.equal(R.wearOutfit(save, "mack", "crown"), false, "not owned");
+  const prices = R.OUTFITS.map(o => o.price);
+  assert.ok(prices.every(p => p >= 20 && p <= 60), "prices: a few levels' treats each");
+  assert.ok(new Set(R.OUTFITS.map(o => o.id)).size === R.OUTFITS.length && R.OUTFITS.every(o => ["head", "face", "neck"].includes(o.slot)));
+  // Every tenth level has a sticker, and every sticker can be earned.
+  for (let n = 10; n <= 120; n += 10) assert.ok(R.STICKERS.some(s => s.id === "m" + n), `sticker for level ${n}`);
+  assert.ok(R.STICKERS.every(s => s.name && s.how));
+});
+
+test("Midnight Knot: the same puzzle all day, a fair tangle, and a streak that grows night by night", () => {
+  const days = Array.from({length: 60}, (_, i) => R.dayKey(new Date(2026, 11, 6 + i)));
+  assert.equal(days[0], "2026-12-06");
+  assert.equal(R.dayNumber("2026-12-07") - R.dayNumber("2026-12-06"), 1);
+  assert.equal(R.dayNumber("2027-03-29") - R.dayNumber("2027-03-27"), 2, "clock changes do not matter");
+  const shapes = new Set();
+  for (const key of days) {
+    const level = R.dailyLevel(key);
+    assert.deepEqual(R.dailyLevel(key), level, `${key} is always the same puzzle`);
+    assert.equal(level.daily, key);
+    assert.ok(level.lanterns >= 8 && level.lanterns <= 10);
+    assert.ok(level.crossings >= Math.ceil(level.lanterns * 0.6) - 2 && level.crossings <= level.lanterns + 3, `${key}: ${level.crossings} crossings`);
+    assert.equal(R.countCrossings(level.solved, level.edges), 0, "its answer is untangled");
+    level.start.forEach((p, i) => assert.ok(R.fits(level.start, i, p), `${key}: lantern ${i} fits`));
+    assert.ok(level.par >= 1);
+    shapes.add(JSON.stringify(level.start));
+  }
+  assert.equal(shapes.size, days.length, "no two nights alike");
+  assert.equal(R.dailyLevel("not a date"), null);
+  // Streaks and rewards.
+  const save = R.freshSave();
+  assert.equal(R.dailyRewards(save, "2026-12-06").streak, 1);
+  assert.deepEqual(R.dailyRewards(save, "2026-12-06"), {treats: 0, stickers: [], streak: 1, again: true}, "once a night");
+  R.dailyRewards(save, "2026-12-07");
+  const third = R.dailyRewards(save, "2026-12-08");
+  assert.deepEqual(third, {treats: R.DAILY_TREATS + 2, stickers: ["s3"], streak: 3, again: false});
+  assert.equal(R.dailyStreak(save, "2026-12-09"), 3, "still alive the next day");
+  assert.equal(R.dailyStreak(save, "2026-12-10"), 0, "lapsed after a missed night");
+  assert.equal(R.dailyRewards(save, "2026-12-11").streak, 1);
+  assert.equal(save.daily.best, 3);
+  assert.equal(save.treats, 5 + 6 + 7 + 5);
+});
+
+test("hints: following Mack's hints always untangles every level and Midnight Knot", () => {
+  const follow = level => {
+    const rules = R.rulesFor(level), pos = level.start.map(p => p.slice()), knots = (level.knotStart || []).slice();
+    let steps = 0;
+    for (let h; (h = R.hintFor(level, pos, knots)) && steps < 80; steps++) {
+      if (h.kind === "bow") { assert.ok(h.k < rules.knots.length); knots[h.k] ^= 1; continue; }
+      assert.ok(!rules.fixed.includes(h.i), "never a lantern on a hook");
+      assert.ok(R.fits(pos, h.i, h.to, rules), "the hinted spot is free");
+      // A real drag lands a hair off the spot.
+      pos[h.i] = [h.to[0] + 1e-5, h.to[1] - 1e-5];
+    }
+    assert.equal(R.countCrossings(pos, R.tieKnots(level.edges, rules.knots, knots), rules), 0, `level ${level.n || level.daily} untangled by hints`);
+    return steps / level.par;
+  };
+  const ratios = LEVELS.map(follow);
+  for (let i = 0; i < 14; i++) ratios.push(follow(R.dailyLevel(R.dayKey(new Date(2026, 11, 6 + i)))));
+  assert.ok(Math.max(...ratios) <= 3.5, "never far past par");
+  assert.equal(R.hintFor(LEVELS[0], LEVELS[0].solved, []), null, "no hint once untangled");
 });

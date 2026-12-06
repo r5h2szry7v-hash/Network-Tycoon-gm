@@ -10,6 +10,7 @@ import test from "node:test";
 const require = createRequire(import.meta.url);
 const R = require("../public/tangle/rules.js");
 for (const season of R.SEASONS) require("../public" + season.theme);
+require("../public" + R.DAILY.theme);
 const THEMES = globalThis.TangleThemes;
 
 // WCAG contrast between two #rrggbb colours (alpha ignored).
@@ -21,7 +22,7 @@ const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((m
 const HEX = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
 const springKeys = Object.keys(THEMES.spring.palette.light).sort();
 
-for (const season of R.SEASONS) {
+for (const season of [...R.SEASONS, R.DAILY]) {
   test(`${season.name} theme: every field, readable colours, art drawn from its palette`, () => {
     const t = THEMES[season.id];
     assert.ok(t, `${season.theme} registers TangleThemes.${season.id}`);

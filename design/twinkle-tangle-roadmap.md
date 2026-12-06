@@ -13,17 +13,19 @@ Route `/tangle/`, game ID `twinkleTangle`, save key `twinkleTangle`, analytics s
 | 1. Prototype | Board, drag, crossing detection, win animation, 10 Spring levels, placeholder art, home page card | Done |
 | 2. Generator + validator | All 120 levels from the seeded table, paws/par, difficulty curve report | Done |
 | 3. Mechanics | Fixed lanterns, two colours, obstacles, stretch limit, bow knots, each with an intro | Done |
-| 4. Theme system + four seasons | Theme files, parallax, particles, season-change scenes | Built, in review |
-| 5. Mack & Pooch + incentives | Hints, reactions, festival map, outfits, stickers, daily puzzle, milestones | |
+| 4. Theme system + four seasons | Theme files, parallax, particles, season-change scenes | Done |
+| 5. Mack & Pooch + incentives | Hints, reactions, festival map, outfits, stickers, daily puzzle, milestones | Built, in review |
 | 6. Polish | Accessibility, Reduce Motion, low-end phones, analytics, README | |
 
 ## Files
 
 | File | What it holds |
 |---|---|
-| `public/tangle/index.html` | The page: layout, drawing, dragging, win sequence, level picker, settings |
-| `public/tangle/rules.js` | Rules shared by the page, generator and tests: board size, spacing, crossings, moving a lantern, paws, par estimate, best single move, save format |
+| `public/tangle/index.html` | The page: layout, drawing, dragging, win sequence, hints and reactions, festival map, wardrobe, sticker album, Midnight Knot, settings |
+| `public/tangle/rules.js` | Rules shared by the page, generator and tests: board size, spacing, crossings, moving a lantern, paws, par estimate, best single move, hints, the Midnight Knot, treats, stickers and outfits, save format |
 | `public/tangle/levels/<season>.js` | Generated levels, one file per season of 30 (never edit by hand). Spring loads with the page; a later season's file loads the first time one of its levels opens, and the next season's starts loading two levels before the end of the current one |
+| `public/tangle/festival.js` | Outfit and sticker art, loaded when first needed (the map, wardrobe or album, a sticker won, or an outfit already worn) |
+| `public/tangle/themes/midnight.js` | The Midnight Knot's look (same fields as a season), loaded when the daily puzzle opens |
 | `public/tangle/confetti.js` | Full-screen confetti for a win (colours and shapes from the theme) |
 | `public/tangle/themes/<season>.js` | One theme per season: palette (light and dark), strand, bow and lantern art, background layers, obstacles, particles, win burst and confetti, welcome card, what the pups wear. The field list is at the top of `spring.js` |
 | `tools/twinkle-tangle/generate-levels.mjs` | Level generator; `--check` fails if a level file is out of step |
@@ -147,14 +149,44 @@ for less motion, unless "Ignore device reduced-motion setting" is on in the game
 `ignoreDeviceReducedMotion`, the Match Garden and Starlight convention). Reduced: no petals, no dance or
 burst, the lights come on at once and the win card appears straight away.
 
-## Save format (version 1)
+## Mack & Pooch: hints and reactions
 
-    { "v": 1, "level": 2, "unlocked": 2, "best": { "1": { "paws": 3, "moves": 1 } }, "totalPaws": 3,
+- **Hint** (button next to Restart; free, never costs paws). Mack shows one step: a dotted path from a
+  lantern to a ring, or a ring round a bow, and says which ("Try lantern 3…"), so screen readers hear it.
+  `TangleRules.hintFor` picks a drag that clears everything if there is one; otherwise a step towards the
+  level's answer (a bow tapped back, or a lantern sent to its answer spot), the one leaving the fewest
+  tangles. No later hint undoes one, so following hints always finishes the level (tested on all 120 and on
+  the Midnight Knot, in about 1.3 × par steps). A lantern standing on another's spot is moved aside first.
+- **Reactions.** After a move the pups sometimes speak: a big clear-out, a step backwards, nearly there
+  (at most one line every 3.5 s). After 30 quiet seconds Pooch suggests a hint, once a level. Tapping a pup
+  gets a line from them. The speaking pup hops (not under reduced motion). The shared "Mack & Pooch
+  moments" switch hides the bubble.
+
+## Incentives
+
+| Piece | How it works |
+|---|---|
+| Treats | Mack and Pooch's bones. One per paw a level adds to your best (so 3 for a first perfect solve, 1 for improving 2 → 3), 10 at every tenth level, 5 + streak (up to +5) for each night's Midnight Knot |
+| Milestones | Every tenth level is a gift on the map; its first solve shows "Milestone! N levels lit", 10 treats and a sticker |
+| Stickers | 18 in the album: one per milestone (12), first 3-paw level, first outfit, Midnight Knot streaks of 3, 7, 14 and 30 nights. Unwon ones show their outline and how to win them |
+| Outfits | 9, bought once with treats and worn by either pup: neckwear (bandana, bow tie, bell collar, star scarf), glasses (heart, star), hats (party hat, lantern headband, golden crown). A hat replaces the season's hat. Prices 20–60 |
+| Festival map | The map button (header). Each season is a patch of ground with a string of lights through its 30 lanterns, five a row; solved lanterns glow with their paws, the cord between two solved ones lights up. Chips up top: Midnight Knot, Wardrobe, Stickers, and the treats count |
+| Midnight Knot | One puzzle a day (the player's own midnight), the same for everyone on that date, opens after level 5. A Spring answer of 8–10 lanterns, mirrored and scrambled from the date (`TangleRules.dailyLevel`). Its own night-time look. Paid once a day; a streak counts nights in a row and lapses after a missed night. A red dot on the map button while tonight's is unsolved. It never moves the player's place in the seasons |
+
+## Save format (version 2)
+
+    { "v": 2, "level": 2, "unlocked": 2, "best": { "1": { "paws": 3, "moves": 1 } }, "totalPaws": 3,
       "current": { "level": 2, "pos": [[x, y], …], "moves": 0, "knots": [1, 0] }, "introSeen": true,
-      "ideasSeen": ["fixed"], "seasonsSeen": ["spring"], "ignoreDeviceReducedMotion": false }
+      "ideasSeen": ["fixed"], "seasonsSeen": ["spring"], "ignoreDeviceReducedMotion": false,
+      "treats": 3, "stickers": ["perfect"], "hints": 0,
+      "outfits": { "owned": ["bandana"], "wear": { "mack": { "head": null, "face": null, "neck": "bandana" }, "pooch": { … } } },
+      "daily": { "last": "2026-12-06", "streak": 1, "best": 1, "today": { "date": "2026-12-07", "pos": [[x, y], …], "moves": 2 } } }
 
-Phase 3 added `ideasSeen` and `current.knots`, and Phase 4 `seasonsSeen`, each with a default (an older save reads as "no cards seen yet,
-no bows"), so the version stays 1.
+Phase 3 added `ideasSeen` and `current.knots`, Phase 4 `seasonsSeen`, each with a default. Version 2
+(Phase 5) adds treats, stickers, outfits, the Midnight Knot and a hint count. A version 1 save is paid
+what its levels would have earned: a treat per paw, plus the milestone stickers and treats it has passed
+and the 3-paw sticker if it has one. Damaged fields are dropped one by one (an outfit not owned, a sticker
+that does not exist, a date that is not a date).
 
 `TangleRules.readSave` reads any older or damaged save field by field and keeps fields it does not know,
 so a later version's data survives a rollback. Bump `SAVE_VERSION` and add a step there when the shape
@@ -163,7 +195,9 @@ changes.
 ## Analytics
 
 `game_start` (first lantern touched), `level_start` (`level`, `par`), `level_complete` (`level`, `moves`,
-`seconds`, `paws`, `par`, `kind` first/replay). See `docs/analytics/README.md`.
+`seconds`, `paws`, `par`, `kind` first/replay), `hint_used` (`level`, `kind` lantern/bow, `how`
+level/daily), `daily_played` (`kind` start/complete/replay, `streak`, and on a solve `moves`, `seconds`,
+`paws`, `par`), `outfit_bought` (`kind` outfit, `how` mack/pooch). See `docs/analytics/README.md`.
 
 ## Before launch
 
