@@ -171,7 +171,21 @@ var picturePacks=[{id:"first-sky",count:starPictures.length,pictures:starPicture
 // Adds the pictures of later packs ({pack id: [pictures]}, from js/star-packs.js).
 function addPacks(data){
  picturePacks.forEach(function(pack){var list=data&&data[pack.id];if(!pack.pictures&&Array.isArray(list)&&list.length===pack.count)pack.pictures=list});
+ if(data&&Array.isArray(data.seasonal))seasonalPictures=data.seasonal;
 }
+// Seasonal pictures: one bonus picture around its time of year, outside the numbered journey, so no shape
+// number ever changes. Earlier entries win where windows overlap. Their pictures come from js/star-packs.js.
+var seasons=[{id:"heart",from:[2,1],to:[2,14],invite:"A sweet heart surprise"},{id:"blossom",from:[3,20],to:[4,30],invite:"A spring surprise"},
+ {id:"sandcastle",from:[6,21],to:[8,31],invite:"A summer surprise"},{id:"pumpkin",from:[10,1],to:[10,31],invite:"A pumpkin surprise"},
+ {id:"lantern",from:[11,1],to:[11,30],invite:"A glowing lantern surprise"},{id:"snowflake",from:[12,1],to:[2,28],invite:"A snowy surprise"}],seasonalPictures=[];
+// The season on a date: {id, invite, key}. key names this year's turn of the season (a winter that starts in December keeps that year).
+function seasonNow(date){
+ var m=date.getMonth()+1,d=date.getDate(),y=date.getFullYear(),md=m*100+d;
+ for(var i=0;i<seasons.length;i++){var s=seasons[i],from=s.from[0]*100+s.from[1],to=s.to[0]*100+s.to[1],wraps=from>to;
+  if(wraps?md>=from||md<=to:md>=from&&md<=to)return {id:s.id,invite:s.invite,key:s.id+":"+(wraps&&md<=to?y-1:y)}}
+ return null
+}
+function seasonalLevel(id){var p=seasonalPictures.find(function(pic){return pic.id===id});if(!p)return null;var level=starPictureLevel(p);level.chapter="Seasonal surprise";level.seasonal=true;return level}
 // True if shape number is a picture from a pack that hasn't loaded yet.
 function needsPacks(number,picturesFrom,packStarts){var slot=pictureAt(number,picturesFrom,packStarts);return !!slot&&!slot.pack.pictures}
 function packsLoaded(){return picturePacks.every(function(pack){return !!pack.pictures})}
@@ -307,7 +321,7 @@ function loadState(stored){
  /* picturesFrom: the shape where star pictures begin. New players meet the first at shape 2; a saved journey
     meets them just after the furthest shape it has reached, so no shape already seen changes. */
  /* New players start with music off and the finish chime on. Saves that already hold a choice keep it. */
-var state={theme:stored.theme||"Deep Orbit",level:Math.max(1,Number(stored.level)||1),highestLevel:Math.max(1,Number(stored.highestLevel)||Number(stored.level)||1),starStyle:stored.starStyle||"Quiet",sound:"sound" in stored?!!stored.sound:true,music:"music" in stored?stored.music!==false:false,haptics:stored.haptics!==false,ignoreDeviceReducedMotion:!!stored.ignoreDeviceReducedMotion,autoTrace:!!stored.autoTrace,numberStars:!!stored.numberStars,unlockSeen:Number(stored.unlockSeen)>=1?Math.floor(Number(stored.unlockSeen)):("level" in stored||"highestLevel" in stored?Math.min(25,Math.max(1,Number(stored.highestLevel)||Number(stored.level)||1)):1),newUnlock:!!stored.newUnlock,skyDecor:stored.skyDecor&&typeof stored.skyDecor==="object"?stored.skyDecor:{},picturesFrom:Number(stored.picturesFrom)>=1?Math.floor(Number(stored.picturesFrom)):("level" in stored||"highestLevel" in stored?Math.max(1,Number(stored.highestLevel)||Number(stored.level)||1)+1:2),driftFrom:101,colorStudio:stored.colorStudio||null};
+var state={theme:stored.theme||"Deep Orbit",level:Math.max(1,Number(stored.level)||1),highestLevel:Math.max(1,Number(stored.highestLevel)||Number(stored.level)||1),starStyle:stored.starStyle||"Quiet",sound:"sound" in stored?!!stored.sound:true,music:"music" in stored?stored.music!==false:false,haptics:stored.haptics!==false,ignoreDeviceReducedMotion:!!stored.ignoreDeviceReducedMotion,autoTrace:!!stored.autoTrace,numberStars:!!stored.numberStars,seasonDone:stored.seasonDone&&typeof stored.seasonDone==="object"?stored.seasonDone:{},unlockSeen:Number(stored.unlockSeen)>=1?Math.floor(Number(stored.unlockSeen)):("level" in stored||"highestLevel" in stored?Math.min(25,Math.max(1,Number(stored.highestLevel)||Number(stored.level)||1)):1),newUnlock:!!stored.newUnlock,skyDecor:stored.skyDecor&&typeof stored.skyDecor==="object"?stored.skyDecor:{},picturesFrom:Number(stored.picturesFrom)>=1?Math.floor(Number(stored.picturesFrom)):("level" in stored||"highestLevel" in stored?Math.max(1,Number(stored.highestLevel)||Number(stored.level)||1)+1:2),driftFrom:101,colorStudio:stored.colorStudio||null};
 
 var colorStudioState=state.colorStudio&&typeof state.colorStudio==="object"?state.colorStudio:{scene:0,selectedColor:0,guided:false,fills:{}};
 if(!colorStudioState.fills||typeof colorStudioState.fills!=="object")colorStudioState.fills={};
@@ -339,7 +353,7 @@ function unlockMessage(oldHigh,newHigh){
 // minLength and maxLength so a trace cannot jump ahead.
 function nearestOnPath(pathSamples,totalLength,point,minLength,maxLength){var min=Math.max(0,minLength==null?0:minLength),max=Math.min(totalLength,maxLength==null?totalLength:maxLength),segments=Math.max(1,pathSamples.length-1),first=Math.max(0,Math.floor(min/totalLength*segments)-1),last=Math.min(segments-1,Math.ceil(max/totalLength*segments)+1),bestD=Infinity,bestL=min;for(var i=first;i<=last;i++){var a=pathSamples[i],b=pathSamples[i+1],dx=b.x-a.x,dy=b.y-a.y,len2=dx*dx+dy*dy,gap=3*(b.length-a.length)+2;if(len2>gap*gap)continue;var t=len2?Math.max(0,Math.min(1,((point.x-a.x)*dx+(point.y-a.y)*dy)/len2)):0,px=a.x+t*dx,py=a.y+t*dy,ex=point.x-px,ey=point.y-py,d=ex*ex+ey*ey;if(d<bestD){bestD=d;bestL=a.length+t*(b.length-a.length)}}return {length:bestL,distance:Math.sqrt(bestD)}}
 var api={palettes:palettes,starStyles:starStyles,levels:levels,namedLevels:namedLevels,shapeLibrary:shapeLibrary,libraryRegions:libraryRegions,
- generateLevel:generateLevel,getLevel:getLevel,skyUnlocks:skyUnlocks,allUnlocks:allUnlocks,unlocksBetween:unlocksBetween,hasSkyUnlock:hasSkyUnlock,starPictures:starPictures,picturePacks:picturePacks,addPacks:addPacks,needsPacks:needsPacks,packsLoaded:packsLoaded,PICTURE_GAP:PICTURE_GAP,driftTarget:driftTarget,effortOrder:effortOrder,shapeEffort:shapeEffort,loadState:loadState,unlockMessage:unlockMessage,nearestOnPath:nearestOnPath};
+ generateLevel:generateLevel,getLevel:getLevel,skyUnlocks:skyUnlocks,allUnlocks:allUnlocks,unlocksBetween:unlocksBetween,hasSkyUnlock:hasSkyUnlock,starPictures:starPictures,picturePacks:picturePacks,addPacks:addPacks,seasons:seasons,seasonNow:seasonNow,seasonalLevel:seasonalLevel,needsPacks:needsPacks,packsLoaded:packsLoaded,PICTURE_GAP:PICTURE_GAP,driftTarget:driftTarget,effortOrder:effortOrder,shapeEffort:shapeEffort,loadState:loadState,unlockMessage:unlockMessage,nearestOnPath:nearestOnPath};
 root.StarlightRules=api;
 if(typeof module==="object"&&module.exports)module.exports=api;
 })(typeof window==="undefined"?globalThis:window);
