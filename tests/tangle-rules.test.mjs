@@ -35,8 +35,10 @@ test("moving a lantern keeps it on the board and clear of the others", () => {
     for (let step = 0; step < 150; step++) {
       const i = Math.floor(rand() * pts.length);
       const target = [rand() * 520 - 80, rand() * 640 - 80];
-      pts[i] = R.placeLantern(pts, i, target, pts[i]);
-      pts.forEach((p, k) => assert.ok(R.fits(pts, k, p), `level ${level.n}: lantern ${k} at ${p} overlaps or left the board`));
+      const rules = R.rulesFor(level), was = pts[i].slice();
+      pts[i] = R.placeLantern(pts, i, target, pts[i], rules);
+      pts.forEach((p, k) => assert.ok(R.fits(pts, k, p, rules), `level ${level.n}: lantern ${k} at ${p} overlaps, sits on an obstacle or left the board`));
+      if (rules.fixed.includes(i)) assert.deepEqual(pts[i], was, `level ${level.n}: lantern ${i} on a hook moved`);
     }
   }
 });
@@ -60,16 +62,45 @@ test("120 levels in four seasons of 30, built from the generator table and uncha
 
 for (const level of LEVELS) {
   test(`level ${level.n} (${level.name}) is a fair, solvable tangle`, () => {
-    const spec = TABLE[level.n - 1], {edges, solved, start} = level;
+    const spec = TABLE[level.n - 1], {edges, solved, start} = level, rules = R.rulesFor(level);
     assert.equal(solved.length, level.lanterns);
     assert.equal(start.length, level.lanterns);
     assert.equal(edges.length, spec.strands);
     assert.equal(level.season, R.seasonOf(level.n).id);
     assert.deepEqual(level.mechanics, spec.mechanics);
-    // The answer: nothing crosses, and every lantern sits legally on the board.
-    assert.equal(R.countCrossings(solved, edges), 0, "solved picture has crossings");
-    solved.forEach((p, i) => assert.ok(R.fits(solved, i, p), `solved lantern ${i} misplaced`));
-    start.forEach((p, i) => assert.ok(R.fits(start, i, p), `starting lantern ${i} misplaced`));
+    // Each mechanic the table asks for is there, in the amount it asks for, and nothing else.
+    assert.equal(rules.fixed.length, spec.fixed || 0, "lanterns on hooks");
+    assert.equal(rules.knots.length, spec.knots || 0, "bows");
+    assert.equal((rules.obstacles || []).length, spec.obstacles || 0, "obstacles");
+    assert.equal(!!rules.stretch, !!spec.stretch, "stretch limit");
+    assert.equal(!!rules.colors, spec.mechanics.includes("colors"), "two colours");
+    // The answer: nothing tangled, and every lantern sits legally on the board.
+    assert.equal(R.countCrossings(solved, edges, rules), 0, "solved picture is tangled");
+    solved.forEach((p, i) => assert.ok(R.fits(solved, i, p, rules), `solved lantern ${i} misplaced`));
+    start.forEach((p, i) => assert.ok(R.fits(start, i, p, rules), `starting lantern ${i} misplaced`));
+    // Lanterns on hooks start where the answer has them (they can never move).
+    for (const i of rules.fixed) assert.deepEqual(start[i], solved[i], `lantern ${i} on a hook is out of place`);
+    if (rules.colors) {
+      // Both colours share the board, and the answer has gold crossing blue (so colour matters).
+      assert.equal(rules.colors.length, edges.length);
+      const blue = rules.colors.filter(Boolean).length;
+      assert.ok(blue >= edges.length * 0.35 && blue <= edges.length * 0.65, "colours lopsided");
+      assert.ok(R.countCrossings(solved, edges) > 0, "no gold strand crosses a blue one in the answer");
+    }
+    if (rules.stretch) assert.ok(edges.every(([a, b]) => Math.hypot(solved[a][0] - solved[b][0], solved[a][1] - solved[b][1]) <= rules.stretch), "the answer stretches a strand");
+    if (rules.knots.length) {
+      // Bows tie two strands with no lantern in common, each strand in one bow at most; each bow matters
+      // (tying it the other way tangles the answer), and at least one starts tied the other way.
+      const used = rules.knots.flat();
+      assert.equal(new Set(used).size, used.length);
+      rules.knots.forEach(([k1, k2], k) => {
+        assert.equal(new Set([...edges[k1], ...edges[k2]]).size, 4);
+        const flipped = rules.knots.map((_, j) => (j === k ? 1 : 0));
+        assert.ok(R.countCrossings(solved, R.tieKnots(edges, rules.knots, flipped), rules) > 0, `bow ${k} changes nothing`);
+      });
+      assert.equal(level.knotStart.length, rules.knots.length);
+      assert.ok(level.knotStart.includes(1), "every bow starts tied the answer's way");
+    }
     // Every lantern has two or more strands, no strand is repeated, and the picture is all one piece.
     const degree = Array(level.lanterns).fill(0), seen = new Set();
     for (const [a, b] of edges) {
@@ -89,13 +120,14 @@ for (const level of LEVELS) {
       }
     }
     assert.equal(reach.size, level.lanterns, "picture is in more than one piece");
-    // The starting tangle: crossings within the level's range, none of them a strand through a lantern.
-    const found = R.crossings(start, edges);
+    // The starting tangle: tangles within the level's range, none of them a strand through a lantern.
+    const found = R.crossings(start, R.tieKnots(edges, rules.knots, level.knotStart), rules);
     assert.equal(found.count, level.crossings);
     assert.equal(found.touches.length, 0);
     assert.ok(found.count >= spec.cross[0] && found.count <= spec.cross[1], `${found.count} crossings, wanted ${spec.cross}`);
-    // Par (checked against the estimate above, when the files are rebuilt) is never more than one move per lantern.
-    assert.ok(level.par >= 1 && level.par <= level.lanterns);
+    // Par (checked against the estimate above, when the files are rebuilt) is never more than one move per
+    // lantern and bow.
+    assert.ok(level.par >= 1 && level.par <= level.lanterns + rules.knots.length);
   });
 }
 
@@ -153,8 +185,45 @@ test("saves: versioned, damaged saves read back safely, and progress only grows"
   R.recordWin(save, 1, 2, 2);
   assert.deepEqual(save.best[1], {paws: 3, moves: 1}, "a worse replay never lowers the best");
   assert.equal(save.unlocked, 2);
+  // What the player has been shown, and bows in a level in progress.
+  const seen = R.readSave({ideasSeen: ["fixed", "fixed", 7, "colors"], current: {level: 3, pos: [[60, 60]], moves: 2, knots: [1, "x", 0]}});
+  assert.deepEqual(seen.ideasSeen, ["fixed", "colors"]);
+  assert.deepEqual(seen.current.knots, [1, 0, 0]);
+  assert.deepEqual(R.readSave({current: {level: 3, pos: [[60, 60]], moves: 2}}).current.knots, []);
   R.recordWin(save, 120, 9, 1);
   assert.equal(save.unlocked, 120, "the last level opens nothing past the table");
   assert.equal(R.readSave({unlocked: 500}).unlocked, 120);
   assert.deepEqual(R.readSave(JSON.stringify(save)), save);
+});
+
+test("mechanics: colours, obstacles, stretch, hooks and bows follow their rules", () => {
+  const x = [[40, 40], [200, 200], [200, 40], [40, 200]], cross = [[0, 1], [2, 3]];
+  // Two colours: gold crosses blue freely; same colours still tangle.
+  assert.equal(R.countCrossings(x, cross, {colors: [0, 1]}), 0);
+  assert.equal(R.countCrossings(x, cross, {colors: [1, 1]}), 1);
+  // Obstacles: a strand through one is snagged, and no lantern may stand on one.
+  const fountain = {obstacles: [[120, 40, 26, "fountain"]]};
+  const snag = R.crossings([[40, 40], [200, 40], [120, 200], [200, 200]], [[0, 1], [2, 3]], fountain);
+  assert.equal(snag.snags.length, 1);
+  assert.equal(snag.count, 1);
+  assert.ok(!R.fits([[120, 50]], 0, [120, 50], fountain));
+  const placed = R.placeLantern([[300, 300]], 0, [120, 40], [300, 300], fountain);
+  assert.ok(R.fits([placed], 0, placed, fountain) && Math.hypot(placed[0] - 120, placed[1] - 40) >= 26 + R.OBSTACLE_GAP - 1e-6, "dragged onto a fountain: nudged off it");
+  // Stretch: a strand longer than the limit counts, a shorter one does not.
+  assert.equal(R.countCrossings([[40, 40], [240, 40], [40, 300]], [[0, 1], [0, 2]], {stretch: 220}), 1);
+  // Hooks: a fixed lantern never moves.
+  assert.deepEqual(R.placeLantern([[60, 60], [200, 200]], 0, [120, 120], [60, 60], {fixed: [0]}), [60, 60]);
+  // Bows: flipping swaps the far ends of the two strands; flipping back restores them.
+  const edges = [[0, 1], [2, 3], [0, 2]];
+  assert.deepEqual(R.tieKnots(edges, [[0, 1]], [1]), [[0, 3], [2, 1], [0, 2]]);
+  assert.deepEqual(R.tieKnots(edges, [[0, 1]], [0]), edges);
+  // Delta scoring stays exact with every rule in play (the solvers rely on it).
+  const rand = R.rng(9), rules = {colors: [0, 1, 0, 1, 1, 0], obstacles: [[180, 240, 26, "tree"]], stretch: 200};
+  const e6 = [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3]];
+  for (let t = 0; t < 300; t++) {
+    const pts = Array.from({length: 4}, () => [30 + rand() * 300, 30 + rand() * 420]), i = Math.floor(rand() * 4), total = R.countCrossings(pts, e6, rules);
+    const before = R.involved(pts, e6, i, rules);
+    pts[i] = [30 + rand() * 300, 30 + rand() * 420];
+    assert.equal(total - before + R.involved(pts, e6, i, rules), R.countCrossings(pts, e6, rules));
+  }
 });

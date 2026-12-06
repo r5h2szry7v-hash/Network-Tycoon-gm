@@ -16,7 +16,10 @@ const R = require(join(ROOT, "public", "tangle", "rules.js"));
 const levels = R.SEASONS.flatMap(season => require(join(ROOT, "public", season.file)));
 
 const MECHANIC_NAMES = {fixed: "fixed lanterns", colors: "two light colours", obstacles: "obstacles", stretch: "stretch limit", knots: "bow knots"};
-const intros = levels.filter((l, i) => l.mechanics.some(m => !(levels[i - 1]?.mechanics || []).includes(m)));
+// The level where each idea first turns up (hooks come back now and then later on).
+const firstOf = {};
+levels.forEach(l => l.mechanics.forEach(m => { firstOf[m] ??= l.n; }));
+const intros = levels.filter(l => l.mechanics.some(m => firstOf[m] === l.n));
 const relief = new Set(levels.filter((l, i) => i > 0 && l.lanterns < levels[i - 1].lanterns && l.crossings < levels[i - 1].crossings).map(l => l.n));
 
 // Layout, in SVG units (the page scales it to fit).
@@ -54,7 +57,7 @@ const seasonAxis = `<svg viewBox="0 0 ${W} 34" class="seasons" aria-hidden="true
   return `<text x="${mid.toFixed(1)}" y="14" text-anchor="middle" class="season">${s.name}</text><text x="${mid.toFixed(1)}" y="29" text-anchor="middle" class="tick">levels ${s.from}–${s.to}</text>`;
 }).join("")}</svg>`;
 const introAxis = `<svg viewBox="0 0 ${W} 50" class="intros" aria-label="Levels that bring in a new idea">${intros.map((l, k) => {
-  const cx = x(l.n) + BAR / 2, names = l.mechanics.filter(m => !(levels[l.n - 2]?.mechanics || []).includes(m)).map(m => MECHANIC_NAMES[m]).join(", ");
+  const cx = x(l.n) + BAR / 2, names = l.mechanics.filter(m => firstOf[m] === l.n).map(m => MECHANIC_NAMES[m]).join(", ");
   return `<path class="intro" d="M${cx.toFixed(1)} 2l5 8h-10z"/><text class="tick" x="${cx.toFixed(1)}" y="${24 + (k % 2) * 14}" text-anchor="${l.n > 100 ? "end" : "middle"}">${l.n}: ${names}</text>`;
 }).join("")}</svg>`;
 

@@ -3,7 +3,9 @@
 //
 //   id, name                  theme id (matches the level table's `season`) and the name players see
 //   palette.light / .dark     page and board colours for each colour mode (CSS custom properties)
-//   strand                    idle cord colour per mode, bulb colours when lit, glow, thickness
+//   strand                    idle cord colour per mode, bulb colours when lit, glow, thickness; idle2 and
+//                             lit2 for the second (blue) strands of two-colour levels
+//   knot                      the bow on two tied strands: colour per mode and SVG markup around 0,0
 //   lantern                   SVG markup for a lantern and its "fixed" (hung on a hook) variant, drawn
 //                             around 0,0 at about 15 units across; colours come from the palette
 //   layers                    background painting, back to front: SVG markup on the 360 x 480 board,
@@ -25,20 +27,24 @@ themes.spring={
   light:{"--tt-page":"#fff6ec","--tt-page2":"#fde7f0","--tt-ink":"#3b2a3f","--tt-muted":"#7a6479","--tt-panel":"#ffffff","--tt-line":"#3b2a3f1f",
    "--tt-accent":"#c23a66","--tt-accent-ink":"#ffffff","--tt-sky-top":"#b9a4e8","--tt-sky-mid":"#f2b6c9","--tt-sky-low":"#ffd9b0",
    "--tt-hill-far":"#a98fcf","--tt-hill-near":"#8fbf8a","--tt-ground":"#79ad74","--tt-roof":"#7f6aa8","--tt-window":"#ffe7a3","--tt-star":"#ffffff",
-   "--tt-blossom":"#ffc2d6","--tt-trunk":"#6d4c5a","--tt-hot":"#e0263f","--tt-board-edge":"#3b2a3f2e"},
+   "--tt-blossom":"#ffc2d6","--tt-trunk":"#6d4c5a","--tt-hot":"#e0263f","--tt-board-edge":"#3b2a3f2e","--tt-hook":"#5c4350"},
   dark:{"--tt-page":"#141630","--tt-page2":"#1d1840","--tt-ink":"#f6eefc","--tt-muted":"#bdb1d6","--tt-panel":"#221f45","--tt-line":"#ffffff1f",
    "--tt-accent":"#ff8fb1","--tt-accent-ink":"#26122a","--tt-sky-top":"#0d1030","--tt-sky-mid":"#271c52","--tt-sky-low":"#4a2a5e",
    "--tt-hill-far":"#2b2457","--tt-hill-near":"#1f3a35","--tt-ground":"#1b3230","--tt-roof":"#1a1838","--tt-window":"#ffd27a","--tt-star":"#fff8dc",
-   "--tt-blossom":"#d98aa8","--tt-trunk":"#3b2836","--tt-hot":"#ff5b6e","--tt-board-edge":"#ffffff26"}
+   "--tt-blossom":"#d98aa8","--tt-trunk":"#3b2836","--tt-hot":"#ff5b6e","--tt-board-edge":"#ffffff26","--tt-hook":"#e6d8f2"}
  },
- strand:{idle:{light:"#6f5a62",dark:"#b6a6c4"},lit:["#ffd166","#ff8fab","#8fd3ff","#b8f2a6","#d7a6ff"],glow:"#fff2b3",width:2.4},
+ strand:{idle:{light:"#6f5a62",dark:"#b6a6c4"},lit:["#ffd166","#ff8fab","#8fd3ff","#b8f2a6","#d7a6ff"],glow:"#fff2b3",width:2.4,
+  // Two-colour levels (Summer): a gold cord, and a blue one with cool lights.
+  gold:{light:"#a8741c",dark:"#f0c060"},idle2:{light:"#3f6fa8",dark:"#8fc0f0"},lit2:["#8fd3ff","#a6f0ff","#c8b6ff","#9fe7d0"]},
+ // The bow tied around two strands (Winter): its colour per mode and its art, drawn around 0,0.
+ knot:{color:{light:"#e0507f",dark:"#ff8fb1"},svg:'<path d="M0 0L-15-9Q-19 0-15 9ZM0 0L15-9Q19 0 15 9Z"/><path d="M-2 2L-7 15M2 2L7 15" style="stroke:var(--tt-bow)" stroke-width="3" stroke-linecap="round"/><circle r="4.2"/>'},
  lantern:{
   // Paper lantern: cap, ribbed body, tassel. currentColor is the lantern's own colour.
   body:'<g class="lantern-art"><circle class="lantern-glow" r="22"/><rect x="-6" y="-19" width="12" height="5" rx="1.5" fill="#5c4350"/>'+
    '<ellipse class="lantern-body" rx="15" ry="14" fill="currentColor"/><path d="M-9-11Q-13 0-9 11M0-14V14M9-11Q13 0 9 11" fill="none" stroke="#00000026" stroke-width="1.6"/>'+
    '<ellipse rx="6" ry="9" fill="#ffffff55" class="lantern-shine" transform="translate(-4 -2)"/><rect x="-6" y="13" width="12" height="4" rx="1.5" fill="#5c4350"/>'+
    '<path d="M0 17v6" stroke="#5c4350" stroke-width="2" stroke-linecap="round"/></g>',
-  fixed:'<g class="lantern-art"><path d="M0-34V-19" stroke="#5c4350" stroke-width="2"/><path d="M-4-34a4 4 0 1 1 8 0" fill="none" stroke="#5c4350" stroke-width="2.4"/>'+
+  fixed:'<g class="lantern-art"><path d="M0-36V-19" style="stroke:var(--tt-hook)" stroke-width="2.4"/><path d="M-6-37a6 6 0 1 1 12 0" fill="none" style="stroke:var(--tt-hook)" stroke-width="3" stroke-linecap="round"/><circle cy="-43" r="3.2" style="fill:var(--tt-hook)"/>'+
    '<circle class="lantern-glow" r="22"/><rect x="-6" y="-19" width="12" height="5" rx="1.5" fill="#5c4350"/><ellipse class="lantern-body" rx="15" ry="14" fill="currentColor"/>'+
    '<path d="M-9-11Q-13 0-9 11M0-14V14M9-11Q13 0 9 11" fill="none" stroke="#00000026" stroke-width="1.6"/><rect x="-6" y="13" width="12" height="4" rx="1.5" fill="#5c4350"/></g>',
   colors:["#ff9bb8","#ffc46b","#9fd8ff","#b9ec9e","#d4b2ff","#ffb08a"]

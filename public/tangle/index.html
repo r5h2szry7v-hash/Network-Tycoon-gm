@@ -38,6 +38,7 @@
  var dark=window.NTColorMode?NTColorMode.isDark():!!(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
  var p=theme.palette[dark?"dark":"light"];for(var k in p)root.style.setProperty(k,p[k]);
  root.style.setProperty("--tt-strand",theme.strand.idle[dark?"dark":"light"]);
+ root.style.setProperty("--tt-strand2",theme.strand.idle2[dark?"dark":"light"]);
 })();
 </script>
 <style>
@@ -59,6 +60,7 @@ button{font:inherit;color:inherit}
 .tt-count.clear b{background:#3aa66a}
 .tt-count.pop b{animation:tt-pop .35s ease}
 @keyframes tt-pop{40%{transform:scale(1.25)}}
+.tt-status-left{display:flex;align-items:center;gap:6px}
 .tt-moves{text-align:right;font-size:.86em;font-weight:700;color:var(--tt-muted);line-height:1.25}
 .tt-moves b{color:var(--tt-ink)}
 .tt-board-wrap{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:2px 8px}
@@ -85,7 +87,8 @@ button{font:inherit;color:inherit}
 @keyframes tt-bulb-pop{0%{transform:scale(1);fill:#fff}35%{transform:scale(2.3);fill:#fff}100%{transform:scale(1.3)}}
 #board.twinkle .bulb.on{transform:scale(1.3);animation:tt-twinkle 1.6s ease-in-out var(--tw,0s) infinite alternate}
 @keyframes tt-twinkle{0%{opacity:1;transform:scale(1.35)}100%{opacity:.5;transform:scale(1.05)}}
-.strand.lit path{stroke:#ffcf6e;stroke-width:2.8;filter:url(#ttCordGlow)}
+.strand.lit path{stroke:#ffcf6e;stroke-width:2.8;filter:url(#ttCordGlow);stroke-dasharray:none}
+.strand.lit.blue path{stroke:#9fdcff}
 .flare{fill:none;stroke:currentColor;stroke-width:3.5;opacity:0;transform-box:fill-box;transform-origin:center}
 .lantern.flaring .flare{animation:tt-flare .85s ease-out both}
 @keyframes tt-flare{0%{opacity:1;transform:scale(.8)}100%{opacity:0;transform:scale(3.4)}}
@@ -98,6 +101,35 @@ html.dark-mode #board.lit .dusk{opacity:.22}
 .bloom{opacity:0;animation:tt-bloom 1.2s ease-out both;pointer-events:none}
 @keyframes tt-bloom{0%{opacity:0}22%{opacity:.8}100%{opacity:0}}
 .mark{fill:none;stroke:var(--tt-hot);stroke-width:2.4}
+.mark.snag{stroke-dasharray:5 4;stroke-width:3}
+/* Blue strands (two-colour levels): their own cord colour and diamond bulbs, so colour is never the only clue. */
+.strand.blue path{stroke:var(--tt-strand2)}
+.strand.gold path{stroke:var(--tt-strand-gold)}
+.strand.gold .bulb{fill:color-mix(in srgb,var(--tt-strand-gold) 55%,#fff)}
+.strand.blue .bulb{fill:color-mix(in srgb,var(--tt-strand2) 50%,#fff)}
+.strand.hot.blue path{stroke:var(--tt-hot)}
+/* A strand stretched too far: dashed and red, flickering. */
+.strand.tight path{stroke-dasharray:7 5}
+.strand.tight .bulb{animation:tt-flicker .5s steps(2) infinite}
+@keyframes tt-flicker{50%{opacity:.25}}
+.obstacle .obstacle-art{filter:drop-shadow(0 2px 2px #00000030)}
+.lantern.fixed{cursor:not-allowed}
+.lantern.nope .lantern-art{animation:tt-nope .4s ease}
+@keyframes tt-nope{25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
+.knot{cursor:pointer;outline:none}
+.knot .hit{fill:transparent}
+.knot .tail{fill:none;stroke:var(--tt-bow);stroke-width:2.2;stroke-dasharray:2 3;stroke-linecap:round;opacity:.9}
+.knot .bow{fill:var(--tt-bow);stroke:#00000040;stroke-width:1;transition:transform .35s cubic-bezier(.2,1.5,.4,1)}
+.knot.flipped .bow{transform:rotate(180deg)}
+.knot:focus-visible .hit{stroke:var(--tt-accent);stroke-width:3;stroke-dasharray:5 4}
+.tt-idea-btn{width:40px;height:40px;border-radius:999px;font-weight:800;font-size:1.05em}
+.tt-idea-btn[hidden]{display:none}
+.tt-ideas{display:grid;gap:12px;margin:4px 0 14px}
+.tt-idea{display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center}
+.tt-idea svg{width:72px;height:72px;border-radius:16px;background:color-mix(in srgb,var(--tt-accent) 9%,var(--tt-panel));border:1px solid var(--tt-line)}
+.tt-idea h3{margin:0 0 2px;font-size:1.02em}
+.tt-idea p{margin:0;font-size:.9em;color:var(--tt-muted);line-height:1.35}
+#ideaDialog .tt-btn{width:100%}
 .mark-dot{fill:var(--tt-hot)}
 .lantern{cursor:grab;outline:none}
 .lantern .hit{fill:transparent}
@@ -228,12 +260,13 @@ html.pref-reduced-motion .tt-petal,html.pref-reduced-motion .burst,html.pref-red
  <button class="tt-icon" id="settingsBtn" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.4 1.1.8-1.6 2.8-1.3-.6a7.8 7.8 0 0 1-1.6.9l-.2 1.4h-3.3l-.2-1.4a7.8 7.8 0 0 1-1.6-.9l-1.3.6-1.6-2.8 1.1-.8a7.5 7.5 0 0 1 0-1.8l-1.1-.8 1.6-2.8 1.3.6a7.8 7.8 0 0 1 1.6-.9l.2-1.4h3.3l.2 1.4a7.8 7.8 0 0 1 1.6.9l1.3-.6 1.6 2.8-1.1.8a7.5 7.5 0 0 1 0 1.8Z"/></svg></button>
 </header>
 <div class="tt-status">
- <div class="tt-count" id="count" role="status" aria-live="polite"><b id="countNum">0</b><span id="countLabel">crossings left</span></div>
+ <div class="tt-status-left"><div class="tt-count" id="count" role="status" aria-live="polite"><b id="countNum">0</b><span id="countLabel">crossings left</span></div>
+ <button class="tt-icon tt-idea-btn" id="ideaBtn" type="button" aria-label="How this level works" title="How this level works" hidden>?</button></div>
  <div class="tt-moves"><span>Moves: <b id="movesNum">0</b></span><br><span>3 paws in <b id="parNum">1</b></span></div>
 </div>
 <main class="tt-board-wrap" id="boardWrap">
  <svg id="board" viewBox="0 0 360 480" aria-labelledby="boardTitle" role="group">
-  <title id="boardTitle">Festival lights. Drag a lantern, or focus it and use the arrow keys, until no strands cross.</title>
+  <title id="boardTitle">Festival lights. Drag a lantern, or focus it and use the arrow keys, until no strands cross. Bows can be tapped, or focused and pressed with Enter.</title>
   <defs>
    <linearGradient id="ttSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--tt-sky-top)"/><stop offset=".6" style="stop-color:var(--tt-sky-mid)"/><stop offset="1" style="stop-color:var(--tt-sky-low)"/></linearGradient>
    <filter id="ttHotGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
@@ -245,10 +278,12 @@ html.pref-reduced-motion .tt-petal,html.pref-reduced-motion .burst,html.pref-red
   <g id="scenery" aria-hidden="true"></g>
   <g id="particles" aria-hidden="true"></g>
   <rect class="dusk" width="360" height="480" aria-hidden="true"/>
+  <g id="obstacles" aria-hidden="true"></g>
   <g id="strands" aria-hidden="true"></g>
   <g id="marks" aria-hidden="true"></g>
   <g id="hint" aria-hidden="true"></g>
   <g id="lanterns"></g>
+  <g id="knots"></g>
   <g id="fx" aria-hidden="true"></g>
  </svg>
 </main>
@@ -276,6 +311,14 @@ html.pref-reduced-motion .tt-petal,html.pref-reduced-motion .burst,html.pref-red
  </div>
 </dialog>
 
+<dialog id="ideaDialog" aria-labelledby="ideaTitle">
+ <div class="dialog-inner">
+  <div class="dialog-head"><h2 id="ideaTitle">Something new!</h2><button class="tt-icon" type="button" data-close aria-label="Close">✕</button></div>
+  <div class="tt-ideas" id="ideaList"></div>
+  <button class="tt-btn primary" type="button" data-close autofocus>Got it</button>
+ </div>
+</dialog>
+
 <dialog id="settingsDialog" aria-labelledby="settingsTitle">
  <div class="dialog-inner">
   <div class="dialog-head"><h2 id="settingsTitle">Settings</h2><button class="tt-icon" type="button" data-close aria-label="Close">✕</button></div>
@@ -291,7 +334,7 @@ html.pref-reduced-motion .tt-petal,html.pref-reduced-motion .burst,html.pref-red
 "use strict";
 var R=window.TangleRules,theme=window.TangleThemes.spring,NS="http://www.w3.org/2000/svg",root=document.documentElement;
 var $=function(id){return document.getElementById(id)};
-var board=$("board"),strandsG=$("strands"),marksG=$("marks"),lanternsG=$("lanterns"),hintG=$("hint"),fxG=$("fx");
+var board=$("board"),strandsG=$("strands"),marksG=$("marks"),lanternsG=$("lanterns"),hintG=$("hint"),fxG=$("fx"),knotsG=$("knots"),obstaclesG=$("obstacles");
 var save=R.readSave(localStorage.getItem(R.SAVE_KEY));
 function persist(){try{localStorage.setItem(R.SAVE_KEY,JSON.stringify(save))}catch(e){}}
 function track(name,params){if(window.ntTrack)window.ntTrack(name,params)}
@@ -310,6 +353,9 @@ function applyTheme(){
  var dark=window.NTColorMode?NTColorMode.isDark():false,p=theme.palette[dark?"dark":"light"];
  for(var k in p)root.style.setProperty(k,p[k]);
  root.style.setProperty("--tt-strand",theme.strand.idle[dark?"dark":"light"]);
+ root.style.setProperty("--tt-strand2",theme.strand.idle2[dark?"dark":"light"]);
+ root.style.setProperty("--tt-strand-gold",theme.strand.gold[dark?"dark":"light"]);
+ root.style.setProperty("--tt-bow",theme.knot.color[dark?"dark":"light"]);
  var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=p["--tt-page"];
  $("colorSelect").value=window.NTColorMode?NTColorMode.mode():"system";
 }
@@ -325,49 +371,87 @@ function buildScenery(){
 }
 
 /* Level state */
-var L=null,pos=[],moves=0,won=false,drag=null,levelTouched=false,levelStartedAt=0,lastCount=0,sag=1,pending=0,keyMove={i:-1,at:0};
-var strandEls=[],lanternEls=[];
+var L=null,rules=null,edges=[],knots=[],pos=[],moves=0,won=false,drag=null,levelTouched=false,levelStartedAt=0,lastCount=0,sag=1,pending=0,keyMove={i:-1,at:0};
+var strandEls=[],lanternEls=[],knotEls=[];
+/* The strands as they are now: the answer's strands with each bow tied the way the player left it. */
+function retie(){edges=R.tieKnots(L.edges,rules.knots,knots)}
+function isFixed(i){return rules.fixed.indexOf(i)>=0}
 function levelTotal(){return R.levelCount()}
 
-function sagFor(a,b){var dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);return len?Math.min(9,len*.05)*Math.abs(dx)/len*sag:0}
+/* Strands sag a little; on stretch levels they pull straighter as they near their limit. */
+function sagFor(a,b){
+ var dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);if(!len)return 0;
+ var slack=rules&&rules.stretch?Math.max(0,Math.min(1,(rules.stretch-len)/(rules.stretch*.3))):1;
+ return Math.min(9,len*.05)*Math.abs(dx)/len*sag*slack;
+}
 function curvePoint(a,b,c,t){var u=1-t;return[u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]]}
 
 function buildBoard(){
- strandsG.innerHTML="";lanternsG.innerHTML="";strandEls=[];lanternEls=[];
- L.edges.forEach(function(e,i){
-  var g=el("g",{class:"strand"},strandsG),path=el("path",{},g),bulbs=el("g",{},g);
-  strandEls.push({g:g,path:path,bulbs:bulbs,list:[]});
+ strandsG.innerHTML="";lanternsG.innerHTML="";knotsG.innerHTML="";obstaclesG.innerHTML="";strandEls=[];lanternEls=[];knotEls=[];
+ L.edges.forEach(function(e,k){
+  var blue=!!(rules.colors&&rules.colors[k]),g=el("g",{class:"strand"+(blue?" blue":rules.colors?" gold":"")},strandsG),path=el("path",{},g),bulbs=el("g",{},g);
+  strandEls.push({g:g,path:path,bulbs:bulbs,list:[],blue:blue});
+ });
+ (rules.obstacles||[]).forEach(function(o){
+  var g=el("g",{class:"obstacle",transform:"translate("+o[0]+" "+o[1]+")"},obstaclesG),art=el("g",{class:"obstacle-art",transform:"scale("+(o[2]/26).toFixed(3)+")"},g);
+  art.innerHTML=theme.obstacles[o[3]]||theme.obstacles.fountain;
  });
  pos.forEach(function(p,i){
-  var g=el("g",{class:"lantern",tabindex:"0",role:"button","data-i":i},lanternsG);
+  var fixed=isFixed(i),g=el("g",{class:"lantern"+(fixed?" fixed":""),tabindex:"0",role:"button","data-i":i},lanternsG);
   g.style.color=theme.lantern.colors[i%theme.lantern.colors.length];
   el("circle",{class:"hit",r:R.HIT_R},g);
   el("circle",{class:"flare",r:R.LANTERN_R+2},g);
-  var art=el("g",{},g);art.innerHTML=theme.lantern.body;
+  var art=el("g",{},g);art.innerHTML=fixed?theme.lantern.fixed:theme.lantern.body;
   lanternEls.push(g);
  });
+ rules.knots.forEach(function(k,i){
+  var g=el("g",{class:"knot",tabindex:"0",role:"button","data-k":i},knotsG);
+  var t1=el("path",{class:"tail"},g),t2=el("path",{class:"tail"},g);
+  el("circle",{class:"hit",r:R.HIT_R},g);
+  var bow=el("g",{class:"bow"},g);bow.innerHTML=theme.knot.svg;
+  knotEls.push({g:g,tails:[t1,t2]});
+ });
 }
+function strandMid(e){var a=pos[e[0]],b=pos[e[1]];return[(a[0]+b[0])/2,(a[1]+b[1])/2+sagFor(a,b)]}
 function drawStrand(k){
- var e=L.edges[k],a=pos[e[0]],b=pos[e[1]],s=strandEls[k],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2+sagFor(a,b)*2];
+ var e=edges[k],a=pos[e[0]],b=pos[e[1]],s=strandEls[k],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2+sagFor(a,b)*2];
  s.path.setAttribute("d","M"+a[0].toFixed(1)+" "+a[1].toFixed(1)+"Q"+mid[0].toFixed(1)+" "+mid[1].toFixed(1)+" "+b[0].toFixed(1)+" "+b[1].toFixed(1));
- var len=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.floor((len-30)/20));
- while(s.list.length<n){var c=el("circle",{class:"bulb",r:"3.2"},s.bulbs);c.style.setProperty("--c",theme.strand.lit[(k+s.list.length)%theme.strand.lit.length]);s.list.push(c)}
+ var len=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.floor((len-30)/20)),lit=s.blue?theme.strand.lit2:theme.strand.lit;
+ while(s.list.length<n){
+  // Blue strands hang diamond bulbs, gold ones round bulbs.
+  var c=el(s.blue?"path":"circle",s.blue?{class:"bulb"}:{class:"bulb",r:"3.2"},s.bulbs);
+  c.style.setProperty("--c",lit[(k+s.list.length)%lit.length]);s.list.push(c);
+ }
  for(var j=0;j<s.list.length;j++){
   var bulb=s.list[j];if(j>=n){bulb.setAttribute("display","none");continue}
-  bulb.removeAttribute("display");var p=curvePoint(a,b,mid,(j+1)/(n+1));bulb.setAttribute("cx",p[0].toFixed(1));bulb.setAttribute("cy",(p[1]+2.4).toFixed(1));
+  bulb.removeAttribute("display");var p=curvePoint(a,b,mid,(j+1)/(n+1));
+  if(s.blue)bulb.setAttribute("d","M"+p[0].toFixed(1)+" "+(p[1]-1.6).toFixed(1)+"l4 4-4 4-4-4z");
+  else{bulb.setAttribute("cx",p[0].toFixed(1));bulb.setAttribute("cy",(p[1]+2.4).toFixed(1))}
  }
+}
+/* A bow sits between the middles of its two strands, with a ribbon tail to each. */
+function drawKnot(i){
+ var k=rules.knots[i],m1=strandMid(edges[k[0]]),m2=strandMid(edges[k[1]]),at=[(m1[0]+m2[0])/2,(m1[1]+m2[1])/2],ke=knotEls[i];
+ ke.g.setAttribute("transform","translate("+at[0].toFixed(1)+" "+at[1].toFixed(1)+")");
+ ke.tails[0].setAttribute("d","M0 0L"+(m1[0]-at[0]).toFixed(1)+" "+(m1[1]-at[1]).toFixed(1));
+ ke.tails[1].setAttribute("d","M0 0L"+(m2[0]-at[0]).toFixed(1)+" "+(m2[1]-at[1]).toFixed(1));
+ ke.g.classList.toggle("flipped",!!knots[i]);
+ ke.g.setAttribute("aria-label","Bow "+(i+1)+": tap to swap the ends of the two strands it ties");
 }
 function render(){
  pending=0;
- var found=R.crossings(pos,L.edges);
- for(var k=0;k<L.edges.length;k++){drawStrand(k);strandEls[k].g.classList.toggle("hot",found.hot[k])}
+ var found=R.crossings(pos,edges,rules),tight={};
+ found.stretched.forEach(function(c){tight[c.edge]=1});
+ for(var k=0;k<edges.length;k++){drawStrand(k);strandEls[k].g.classList.toggle("hot",found.hot[k]);strandEls[k].g.classList.toggle("tight",!!tight[k])}
  pos.forEach(function(p,i){lanternEls[i].setAttribute("transform","translate("+p[0].toFixed(1)+" "+p[1].toFixed(1)+")")});
+ knotEls.forEach(function(_,i){drawKnot(i)});
  marksG.innerHTML="";
  found.pairs.forEach(function(c){el("circle",{class:"mark",cx:c.x.toFixed(1),cy:c.y.toFixed(1),r:"7"},marksG);el("circle",{class:"mark-dot",cx:c.x.toFixed(1),cy:c.y.toFixed(1),r:"2.4"},marksG)});
  found.touches.forEach(function(c){el("circle",{class:"mark",cx:c.x.toFixed(1),cy:c.y.toFixed(1),r:String(R.LANTERN_R+6)},marksG)});
+ found.snags.forEach(function(c){el("circle",{class:"mark snag",cx:c.x,cy:c.y,r:String(rules.obstacles[c.obstacle][2]+5)},marksG)});
  pos.forEach(function(p,i){
-  var mine=L.edges.reduce(function(t,e,k){return t+((e[0]===i||e[1]===i)&&found.hot[k]?1:0)},0);
-  lanternEls[i].setAttribute("aria-label","Lantern "+(i+1)+(mine?", "+mine+(mine===1?" strand":" strands")+" crossing":", all clear"));
+  var mine=edges.reduce(function(t,e,k){return t+((e[0]===i||e[1]===i)&&found.hot[k]?1:0)},0);
+  lanternEls[i].setAttribute("aria-label","Lantern "+(i+1)+(isFixed(i)?", on a hook, cannot move":"")+(mine?", "+mine+(mine===1?" strand":" strands")+" tangled":", all clear"));
  });
  showCount(found.count);
  return found.count;
@@ -378,7 +462,9 @@ function showCount(n){
  if(n<lastCount){box.classList.remove("pop");void box.offsetWidth;box.classList.add("pop")}
  lastCount=n;
  $("countNum").textContent=n;box.classList.toggle("clear",n===0);
- $("countLabel").textContent=n===0?"no crossings!":n===1?"crossing left":"crossings left";
+ // Levels with snags or stretching count tangles, not only crossings.
+ var word=rules&&(rules.obstacles||rules.stretch)?"tangle":"crossing";
+ $("countLabel").textContent=n===0?(word==="tangle"?"all untangled!":"no crossings!"):n===1?word+" left":word+"s left";
  $("movesNum").textContent=moves;
 }
 
@@ -387,12 +473,44 @@ var LINES={
  intro:["Pooch","Oops! We tangled the festival lights. Drag the glowing lantern so no strands cross."],
  start:[["Mack","Red strands are crossing. Let's untangle them!"],["Pooch","Wiggle the lanterns around until nothing crosses."],["Mack","Look for the red circles. That's where strands cross."],["Pooch","One lantern at a time. We've got this!"],["Mack","Try moving the busiest lantern first."]],
  almost:["Pooch","That's it! Let go and watch them shine!"],
+ // A tip for each new idea, said when a level with it starts.
+ idea:{fixed:["Mack","The lanterns on hooks stay put. Work around them!"],colors:["Pooch","Gold can cross blue. Only same-colour strands tangle."],
+  obstacles:["Mack","Keep the strands clear of the fountains and trees."],stretch:["Pooch","Dashed strands are stretched too far. Bring their lanterns closer."],
+  knots:["Mack","Tap a bow to swap where its two strands go."]},
+ hook:["Mack","That one's hung on a hook. It won't budge!"],
  clear:["Mack","No more crossings! Lights on!"]
 };
 function say(who,text){$("bubble").innerHTML="<strong>"+who+":</strong> "+text}
 /* The shared "Mack & Pooch moments" setting also quiets their speech bubble here. */
 function syncPups(){var on=!window.PortfolioCompanionAssets||window.PortfolioCompanionAssets.areCompanionsEnabled()!==false;$("bubble").hidden=!on}
 window.addEventListener("portfolio-companions:change",syncPups);document.addEventListener("DOMContentLoaded",syncPups);
+
+/* New ideas: a card the first time each one turns up (and from the ? button on any level that has one). */
+var IDEAS={
+ fixed:{title:"Lanterns on hooks",text:"A lantern hanging from a hook can't move. Untangle the others around it.",
+  art:'<path d="M36 10v14" stroke="#5c4350" stroke-width="2.5"/><path d="M31 10a5 5 0 1 1 10 0" fill="none" stroke="#5c4350" stroke-width="3"/><ellipse cx="36" cy="38" rx="14" ry="13" fill="#ffc46b"/><path d="M10 60L36 38L62 62" fill="none" stroke="#8a7480" stroke-width="2.5"/>'},
+ colors:{title:"Two colours of lights",text:"Gold strands can cross blue ones. Only strands of the same colour tangle. Blue strands have diamond bulbs.",
+  art:'<path d="M10 14L62 58" stroke="#c9902a" stroke-width="3"/><path d="M10 58L62 14" stroke="#3f6fa8" stroke-width="3"/><circle cx="23" cy="25" r="3.5" fill="#ffd166"/><circle cx="49" cy="47" r="3.5" fill="#ffd166"/><rect x="20" y="43" width="6" height="6" transform="rotate(45 23 46)" fill="#8fd3ff"/><rect x="46" y="22" width="6" height="6" transform="rotate(45 49 25)" fill="#8fd3ff"/>'},
+ obstacles:{title:"Fountains and trees",text:"Strands can't run through a fountain, tree or gazebo, and lanterns can't stand on one. Steer the strands around.",
+  art:'<ellipse cx="36" cy="40" rx="17" ry="7" fill="#9fc7e8"/><path d="M33 40V24M39 40V24" stroke="#b9dcf5" stroke-width="3"/><path d="M8 36Q36 64 64 36" fill="none" stroke="#8a7480" stroke-width="2.5"/>'},
+ stretch:{title:"Don't stretch too far",text:"Strands pull straighter as they get long. Too long, and they turn dashed and flicker. Bring their lanterns closer.",
+  art:'<circle cx="12" cy="36" r="7" fill="#ff9bb8"/><circle cx="60" cy="36" r="7" fill="#9fd8ff"/><path d="M19 36H53" stroke="#e0263f" stroke-width="3" stroke-dasharray="6 4"/>'},
+ knots:{title:"Bow knots",text:"A bow ties two strands together. Tap it to swap where their ends go. Each tap is one move.",
+  art:'<path d="M10 14L62 58M10 58L62 14" stroke="#8a7480" stroke-width="2.5" stroke-dasharray="3 3"/><path d="M36 36l-14-9v18zM36 36l14-9v18z" fill="#e85d8f"/><circle cx="36" cy="36" r="4" fill="#c23a66"/>'}
+};
+function ideasOf(l){return(l.mechanics||[]).filter(function(m){return IDEAS[m]})}
+function showIdeas(list,fresh){
+ $("ideaTitle").textContent=fresh?(list.length>1?"Some new ideas!":"Something new!"):"How this level works";
+ var box=$("ideaList");box.innerHTML="";
+ list.forEach(function(m){
+  var idea=IDEAS[m],row=document.createElement("div");row.className="tt-idea";
+  row.innerHTML='<svg viewBox="0 0 72 72" aria-hidden="true">'+idea.art+"</svg>";
+  var words=document.createElement("div"),h=document.createElement("h3"),t=document.createElement("p");
+  h.textContent=idea.title;t.textContent=idea.text;words.appendChild(h);words.appendChild(t);row.appendChild(words);box.appendChild(row);
+ });
+ $("ideaDialog").showModal();
+}
+$("ideaBtn").addEventListener("click",function(){if(L)showIdeas(ideasOf(L),false)});
 
 /* Levels. Spring's levels come with the page; each later season's file loads the first time it is needed
    (and the next season's starts loading near the end of the one being played). */
@@ -420,24 +538,30 @@ function loadLevel(n,resume){
 }
 function levelLabel(l){return R.seasonOf(l.n).name+" · Level "+l.n+" · "+l.name}
 function showLevel(n,resume){
- loadingTo=0;L=R.getLevel(n)||R.getLevel(1);n=L.n;
- var cur=save.current;
- var ok=resume&&cur&&cur.level===n&&cur.pos.length===L.start.length&&cur.pos.every(function(p,i){return R.fits(cur.pos,i,p)});
+ loadingTo=0;L=R.getLevel(n)||R.getLevel(1);n=L.n;rules=R.rulesFor(L);
+ var cur=save.current,startKnots=(L.knotStart||[]).slice();
+ var ok=resume&&cur&&cur.level===n&&cur.pos.length===L.start.length&&cur.pos.every(function(p,i){return R.fits(cur.pos,i,p,rules)&&(!isFixed(i)||(p[0]===L.start[i][0]&&p[1]===L.start[i][1]))})
+  &&(cur.knots||[]).length===startKnots.length;
  pos=(ok?cur.pos:L.start).map(function(p){return p.slice()});
+ knots=ok?cur.knots.slice():startKnots;retie();
  moves=ok?cur.moves:0;won=false;drag=null;levelTouched=false;sag=1;lastCount=Infinity;
- save.level=n;save.current={level:n,pos:pos,moves:moves};persist();
+ save.level=n;storeProgress();
  board.classList.remove("lit","twinkle");if(window.TangleConfetti)window.TangleConfetti.stop();$("pups").classList.remove("dance");$("win").hidden=true;fxG.innerHTML="";
  $("levelLabel").textContent=levelLabel(L);
  $("parNum").textContent=L.par+(L.par===1?" move":" moves");
- buildBoard();render();lastCount=R.countCrossings(pos,L.edges);
+ buildBoard();render();lastCount=R.countCrossings(pos,edges,rules);
  hintG.innerHTML="";
+ var ideas=ideasOf(L),fresh=ideas.filter(function(m){return save.ideasSeen.indexOf(m)<0});
+ $("ideaBtn").hidden=!ideas.length;
  if(n===1&&!save.introSeen){say(LINES.intro[0],LINES.intro[1]);showIntroHint()}
+ else if(ideas.length){var tip=LINES.idea[(fresh[0]||ideas[(n-1)%ideas.length])];say(tip[0],tip[1])}
  else{var line=LINES.start[(n-1)%LINES.start.length];say(line[0],line[1])}
+ if(fresh.length){save.ideasSeen=save.ideasSeen.concat(fresh);persist();showIdeas(fresh,true)}
  var season=R.seasonOf(n),next=R.SEASONS[R.SEASONS.indexOf(season)+1];
  if(next&&season.to-n<3)ensureSeason(next).catch(function(){});
 }
 function showIntroHint(){
- var best=R.bestMove(pos,L.edges);if(!best)return;
+ var best=R.bestMove(pos,edges,rules);if(!best)return;
  var from=pos[best[0]],to=best[1];
  el("path",{class:"hint-path",d:"M"+from[0]+" "+from[1]+"L"+to[0]+" "+to[1]},hintG);
  el("circle",{class:"hint-target",cx:to[0],cy:to[1],r:R.LANTERN_R+4},hintG);
@@ -447,7 +571,7 @@ function noteStart(){
  if(levelTouched)return;levelTouched=true;levelStartedAt=Date.now();
  track("game_start",{level:L.n});track("level_start",{level:L.n,par:L.par});
 }
-function storeProgress(){save.current={level:L.n,pos:pos,moves:moves};persist()}
+function storeProgress(){save.current={level:L.n,pos:pos,moves:moves,knots:knots.slice()};persist()}
 function afterMove(){
  storeProgress();
  if(render()===0)win();
@@ -459,6 +583,7 @@ lanternsG.addEventListener("pointerdown",function(e){
  var g=e.target.closest(".lantern");if(!g||won||drag)return;
  e.preventDefault();
  var i=+g.dataset.i,p=toBoard(e);
+ if(isFixed(i)){nope(i);return}
  drag={i:i,id:e.pointerId,off:[pos[i][0]-p[0],pos[i][1]-p[1]],from:pos[i].slice(),g:g,zero:false};
  lanternsG.appendChild(g);g.classList.add("lifted");
  try{g.setPointerCapture(e.pointerId)}catch(err){}
@@ -467,9 +592,9 @@ lanternsG.addEventListener("pointerdown",function(e){
 board.addEventListener("pointermove",function(e){
  if(!drag||e.pointerId!==drag.id)return;
  var p=toBoard(e),i=drag.i;
- pos[i]=R.placeLantern(pos,i,[p[0]+drag.off[0],p[1]+drag.off[1]],pos[i]);
+ pos[i]=R.placeLantern(pos,i,[p[0]+drag.off[0],p[1]+drag.off[1]],pos[i],rules);
  schedule();
- var zero=R.countCrossings(pos,L.edges)===0;
+ var zero=R.countCrossings(pos,edges,rules)===0;
  if(zero&&!drag.zero)say(LINES.almost[0],LINES.almost[1]);
  drag.zero=zero;
 });
@@ -489,18 +614,32 @@ lanternsG.addEventListener("keydown",function(e){
  var step=e.shiftKey?24:8,d={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key];if(!d)return;
  e.preventDefault();noteStart();hintG.innerHTML="";
  var i=+g.dataset.i,before=pos[i].slice();
- pos[i]=R.placeLantern(pos,i,[pos[i][0]+d[0],pos[i][1]+d[1]],pos[i]);
+ if(isFixed(i)){nope(i);return}
+ pos[i]=R.placeLantern(pos,i,[pos[i][0]+d[0],pos[i][1]+d[1]],pos[i],rules);
  if(pos[i][0]===before[0]&&pos[i][1]===before[1])return;
  var now=Date.now();if(keyMove.i!==i||now-keyMove.at>1500)moves++;keyMove={i:i,at:now};
  afterMove();
 });
+
+/* A lantern on a hook gives a little shake instead of moving. */
+function nope(i){
+ var g=lanternEls[i];g.classList.remove("nope");void g.getBoundingClientRect();g.classList.add("nope");
+ say(LINES.hook[0],LINES.hook[1]);
+}
+/* Bows: a tap (or Enter / Space) swaps the far ends of the two strands; one move each. */
+function flipKnot(i){
+ if(won||drag)return;noteStart();hintG.innerHTML="";
+ knots[i]^=1;retie();moves++;afterMove();
+}
+knotsG.addEventListener("click",function(e){var g=e.target.closest(".knot");if(g)flipKnot(+g.dataset.k)});
+knotsG.addEventListener("keydown",function(e){var g=e.target.closest(".knot");if(!g||(e.key!=="Enter"&&e.key!==" "))return;e.preventDefault();flipKnot(+g.dataset.k)});
 
 /* Winning: strands pull tight, then a spark runs out from one lantern along every strand, wave by wave.
    Bulbs pop on as it passes, each lantern flares when the spark reaches it, cords glow gold; then a bloom
    of light, twinkling bulbs, confetti and dancing pups. Reduced motion: everything is simply lit. */
 function depths(){
  var depth=pos.map(function(){return Infinity}),q=[0];depth[0]=0;
- while(q.length){var n=q.shift();L.edges.forEach(function(e){var m=e[0]===n?e[1]:e[1]===n?e[0]:-1;if(m>=0&&depth[m]===Infinity){depth[m]=depth[n]+1;q.push(m)}})}
+ while(q.length){var n=q.shift();edges.forEach(function(e){var m=e[0]===n?e[1]:e[1]===n?e[0]:-1;if(m>=0&&depth[m]===Infinity){depth[m]=depth[n]+1;q.push(m)}})}
  return depth;
 }
 function burst(){
@@ -538,7 +677,7 @@ function win(){
  function runSpark(){
   // Group strands into waves by how far their nearer end is from the first lantern; sparks run outward.
   var depth=depths(),waves=[];
-  L.edges.forEach(function(e,k){
+  edges.forEach(function(e,k){
    var a=e[0],b=e[1];if(depth[b]<depth[a]){a=e[1];b=e[0]}
    (waves[depth[a]]=waves[depth[a]]||[]).push({k:k,a:a,b:b,forward:a===e[0],spark:null,done:false});
   });
@@ -625,7 +764,7 @@ if(window.ResizeObserver)new ResizeObserver(fit).observe($("boardWrap"));else ad
 applyMotion();applyTheme();buildScenery();fit();
 loadLevel(save.level,true);
 /* Read-only view of the board for tests. */
-window.TwinkleTangle={state:function(){if(!L)return null;return{level:L.n,moves:moves,won:won,crossings:R.countCrossings(pos,L.edges),pos:pos.map(function(p){return p.slice()})}}};
+window.TwinkleTangle={state:function(){if(!L)return null;return{level:L.n,moves:moves,won:won,crossings:R.countCrossings(pos,edges,rules),knots:knots.slice(),pos:pos.map(function(p){return p.slice()})}}};
 })();
 </script>
 <script type="module">/* Shared settings and cloud save through the portfolio shell, without its top bar (this game keeps its own header). */import("/portfolio-shell.js").then(({mountPortfolioShell})=>mountPortfolioShell({gameId:"twinkleTangle",title:"Twinkle Tangle",bar:false,storageKeys:["twinkleTangle"]})).catch(()=>{})</script>

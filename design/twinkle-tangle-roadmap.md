@@ -11,8 +11,8 @@ Route `/tangle/`, game ID `twinkleTangle`, save key `twinkleTangle`, analytics s
 | Phase | Scope | Status |
 |---|---|---|
 | 1. Prototype | Board, drag, crossing detection, win animation, 10 Spring levels, placeholder art, home page card | Done |
-| 2. Generator + validator | All 120 levels from the seeded table, paws/par, difficulty curve report | Built, in review |
-| 3. Mechanics | Fixed lanterns, two colours, obstacles, stretch limit, bow knots, each with an intro | |
+| 2. Generator + validator | All 120 levels from the seeded table, paws/par, difficulty curve report | Done |
+| 3. Mechanics | Fixed lanterns, two colours, obstacles, stretch limit, bow knots, each with an intro | Built, in review |
 | 4. Theme system + four seasons | Theme files, parallax, particles, season-change scenes | |
 | 5. Mack & Pooch + incentives | Hints, reactions, festival map, outfits, stickers, daily puzzle, milestones | |
 | 6. Polish | Accessibility, Reduce Motion, low-end phones, analytics, README | |
@@ -49,6 +49,23 @@ Route `/tangle/`, game ID `twinkleTangle`, save key `twinkleTangle`, analytics s
   3 from 13. A player rarely finds the greedy line, so the spares keep 3 paws fair on big boards. Tune with
   play data (`level_complete` carries `moves` and `par`).
 
+## Mechanics
+
+One new idea a season, each first met on a smaller board with a card explaining it (shown once, kept in
+`ideasSeen`; the ? button next to the counter shows the level's cards again) and a matching line from
+Mack or Pooch. The rules live in `rules.js` (`rulesFor(level)` gathers a level's fields); the counter says
+"tangles" instead of "crossings" on levels where snags or stretching also count.
+
+| Idea | From | Rule | On the board |
+|---|---|---|---|
+| Hooks (`fixed`) | 21; then every 4th level from 44 | Listed lanterns never move; they start where the answer has them | Hook and nail above the lantern; a drag makes it shake and Mack says it won't budge |
+| Two colours (`colors`) | 31–60 | Only strands of the same colour can cross; gold over blue is fine. The answer always has gold crossing blue | Gold cords with round bulbs, blue cords with diamond bulbs (shape as well as colour); blue lights up blue |
+| Obstacles (`obstacles`) | 61–90 | `[x, y, r, kind]` fountain, tree or gazebo: a strand through one is snagged (one tangle each); no lantern within r + 21 | Theme art, a dashed red ring when snagged; a drag onto one is nudged off |
+| Stretch (`stretch`) | 91–120 | A strand longer than the level's limit (115% of the answer's longest) is a tangle | Strands sag less as they near the limit; past it they turn red, dashed, and flicker |
+| Bows (`knots`) | 101–120 | `[strand, strand]` pairs; tapping the bow (a move) swaps their far ends: a-b and c-d become a-d and c-b. `knotStart` is how each starts | A bow between the two strands with ribbon tails to each; Enter or Space taps it from the keyboard |
+
+The par solvers treat a bow tap as a move, never move a hooked lantern and never place one on an obstacle.
+
 ## Level generation
 
 Each level in the generator table has a seed, lantern and strand counts, a crossing range and how many
@@ -76,8 +93,13 @@ floor and average never fall from one block to the next, every block has a relie
 smaller than the level before, and the last season reaches 16 lanterns. `node tools/twinkle-tangle/report.mjs`
 draws the curve (`design/twinkle-tangle-difficulty.html`).
 
-Until Phase 3 builds the mechanics, levels 21–120 play as plain untangles; Phase 3 regenerates their
-layouts with the mechanic in place (levels 1–20 stay as they are).
+Mechanics in the generator: obstacles are placed first and lanterns keep clear of them; strands avoid them.
+On two-colour levels each strand joins whichever colour has fewer so far (or the other if it would cross
+there), and the trim keeps the two balanced. Hooks go on well-connected lanterns and are left out of the
+shuffle. Stretch levels use shorter strands (210 at most) so the limit matters, and allow three more
+tangles in their range. Bows tie nearby strands with no lantern in common, oriented so tapping the bow
+tangles the answer; at least one starts tied the other way. Levels 1–20 are byte for byte what Phase 2
+shipped. The whole run takes about 30 seconds.
 
 ## Themes
 
@@ -106,8 +128,11 @@ burst, the lights come on at once and the win card appears straight away.
 ## Save format (version 1)
 
     { "v": 1, "level": 2, "unlocked": 2, "best": { "1": { "paws": 3, "moves": 1 } }, "totalPaws": 3,
-      "current": { "level": 2, "pos": [[x, y], …], "moves": 0 }, "introSeen": true,
-      "ignoreDeviceReducedMotion": false }
+      "current": { "level": 2, "pos": [[x, y], …], "moves": 0, "knots": [1, 0] }, "introSeen": true,
+      "ideasSeen": ["fixed"], "ignoreDeviceReducedMotion": false }
+
+Phase 3 added `ideasSeen` and `current.knots` with defaults (an older save reads as "no cards seen yet,
+no bows"), so the version stays 1.
 
 `TangleRules.readSave` reads any older or damaged save field by field and keeps fields it does not know,
 so a later version's data survives a rollback. Bump `SAVE_VERSION` and add a step there when the shape

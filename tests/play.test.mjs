@@ -259,6 +259,48 @@ test("Twinkle Tangle: a later season's levels load when needed, and the picker g
   } finally { await context.close(); }
 });
 
+test("Twinkle Tangle: hooked lanterns stay put, bows swap strands, and each new idea is explained once", async () => {
+  const save = JSON.stringify({v: 1, level: 21, unlocked: 101, best: {}, introSeen: true});
+  const {context, page, errors} = await open("/tangle/", {twinkleTangle: save});
+  try {
+    // Level 21 brings in hooks: its card was shown (and remembered), and the ? button shows it again.
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("twinkleTangle")).ideasSeen), ["fixed"]);
+    await page.click("#ideaBtn");
+    assert.equal(await page.textContent("#ideaList h3"), "Lanterns on hooks");
+    await page.keyboard.press("Escape");
+    // Dragging the hooked lantern leaves it where it is, and is not a move.
+    const hook = await page.evaluate(() => TangleRules.getLevel(21).fixed[0]);
+    const before = await page.evaluate(() => TwinkleTangle.state());
+    await dragLantern(page, before.pos[hook], [before.pos[hook][0] + 60, before.pos[hook][1] + 60]);
+    const after = await page.evaluate(() => TwinkleTangle.state());
+    assert.deepEqual(after.pos[hook], before.pos[hook]);
+    assert.equal(after.moves, 0);
+    assert.match(await page.textContent("#bubble"), /hook/);
+    // Level 101 brings in stretch and bows: tapping a bow swaps its strands and counts one move.
+    await page.click("#levelsBtn");
+    await page.click('#levelGrid [data-n="101"]');
+    await page.locator("#ideaDialog[open]").waitFor({timeout: 5000});
+    assert.deepEqual(await page.$$eval("#ideaList h3", hs => hs.map(h => h.textContent)), ["Don't stretch too far", "Bow knots"]);
+    await page.click("#ideaDialog .tt-btn.primary");
+    const tied = await page.evaluate(() => TwinkleTangle.state());
+    assert.equal(tied.level, 101);
+    await page.locator("#knots .knot").first().click();
+    const untied = await page.evaluate(() => TwinkleTangle.state());
+    assert.equal(untied.knots[0], 1 - tied.knots[0]);
+    assert.equal(untied.moves, 1);
+    assert.notEqual(untied.crossings, tied.crossings);
+    // The bow's new state is saved with the level in progress (reloading restores it from there).
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("twinkleTangle")));
+    assert.deepEqual(stored.current.knots, untied.knots);
+    assert.deepEqual(stored.ideasSeen, ["fixed", "stretch", "knots"]);
+    // A card already seen is not shown again.
+    await page.click("#levelsBtn");
+    await page.click('#levelGrid [data-n="21"]');
+    assert.equal(await page.locator("#ideaDialog[open]").count(), 0);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 test("Twinkle Tangle: the win card, level picker and settings have no serious accessibility issues", async () => {
   const {readFileSync} = await import("node:fs");
   const AXE = readFileSync(new URL("../node_modules/axe-core/axe.min.js", import.meta.url), "utf8");
