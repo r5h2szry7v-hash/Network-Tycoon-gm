@@ -78,7 +78,7 @@ test("unlocks: what the message announces is exactly what unlocks at that shape"
 test("a saved game is read back with anything missing or broken replaced by the defaults", () => {
   const fresh = S.loadState({});
   assert.deepEqual({...fresh, colorStudio: undefined}, {theme: "Deep Orbit", level: 1, highestLevel: 1, starStyle: "Quiet",
-    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, numberStars: false, unlockSeen: 1, newUnlock: false, skyDecor: {}, picturesFrom: 2, driftFrom: 101, packStarts: {"more-constellations": 42, "ocean-friends": 82, "space-travel": 122, "cozy-things": 162, "animals": 202, "two-part": 242, "finish-the-picture": 282, "mirror-shapes": 322}, colorStudio: undefined});
+    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, numberStars: false, seasonDone: {}, unlockSeen: 1, newUnlock: false, skyDecor: {}, picturesFrom: 2, driftFrom: 101, packStarts: {"more-constellations": 42, "ocean-friends": 82, "space-travel": 122, "cozy-things": 162, "animals": 202, "two-part": 242, "finish-the-picture": 282, "mirror-shapes": 322}, colorStudio: undefined});
   assert.deepEqual(fresh.colorStudio, {scene: 0, selectedColor: 0, guided: false, fills: {}});
   assert.deepEqual(S.loadState(null), fresh);
   const broken = S.loadState({level: "x", highestLevel: -4, colorStudio: {scene: 99, selectedColor: -2, fills: 5}});
@@ -239,4 +239,24 @@ test("the gap between two parts of a picture is never part of the line", () => {
   const near = S.nearestOnPath(samples, 200, {x: 50, y: 40}, 90, 110);
   // Halfway between the strokes, the nearest point is an end of a stroke, not a point on the jump.
   assert.ok(near.distance >= 40, String(near.distance));
+});
+
+test("seasonal surprises: one picture around its time of year, found once per season", () => {
+  const on = (m, d, y = 2026) => S.seasonNow(new Date(y, m - 1, d));
+  assert.equal(on(12, 24).id, "snowflake");
+  assert.equal(on(1, 10).key, "snowflake:2025", "January belongs to the winter that began in December");
+  assert.equal(on(2, 10).id, "heart", "the heart wins over the snowflake in early February");
+  assert.equal(on(2, 20).id, "snowflake");
+  assert.equal(on(10, 31).id, "pumpkin");
+  assert.equal(on(11, 15).id, "lantern");
+  assert.equal(on(4, 1).id, "blossom");
+  assert.equal(on(7, 4).id, "sandcastle");
+  assert.equal(on(5, 15), null, "some weeks have no surprise");
+  for (const season of S.seasons) {
+    const level = S.seasonalLevel(season.id);
+    assert.ok(level && level.stars.length > 4 && level.fact && level.art.length, `${season.id} has a picture`);
+    assert.equal(level.chapter, "Seasonal surprise");
+  }
+  assert.deepEqual(S.loadState({level: 30, highestLevel: 30}).seasonDone, {}, "old saves start with no surprises found");
+  assert.deepEqual(S.loadState({seasonDone: {pumpkin: "pumpkin:2026"}}).seasonDone, {pumpkin: "pumpkin:2026"});
 });

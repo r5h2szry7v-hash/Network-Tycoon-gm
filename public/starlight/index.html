@@ -301,6 +301,7 @@ html.pref-reduced-motion .compass-wheel,html.pref-reduced-motion .compass-label{
 .carousel-card b,.carousel-card small{opacity:var(--label-opacity,1)}.carousel-card.is-selected{background:radial-gradient(ellipse at 50% 15%,color-mix(in srgb,var(--trace) 16%,transparent),transparent 58%),linear-gradient(145deg,#13213a,#0a1427)}.carousel-card:not(.is-selected) small{opacity:0}.carousel-card:not(.is-selected){background:transparent;border-color:transparent;box-shadow:none}.carousel-card:not(.is-selected) .carousel-icon{opacity:.72}
 .landing-action[hidden]{display:none!important}
 .carousel-card{transition:border-color .14s ease,box-shadow .14s ease}
+.season-btn{display:block;margin:-6px auto 12px;padding:8px 16px;border-radius:999px;border:1px solid #ffd27a88;background:#ffd27a1a;color:#ffe6ad;font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;box-shadow:0 0 18px #ffd27a33}.season-btn[hidden]{display:none}.season-btn:focus-visible{outline:2px solid #ffe6ad;outline-offset:2px}
 </style>
 <script>
 (function(){var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)");var state={};try{state=JSON.parse(localStorage.getItem("starlightTracer")||"{}")}catch(e){}if(reduced&&reduced.matches&&!state.ignoreDeviceReducedMotion)document.documentElement.classList.add("pref-reduced-motion")})();
@@ -521,6 +522,7 @@ html.pref-reduced-motion .compass-wheel,html.pref-reduced-motion .compass-label{
   <div class="eyebrow" id="chapter">Drifting · 1</div>
   <h1 class="headline" id="shapeTitle">First Light</h1>
   <p class="subline">Follow the starlight at your own pace.</p>
+  <button class="season-btn" id="seasonBtn" type="button" hidden></button>
   <section class="board" id="board" tabindex="0" aria-label="Tracing board" aria-describedby="boardKeys">
     <p class="sr-only" id="boardKeys">Drag from the bright star along the glowing path. Or press the right arrow or Space to trace without dragging, and Enter for the next shape.</p>
     <p class="sr-only" id="traceStatus" aria-live="polite"></p>
@@ -844,7 +846,7 @@ function renderThemes(){
  var grid=document.getElementById("themeGrid");grid.innerHTML="";
  palettes.forEach(function(p){var locked=state.highestLevel<p.unlockLevel,b=document.createElement("button");b.type="button";b.disabled=locked;b.className="theme-choice"+(state.theme===p.name?" selected":"")+(locked?" locked":"");b.setAttribute("aria-pressed",state.theme===p.name?"true":"false");b.innerHTML='<span class="swatches" aria-hidden="true"><i style="background:'+p.bg+'"></i><i style="background:'+p.trace+'"></i><i style="background:'+p.accent+'"></i></span><span class="theme-copy"><b>'+p.name+'</b><small>'+(locked?"Unlock at shape "+p.unlockLevel:p.desc)+'</small></span>';b.addEventListener("click",function(){if(locked)return;state.theme=p.name;applyPalette();showToast(p.name+" selected")});grid.appendChild(b)})
 }
-function currentLevel(){return getLevel(state.level,state.picturesFrom,state.driftFrom,state.packStarts)}
+function currentLevel(){if(bonus){var b=S.seasonalLevel(bonus.id);if(b)return b}return getLevel(state.level,state.picturesFrom,state.driftFrom,state.packStarts)}
 
 function positionMarkers(){
  var start=guide.getPointAtLength(0),end=guide.getPointAtLength(totalLength);
@@ -871,7 +873,7 @@ function prelight(at){progress=at;board.classList.add("has-progress");while(trac
  var p=guide.getPointAtLength(totalLength*at);startCore.setAttribute("cx",p.x);startCore.setAttribute("cy",p.y);startRing.setAttribute("cx",p.x);startRing.setAttribute("cy",p.y);startText.setAttribute("x",p.x);startText.setAttribute("y",p.y+31);hint.textContent="Finish the picture from the glowing star"}
 function renderLevel(){
  drawLevel();levelPending=!!currentLevel().pending;board.classList.toggle("pending",levelPending);
- var level=currentLevel();if(level.prelit&&!levelPending)prelight(level.prelit);if(level.mirror&&!levelPending)hint.textContent="Trace one side. The other side draws itself!";
+ var level=currentLevel();if(level.prelit&&!levelPending)prelight(level.prelit);if(level.mirror&&!levelPending)hint.textContent="Trace one side. The other side draws itself!";if(bonus){document.getElementById("chapter").textContent="Seasonal surprise";document.getElementById("levelText").textContent="Bonus picture";document.getElementById("levelOf").textContent="· just for now"}updateSeasonBtn();
  if(levelPending){hint.textContent="Your next picture is on its way…";loadPacksScript().then(function(ok){if(!ok&&levelPending)hint.textContent="This picture needs a connection. Tap to try again."})}
  else if(packsNeededBy(Math.max(state.level,state.highestLevel)+8))setTimeout(loadPacksScript,1200);
 }
@@ -989,10 +991,18 @@ function stopAutoTrace(){if(autoTraceFrame){cancelAnimationFrame(autoTraceFrame)
 function finishSpaceSplash(){splashFinishTimer=null;var splash=document.getElementById("spaceSplash");splash.classList.remove("show");splash.setAttribute("aria-hidden","true");document.getElementById("splashItems").innerHTML="";document.getElementById("completion").classList.add("show");document.getElementById("nextBtn").classList.add("show")}
 function restart(){renderLevel()}
 function nextLevelFromKeyboard(){nextLevel();board.focus({preventScroll:true});announce("Shape "+state.level+": "+currentLevel().title+". Press the right arrow or Space to trace.")}
-function nextLevel(){var oldHigh=state.highestLevel;state.level++;state.highestLevel=Math.max(state.highestLevel,state.level);save();renderLevel();var unlocked=S.unlockMessage(Math.max(oldHigh,state.unlockSeen),state.highestLevel);if(unlocked){showToast(unlocked,3200);markNewUnlock()}state.unlockSeen=Math.max(state.unlockSeen,state.highestLevel);save();window.scrollTo({top:0,behavior:reduced()?"auto":"smooth"})}
+/* Seasonal surprise: a bonus picture around its time of year. It sits outside the numbered journey, so
+   finishing it (or going back) returns to the same shape. Each one can be found once per season. */
+var bonus=null;
+function updateSeasonBtn(){var btn=document.getElementById("seasonBtn"),season=S.seasonNow(new Date());
+ if(bonus){btn.hidden=false;btn.textContent="← Back to shape "+state.level;return}
+ btn.hidden=!season||state.seasonDone[season.id]===season.key;if(season)btn.textContent="✦ "+season.invite+" is here! Tap to trace it"}
+function seasonClick(){if(bonus){bonus=null;renderLevel();return}var season=S.seasonNow(new Date());if(!season)return;
+ loadPacksScript().then(function(ok){if(ok&&S.seasonalLevel(season.id)){bonus=season;renderLevel();window.scrollTo({top:0,behavior:reduced()?"auto":"smooth"})}else hint.textContent="This surprise needs a connection. Tap to try again."})}
+function nextLevel(){if(bonus){state.seasonDone[bonus.id]=bonus.key;bonus=null;save();renderLevel();window.scrollTo({top:0,behavior:reduced()?"auto":"smooth"});return}var oldHigh=state.highestLevel;state.level++;state.highestLevel=Math.max(state.highestLevel,state.level);save();renderLevel();var unlocked=S.unlockMessage(Math.max(oldHigh,state.unlockSeen),state.highestLevel);if(unlocked){showToast(unlocked,3200);markNewUnlock()}state.unlockSeen=Math.max(state.unlockSeen,state.highestLevel);save();window.scrollTo({top:0,behavior:reduced()?"auto":"smooth"})}
 function renderMap(){var grid=document.getElementById("mapGrid");grid.innerHTML="";var found=Math.max(0,state.highestLevel-1);document.getElementById("mapSummary").textContent=window.StarlightSky?window.StarlightSky.summary(function(n){return getLevel(n,state.picturesFrom,state.driftFrom,state.packStarts)},state.highestLevel):found+" shapes in your sky";var groups={};for(var number=1;number<=state.highestLevel;number++){var level=getLevel(number,state.picturesFrom,state.driftFrom,state.packStarts);if(!groups[level.chapter])groups[level.chapter]=[];groups[level.chapter].push({number:number,level:level})}Object.keys(groups).forEach(function(chapter){var details=document.createElement("details");details.className="map-region";details.open=chapter===currentLevel().chapter;var summary=document.createElement("summary");summary.innerHTML='<span>'+chapter+'</span><small>'+groups[chapter].length+' shapes</small>';details.appendChild(summary);var list=document.createElement("div");list.className="map-region-list";groups[chapter].forEach(function(entry){var b=document.createElement("button"),id=entry.number,isCurrent=id===state.level,done=id<state.highestLevel;b.type="button";b.className="map-entry"+(isCurrent?" current":"");b.setAttribute("aria-current",isCurrent?"true":"false");b.innerHTML='<span class="map-icon" aria-hidden="true">'+(done?"✧":"✦")+'</span><span><b>'+entry.level.title+'</b><small>Shape '+id+'</small></span><span class="map-status">'+(isCurrent?"Here":done?"Found":"Next")+'</span>';b.addEventListener("click",function(){chooseShape(id)});list.appendChild(b)});details.appendChild(list);grid.appendChild(details)})}
 var skyView=null,mapMode="sky";
-function chooseShape(number){state.level=number;save();renderLevel();closeMap()}
+function chooseShape(number){bonus=null;state.level=number;save();renderLevel();closeMap()}
 function setMapMode(mode){mapMode=mode;document.getElementById("mapSkyTab").setAttribute("aria-pressed",mode==="sky"?"true":"false");document.getElementById("mapListTab").setAttribute("aria-pressed",mode==="list"?"true":"false");document.getElementById("skyHost").hidden=mode!=="sky";document.getElementById("mapGrid").hidden=mode!=="list";if(mode==="sky")renderSky()}
 /* The sky drawing code loads the first time Your Sky opens. */
 var skyScript=null;
@@ -1062,7 +1072,7 @@ document.getElementById("modalCover").addEventListener("click",function(e){if(e.
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&document.getElementById("modalCover").classList.contains("open"))closeSettings();if(e.key==="Escape"&&document.getElementById("mapCover").classList.contains("open"))closeMap();if(e.key==="Escape"&&document.getElementById("tutorialCover").classList.contains("open"))closeTutorial()});
 document.getElementById("hapticToggle").addEventListener("change",function(){state.haptics=this.checked;save();showToast(this.checked?"Haptic feedback on":"Haptic feedback off")});document.getElementById("musicButton").addEventListener("click",function(){state.music=!state.music;save();syncMusicButton();if(state.music)startAmbientMusic();else stopAmbientMusic();showToast(state.music?"Ambient music on":"Ambient music off")});document.getElementById("musicToggle").addEventListener("change",function(){state.music=this.checked;save();syncMusicButton();if(state.music)startAmbientMusic();else stopAmbientMusic();showToast(state.music?"Ambient music on":"Ambient music off")});document.addEventListener("pointerdown",function(){if(state.music)startAmbientMusic()},{once:true});document.addEventListener("visibilitychange",function(){if(document.hidden)stopAmbientMusic();else if(state.music&&ambientMusic.started)startAmbientMusic()});
 document.getElementById("motionToggle").addEventListener("change",function(){state.ignoreDeviceReducedMotion=this.checked;save();applyMotion();showToast(this.checked?"Full motion enabled":"Device motion setting restored")});document.getElementById("soundToggle").addEventListener("change",function(){state.sound=this.checked;save();showToast(this.checked?"Completion chime enabled":"Sound off")});
-document.getElementById("restartBtn").addEventListener("click",restart);document.getElementById("nextBtn").addEventListener("click",nextLevel);
+document.getElementById("restartBtn").addEventListener("click",restart);document.getElementById("seasonBtn").addEventListener("click",seasonClick);document.getElementById("nextBtn").addEventListener("click",nextLevel);
 board.addEventListener("pointerdown",function(e){if(complete&&document.getElementById("spaceSplash").classList.contains("show")){e.preventDefault();skipSpaceSplash();return}if(e.target.closest&&e.target.closest("button"))return;e.preventDefault();if(state.autoTrace&&!complete){board.setPointerCapture&&board.setPointerCapture(e.pointerId);startAutoTrace();return}startTrace(e)});
 board.addEventListener("pointermove",function(e){if(isTracing){e.preventDefault();moveTrace(e)}});
 board.addEventListener("pointerup",function(e){if(autoTraceFrame){stopAutoTrace();return}moveTrace(e,true);stopTrace()});board.addEventListener("pointercancel",function(){stopAutoTrace();stopTrace()});board.addEventListener("lostpointercapture",function(){stopAutoTrace();stopTrace()});
