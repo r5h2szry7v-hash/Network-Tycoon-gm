@@ -3,7 +3,7 @@
 //
 //   node --test tests/play.test.mjs   (serves dist/, building it if missing)
 /* global startGame, deck, matches, moves, state -- Match Garden's page globals, read in page.evaluate */
-/* global TwinkleTangle, TangleRules, dataLayer, axe -- Twinkle Tangle's page globals and axe-core */
+/* global TwinkleTangle, TangleRules, dataLayer -- Twinkle Tangle's page globals */
 import assert from "node:assert/strict";
 import test from "node:test";
 import {launchBrowser, siteUrl} from "./helpers/site.mjs";
