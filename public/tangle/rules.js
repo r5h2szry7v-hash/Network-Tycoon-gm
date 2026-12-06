@@ -407,7 +407,7 @@ function seasonOf(n){for(var i=0;i<SEASONS.length;i++)if(n>=SEASONS[i].from&&n<=
 
 // Saved game, versioned. Older or damaged saves are read back field by field so an update never loses
 // progress; unknown fields are kept for later versions.
-function freshSave(){return{v:SAVE_VERSION,level:1,unlocked:1,best:{},current:null,ignoreDeviceReducedMotion:false,introSeen:false,ideasSeen:[],seasonsSeen:[],totalPaws:0,
+function freshSave(){return{v:SAVE_VERSION,level:1,unlocked:1,best:{},current:null,ignoreDeviceReducedMotion:false,effects:"auto",introSeen:false,ideasSeen:[],seasonsSeen:[],totalPaws:0,
  treats:0,stickers:[],outfits:{owned:[],wear:{mack:{head:null,face:null,neck:null},pooch:{head:null,face:null,neck:null}}},daily:{last:"",streak:0,best:0,today:null},hints:0}}
 function readPoints(v){return Array.isArray(v)&&v.every(function(p){return Array.isArray(p)&&p.length===2&&p.every(isFinite)})?v.map(function(p){return[+p[0],+p[1]]}):null}
 function readSave(raw){
@@ -428,6 +428,8 @@ function readSave(raw){
   out.current={level:int(c.level,1,1),pos:readPoints(c.pos),moves:int(c.moves,0,0),
    knots:Array.isArray(c.knots)?c.knots.map(function(k){return k===1?1:0}):[]};
  out.ignoreDeviceReducedMotion=s.ignoreDeviceReducedMotion===true;
+ // Effects: "auto" (light on slow phones), "full" or "light".
+ out.effects=["auto","full","light"].indexOf(s.effects)>=0?s.effects:"auto";
  out.introSeen=s.introSeen===true;
  var names=function(v){return Array.isArray(v)?v.filter(function(m,i,all){return typeof m==="string"&&all.indexOf(m)===i}):[]};
  out.ideasSeen=names(s.ideasSeen);

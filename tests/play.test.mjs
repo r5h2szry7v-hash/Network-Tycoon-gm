@@ -233,6 +233,8 @@ test("Twinkle Tangle: a level in progress comes back after a reload, and lantern
     const moved = await page.evaluate(() => TwinkleTangle.state());
     assert.equal(moved.moves, 1);
     assert.equal(moved.won, false);
+    // Screen readers hear the count once the move ends.
+    await page.waitForFunction(() => /crossings? left, 1 move$/.test(document.getElementById("announce").textContent));
     assert.ok(await page.evaluate(() => { const s = TwinkleTangle.state(); return s.pos.every((p, i) => TangleRules.fits(s.pos, i, p)); }));
     const pad = await page.evaluate(() => TangleRules.EDGE_PAD);
     assert.deepEqual(moved.pos[other], [pad, pad], "stopped at the corner");
@@ -400,6 +402,61 @@ test("Twinkle Tangle: Mack's hints, the festival map, the wardrobe and the Midni
     await page.click("#nextBtn");
     await page.waitForFunction(() => TwinkleTangle.state()?.level === 11);
     assert.equal(await page.locator("#mapBadge:not([hidden])").count(), 0, "tonight's is done");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Twinkle Tangle: Reduce Motion stills everything; the game's own switch brings the light show back", async () => {
+  for (const ignore of [false, true]) {
+    const save = JSON.stringify({v: 2, level: 1, unlocked: 1, best: {}, introSeen: true, seasonsSeen: ["spring"], ignoreDeviceReducedMotion: ignore});
+    const {context, page, errors} = await open("/tangle/", {twinkleTangle: save}, {reducedMotion: "reduce"});
+    try {
+      assert.equal(await page.evaluate(() => document.documentElement.classList.contains("pref-reduced-motion")), !ignore);
+      const move = await page.evaluate(() => { const s = TwinkleTangle.state(), b = TangleRules.bestMove(s.pos, TangleRules.getLevel(1).edges); return [s.pos[b[0]], b[1]]; });
+      // Mid-drag: the background does not lean.
+      const [a, b] = [await boardPoint(page, move[0]), await boardPoint(page, move[1])];
+      await page.mouse.move(...a);
+      await page.mouse.down();
+      await page.mouse.move((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, {steps: 4});
+      const leaning = await page.evaluate(() => [...document.querySelectorAll("#scenery .layer")].some(l => l.style.transform));
+      await page.mouse.move(...b, {steps: 4});
+      await page.mouse.up();
+      await page.locator("#win").waitFor({state: "visible", timeout: 5000});
+      await page.waitForTimeout(300);
+      const moving = await page.evaluate(() => ({
+        animations: document.getAnimations().filter(x => x.playState === "running").length,
+        confetti: document.querySelectorAll(".tt-confetti").length,
+        pup: document.querySelector(".pup.mack img").getAttribute("src")
+      }));
+      if (ignore) {
+        assert.ok(leaning, "with the switch on, the background leans while dragging");
+        assert.ok(moving.animations > 0 && moving.confetti === 1, "and the light show plays");
+      } else {
+        assert.equal(leaning, false, "no lean");
+        assert.deepEqual([moving.animations, moving.confetti], [0, 0], "nothing animates, no confetti");
+        assert.match(moving.pup, /mack-still/, "the pups' still art");
+        assert.ok(await page.locator("#board.lit").count(), "the lights still come on");
+      }
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
+});
+
+test("Twinkle Tangle: Light effects for slower phones, chosen in Settings or automatically", async () => {
+  const {context, page, errors} = await open("/tangle/");
+  try {
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains("tt-lite")), false);
+    await page.click("#settingsBtn");
+    await page.selectOption("#effectsSelect", "light");
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains("tt-lite")), true);
+    assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("particles")).display), "none");
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("twinkleTangle")).effects), "light");
+    await page.selectOption("#effectsSelect", "auto");
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains("tt-lite")), false);
+    // A phone that says it has little memory starts light.
+    await page.addInitScript(() => Object.defineProperty(navigator, "deviceMemory", {value: 1}));
+    await page.reload({waitUntil: "load"});
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains("tt-lite")), true);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

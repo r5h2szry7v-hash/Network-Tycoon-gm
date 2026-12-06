@@ -245,6 +245,9 @@ test("save version 2: a version 1 save is paid its treats and milestone stickers
   assert.deepEqual(v2.outfits.wear, {mack: {head: null, face: null, neck: "scarf"}, pooch: {head: null, face: null, neck: null}}, "only owned outfits, in their own slot");
   assert.deepEqual(v2.daily, {last: "2026-12-05", streak: 4, best: 4, today: {date: "2026-12-06", pos: [[40, 40]], moves: 3}});
   assert.equal(v2.hints, 0);
+  assert.equal(v2.effects, "auto");
+  assert.equal(R.readSave({v: 2, effects: "light"}).effects, "light");
+  assert.equal(R.readSave({v: 2, effects: "turbo"}).effects, "auto");
   assert.deepEqual(R.readSave({v: 2, daily: {last: "soon", streak: 9, today: {date: "x", pos: []}}}).daily, {last: "", streak: 0, best: 0, today: null});
   assert.deepEqual(R.readSave(JSON.stringify(v2)), v2);
 });

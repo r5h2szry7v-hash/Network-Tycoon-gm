@@ -14,8 +14,8 @@ Route `/tangle/`, game ID `twinkleTangle`, save key `twinkleTangle`, analytics s
 | 2. Generator + validator | All 120 levels from the seeded table, paws/par, difficulty curve report | Done |
 | 3. Mechanics | Fixed lanterns, two colours, obstacles, stretch limit, bow knots, each with an intro | Done |
 | 4. Theme system + four seasons | Theme files, parallax, particles, season-change scenes | Done |
-| 5. Mack & Pooch + incentives | Hints, reactions, festival map, outfits, stickers, daily puzzle, milestones | Built, in review |
-| 6. Polish | Accessibility, Reduce Motion, low-end phones, analytics, README | |
+| 5. Mack & Pooch + incentives | Hints, reactions, festival map, outfits, stickers, daily puzzle, milestones | Done |
+| 6. Polish | Accessibility, Reduce Motion, low-end phones, analytics, README | Built, in review |
 
 ## Files
 
@@ -173,17 +173,39 @@ burst, the lights come on at once and the win card appears straight away.
 | Festival map | The map button (header). Each season is a patch of ground with a string of lights through its 30 lanterns, five a row; solved lanterns glow with their paws, the cord between two solved ones lights up. Chips up top: Midnight Knot, Wardrobe, Stickers, and the treats count |
 | Midnight Knot | One puzzle a day (the player's own midnight), the same for everyone on that date, opens after level 5. A Spring answer of 8–10 lanterns, mirrored and scrambled from the date (`TangleRules.dailyLevel`). Its own night-time look. Paid once a day; a streak counts nights in a row and lapses after a missed night. A red dot on the map button while tonight's is unsolved. It never moves the player's place in the seasons |
 
+## Polish (Phase 6)
+
+- **Slow phones.** While a lantern is dragged, the board redraws only the strands whose ends moved, and
+  rewrites the red rings, the counter and the spoken labels only when they change; the counter's pop uses
+  the Web Animations API (no forced layout), and a crossing strand's red glow is a wide soft line instead of
+  a blur filter. On the biggest level with the CPU slowed 6× (`tools/twinkle-tangle/drag-speed.mjs`), an
+  average drag frame went from about 61 ms to 40 ms.
+- **Effects setting** (Settings → Effects: Automatic, Full, Light; saved as `effects`). Light: no particles,
+  background lean, pup breathing or shadows, no glow filters, 40% of the confetti (about 34 ms a frame in the
+  same test). Automatic is light on a phone reporting ≤ 2 GB of memory or ≤ 2 cores, or after a drag
+  averaging over 30 ms a frame (for that visit).
+- **Screen readers.** The count is spoken once a move ends ("3 crossings left, 2 moves") from a separate
+  live region, not on every frame of a drag; lantern labels update after the move; the result is spoken
+  when the win card opens.
+- **Small screens and large text.** Checked at 320, 360 and 390 px wide with 125% text: no overflow, every
+  control 44 px or more (the ? button grew from 40). The map is drawn after it opens, at its real width.
+- **Reduce Motion** and the game's "ignore device setting" switch are covered by a browser test: reduced
+  means no running animations, no confetti, no background lean and the pups' still art; with the switch on
+  the full show plays.
+- Developer README: `tools/twinkle-tangle/README.md`.
+
 ## Save format (version 2)
 
     { "v": 2, "level": 2, "unlocked": 2, "best": { "1": { "paws": 3, "moves": 1 } }, "totalPaws": 3,
       "current": { "level": 2, "pos": [[x, y], …], "moves": 0, "knots": [1, 0] }, "introSeen": true,
-      "ideasSeen": ["fixed"], "seasonsSeen": ["spring"], "ignoreDeviceReducedMotion": false,
+      "ideasSeen": ["fixed"], "seasonsSeen": ["spring"], "ignoreDeviceReducedMotion": false, "effects": "auto",
       "treats": 3, "stickers": ["perfect"], "hints": 0,
       "outfits": { "owned": ["bandana"], "wear": { "mack": { "head": null, "face": null, "neck": "bandana" }, "pooch": { … } } },
       "daily": { "last": "2026-12-06", "streak": 1, "best": 1, "today": { "date": "2026-12-07", "pos": [[x, y], …], "moves": 2 } } }
 
 Phase 3 added `ideasSeen` and `current.knots`, Phase 4 `seasonsSeen`, each with a default. Version 2
-(Phase 5) adds treats, stickers, outfits, the Midnight Knot and a hint count. A version 1 save is paid
+(Phase 5) adds treats, stickers, outfits, the Midnight Knot and a hint count; Phase 6 adds `effects`
+(default `auto`). A version 1 save is paid
 what its levels would have earned: a treat per paw, plus the milestone stickers and treats it has passed
 and the 3-paw sticker if it has one. Damaged fields are dropped one by one (an outfit not owned, a sticker
 that does not exist, a date that is not a date).
