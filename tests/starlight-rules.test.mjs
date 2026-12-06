@@ -260,3 +260,17 @@ test("seasonal surprises: one picture around its time of year, found once per se
   assert.deepEqual(S.loadState({level: 30, highestLevel: 30}).seasonDone, {}, "old saves start with no surprises found");
   assert.deepEqual(S.loadState({seasonDone: {pumpkin: "pumpkin:2026"}}).seasonDone, {pumpkin: "pumpkin:2026"});
 });
+
+test("star letters: initials, a short word or the year, made of stars that fit the board", () => {
+  assert.equal(S.cleanLetters(" amy!! "), "AMY");
+  assert.equal(S.cleanLetters("happy birthday"), "HAPPY");
+  assert.equal(S.lettersLevel("!!"), null, "nothing to trace");
+  for (const text of ["A", "AMY", "2027", "HELLO", "MW 88", "QUIZ", "BKGJRS"]) {
+    const level = S.lettersLevel(text);
+    assert.ok(level && level.stars.length > 2, text);
+    assert.equal(level.chapter, "Star letters");
+    for (const star of level.stars) assert.ok(star.x >= 40 && star.x <= 320 && star.y >= 40 && star.y <= 320, `${text} fits the board`);
+    assert.equal(level.breaks.length, level.d.split("M").length - 2, `${text}: one part per stroke`);
+  }
+  for (const ch of "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789") assert.ok(S.lettersLevel(ch), `${ch} has a shape`);
+});
