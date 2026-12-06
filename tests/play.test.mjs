@@ -146,3 +146,31 @@ for (const [from, unlock, extra] of [[1, ""], [12, "Comet Dust palette and Auror
     } finally { await context.close(); }
   });
 }
+
+test("Starlight: the tracing screen, settings and Your Sky have no serious accessibility issues or errors", async () => {
+  const {readFileSync} = await import("node:fs");
+  const AXE = readFileSync(new URL("../node_modules/axe-core/axe.min.js", import.meta.url), "utf8");
+  const save = {level: 60, highestLevel: 60, picturesFrom: 2, music: false, unlockSeen: 60, keepsakes: [{text: "AMY"}, {season: "pumpkin", key: "pumpkin:2026"}]};
+  const {context, page, errors} = await open("/starlight/", {starlightTracer: JSON.stringify(save)}, {isMobile: true, hasTouch: true});
+  page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|ERR_/.test(m.text())) errors.push(m.text()); });
+  const serious = async where => {
+    await page.addScriptTag({content: AXE});
+    const found = await page.evaluate(async () => (await axe.run(document, {runOnly: {type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]}}))
+      .violations.filter(v => v.impact === "serious" || v.impact === "critical").map(v => `${v.id} at ${v.nodes[0].target.join(" ")}`));
+    assert.deepEqual(found, [], `${where}: serious accessibility issues`);
+  };
+  try {
+    await page.click("#traceStart");
+    await page.waitForTimeout(400);
+    await serious("tracing screen");
+    await page.click("#settingsOpen");
+    await page.waitForTimeout(400);
+    await serious("settings");
+    await page.click("#settingsClose");
+    await page.click("#mapOpen");
+    await page.waitForTimeout(1500);
+    assert.equal(await page.locator(".sky-keepsake").count(), 2, "both keepsakes are in Your Sky");
+    await serious("Your Sky");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
