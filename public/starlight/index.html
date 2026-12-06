@@ -1105,12 +1105,19 @@ if ("serviceWorker" in navigator) {
 }
 </script>
 <script src="./js/starlight-app.js"></script>
-<script src="./js/games/cosmic-orbit-spinner.js"></script>
-<script src="./js/games/ripple-pool.js"></script>
-<script src="./js/games/orbiting-orbs.js"></script>
 <script src="./js/playground.js"></script>
-<script src="./js/games/liquid-nebula.js"></script>
-<script src="./js/games/comet-tether.js"></script>
-<script src="./js/games/stardust-rake.js"></script>
+<script>
+/* Playground games load the first time one is wanted (a game button is touched or the playground opens), so
+   tracing never waits for them. A tap that arrives first is held until the games are ready, then replayed. */
+(function(){
+ var files=["./js/games/cosmic-orbit-spinner.js","./js/games/ripple-pool.js","./js/games/orbiting-orbs.js","./js/games/liquid-nebula.js","./js/games/comet-tether.js","./js/games/stardust-rake.js"],
+  buttons=["orbitSpinnerOpen","ripplePoolOpen","orbitingOrbsOpen","liquidNebulaOpen","cometTetherOpen","stardustRakeOpen"],loading=null,ready=false;
+ function load(){if(!loading)loading=Promise.all(files.map(function(src){return new Promise(function(done){var tag=document.createElement("script");tag.src=src;tag.async=false;tag.onload=function(){done(true)};tag.onerror=function(){done(false)};document.body.appendChild(tag)})})).then(function(ok){ready=ok.every(Boolean);if(!ready)loading=null;return ready});return loading}
+ function gameButton(e){var b=e.target&&e.target.closest&&e.target.closest("button");return b&&buttons.indexOf(b.id)>=0?b:null}
+ document.addEventListener("pointerdown",function(e){var b=e.target&&e.target.closest&&e.target.closest("button");if(b&&(b.id==="playgroundOpen"||buttons.indexOf(b.id)>=0))load()},true);
+ document.addEventListener("click",function(e){var b=gameButton(e);if(b&&b.id&&!ready&&!b.dataset.waiting){e.preventDefault();e.stopImmediatePropagation();b.dataset.waiting="1";load().then(function(ok){delete b.dataset.waiting;if(ok)b.click()})}else if(b&&b.dataset.waiting){e.preventDefault();e.stopImmediatePropagation()}},true);
+ var entry=document.getElementById("playgroundOpen");if(entry)entry.addEventListener("click",load);
+})();
+</script>
 </body>
 </html>
