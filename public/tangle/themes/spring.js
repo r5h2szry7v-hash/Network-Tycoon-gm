@@ -10,7 +10,9 @@
 //                             `depth` 0 (far) to 1 (near) for parallax
 //   obstacles                 SVG markup for each obstacle kind (fountain, tree, gazebo), drawn at 0,0
 //   particles                 ambient drifting bits: kind, how many, colours
-//   win                       the burst shown when the lights come on: SVG markup for one piece
+//   win                       the burst shown when the lights come on: SVG markup for one piece, its
+//                             colours, and the full-screen confetti (colours; shapes rect, circle, petal,
+//                             star; how many pieces)
 //   dogs                      accessory overlays for Mack and Pooch (null for none)
 //
 // The art here is clean placeholder vector art, meant to be swapped for finished art later.
@@ -60,7 +62,8 @@ themes.spring={
   gazebo:'<g><path d="M-26 16h52M-22 16V-6M22 16V-6" stroke="#fff" stroke-width="4"/><path d="M-30-6L0-26 30-6z" style="fill:var(--tt-accent)"/></g>'
  },
  particles:{kind:"blossom",count:10,colors:["#ffc2d6","#ffe1ea","#ffd6a5"],svg:'<path d="M0-4C2-4 4-2 4 0S2 4 0 4-4 2-4 0-2-4 0-4Z"/>'},
- win:{svg:'<path d="M0-6C3-6 6-3 6 0S3 6 0 6-6 3-6 0-3-6 0-6Z"/>',colors:["#ff8fab","#ffd166","#ffc2d6","#ffffff"]},
+ win:{svg:'<path d="M0-6C3-6 6-3 6 0S3 6 0 6-6 3-6 0-3-6 0-6Z"/>',colors:["#ff8fab","#ffd166","#ffc2d6","#ffffff"],
+  confetti:{colors:["#ff8fab","#ffd166","#8fd3ff","#b8f2a6","#d7a6ff","#ffc2d6","#ffffff"],shapes:["rect","rect","petal","circle","star"],count:240}},
  dogs:{mack:null,pooch:null}
 };
 })(typeof window==="undefined"?globalThis:window);

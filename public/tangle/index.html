@@ -24,6 +24,7 @@
 <script src="/tangle/rules.js"></script>
 <script src="/tangle/levels.js"></script>
 <script src="/tangle/themes/spring.js"></script>
+<script src="/tangle/confetti.js" defer></script>
 <script>
 /* Before first paint: reduced motion (the shared Motion setting, else the device unless the player chose to
    ignore it) and the season's colours for the current colour mode. */
@@ -78,7 +79,24 @@ button{font:inherit;color:inherit}
 .strand.hot path{stroke:var(--tt-hot);stroke-width:3.2;filter:url(#ttHotGlow)}
 .bulb{fill:color-mix(in srgb,var(--tt-strand) 55%,#fff);stroke:#00000022;stroke-width:.6;transition:fill .25s ease,r .25s ease}
 .strand.hot .bulb{fill:color-mix(in srgb,var(--tt-hot) 60%,#fff)}
-#board.lit .bulb{fill:var(--c);filter:url(#ttBulbGlow)}
+/* The light-up: a spark runs along each strand, bulbs pop on as it passes, lanterns flare, cords glow gold. */
+.spark{fill:#fffbe8;filter:url(#ttSparkGlow)}
+.bulb.on{fill:var(--c);filter:url(#ttBulbGlow);transform-box:fill-box;transform-origin:center;animation:tt-bulb-pop .55s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes tt-bulb-pop{0%{transform:scale(1);fill:#fff}35%{transform:scale(2.3);fill:#fff}100%{transform:scale(1.3)}}
+#board.twinkle .bulb.on{transform:scale(1.3);animation:tt-twinkle 1.6s ease-in-out var(--tw,0s) infinite alternate}
+@keyframes tt-twinkle{0%{opacity:1;transform:scale(1.35)}100%{opacity:.5;transform:scale(1.05)}}
+.strand.lit path{stroke:#ffcf6e;stroke-width:2.8;filter:url(#ttCordGlow)}
+.flare{fill:none;stroke:currentColor;stroke-width:3.5;opacity:0;transform-box:fill-box;transform-origin:center}
+.lantern.flaring .flare{animation:tt-flare .85s ease-out both}
+@keyframes tt-flare{0%{opacity:1;transform:scale(.8)}100%{opacity:0;transform:scale(3.4)}}
+.lantern.on .lantern-glow{opacity:.65}
+.lantern.on .lantern-body{filter:brightness(1.18) saturate(1.2)}
+/* As the lights come on, evening falls a little so they shine. */
+.dusk{fill:#1a1240;opacity:0;pointer-events:none;transition:opacity .9s ease}
+#board.lit .dusk{opacity:.34}
+html.dark-mode #board.lit .dusk{opacity:.22}
+.bloom{opacity:0;animation:tt-bloom 1.2s ease-out both;pointer-events:none}
+@keyframes tt-bloom{0%{opacity:0}22%{opacity:.8}100%{opacity:0}}
 .mark{fill:none;stroke:var(--tt-hot);stroke-width:2.4}
 .mark-dot{fill:var(--tt-hot)}
 .lantern{cursor:grab;outline:none}
@@ -88,7 +106,6 @@ button{font:inherit;color:inherit}
 .lantern.lifted{cursor:grabbing}
 .lantern.lifted .lantern-art{transform:scale(1.14)}
 .lantern:focus-visible .hit{stroke:var(--tt-accent);stroke-width:3;stroke-dasharray:5 4}
-#board.lit .lantern .lantern-glow{opacity:.55}
 .hint-ring{fill:none;stroke:#fff;stroke-width:3;stroke-dasharray:6 5;animation:tt-spin 6s linear infinite;transform-box:fill-box;transform-origin:center}
 .hint-target{fill:#ffffff40;stroke:#fff;stroke-width:2.4;stroke-dasharray:4 5}
 .hint-path{fill:none;stroke:#fff;stroke-width:2.4;stroke-dasharray:3 7;stroke-linecap:round;opacity:.9}
@@ -144,7 +161,7 @@ dialog::backdrop{background:#1a10264d}
 @media(min-width:700px){.tt-bottom{max-width:560px;margin:0 auto;width:100%}}
 /* Reduced motion: nothing moves on its own; the lights simply come on. */
 html.pref-reduced-motion *,html.pref-reduced-motion *::before,html.pref-reduced-motion *::after{animation:none!important;transition:none!important}
-html.pref-reduced-motion .tt-petal,html.pref-reduced-motion .burst{display:none}
+html.pref-reduced-motion .tt-petal,html.pref-reduced-motion .burst,html.pref-reduced-motion .spark,html.pref-reduced-motion .bloom,html.pref-reduced-motion .tt-confetti{display:none}
 </style>
 <script src="/feedback-link.js" defer></script><script src="/share.js" defer></script><script src="/update-manager.js" defer></script></head>
 <body class="tangle-page">
@@ -216,10 +233,14 @@ html.pref-reduced-motion .tt-petal,html.pref-reduced-motion .burst{display:none}
   <defs>
    <linearGradient id="ttSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--tt-sky-top)"/><stop offset=".6" style="stop-color:var(--tt-sky-mid)"/><stop offset="1" style="stop-color:var(--tt-sky-low)"/></linearGradient>
    <filter id="ttHotGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+   <filter id="ttSparkGlow" x="-300%" y="-300%" width="700%" height="700%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+   <filter id="ttCordGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+   <radialGradient id="ttBloom"><stop offset="0" stop-color="#fff8dc"/><stop offset=".55" stop-color="#ffe7a3" stop-opacity=".55"/><stop offset="1" stop-color="#ffe7a3" stop-opacity="0"/></radialGradient>
    <filter id="ttBulbGlow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>
   <g id="scenery" aria-hidden="true"></g>
   <g id="particles" aria-hidden="true"></g>
+  <rect class="dusk" width="360" height="480" aria-hidden="true"/>
   <g id="strands" aria-hidden="true"></g>
   <g id="marks" aria-hidden="true"></g>
   <g id="hint" aria-hidden="true"></g>
@@ -317,6 +338,7 @@ function buildBoard(){
   var g=el("g",{class:"lantern",tabindex:"0",role:"button","data-i":i},lanternsG);
   g.style.color=theme.lantern.colors[i%theme.lantern.colors.length];
   el("circle",{class:"hit",r:R.HIT_R},g);
+  el("circle",{class:"flare",r:R.LANTERN_R+2},g);
   var art=el("g",{},g);art.innerHTML=theme.lantern.body;
   lanternEls.push(g);
  });
@@ -376,7 +398,7 @@ function loadLevel(n,resume){
  pos=(ok?cur.pos:L.start).map(function(p){return p.slice()});
  moves=ok?cur.moves:0;won=false;drag=null;levelTouched=false;sag=1;lastCount=Infinity;
  save.level=n;save.current={level:n,pos:pos,moves:moves};persist();
- board.classList.remove("lit");$("pups").classList.remove("dance");$("win").hidden=true;fxG.innerHTML="";
+ board.classList.remove("lit","twinkle");if(window.TangleConfetti)window.TangleConfetti.stop();$("pups").classList.remove("dance");$("win").hidden=true;fxG.innerHTML="";
  $("levelLabel").textContent="Spring · Level "+n+" · "+L.name;
  $("parNum").textContent=L.par+(L.par===1?" move":" moves");
  buildBoard();render();lastCount=R.countCrossings(pos,L.edges);
@@ -443,19 +465,36 @@ lanternsG.addEventListener("keydown",function(e){
  afterMove();
 });
 
-/* Winning: strands pull tight, bulbs light up one strand after another, the pups dance. */
-function lightOrder(){
- var depth=pos.map(function(){return Infinity}),start=0,q=[0];depth[start]=0;
+/* Winning: strands pull tight, then a spark runs out from one lantern along every strand, wave by wave.
+   Bulbs pop on as it passes, each lantern flares when the spark reaches it, cords glow gold; then a bloom
+   of light, twinkling bulbs, confetti and dancing pups. Reduced motion: everything is simply lit. */
+function depths(){
+ var depth=pos.map(function(){return Infinity}),q=[0];depth[0]=0;
  while(q.length){var n=q.shift();L.edges.forEach(function(e){var m=e[0]===n?e[1]:e[1]===n?e[0]:-1;if(m>=0&&depth[m]===Infinity){depth[m]=depth[n]+1;q.push(m)}})}
- return L.edges.map(function(e,k){return[Math.min(depth[e[0]],depth[e[1]])*10+Math.max(depth[e[0]],depth[e[1]]),k]}).sort(function(a,b){return a[0]-b[0]||a[1]-b[1]}).map(function(x){return x[1]});
+ return depth;
 }
 function burst(){
  var w=theme.win,rand=R.rng(Date.now()%100000);fxG.innerHTML="";
- for(var i=0;i<22;i++){
+ for(var i=0;i<36;i++){
   var p=pos[i%pos.length],g=el("g",{class:"burst",fill:w.colors[i%w.colors.length]},fxG);g.innerHTML=w.svg;
   g.style.setProperty("--x",p[0]+"px");g.style.setProperty("--y",p[1]+"px");
-  g.style.setProperty("--dx",Math.round((rand()-.5)*120)+"px");g.style.setProperty("--dy",Math.round(-30-rand()*110)+"px");g.style.setProperty("--delay",(rand()*.4).toFixed(2)+"s");
+  g.style.setProperty("--dx",Math.round((rand()-.5)*160)+"px");g.style.setProperty("--dy",Math.round(-40-rand()*140)+"px");g.style.setProperty("--delay",(rand()*.3).toFixed(2)+"s");
  }
+}
+function lightAll(){
+ strandEls.forEach(function(s){s.g.classList.add("lit");s.list.forEach(function(b){b.classList.add("on")})});
+ lanternEls.forEach(function(g){g.classList.add("on")});
+}
+function flare(i){var g=lanternEls[i];g.classList.remove("flaring");void g.getBoundingClientRect();g.classList.add("flaring","on")}
+function celebrate(paws){
+ burst();
+ var bloom=el("rect",{class:"bloom",x:-60,y:-60,width:480,height:600,fill:"url(#ttBloom)"},fxG);
+ board.classList.add("twinkle");
+ strandEls.forEach(function(s){s.list.forEach(function(b){b.style.setProperty("--tw",(-Math.random()*1.6).toFixed(2)+"s")})});
+ $("pups").classList.add("dance");
+ if(window.TangleConfetti)window.TangleConfetti.burst(theme.win.confetti);
+ setTimeout(function(){bloom.remove()},1300);
+ setTimeout(function(){showWin(paws)},1500);
 }
 function win(){
  if(won)return;won=true;
@@ -463,17 +502,35 @@ function win(){
  R.recordWin(save,n,moves,paws);save.introSeen=true;save.level=Math.min(n+1,levelTotal());persist();
  track("level_complete",{level:n,moves:moves,seconds:levelStartedAt?Math.round((Date.now()-levelStartedAt)/1000):0,paws:paws,par:L.par,kind:firstTime?"first":"replay"});
  hintG.innerHTML="";say(LINES.clear[0],LINES.clear[1]);
- var order=lightOrder();
- if(reduced()){sag=0;render();board.classList.add("lit");$("pups").classList.add("dance");showWin(paws);return}
+ if(reduced()){sag=0;render();board.classList.add("lit");lightAll();$("pups").classList.add("dance");showWin(paws);return}
  var t0=performance.now();
- (function pull(now){var t=Math.min(1,(now-t0)/380);sag=1-t*t*(3-2*t);render();if(t<1)requestAnimationFrame(pull);else light()})(t0);
- function light(){
-  var delay=0;
-  order.forEach(function(k,rank){strandEls[k].list.forEach(function(b,j){b.style.transitionDelay=(rank*110+j*40)+"ms"})});
-  delay=order.length*110+300;
-  board.classList.add("lit");
-  setTimeout(function(){$("pups").classList.add("dance");burst()},Math.min(delay,1400));
-  setTimeout(function(){showWin(paws)},Math.min(delay,1400)+700);
+ (function pull(now){var t=Math.min(1,(now-t0)/380);sag=1-t*t*(3-2*t);render();if(t<1)requestAnimationFrame(pull);else runSpark()})(t0);
+ function runSpark(){
+  // Group strands into waves by how far their nearer end is from the first lantern; sparks run outward.
+  var depth=depths(),waves=[];
+  L.edges.forEach(function(e,k){
+   var a=e[0],b=e[1];if(depth[b]<depth[a]){a=e[1];b=e[0]}
+   (waves[depth[a]]=waves[depth[a]]||[]).push({k:k,a:a,b:b,forward:a===e[0],spark:null,done:false});
+  });
+  waves=waves.filter(Boolean);
+  var WAVE=Math.max(220,Math.min(340,1500/waves.length)),start=performance.now();
+  board.classList.add("lit");flare(0);
+  (function step(now){
+   var t=(now-start)/WAVE,current=Math.floor(t),f=t-current;
+   waves.forEach(function(wave,w){
+    if(w>current)return;
+    wave.forEach(function(run){
+     if(run.done)return;
+     var s=strandEls[run.k],a=pos[run.a],b=pos[run.b],at=w<current?1:f;
+     if(!run.spark)run.spark=el("circle",{class:"spark",r:"4.5"},fxG);
+     run.spark.setAttribute("cx",(a[0]+(b[0]-a[0])*at).toFixed(1));run.spark.setAttribute("cy",(a[1]+(b[1]-a[1])*at).toFixed(1));
+     var n=s.list.filter(function(x){return!x.hasAttribute("display")}).length;
+     for(var j=0;j<n;j++){var tb=(j+1)/(n+1);if((run.forward?tb:1-tb)<=at)s.list[j].classList.add("on")}
+     if(at>=1){run.done=true;run.spark.remove();s.g.classList.add("lit");flare(run.b)}
+    });
+   });
+   if(current<waves.length)requestAnimationFrame(step);else{lightAll();celebrate(paws)}
+  })(start);
  }
 }
 function pawIcon(on){return'<svg viewBox="0 0 40 40" aria-hidden="true" class="'+(on?"paw-on":"paw-off")+'"><ellipse cx="20" cy="26" rx="9" ry="8"/><ellipse cx="9" cy="16" rx="4" ry="5"/><ellipse cx="16" cy="9" rx="4" ry="5"/><ellipse cx="24" cy="9" rx="4" ry="5"/><ellipse cx="31" cy="16" rx="4" ry="5"/></svg>'}
