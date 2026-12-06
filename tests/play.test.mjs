@@ -496,3 +496,36 @@ test("Twinkle Tangle: the win card, festival map, wardrobe, stickers and setting
     } finally { await context.close(); }
   }
 });
+
+// Stand-ins for the Firebase SDK, so the shared cloud-save code runs offline as a signed-in player.
+const FIREBASE_STUBS = {
+  "firebase-app.js": `const a={name:"[DEFAULT]",options:{}};export function initializeApp(){return a}export function getApp(){return a}`,
+  "firebase-auth.js": `const user={uid:"u1",isAnonymous:false,displayName:"Pat",providerData:[{providerId:"google.com"}]};const auth={currentUser:user};
+export class GoogleAuthProvider{}export function getAuth(){return auth}export async function getRedirectResult(){return null}export function isSignInWithEmailLink(){return false}
+export async function linkWithRedirect(){}export function onAuthStateChanged(a,cb){setTimeout(()=>cb(user),0);return()=>{}}export async function sendSignInLinkToEmail(){}export async function signInAnonymously(){return{user}}
+export async function signInWithCredential(){return{user}}export async function signInWithEmailLink(){return{user}}export async function signInWithRedirect(){}export async function signOut(){}`,
+  "firebase-firestore.js": `const snap={exists:()=>false,data:()=>undefined};export function doc(...p){return{path:p.slice(1).join("/")}}export async function getDoc(){return snap}export function getFirestore(){return{}}
+export async function runTransaction(db,fn){return fn({get:async()=>snap,set(){},update(){}})}export function serverTimestamp(){return Date.now()}export async function setDoc(){}`
+};
+
+test("Twinkle Tangle: the sync control sits in Settings, not floating over the pups and buttons", async () => {
+  const context = await browser.newContext({viewport: {width: 393, height: 852}, serviceWorkers: "block"});
+  await context.route(/^https:\/\//, r => {
+    const file = Object.keys(FIREBASE_STUBS).find(name => r.request().url().includes("/firebasejs/") && r.request().url().endsWith(name));
+    return file ? r.fulfill({contentType: "text/javascript", body: FIREBASE_STUBS[file]}) : r.abort();
+  });
+  await context.addInitScript(() => sessionStorage.setItem("nt-intro-seen", "1"));
+  const page = await context.newPage(), errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  try {
+    await page.goto(base + "/tangle/", {waitUntil: "load"});
+    await page.waitForFunction(() => /Synced/.test(document.querySelector("#settingsDialog [data-cloud-slot]")?.textContent || ""));
+    await page.evaluate(() => document.querySelectorAll("dialog[open]").forEach(d => d.close()));
+    assert.equal(await page.locator(".cloud-account-button").count(), 0, "no floating sync button over the board");
+    await page.click("#settingsBtn");
+    await page.click("#settingsDialog .nt-sync");
+    await page.waitForSelector(".cloud-overlay");
+    assert.equal(await page.evaluate(() => document.getElementById("settingsDialog").open), false, "Settings closes so the sign-in sheet is on top");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});

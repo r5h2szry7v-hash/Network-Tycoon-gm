@@ -450,6 +450,8 @@ html.pref-reduced-motion .tt-petal,html.pref-reduced-motion .tt-float,html.pref-
   <label class="tt-setting">Effects<select id="effectsSelect"><option value="auto">Automatic (lighter on slower phones)</option><option value="full">Full</option><option value="light">Light: smoother on older phones</option></select></label>
   <label class="tt-switch"><span>Ignore device reduced-motion setting<small>Your device can ask for less motion. Turn this on to see the full light show anyway.</small></span><input type="checkbox" id="motionToggle" role="switch"><span aria-hidden="true"></span></label>
   <!-- The shared "Mack & Pooch moments" switch (public/companion-layer.js) is added here. -->
+  <!-- The shared "Save across devices" control (public/cloud-save.js) renders here, so it never floats over the board. -->
+  <div class="nt-sync-slot tt-sync" data-cloud-slot></div>
  </div>
  <div class="tt-links"><a href="/feedback/?game=tangle">Send feedback</a><a href="/privacy/">Privacy</a></div>
 </dialog>
@@ -1160,6 +1162,8 @@ function openStickers(){
 }
 $("stickersBtn").addEventListener("click",openStickers);
 $("settingsBtn").addEventListener("click",function(){$("motionToggle").checked=!!save.ignoreDeviceReducedMotion;$("effectsSelect").value=save.effects;applyTheme();$("settingsDialog").showModal()});
+/* The sign-in sheet opens outside this modal dialog, so close Settings first or it would sit behind it. */
+$("settingsDialog").addEventListener("click",function(e){if(e.target.closest&&e.target.closest("[data-cloud-slot]"))$("settingsDialog").close()},true);
 document.querySelectorAll("dialog").forEach(function(d){
  d.addEventListener("click",function(e){if(e.target===d||e.target.closest("[data-close]"))d.close()});
 });
