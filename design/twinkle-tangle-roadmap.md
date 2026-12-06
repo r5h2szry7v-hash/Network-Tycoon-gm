@@ -10,8 +10,8 @@ Route `/tangle/`, game ID `twinkleTangle`, save key `twinkleTangle`, analytics s
 
 | Phase | Scope | Status |
 |---|---|---|
-| 1. Prototype | Board, drag, crossing detection, win animation, 10 Spring levels, placeholder art, home page card | Built, in review |
-| 2. Generator + validator | All 120 levels from the seeded table, paws/par, difficulty curve report | |
+| 1. Prototype | Board, drag, crossing detection, win animation, 10 Spring levels, placeholder art, home page card | Done |
+| 2. Generator + validator | All 120 levels from the seeded table, paws/par, difficulty curve report | Built, in review |
 | 3. Mechanics | Fixed lanterns, two colours, obstacles, stretch limit, bow knots, each with an intro | |
 | 4. Theme system + four seasons | Theme files, parallax, particles, season-change scenes | |
 | 5. Mack & Pooch + incentives | Hints, reactions, festival map, outfits, stickers, daily puzzle, milestones | |
@@ -23,10 +23,12 @@ Route `/tangle/`, game ID `twinkleTangle`, save key `twinkleTangle`, analytics s
 |---|---|
 | `public/tangle/index.html` | The page: layout, drawing, dragging, win sequence, level picker, settings |
 | `public/tangle/rules.js` | Rules shared by the page, generator and tests: board size, spacing, crossings, moving a lantern, paws, par estimate, best single move, save format |
-| `public/tangle/levels.js` | Generated level table (never edit by hand) |
+| `public/tangle/levels/<season>.js` | Generated levels, one file per season of 30 (never edit by hand). Spring loads with the page; a later season's file loads the first time one of its levels opens, and the next season's starts loading two levels before the end of the current one |
+| `public/tangle/confetti.js` | Full-screen confetti for a win (colours and shapes from the theme) |
 | `public/tangle/themes/spring.js` | The Spring theme: palette (light and dark), strand and lantern art, background layers, obstacles, particles, win burst, dog accessories |
-| `tools/twinkle-tangle/generate-levels.mjs` | Level generator; `--check` fails if `levels.js` is out of step |
-| `tests/tangle-rules.test.mjs` | Rules, every level solvable and in range, saves |
+| `tools/twinkle-tangle/generate-levels.mjs` | Level generator; `--check` fails if a level file is out of step |
+| `tools/twinkle-tangle/report.mjs` | Writes `design/twinkle-tangle-difficulty.html`: lanterns, crossings and par for every level |
+| `tests/tangle-rules.test.mjs` | Rules, every level solvable and in range, files match the generator, the difficulty curve's shape, saves |
 
 ## Rules as built
 
@@ -41,20 +43,41 @@ Route `/tangle/`, game ID `twinkleTangle`, save key `twinkleTangle`, analytics s
   on the win; crossing logic always uses the straight line.
 - A move is one drag that shifts a lantern more than 3 units, or a burst of arrow-key presses on one
   lantern. Paws: 3 at or under par, 2 within par + max(2, par/2), otherwise 1.
-- Par (Phase 1 estimate): the smaller of moving misplaced lanterns home one at a time and a greedy
-  "best spot on a grid" solver, plus one spare move from six lanterns up. Tune with play data.
+- Par: the smaller of (a) moving misplaced lanterns home one at a time and (b) a greedy solver that, each
+  move, puts one lantern from a crossing on the grid spot (or answer spot) that clears the most crossings,
+  sending a lantern home when nothing helps; then spare moves are added to (b): 1 from 6 lanterns, 2 from 10,
+  3 from 13. A player rarely finds the greedy line, so the spares keep 3 paws fair on big boards. Tune with
+  play data (`level_complete` carries `moves` and `par`).
 
-## Level generation (Phase 1 slice)
+## Level generation
 
 Each level in the generator table has a seed, lantern and strand counts, a crossing range and how many
 lanterns to shuffle. From the seed it places lanterns, adds the shortest strands that neither cross nor
 brush past another lantern, trims strands at random while keeping every lantern on two or more and the
 picture in one piece, then rotates some lanterns into each other's spots until the crossing count lands in
-range (and no strand runs through a lantern). Seeds that fail move on to the next; the seed that worked
-and every position are written to `levels.js`, so a level never changes once shipped.
+range. A lantern left touching a strand is nudged clear (levels 11 on; 1–10 keep their hand-tuned
+layouts). Seeds that fail move on to the next; the seed that worked and every position are written to the
+level files, so a level never changes once shipped. The whole run takes about 12 seconds.
 
-Spring 1–10: lanterns 5, 5, 6, 6, 7, 5 (relief), 7, 8, 8, 8. Level 1 is one crossing, fixed in one move,
-with a first-visit hint showing which lantern to move and where.
+The table (`specFor` in the generator) follows a sawtooth in blocks of ten:
+
+- **Rising floor.** A block's base is 5 + 0.8 lanterns per block, so the easiest level of each block is
+  never smaller than the block before; within a block a ramp climbs 0 → +3 lanterns.
+- **Relief.** The 7th level of each block drops back (fewer lanterns, about a third as many crossings).
+- **New ideas arrive gently.** A level that brings in a mechanic (21 fixed lanterns, 31 two colours,
+  61 obstacles, 91 stretch limit, 101 bow knots) is a lantern smaller than its neighbour.
+- **More strands and crossings later.** Strands per lantern rise from 1.35 to 1.75 and the crossing
+  range from about half the lanterns to that plus four.
+- Lanterns run 5 → 16; level 1 is one crossing, fixed in one move, with a first-visit hint, so the
+  first win comes within a minute.
+
+`tests/tangle-rules.test.mjs` rebuilds every level and checks it against the files, then checks the shape:
+floor and average never fall from one block to the next, every block has a relief level, every intro is
+smaller than the level before, and the last season reaches 16 lanterns. `node tools/twinkle-tangle/report.mjs`
+draws the curve (`design/twinkle-tangle-difficulty.html`).
+
+Until Phase 3 builds the mechanics, levels 21–120 play as plain untangles; Phase 3 regenerates their
+layouts with the mechanic in place (levels 1–20 stay as they are).
 
 ## Themes
 

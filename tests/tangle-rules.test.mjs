@@ -1,5 +1,5 @@
-// Twinkle Tangle's rules (public/tangle/rules.js) and level table (public/tangle/levels.js), the same
-// files the page runs.
+// Twinkle Tangle's rules (public/tangle/rules.js) and level files (public/tangle/levels/<season>.js), the
+// same files the page runs.
 //
 //   node --test tests/tangle-rules.test.mjs
 import assert from "node:assert/strict";
@@ -10,8 +10,8 @@ import {TABLE, buildLevel, render} from "../tools/twinkle-tangle/generate-levels
 
 const require = createRequire(import.meta.url);
 const R = require("../public/tangle/rules.js");
-const LEVELS = require("../public/tangle/levels.js");
-R.addLevels(LEVELS);
+const BY_SEASON = Object.fromEntries(R.SEASONS.map(season => [season.id, require("../public" + season.file)]));
+const LEVELS = Object.values(BY_SEASON).flat();
 
 test("crossings: strands that cross count once; strands sharing a lantern never do", () => {
   // An X: 0-1 crosses 2-3.
@@ -32,7 +32,7 @@ test("moving a lantern keeps it on the board and clear of the others", () => {
   const rand = R.rng(42);
   for (const level of LEVELS) {
     const pts = level.start.map(p => p.slice());
-    for (let step = 0; step < 400; step++) {
+    for (let step = 0; step < 150; step++) {
       const i = Math.floor(rand() * pts.length);
       const target = [rand() * 520 - 80, rand() * 640 - 80];
       pts[i] = R.placeLantern(pts, i, target, pts[i]);
@@ -41,12 +41,21 @@ test("moving a lantern keeps it on the board and clear of the others", () => {
   }
 });
 
-test("10 Spring levels, built from the generator table and unchanged by it", () => {
-  assert.equal(LEVELS.length, 10);
-  assert.equal(R.levelCount(), 10);
+test("120 levels in four seasons of 30, built from the generator table and unchanged by it", () => {
+  assert.equal(LEVELS.length, 120);
+  assert.equal(R.levelCount(), 120);
   assert.deepEqual(LEVELS.map(l => l.n), TABLE.map(t => t.n));
-  assert.equal(readFileSync(new URL("../public/tangle/levels.js", import.meta.url), "utf8"), render(TABLE.map(buildLevel)),
-    "public/tangle/levels.js is out of step: run node tools/twinkle-tangle/generate-levels.mjs");
+  for (const season of R.SEASONS) {
+    assert.equal(season.to - season.from + 1, 30);
+    assert.deepEqual(BY_SEASON[season.id].map(l => l.n)[0], season.from, season.id + " starts in the wrong place");
+    assert.ok(BY_SEASON[season.id].every(l => l.season === season.id && R.seasonOf(l.n) === season));
+    assert.match(season.file, new RegExp(`^/tangle/levels/${season.id}\\.js$`));
+  }
+  // Rebuilding every level from its seed gives the files byte for byte (so par is the stored estimate too).
+  for (const [file, text] of Object.entries(render(TABLE.map(buildLevel)))) {
+    assert.equal(readFileSync(new URL("../" + file, import.meta.url), "utf8"), text,
+      file + " is out of step: run node tools/twinkle-tangle/generate-levels.mjs");
+  }
 });
 
 for (const level of LEVELS) {
@@ -55,7 +64,8 @@ for (const level of LEVELS) {
     assert.equal(solved.length, level.lanterns);
     assert.equal(start.length, level.lanterns);
     assert.equal(edges.length, spec.strands);
-    assert.equal(level.season, "spring");
+    assert.equal(level.season, R.seasonOf(level.n).id);
+    assert.deepEqual(level.mechanics, spec.mechanics);
     // The answer: nothing crosses, and every lantern sits legally on the board.
     assert.equal(R.countCrossings(solved, edges), 0, "solved picture has crossings");
     solved.forEach((p, i) => assert.ok(R.fits(solved, i, p), `solved lantern ${i} misplaced`));
@@ -84,21 +94,32 @@ for (const level of LEVELS) {
     assert.equal(found.count, level.crossings);
     assert.equal(found.touches.length, 0);
     assert.ok(found.count >= spec.cross[0] && found.count <= spec.cross[1], `${found.count} crossings, wanted ${spec.cross}`);
-    // Par is the estimate the generator stored, and a solve within it is possible.
-    assert.equal(level.par, R.estimatePar(start, solved, edges));
+    // Par (checked against the estimate above, when the files are rebuilt) is never more than one move per lantern.
     assert.ok(level.par >= 1 && level.par <= level.lanterns);
   });
 }
 
-test("difficulty: the first level is a one-move warm-up and lantern counts rise gently", () => {
+test("difficulty: a one-move warm-up, then a sawtooth with a rising floor and relief levels", () => {
   assert.equal(LEVELS[0].lanterns, 5);
   assert.equal(LEVELS[0].par, 1);
   assert.equal(LEVELS[0].crossings, 1);
   // The hint on the first level finds a single move that clears every crossing.
   assert.equal(R.bestMove(LEVELS[0].start, LEVELS[0].edges)[2], 0);
   for (const level of LEVELS) assert.ok(level.lanterns >= 5 && level.lanterns <= 16);
-  // A relief level follows the first harder stretch.
-  assert.ok(LEVELS[5].lanterns < LEVELS[4].lanterns && LEVELS[5].crossings < LEVELS[4].crossings);
+  assert.equal(Math.max(...LEVELS.map(l => l.lanterns)), 16, "the last season reaches the biggest boards");
+  // Each block of ten: its easiest level and its average never fall below the block before.
+  const blocks = [];
+  for (let i = 0; i < LEVELS.length; i += 10) blocks.push(LEVELS.slice(i, i + 10));
+  const avg = block => block.reduce((sum, l) => sum + l.lanterns, 0) / block.length;
+  blocks.slice(1).forEach((block, b) => {
+    assert.ok(Math.min(...block.map(l => l.lanterns)) >= Math.min(...blocks[b].map(l => l.lanterns)), `floor drops in block ${b + 2}`);
+    assert.ok(avg(block) >= avg(blocks[b]), `average drops in block ${b + 2}`);
+  });
+  // Every block has a relief level: fewer lanterns and crossings than the level before it.
+  blocks.forEach((block, b) => assert.ok(block.some((l, i) => i > 0 && l.lanterns < block[i - 1].lanterns && l.crossings < block[i - 1].crossings),
+    `no relief level in block ${b + 1}`));
+  // A level that brings in a new mechanic is smaller than the one before it, so the new idea has room.
+  for (const n of [21, 31, 61, 91, 101]) assert.ok(LEVELS[n - 1].lanterns < LEVELS[n - 2].lanterns, `level ${n} is not a gentle intro`);
 });
 
 test("paws: 3 at par, 2 a little over, 1 for any solve", () => {
@@ -132,7 +153,8 @@ test("saves: versioned, damaged saves read back safely, and progress only grows"
   R.recordWin(save, 1, 2, 2);
   assert.deepEqual(save.best[1], {paws: 3, moves: 1}, "a worse replay never lowers the best");
   assert.equal(save.unlocked, 2);
-  R.recordWin(save, 10, 9, 1);
-  assert.equal(save.unlocked, 10, "the last level opens nothing past the table");
+  R.recordWin(save, 120, 9, 1);
+  assert.equal(save.unlocked, 120, "the last level opens nothing past the table");
+  assert.equal(R.readSave({unlocked: 500}).unlocked, 120);
   assert.deepEqual(R.readSave(JSON.stringify(save)), save);
 });

@@ -240,6 +240,25 @@ test("Twinkle Tangle: a level in progress comes back after a reload, and lantern
   } finally { await context.close(); }
 });
 
+test("Twinkle Tangle: a later season's levels load when needed, and the picker groups levels by season", async () => {
+  const save = JSON.stringify({v: 1, level: 45, unlocked: 45, best: {1: {paws: 3, moves: 1}}, introSeen: true});
+  const {context, page, errors} = await open("/tangle/", {twinkleTangle: save});
+  try {
+    await page.waitForFunction(() => window.TwinkleTangle && TwinkleTangle.state()?.level === 45, null, {timeout: 5000});
+    assert.match(await page.textContent("#levelLabel"), /^Summer · Level 45 · /);
+    const loaded = await page.evaluate(() => [...document.scripts].map(s => s.src).filter(src => /\/tangle\/levels\//.test(src)).map(src => src.replace(/^.*\/levels\/|\.v-[0-9a-f]+/g, "")));
+    assert.deepEqual(loaded.sort(), ["spring.js", "summer.js"], "only the seasons in play are fetched");
+    await page.click("#levelsBtn");
+    assert.deepEqual(await page.$$eval("#levelGrid h3", hs => hs.map(h => h.firstChild.textContent)), ["Spring", "Summer", "Autumn", "Winter"]);
+    assert.equal(await page.locator("#levelGrid .tt-level-btn").count(), 120);
+    assert.equal(await page.locator("#levelGrid .tt-level-btn:not([disabled])").count(), 45);
+    // Picking level 1 goes back to Spring.
+    await page.click('#levelGrid [data-n="1"]');
+    assert.match(await page.textContent("#levelLabel"), /^Spring · Level 1 · /);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 test("Twinkle Tangle: the win card, level picker and settings have no serious accessibility issues", async () => {
   const {readFileSync} = await import("node:fs");
   const AXE = readFileSync(new URL("../node_modules/axe-core/axe.min.js", import.meta.url), "utf8");

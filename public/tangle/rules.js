@@ -92,68 +92,118 @@ function pawsFor(moves,par){
  if(moves<=par+Math.max(2,Math.ceil(par/2)))return 2;
  return 1;
 }
+// Crossings that involve lantern i: strand pairs where one strand ends at i, strands of i running through
+// another lantern, and other strands running through i. Moving only lantern i changes only these, so the
+// solvers below score a move as total - involved(before) + involved(after), which keeps the 120-level
+// generator fast.
+function involved(points,edges,i){
+ var n=0,k,j,e,f,a,b;
+ for(k=0;k<edges.length;k++){
+  e=edges[k];var mine=e[0]===i||e[1]===i;a=points[e[0]];b=points[e[1]];
+  if(mine){
+   for(j=0;j<edges.length;j++){
+    if(j===k)continue;f=edges[j];
+    if(f[0]===e[0]||f[0]===e[1]||f[1]===e[0]||f[1]===e[1])continue;
+    var theirs=f[0]===i||f[1]===i;if(theirs&&j<k)continue;    // a pair of i's own strands counts once
+    if(segmentsCross(a,b,points[f[0]],points[f[1]]))n++;
+   }
+   for(j=0;j<points.length;j++)if(j!==e[0]&&j!==e[1]&&distToSeg(points[j],a,b)<TOUCH)n++;
+  }else if(distToSeg(points[i],a,b)<TOUCH)n++;
+ }
+ return n;
+}
+function gridSpots(step){var spots=[],x,y;for(x=EDGE_PAD;x<=BOARD.w-EDGE_PAD;x+=step)for(y=EDGE_PAD;y<=BOARD.h-EDGE_PAD;y+=step)spots.push([x,y]);return spots}
+// The best single move from `pts` among the lanterns `which`: [lantern, spot, crossings after, distance].
+// Ties go to the shorter drag.
+function scanMoves(pts,edges,which,spots,total){
+ var best=null;
+ for(var w=0;w<which.length;w++){
+  var i=which[w],keep=pts[i],before=involved(pts,edges,i);
+  for(var k=0;k<spots.length;k++){
+   var spot=spots[k];if(!fits(pts,i,spot))continue;
+   pts[i]=spot;var s=total-before+involved(pts,edges,i);pts[i]=keep;
+   var d=Math.hypot(spot[0]-keep[0],spot[1]-keep[1]);
+   if(!best||s<best[2]||(s===best[2]&&d<best[3]))best=[i,spot,s,d];
+  }
+ }
+ return best;
+}
+function hotLanterns(pts,edges){
+ var found=crossings(pts,edges),hot={};
+ found.pairs.forEach(function(c){var e=edges[c.a],f=edges[c.b];hot[e[0]]=hot[e[1]]=hot[f[0]]=hot[f[1]]=1});
+ found.touches.forEach(function(c){var e=edges[c.edge];hot[e[0]]=hot[e[1]]=hot[c.lantern]=1});
+ return Object.keys(hot).map(Number);
+}
 // A rough number of moves a tidy solve takes, the smaller of two simple solvers:
 // - "home": move misplaced lanterns one at a time to their spot in the known answer, best first;
-// - "greedy": each move puts one lantern on the free spot (on a coarse grid) that leaves the fewest
-//   crossings, as a player tidying up might; it can stall, and then only "home" counts.
-// Players can beat it (any untangled picture wins), which is why it is only an estimate.
+// - "tidy": like a player, each move puts one crossing lantern on the free spot (a coarse grid, or its
+//   spot in the answer) that leaves the fewest crossings; when no move helps, one lantern goes home.
+// Players can beat it (any untangled picture wins), so spare moves are added as boards grow (1 from six
+// lanterns, 2 from ten, 3 from thirteen), since finding the perfect spot first try gets unlikely.
 function homeSolve(start,solved,edges){
  var pts=start.map(function(p){return p.slice()}),moves=0;
  var left=pts.map(function(_,i){return i}).filter(function(i){return pts[i][0]!==solved[i][0]||pts[i][1]!==solved[i][1]});
  while(countCrossings(pts,edges)>0&&left.length){
-  var best=-1,bestScore=Infinity;
+  var best=-1,bestScore=Infinity,total=countCrossings(pts,edges);
   for(var k=0;k<left.length;k++){
-   var i=left[k],keep=pts[i];pts[i]=solved[i];var s=countCrossings(pts,edges);pts[i]=keep;
+   var i=left[k],keep=pts[i],before=involved(pts,edges,i);pts[i]=solved[i];var s=total-before+involved(pts,edges,i);pts[i]=keep;
    if(s<bestScore){bestScore=s;best=k}
   }
   var pick=left.splice(best,1)[0];pts[pick]=solved[pick].slice();moves++;
  }
  return moves;
 }
-function greedySolve(start,edges,limit){
- var pts=start.map(function(p){return p.slice()}),moves=0,now=countCrossings(pts,edges),spots=[],x,y;
- for(x=EDGE_PAD;x<=BOARD.w-EDGE_PAD;x+=22)for(y=EDGE_PAD;y<=BOARD.h-EDGE_PAD;y+=22)spots.push([x,y]);
- while(now>0&&moves<limit){
-  var best=null,bestScore=now;
-  for(var i=0;i<pts.length;i++){
-   var keep=pts[i];
-   for(var k=0;k<spots.length;k++){
-    if(!fits(pts,i,spots[k]))continue;
-    pts[i]=spots[k];var s=countCrossings(pts,edges);pts[i]=keep;
-    if(s<bestScore){bestScore=s;best=[i,spots[k]]}
-   }
+function tidySolve(start,solved,edges,limit){
+ var pts=start.map(function(p){return p.slice()}),moves=0,total=countCrossings(pts,edges),spots=gridSpots(start.length>10?24:20);
+ while(total>0&&moves<limit){
+  var hot=hotLanterns(pts,edges),best=scanMoves(pts,edges,hot,spots,total);
+  for(var h=0;h<hot.length;h++){
+   var i=hot[h];if(!fits(pts,i,solved[i]))continue;
+   var keep=pts[i],before=involved(pts,edges,i);pts[i]=solved[i];var s=total-before+involved(pts,edges,i);pts[i]=keep;
+   if(!best||s<best[2])best=[i,solved[i],s,0];
   }
-  if(!best)return Infinity;
-  pts[best[0]]=best[1].slice();now=bestScore;moves++;
+  if(!best||best[2]>=total){
+   // Stuck: send the misplaced crossing lantern whose trip home helps most (even if it stays level) home.
+   var home=null;
+   for(h=0;h<hot.length;h++){
+    i=hot[h];if(pts[i][0]===solved[i][0]&&pts[i][1]===solved[i][1])continue;
+    keep=pts[i];before=involved(pts,edges,i);pts[i]=solved[i];s=total-before+involved(pts,edges,i);pts[i]=keep;
+    if(!home||s<home[2])home=[i,solved[i],s];
+   }
+   if(!home)return Infinity;
+   best=home;
+  }
+  pts[best[0]]=best[1].slice();total=countCrossings(pts,edges);moves++;
  }
- return now===0?moves:Infinity;
+ return total===0?moves:Infinity;
+}
+function spareMoves(lanterns){return lanterns>=13?3:lanterns>=10?2:lanterns>=6?1:0}
+function estimatePar(start,solved,edges){
+ var home=homeSolve(start,solved,edges),tidy=tidySolve(start,solved,edges,home);
+ return Math.max(1,Math.min(home,tidy+spareMoves(start.length)));
 }
 // The single move that clears the most crossings: [lantern, [x, y], crossings after], or null if no
-// one move helps; among equally good spots, the one nearest the lantern. The first level's "try this one" nudge uses it.
+// one move helps; among equally good spots, the one nearest the lantern. The first level's "try this
+// one" nudge uses it (and Pooch's hint will in Phase 5).
 function bestMove(points,edges){
- var pts=points.map(function(p){return p.slice()}),now=countCrossings(pts,edges),best=null,bestScore=now,bestDist=Infinity,x,y;
- for(var i=0;i<pts.length;i++){
-  var keep=pts[i];
-  for(x=EDGE_PAD;x<=BOARD.w-EDGE_PAD;x+=11)for(y=EDGE_PAD;y<=BOARD.h-EDGE_PAD;y+=11){
-   if(!fits(pts,i,[x,y]))continue;
-   pts[i]=[x,y];var s=countCrossings(pts,edges);pts[i]=keep;
-   var d=Math.hypot(x-keep[0],y-keep[1]);
-   if(s<bestScore||(best&&s===bestScore&&d<bestDist)){bestScore=s;bestDist=d;best=[i,[x,y],s]}
-  }
- }
- return best;
-}
-// From six lanterns up, the greedy count gets one spare move: a person rarely finds the perfect spot first.
-function estimatePar(start,solved,edges){
- var home=homeSolve(start,solved,edges),greedy=greedySolve(start,edges,home);
- return Math.max(1,Math.min(home,greedy+(start.length>=6?1:0)));
+ var pts=points.map(function(p){return p.slice()}),total=countCrossings(pts,edges);
+ var best=scanMoves(pts,edges,pts.map(function(_,i){return i}),gridSpots(11),total);
+ return best&&best[2]<total?[best[0],best[1].slice(),best[2]]:null;
 }
 
-// The level table (public/tangle/levels.js) registers itself here.
+// Seasons, 30 levels each. Each season's levels live in their own file (written out in full here so
+// the offline precache finds them) and register themselves with addLevels when loaded.
+var SEASONS=[
+ {id:"spring",name:"Spring",from:1,to:30,file:"/tangle/levels/spring.js"},
+ {id:"summer",name:"Summer",from:31,to:60,file:"/tangle/levels/summer.js"},
+ {id:"autumn",name:"Autumn",from:61,to:90,file:"/tangle/levels/autumn.js"},
+ {id:"winter",name:"Winter",from:91,to:120,file:"/tangle/levels/winter.js"}
+];
 var levels=[];
-function addLevels(list){if(Array.isArray(list))levels=list.slice()}
+function addLevels(list){if(Array.isArray(list))list.forEach(function(l){if(l&&l.n>=1)levels[l.n-1]=l})}
 function getLevel(n){return levels[n-1]||null}
-function levelCount(){return levels.length}
+function levelCount(){return SEASONS[SEASONS.length-1].to}
+function seasonOf(n){for(var i=0;i<SEASONS.length;i++)if(n>=SEASONS[i].from&&n<=SEASONS[i].to)return SEASONS[i];return SEASONS[0]}
 
 // Saved game, versioned. Older or damaged saves are read back field by field so an update never loses
 // progress; unknown fields are kept for later versions.
@@ -164,7 +214,7 @@ function readSave(raw){
  if(!s||typeof s!=="object"||Array.isArray(s))return out;
  for(var key in s)if(Object.prototype.hasOwnProperty.call(s,key)&&!(key in out))out[key]=s[key];
  var int=function(v,min,fallback){v=Math.floor(Number(v));return isFinite(v)&&v>=min?v:fallback};
- out.unlocked=int(s.unlocked,1,1);
+ out.unlocked=Math.min(int(s.unlocked,1,1),levelCount());
  out.level=Math.min(int(s.level,1,1),out.unlocked);
  if(s.best&&typeof s.best==="object")for(var n in s.best){
   var b=s.best[n];if(!/^\d+$/.test(n)||!b||typeof b!=="object")continue;
@@ -183,7 +233,7 @@ function readSave(raw){
 function recordWin(save,level,moves,paws){
  var key=String(level),prev=save.best[key];
  if(!prev||paws>prev.paws||(paws===prev.paws&&moves<prev.moves))save.best[key]={paws:paws,moves:moves};
- save.unlocked=Math.max(save.unlocked,Math.min(level+1,Math.max(levels.length,level)));
+ save.unlocked=Math.max(save.unlocked,Math.min(level+1,levelCount()));
  save.totalPaws=Object.keys(save.best).reduce(function(t,k){return t+save.best[k].paws},0);
  save.current=null;
  return save;
@@ -191,7 +241,7 @@ function recordWin(save,level,moves,paws){
 
 var api={BOARD:BOARD,LANTERN_R:LANTERN_R,HIT_R:HIT_R,MIN_DIST:MIN_DIST,EDGE_PAD:EDGE_PAD,TOUCH:TOUCH,SAVE_KEY:SAVE_KEY,SAVE_VERSION:SAVE_VERSION,
  rng:rng,segmentsCross:segmentsCross,crossings:crossings,countCrossings:countCrossings,distToSeg:distToSeg,clampToBoard:clampToBoard,fits:fits,
- placeLantern:placeLantern,pawsFor:pawsFor,estimatePar:estimatePar,bestMove:bestMove,addLevels:addLevels,getLevel:getLevel,levelCount:levelCount,
+ placeLantern:placeLantern,pawsFor:pawsFor,estimatePar:estimatePar,bestMove:bestMove,involved:involved,addLevels:addLevels,getLevel:getLevel,levelCount:levelCount,SEASONS:SEASONS,seasonOf:seasonOf,
  freshSave:freshSave,readSave:readSave,recordWin:recordWin};
 root.TangleRules=api;
 if(typeof module==="object"&&module.exports)module.exports=api;
