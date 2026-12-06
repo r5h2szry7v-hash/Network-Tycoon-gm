@@ -1,0 +1,638 @@
+<!doctype html>
+<html lang="en">
+<head><script src="/color-mode.js"></script><link rel="manifest" href="/manifest.webmanifest?v=icons-6"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-v6.png"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=cookie-6"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32-v6.png">
+<script src="/analytics.js"></script>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!=='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-TS2V39LR');</script>
+<!-- End Google Tag Manager -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Network Tycoon">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff6ec">
+<title>Twinkle Tangle · Untangle the Festival Lights</title>
+<meta name="description" content="Mack and Pooch tangled the festival lights! Drag the lanterns until no strands cross and watch the town light up. A cozy, free puzzle game.">
+<!-- Prototype: kept out of search until it launches (then add it to sitemap.xml with a preview image). -->
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/companion-layer.css">
+<link rel="stylesheet" href="/disable-text-selection.css">
+<script src="/companion-assets.js" defer></script>
+<script src="/companion-layer.js" defer></script>
+<script src="/companion-art.js" defer></script>
+<script src="/tangle/rules.js"></script>
+<script src="/tangle/levels/spring.js"></script>
+<script src="/tangle/themes/spring.js"></script>
+<script src="/tangle/confetti.js" defer></script>
+<script>
+/* Before first paint: reduced motion (the shared Motion setting, else the device unless the player chose to
+   ignore it) and the season's colours for the current colour mode. */
+(function(){
+ var root=document.documentElement,save={},shared="system";
+ try{save=JSON.parse(localStorage.getItem("twinkleTangle")||"{}")||{}}catch(e){}
+ try{shared=((JSON.parse(localStorage.getItem("portfolio.settings.v1")||"{}")||{}).accessibility||{}).motion||"system"}catch(e){}
+ var device=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
+ if(shared==="reduce"||(shared!=="full"&&device&&save.ignoreDeviceReducedMotion!==true))root.classList.add("pref-reduced-motion");
+ var theme=window.TangleThemes&&window.TangleThemes.spring;if(!theme)return;
+ var dark=window.NTColorMode?NTColorMode.isDark():!!(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
+ var p=theme.palette[dark?"dark":"light"];for(var k in p)root.style.setProperty(k,p[k]);
+ root.style.setProperty("--tt-strand",theme.strand.idle[dark?"dark":"light"]);
+})();
+</script>
+<style>
+*{box-sizing:border-box}
+html{height:100%;background:var(--tt-page,#fff6ec);color:var(--tt-ink,#3b2a3f);-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100%;height:100dvh;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--tt-page) 0%,var(--tt-page2) 100%);color:var(--tt-ink);
+ font:500 calc(16px * var(--portfolio-text-scale,1))/1.35 'Outfit','DM Sans',system-ui,-apple-system,sans-serif;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit}
+.tt-top{display:flex;align-items:center;gap:8px;padding:6px 10px 2px}
+.tt-icon{display:grid;place-items:center;flex:none;width:44px;height:44px;border:1px solid var(--tt-line);border-radius:14px;background:var(--tt-panel);color:var(--tt-ink);text-decoration:none;cursor:pointer;box-shadow:0 2px 6px #3b2a3f14}
+.tt-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tt-icon:focus-visible,.tt-btn:focus-visible,.tt-level-btn:focus-visible,.tt-switch input:focus-visible+span{outline:3px solid var(--tt-accent);outline-offset:2px}
+.tt-title{flex:1;min-width:0;text-align:center;line-height:1.1}
+.tt-name{display:block;font:400 1.45em/1 'Bubblegum Sans','Outfit',system-ui,sans-serif;letter-spacing:.02em;color:var(--tt-accent)}
+.tt-level{display:block;margin-top:2px;font-size:.8em;font-weight:700;color:var(--tt-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt-status{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 12px}
+.tt-count{display:flex;align-items:center;gap:7px;min-height:40px;padding:4px 14px 4px 6px;border-radius:999px;background:var(--tt-panel);border:1px solid var(--tt-line);font-weight:700;box-shadow:0 2px 6px #3b2a3f12}
+.tt-count b{display:grid;place-items:center;min-width:32px;height:32px;padding:0 6px;border-radius:999px;background:var(--tt-hot);color:#fff;font-size:1.1em;transition:transform .2s,background .3s}
+.tt-count.clear b{background:#3aa66a}
+.tt-count.pop b{animation:tt-pop .35s ease}
+@keyframes tt-pop{40%{transform:scale(1.25)}}
+.tt-moves{text-align:right;font-size:.86em;font-weight:700;color:var(--tt-muted);line-height:1.25}
+.tt-moves b{color:var(--tt-ink)}
+.tt-board-wrap{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:2px 8px}
+#board{display:block;width:360px;height:480px;border-radius:22px;box-shadow:0 0 0 1px var(--tt-board-edge),0 10px 30px #3b2a3f2b;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+.tt-bottom{display:flex;align-items:flex-end;gap:6px;padding:2px 10px 8px}
+.pup{position:relative;flex:none;width:70px;height:78px;margin:0}
+.pup img{position:absolute;inset:auto 0 0 0;width:100%;height:100%;object-fit:contain;object-position:center bottom;transform-origin:50% 100%;animation:tt-breathe 1.9s ease-in-out infinite;filter:drop-shadow(0 3px 3px #00000030)}
+.pup.pooch img{animation-duration:1.35s}
+@keyframes tt-breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.025,.965)}}
+.pups-mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.bubble{position:relative;margin:0;min-height:44px;padding:7px 11px;border-radius:14px;background:var(--tt-panel);border:1px solid var(--tt-line);font-size:.86em;font-weight:600;line-height:1.3;box-shadow:0 2px 6px #3b2a3f12}
+.bubble strong{color:var(--tt-accent)}
+.tt-actions{display:flex;gap:6px;justify-content:center}
+.tt-btn{min-height:44px;padding:8px 16px;border-radius:14px;border:1px solid var(--tt-line);background:var(--tt-panel);font-weight:700;cursor:pointer}
+.tt-btn.primary{background:var(--tt-accent);color:var(--tt-accent-ink);border-color:transparent;box-shadow:0 4px 12px color-mix(in srgb,var(--tt-accent) 35%,transparent)}
+/* Board */
+.strand path{fill:none;stroke:var(--tt-strand);stroke-width:2.4;stroke-linecap:round;transition:stroke .2s}
+.strand.hot path{stroke:var(--tt-hot);stroke-width:3.2;filter:url(#ttHotGlow)}
+.bulb{fill:color-mix(in srgb,var(--tt-strand) 55%,#fff);stroke:#00000022;stroke-width:.6;transition:fill .25s ease,r .25s ease}
+.strand.hot .bulb{fill:color-mix(in srgb,var(--tt-hot) 60%,#fff)}
+/* The light-up: a spark runs along each strand, bulbs pop on as it passes, lanterns flare, cords glow gold. */
+.spark{fill:#fffbe8;filter:url(#ttSparkGlow)}
+.bulb.on{fill:var(--c);filter:url(#ttBulbGlow);transform-box:fill-box;transform-origin:center;animation:tt-bulb-pop .55s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes tt-bulb-pop{0%{transform:scale(1);fill:#fff}35%{transform:scale(2.3);fill:#fff}100%{transform:scale(1.3)}}
+#board.twinkle .bulb.on{transform:scale(1.3);animation:tt-twinkle 1.6s ease-in-out var(--tw,0s) infinite alternate}
+@keyframes tt-twinkle{0%{opacity:1;transform:scale(1.35)}100%{opacity:.5;transform:scale(1.05)}}
+.strand.lit path{stroke:#ffcf6e;stroke-width:2.8;filter:url(#ttCordGlow)}
+.flare{fill:none;stroke:currentColor;stroke-width:3.5;opacity:0;transform-box:fill-box;transform-origin:center}
+.lantern.flaring .flare{animation:tt-flare .85s ease-out both}
+@keyframes tt-flare{0%{opacity:1;transform:scale(.8)}100%{opacity:0;transform:scale(3.4)}}
+.lantern.on .lantern-glow{opacity:.65}
+.lantern.on .lantern-body{filter:brightness(1.18) saturate(1.2)}
+/* As the lights come on, evening falls a little so they shine. */
+.dusk{fill:#1a1240;opacity:0;pointer-events:none;transition:opacity .9s ease}
+#board.lit .dusk{opacity:.34}
+html.dark-mode #board.lit .dusk{opacity:.22}
+.bloom{opacity:0;animation:tt-bloom 1.2s ease-out both;pointer-events:none}
+@keyframes tt-bloom{0%{opacity:0}22%{opacity:.8}100%{opacity:0}}
+.mark{fill:none;stroke:var(--tt-hot);stroke-width:2.4}
+.mark-dot{fill:var(--tt-hot)}
+.lantern{cursor:grab;outline:none}
+.lantern .hit{fill:transparent}
+.lantern .lantern-glow{fill:currentColor;opacity:.18;transition:opacity .4s}
+.lantern .lantern-art{transition:transform .15s ease}
+.lantern.lifted{cursor:grabbing}
+.lantern.lifted .lantern-art{transform:scale(1.14)}
+.lantern:focus-visible .hit{stroke:var(--tt-accent);stroke-width:3;stroke-dasharray:5 4}
+.hint-ring{fill:none;stroke:#fff;stroke-width:3;stroke-dasharray:6 5;animation:tt-spin 6s linear infinite;transform-box:fill-box;transform-origin:center}
+.hint-target{fill:#ffffff40;stroke:#fff;stroke-width:2.4;stroke-dasharray:4 5}
+.hint-path{fill:none;stroke:#fff;stroke-width:2.4;stroke-dasharray:3 7;stroke-linecap:round;opacity:.9}
+@keyframes tt-spin{to{transform:rotate(360deg)}}
+.tt-petal{animation:tt-fall var(--d,14s) linear var(--delay,0s) infinite}
+@keyframes tt-fall{0%{transform:translate(var(--x0),-20px) rotate(0)}50%{transform:translate(calc(var(--x0) + 24px),240px) rotate(160deg)}100%{transform:translate(var(--x0),500px) rotate(320deg)}}
+.burst{animation:tt-burst 1.3s cubic-bezier(.2,.7,.3,1) var(--delay,0s) both}
+@keyframes tt-burst{0%{opacity:0;transform:translate(var(--x),var(--y)) scale(.4)}15%{opacity:1}100%{opacity:0;transform:translate(calc(var(--x) + var(--dx)),calc(var(--y) + var(--dy))) scale(1) rotate(200deg)}}
+.pups.dance .pup img{animation:tt-dance .55s ease-in-out infinite alternate}
+.pups.dance .pup.pooch img{animation-delay:-.27s}
+@keyframes tt-dance{0%{transform:translateY(0) rotate(-7deg) scale(1,1)}100%{transform:translateY(-12px) rotate(7deg) scale(1.03,.97)}}
+/* Win card */
+.tt-win{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));z-index:20;width:min(380px,calc(100vw - 20px));transform:translateX(-50%);padding:16px 16px 14px;border-radius:22px;background:var(--tt-panel);color:var(--tt-ink);border:1px solid var(--tt-line);box-shadow:0 18px 50px #0000004d;text-align:center;animation:tt-rise .45s cubic-bezier(.2,.9,.3,1.15) both}
+.tt-win[hidden]{display:none}
+@keyframes tt-rise{from{opacity:0;transform:translate(-50%,30px)}to{opacity:1;transform:translate(-50%,0)}}
+.tt-win h2{margin:0;font:400 1.9em/1 'Bubblegum Sans','Outfit',sans-serif;color:var(--tt-accent)}
+.tt-paws{display:flex;justify-content:center;gap:8px;margin:10px 0 4px}
+.tt-paws svg{width:38px;height:38px}
+.tt-paws .paw-on{fill:#f3a63b}
+.tt-paws .paw-off{fill:color-mix(in srgb,var(--tt-ink) 16%,transparent)}
+.tt-win p{margin:4px 0}
+.tt-win .portfolio-companion{margin:10px 0}
+.win-actions{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.win-actions .tt-btn{flex:1}
+/* Dialogs */
+dialog{width:min(400px,calc(100vw - 24px));max-height:calc(100dvh - 40px);padding:0;border:0;border-radius:22px;background:var(--tt-panel);color:var(--tt-ink);box-shadow:0 24px 60px #00000055}
+dialog::backdrop{background:#1a10264d}
+.dialog-inner{padding:16px 18px 18px}
+#settingsDialog .dialog-inner{padding-bottom:4px}
+.bubble[hidden]{display:block;visibility:hidden}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.dialog-head h2{margin:0;font:400 1.6em/1 'Bubblegum Sans','Outfit',sans-serif;color:var(--tt-accent)}
+#levelsDialog .dialog-head{position:sticky;top:0;z-index:1;margin:-16px -18px 8px;padding:16px 18px 8px;background:var(--tt-panel)}
+.tt-season{margin:14px 0 8px;display:flex;align-items:baseline;justify-content:space-between;gap:8px;font:400 1.25em/1.1 'Bubblegum Sans','Outfit',sans-serif}
+.tt-season:first-child{margin-top:4px}
+.tt-season small{font:700 .62em/1 'Outfit',sans-serif;color:var(--tt-muted)}
+.tt-levels{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tt-level-btn{display:grid;place-items:center;gap:1px;min-height:58px;padding:4px 2px;border-radius:14px;border:1px solid var(--tt-line);background:color-mix(in srgb,var(--tt-accent) 10%,var(--tt-panel));font-weight:800;font-size:1.05em;cursor:pointer}
+.tt-level-btn small{font-size:.62em;letter-spacing:-.5px;color:#d98a1f;min-height:1em}
+.tt-level-btn[aria-current=true]{border:2px solid var(--tt-accent)}
+.tt-level-btn:disabled{opacity:.45;cursor:default;background:transparent}
+.tt-note{margin:12px 0 0;font-size:.86em;color:var(--tt-muted)}
+.tt-setting{display:grid;gap:6px;margin:12px 0;font-weight:700}
+.tt-setting select{min-height:44px;border-radius:12px;border:1px solid var(--tt-line);background:var(--tt-panel);color:var(--tt-ink);padding:6px 10px;font:inherit}
+.tt-switch{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:12px 0;font-weight:700;cursor:pointer}
+.tt-switch small{display:block;margin-top:3px;color:var(--tt-muted);font-weight:500;font-size:.8em}
+.tt-switch input{position:absolute;opacity:0;width:1px;height:1px}
+.tt-switch input+span{position:relative;flex:none;width:48px;height:28px;border-radius:99px;background:#aeb5c3;transition:background .2s}
+.tt-switch input+span:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:transform .2s}
+.tt-switch input:checked+span{background:var(--tt-accent)}
+.tt-switch input:checked+span:after{transform:translateX(20px)}
+.tt-links{display:flex;gap:16px;padding:0 18px 18px;font-size:.9em}
+.tt-links a{color:inherit;font-weight:700}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(min-height:800px){.pup{width:86px;height:96px}}
+@media(max-height:700px){.pup{width:58px;height:62px}.bubble{font-size:.8em;min-height:40px;padding:5px 9px}.tt-name{font-size:1.25em}}
+@media(min-width:700px){.tt-bottom{max-width:560px;margin:0 auto;width:100%}}
+/* Reduced motion: nothing moves on its own; the lights simply come on. */
+html.pref-reduced-motion *,html.pref-reduced-motion *::before,html.pref-reduced-motion *::after{animation:none!important;transition:none!important}
+html.pref-reduced-motion .tt-petal,html.pref-reduced-motion .burst,html.pref-reduced-motion .spark,html.pref-reduced-motion .bloom,html.pref-reduced-motion .tt-confetti{display:none}
+</style>
+<script src="/feedback-link.js" defer></script><script src="/share.js" defer></script><script src="/update-manager.js" defer></script></head>
+<body class="tangle-page">
+<!-- Loading cookie: one copy per game page, kept in step with scripts/cookie-loader.html by scripts/sync-page-includes.py. -->
+<div class="nt-loader" id="nt-loader" role="status" aria-live="polite"><div class="nt-loader-cookie"><svg class="nt-cookie" viewBox="0 0 200 200" overflow="visible" aria-hidden="true" focusable="false"><defs><mask id="ck-load-bite" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="200"><rect width="200" height="200" fill="#fff"/><g fill="#000"><circle cx="136.0" cy="46.4" r="13.6"/><circle cx="147.8" cy="57.8" r="14.0"/><circle cx="158.2" cy="70.4" r="13.2"/></g></mask></defs><g mask="url(#ck-load-bite)"><path d="M175.1 108.2C175.2 113.5 174.3 119.0 173.1 124.1C171.8 129.3 170.0 134.4 167.8 139.3C165.6 144.2 163.0 149.1 159.8 153.3C156.5 157.6 152.7 161.7 148.3 164.8C144.0 167.8 138.8 170.2 133.8 171.7C128.8 173.3 123.3 173.7 118.2 174.1C113.1 174.5 108.2 174.3 103.2 174.3C98.2 174.3 93.3 174.4 88.2 174.0C83.1 173.6 77.6 173.4 72.5 171.9C67.4 170.4 62.1 168.3 57.8 165.2C53.5 162.1 49.6 157.7 46.7 153.3C43.8 148.8 42.0 143.5 40.3 138.5C38.7 133.5 37.9 128.4 37.0 123.3C36.1 118.3 35.4 113.3 35.1 108.2C34.9 103.1 34.7 97.8 35.6 92.8C36.4 87.7 37.8 82.4 40.0 77.8C42.1 73.1 45.2 68.6 48.5 64.6C51.8 60.5 55.6 56.9 59.6 53.5C63.5 50.0 67.7 46.7 72.2 43.9C76.8 41.1 81.7 38.2 86.9 36.6C92.0 35.0 97.8 34.0 103.2 34.3C108.6 34.6 114.2 36.4 119.1 38.6C124.0 40.8 128.4 44.3 132.4 47.5C136.5 50.6 139.9 54.2 143.6 57.6C147.2 60.9 150.8 63.9 154.3 67.4C157.9 70.9 161.8 74.4 164.8 78.5C167.8 82.7 170.8 87.4 172.5 92.4C174.2 97.3 175.1 102.9 175.1 108.2Z" fill="#fff0d4"/><path d="M171.9 104.0C172.0 109.3 171.1 114.8 169.9 119.9C168.6 125.1 166.8 130.2 164.6 135.1C162.4 140.0 159.8 144.9 156.6 149.1C153.3 153.4 149.5 157.5 145.1 160.6C140.8 163.6 135.6 166.0 130.6 167.5C125.6 169.1 120.1 169.5 115.0 169.9C109.9 170.3 105.0 170.1 100.0 170.1C95.0 170.1 90.1 170.2 85.0 169.8C79.9 169.4 74.4 169.2 69.3 167.7C64.2 166.2 58.9 164.1 54.6 161.0C50.3 157.9 46.4 153.5 43.5 149.1C40.6 144.6 38.8 139.3 37.1 134.3C35.5 129.3 34.7 124.2 33.8 119.1C32.9 114.1 32.2 109.1 31.9 104.0C31.7 98.9 31.5 93.6 32.4 88.6C33.2 83.5 34.6 78.2 36.8 73.6C38.9 68.9 42.0 64.4 45.3 60.4C48.6 56.3 52.4 52.7 56.4 49.3C60.3 45.8 64.5 42.5 69.0 39.7C73.6 36.9 78.5 34.0 83.7 32.4C88.8 30.8 94.6 29.8 100.0 30.1C105.4 30.4 111.0 32.2 115.9 34.4C120.8 36.6 125.2 40.1 129.2 43.3C133.3 46.4 136.7 50.0 140.4 53.4C144.0 56.7 147.6 59.7 151.1 63.2C154.7 66.7 158.6 70.2 161.6 74.3C164.6 78.5 167.6 83.2 169.3 88.2C171.0 93.1 171.9 98.7 171.9 104.0Z" fill="#f28c30" stroke="#d9711f" stroke-width="1.6"/><g fill="#fff0d2" stroke="#ecc99a" stroke-width="1"><ellipse cx="72.8" cy="59.4" rx="4.6" ry="3.6" transform="rotate(-15 72.8 59.4)"/><ellipse cx="98.2" cy="53.3" rx="4.6" ry="3.6" transform="rotate(75 98.2 53.3)"/><ellipse cx="123.1" cy="66.9" rx="4.6" ry="3.6" transform="rotate(-20 123.1 66.9)"/><ellipse cx="58.0" cy="87.2" rx="4.6" ry="3.6" transform="rotate(10 58.0 87.2)"/><ellipse cx="88.4" cy="85.7" rx="4.6" ry="3.6" transform="rotate(-8 88.4 85.7)"/><ellipse cx="134.5" cy="96.7" rx="4.6" ry="3.6" transform="rotate(10 134.5 96.7)"/><ellipse cx="67.3" cy="116.8" rx="4.6" ry="3.6" transform="rotate(-15 67.3 116.8)"/><ellipse cx="99.6" cy="114.1" rx="4.6" ry="3.6" transform="rotate(80 99.6 114.1)"/><ellipse cx="128.0" cy="130.6" rx="4.6" ry="3.6" transform="rotate(-12 128.0 130.6)"/><ellipse cx="82.1" cy="145.8" rx="4.6" ry="3.6" transform="rotate(12 82.1 145.8)"/><ellipse cx="111.0" cy="157.4" rx="4.6" ry="3.6" transform="rotate(75 111.0 157.4)"/></g></g></svg></div><p class="nt-loader-text">Loading…</p></div>
+<style>
+.nt-loader{position:fixed;inset:0;z-index:2147482000;display:grid;place-content:center;justify-items:center;gap:16px;background:#071a36;color:#ffe9c7;font:700 15px/1.2 system-ui,-apple-system,sans-serif;letter-spacing:.03em;animation:nt-loader-in .2s ease .45s both}
+.nt-loader.is-now{animation:none}
+.nt-loader-cookie{width:96px;height:96px;animation:nt-loader-wobble 1.3s ease-in-out infinite}
+.nt-loader-cookie .nt-cookie{display:block;width:100%;height:100%}
+.nt-loader-text{margin:0;opacity:.9}
+@keyframes nt-loader-in{from{opacity:0}to{opacity:1}}
+@keyframes nt-loader-wobble{0%,100%{transform:rotate(-10deg) translateY(0)}50%{transform:rotate(10deg) translateY(-6px)}}
+@media(prefers-reduced-motion:reduce){.nt-loader-cookie{animation:none!important}}
+</style>
+<script>
+(function(){
+  var loader=document.getElementById("nt-loader");
+  if(!loader)return;
+  // Arriving from the game picker after its loading screen showed: keep it up with no gap.
+  try{
+    var shownAt=Number(sessionStorage.getItem("nt-loading"));
+    var label=sessionStorage.getItem("nt-loading-label");
+    sessionStorage.removeItem("nt-loading");sessionStorage.removeItem("nt-loading-label");
+    if(shownAt&&Date.now()-shownAt<8000){
+      loader.classList.add("is-now");
+      if(label)loader.querySelector(".nt-loader-text").textContent=label;
+    }
+  }catch(_){}
+  // Fast loads finish within the 0.45 s fade-in delay, so the loader never appears.
+  var finished=false;
+  function done(){
+    if(finished)return;finished=true;
+    var shown=parseFloat(getComputedStyle(loader).opacity)||0;
+    if(shown<0.05){loader.remove();return}
+    // Fade out from wherever the fade-in had reached.
+    loader.style.animation="none";
+    loader.style.opacity=String(shown);
+    loader.style.pointerEvents="none";
+    void loader.offsetWidth;
+    loader.style.transition="opacity .22s ease";
+    loader.style.opacity="0";
+    setTimeout(function(){loader.remove()},260);
+  }
+  if(document.readyState!=="loading")done();
+  else document.addEventListener("DOMContentLoaded",function(){requestAnimationFrame(done)},{once:true});
+  // Safety net: never leave the loader up if the page stalls.
+  setTimeout(done,30000);
+})();
+</script>
+<!-- End loading cookie -->
+
+<!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TS2V39LR" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) -->
+<header class="tt-top">
+ <a class="tt-icon" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.8l8.5 6.7v8.2a1.4 1.4 0 0 1-1.4 1.4h-4.3v-6.3H9.2v6.3H4.9a1.4 1.4 0 0 1-1.4-1.4z"/></svg></a>
+ <div class="tt-title"><h1 class="tt-name" style="margin:0;font-weight:400">Twinkle Tangle</h1><span class="tt-level" id="levelLabel">Spring</span></div>
+ <button class="tt-icon" id="levelsBtn" type="button" aria-label="Choose a level" title="Levels"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg></button>
+ <button class="tt-icon" id="settingsBtn" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.4 1.1.8-1.6 2.8-1.3-.6a7.8 7.8 0 0 1-1.6.9l-.2 1.4h-3.3l-.2-1.4a7.8 7.8 0 0 1-1.6-.9l-1.3.6-1.6-2.8 1.1-.8a7.5 7.5 0 0 1 0-1.8l-1.1-.8 1.6-2.8 1.3.6a7.8 7.8 0 0 1 1.6-.9l.2-1.4h3.3l.2 1.4a7.8 7.8 0 0 1 1.6.9l1.3-.6 1.6 2.8-1.1.8a7.5 7.5 0 0 1 0 1.8Z"/></svg></button>
+</header>
+<div class="tt-status">
+ <div class="tt-count" id="count" role="status" aria-live="polite"><b id="countNum">0</b><span id="countLabel">crossings left</span></div>
+ <div class="tt-moves"><span>Moves: <b id="movesNum">0</b></span><br><span>3 paws in <b id="parNum">1</b></span></div>
+</div>
+<main class="tt-board-wrap" id="boardWrap">
+ <svg id="board" viewBox="0 0 360 480" aria-labelledby="boardTitle" role="group">
+  <title id="boardTitle">Festival lights. Drag a lantern, or focus it and use the arrow keys, until no strands cross.</title>
+  <defs>
+   <linearGradient id="ttSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--tt-sky-top)"/><stop offset=".6" style="stop-color:var(--tt-sky-mid)"/><stop offset="1" style="stop-color:var(--tt-sky-low)"/></linearGradient>
+   <filter id="ttHotGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+   <filter id="ttSparkGlow" x="-300%" y="-300%" width="700%" height="700%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+   <filter id="ttCordGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+   <radialGradient id="ttBloom"><stop offset="0" stop-color="#fff8dc"/><stop offset=".55" stop-color="#ffe7a3" stop-opacity=".55"/><stop offset="1" stop-color="#ffe7a3" stop-opacity="0"/></radialGradient>
+   <filter id="ttBulbGlow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <g id="scenery" aria-hidden="true"></g>
+  <g id="particles" aria-hidden="true"></g>
+  <rect class="dusk" width="360" height="480" aria-hidden="true"/>
+  <g id="strands" aria-hidden="true"></g>
+  <g id="marks" aria-hidden="true"></g>
+  <g id="hint" aria-hidden="true"></g>
+  <g id="lanterns"></g>
+  <g id="fx" aria-hidden="true"></g>
+ </svg>
+</main>
+<div class="tt-bottom pups" id="pups">
+ <figure class="pup mack" data-pup="mack"><img src="/images/companions/mack.svg" alt="" width="480" height="599"></figure>
+ <div class="pups-mid">
+  <p class="bubble" id="bubble" role="status" aria-live="polite"></p>
+  <div class="tt-actions"><button class="tt-btn" id="restartBtn" type="button">↺ Start over</button></div>
+ </div>
+ <figure class="pup pooch" data-pup="pooch"><img src="/images/companions/pooch.svg" alt="" width="480" height="587"></figure>
+</div>
+
+<section class="tt-win" id="win" hidden aria-labelledby="winTitle" role="dialog">
+ <h2 id="winTitle">All untangled!</h2>
+ <div class="tt-paws" id="winPaws" role="img" aria-label="3 out of 3 paws"></div>
+ <p id="winText"></p>
+ <div class="win-actions"><button class="tt-btn" id="againBtn" type="button">Play again</button><button class="tt-btn primary" id="nextBtn" type="button">Next lights →</button></div>
+</section>
+
+<dialog id="levelsDialog" aria-labelledby="levelsTitle">
+ <div class="dialog-inner">
+  <div class="dialog-head"><h2 id="levelsTitle">Festival lights</h2><button class="tt-icon" type="button" data-close aria-label="Close">✕</button></div>
+  <div id="levelGrid"></div>
+  <p class="tt-note" id="levelsNote">Finish a level to open the next one.</p>
+ </div>
+</dialog>
+
+<dialog id="settingsDialog" aria-labelledby="settingsTitle">
+ <div class="dialog-inner">
+  <div class="dialog-head"><h2 id="settingsTitle">Settings</h2><button class="tt-icon" type="button" data-close aria-label="Close">✕</button></div>
+  <label class="tt-setting">Colors<select id="colorSelect"><option value="system">Match my device</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <label class="tt-switch"><span>Ignore device reduced-motion setting<small>Your device can ask for less motion. Turn this on to see the full light show anyway.</small></span><input type="checkbox" id="motionToggle" role="switch"><span aria-hidden="true"></span></label>
+  <!-- The shared "Mack & Pooch moments" switch (public/companion-layer.js) is added here. -->
+ </div>
+ <div class="tt-links"><a href="/feedback/?game=tangle">Send feedback</a><a href="/privacy/">Privacy</a></div>
+</dialog>
+
+<script>
+(function(){
+"use strict";
+var R=window.TangleRules,theme=window.TangleThemes.spring,NS="http://www.w3.org/2000/svg",root=document.documentElement;
+var $=function(id){return document.getElementById(id)};
+var board=$("board"),strandsG=$("strands"),marksG=$("marks"),lanternsG=$("lanterns"),hintG=$("hint"),fxG=$("fx");
+var save=R.readSave(localStorage.getItem(R.SAVE_KEY));
+function persist(){try{localStorage.setItem(R.SAVE_KEY,JSON.stringify(save))}catch(e){}}
+function track(name,params){if(window.ntTrack)window.ntTrack(name,params)}
+function el(tag,attrs,parent){var n=document.createElementNS(NS,tag);for(var k in attrs)n.setAttribute(k,attrs[k]);if(parent)parent.appendChild(n);return n}
+
+/* Motion: the shared Motion setting wins; otherwise the device, unless the player ignores it here. */
+var motionQuery=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)");
+function sharedMotion(){try{return((JSON.parse(localStorage.getItem("portfolio.settings.v1")||"{}")||{}).accessibility||{}).motion||"system"}catch(e){return"system"}}
+function reduced(){var m=sharedMotion();if(m==="reduce")return true;if(m==="full")return false;return!!(motionQuery&&motionQuery.matches&&!save.ignoreDeviceReducedMotion)}
+function applyMotion(){root.classList.toggle("pref-reduced-motion",reduced())}
+if(motionQuery&&motionQuery.addEventListener)motionQuery.addEventListener("change",applyMotion);
+document.addEventListener("portfolio:settings",applyMotion);
+
+/* Theme: colours for the colour mode, background painting, drifting petals. */
+function applyTheme(){
+ var dark=window.NTColorMode?NTColorMode.isDark():false,p=theme.palette[dark?"dark":"light"];
+ for(var k in p)root.style.setProperty(k,p[k]);
+ root.style.setProperty("--tt-strand",theme.strand.idle[dark?"dark":"light"]);
+ var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=p["--tt-page"];
+ $("colorSelect").value=window.NTColorMode?NTColorMode.mode():"system";
+}
+document.addEventListener("nt:color-mode",applyTheme);
+function buildScenery(){
+ $("scenery").innerHTML=theme.layers.map(function(l){return'<g class="layer" data-layer="'+l.id+'" data-depth="'+l.depth+'">'+l.svg+"</g>"}).join("");
+ var parts=$("particles"),pr=theme.particles,rand=R.rng(7);parts.innerHTML="";
+ for(var i=0;i<pr.count;i++){
+  var g=el("g",{class:"tt-petal",fill:pr.colors[i%pr.colors.length],opacity:".85"},parts);
+  g.innerHTML=pr.svg;
+  g.style.setProperty("--x0",Math.round(rand()*340+10)+"px");g.style.setProperty("--d",(11+rand()*9).toFixed(1)+"s");g.style.setProperty("--delay",(-rand()*20).toFixed(1)+"s");
+ }
+}
+
+/* Level state */
+var L=null,pos=[],moves=0,won=false,drag=null,levelTouched=false,levelStartedAt=0,lastCount=0,sag=1,pending=0,keyMove={i:-1,at:0};
+var strandEls=[],lanternEls=[];
+function levelTotal(){return R.levelCount()}
+
+function sagFor(a,b){var dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);return len?Math.min(9,len*.05)*Math.abs(dx)/len*sag:0}
+function curvePoint(a,b,c,t){var u=1-t;return[u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]]}
+
+function buildBoard(){
+ strandsG.innerHTML="";lanternsG.innerHTML="";strandEls=[];lanternEls=[];
+ L.edges.forEach(function(e,i){
+  var g=el("g",{class:"strand"},strandsG),path=el("path",{},g),bulbs=el("g",{},g);
+  strandEls.push({g:g,path:path,bulbs:bulbs,list:[]});
+ });
+ pos.forEach(function(p,i){
+  var g=el("g",{class:"lantern",tabindex:"0",role:"button","data-i":i},lanternsG);
+  g.style.color=theme.lantern.colors[i%theme.lantern.colors.length];
+  el("circle",{class:"hit",r:R.HIT_R},g);
+  el("circle",{class:"flare",r:R.LANTERN_R+2},g);
+  var art=el("g",{},g);art.innerHTML=theme.lantern.body;
+  lanternEls.push(g);
+ });
+}
+function drawStrand(k){
+ var e=L.edges[k],a=pos[e[0]],b=pos[e[1]],s=strandEls[k],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2+sagFor(a,b)*2];
+ s.path.setAttribute("d","M"+a[0].toFixed(1)+" "+a[1].toFixed(1)+"Q"+mid[0].toFixed(1)+" "+mid[1].toFixed(1)+" "+b[0].toFixed(1)+" "+b[1].toFixed(1));
+ var len=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.floor((len-30)/20));
+ while(s.list.length<n){var c=el("circle",{class:"bulb",r:"3.2"},s.bulbs);c.style.setProperty("--c",theme.strand.lit[(k+s.list.length)%theme.strand.lit.length]);s.list.push(c)}
+ for(var j=0;j<s.list.length;j++){
+  var bulb=s.list[j];if(j>=n){bulb.setAttribute("display","none");continue}
+  bulb.removeAttribute("display");var p=curvePoint(a,b,mid,(j+1)/(n+1));bulb.setAttribute("cx",p[0].toFixed(1));bulb.setAttribute("cy",(p[1]+2.4).toFixed(1));
+ }
+}
+function render(){
+ pending=0;
+ var found=R.crossings(pos,L.edges);
+ for(var k=0;k<L.edges.length;k++){drawStrand(k);strandEls[k].g.classList.toggle("hot",found.hot[k])}
+ pos.forEach(function(p,i){lanternEls[i].setAttribute("transform","translate("+p[0].toFixed(1)+" "+p[1].toFixed(1)+")")});
+ marksG.innerHTML="";
+ found.pairs.forEach(function(c){el("circle",{class:"mark",cx:c.x.toFixed(1),cy:c.y.toFixed(1),r:"7"},marksG);el("circle",{class:"mark-dot",cx:c.x.toFixed(1),cy:c.y.toFixed(1),r:"2.4"},marksG)});
+ found.touches.forEach(function(c){el("circle",{class:"mark",cx:c.x.toFixed(1),cy:c.y.toFixed(1),r:String(R.LANTERN_R+6)},marksG)});
+ pos.forEach(function(p,i){
+  var mine=L.edges.reduce(function(t,e,k){return t+((e[0]===i||e[1]===i)&&found.hot[k]?1:0)},0);
+  lanternEls[i].setAttribute("aria-label","Lantern "+(i+1)+(mine?", "+mine+(mine===1?" strand":" strands")+" crossing":", all clear"));
+ });
+ showCount(found.count);
+ return found.count;
+}
+function schedule(){if(!pending)pending=requestAnimationFrame(render)}
+function showCount(n){
+ var box=$("count");
+ if(n<lastCount){box.classList.remove("pop");void box.offsetWidth;box.classList.add("pop")}
+ lastCount=n;
+ $("countNum").textContent=n;box.classList.toggle("clear",n===0);
+ $("countLabel").textContent=n===0?"no crossings!":n===1?"crossing left":"crossings left";
+ $("movesNum").textContent=moves;
+}
+
+/* Mack and Pooch's words */
+var LINES={
+ intro:["Pooch","Oops! We tangled the festival lights. Drag the glowing lantern so no strands cross."],
+ start:[["Mack","Red strands are crossing. Let's untangle them!"],["Pooch","Wiggle the lanterns around until nothing crosses."],["Mack","Look for the red circles. That's where strands cross."],["Pooch","One lantern at a time. We've got this!"],["Mack","Try moving the busiest lantern first."]],
+ almost:["Pooch","That's it! Let go and watch them shine!"],
+ clear:["Mack","No more crossings! Lights on!"]
+};
+function say(who,text){$("bubble").innerHTML="<strong>"+who+":</strong> "+text}
+/* The shared "Mack & Pooch moments" setting also quiets their speech bubble here. */
+function syncPups(){var on=!window.PortfolioCompanionAssets||window.PortfolioCompanionAssets.areCompanionsEnabled()!==false;$("bubble").hidden=!on}
+window.addEventListener("portfolio-companions:change",syncPups);document.addEventListener("DOMContentLoaded",syncPups);
+
+/* Levels. Spring's levels come with the page; each later season's file loads the first time it is needed
+   (and the next season's starts loading near the end of the one being played). */
+var seasonLoads={};
+function ensureSeason(season){
+ if(R.getLevel(season.from))return Promise.resolve();
+ if(!seasonLoads[season.id])seasonLoads[season.id]=new Promise(function(done,fail){
+  var tag=document.createElement("script");tag.src=season.file;tag.async=true;
+  tag.onload=function(){R.getLevel(season.from)?done():fail()};
+  tag.onerror=function(){delete seasonLoads[season.id];tag.remove();fail()};
+  document.head.appendChild(tag);
+ });
+ return seasonLoads[season.id];
+}
+var loadingTo=0;
+function loadLevel(n,resume){
+ n=Math.max(1,Math.min(levelTotal(),n|0||1));
+ if(R.getLevel(n))return showLevel(n,resume);
+ loadingTo=n;$("levelLabel").textContent="Fetching the lights…";
+ ensureSeason(R.seasonOf(n)).then(function(){if(loadingTo===n)showLevel(n,resume)},function(){
+  if(loadingTo!==n)return;
+  if(L){$("levelLabel").textContent=levelLabel(L);say("Pooch","Those lights are still in the box. Check your connection and try again.")}
+  else showLevel(1,false);
+ });
+}
+function levelLabel(l){return R.seasonOf(l.n).name+" · Level "+l.n+" · "+l.name}
+function showLevel(n,resume){
+ loadingTo=0;L=R.getLevel(n)||R.getLevel(1);n=L.n;
+ var cur=save.current;
+ var ok=resume&&cur&&cur.level===n&&cur.pos.length===L.start.length&&cur.pos.every(function(p,i){return R.fits(cur.pos,i,p)});
+ pos=(ok?cur.pos:L.start).map(function(p){return p.slice()});
+ moves=ok?cur.moves:0;won=false;drag=null;levelTouched=false;sag=1;lastCount=Infinity;
+ save.level=n;save.current={level:n,pos:pos,moves:moves};persist();
+ board.classList.remove("lit","twinkle");if(window.TangleConfetti)window.TangleConfetti.stop();$("pups").classList.remove("dance");$("win").hidden=true;fxG.innerHTML="";
+ $("levelLabel").textContent=levelLabel(L);
+ $("parNum").textContent=L.par+(L.par===1?" move":" moves");
+ buildBoard();render();lastCount=R.countCrossings(pos,L.edges);
+ hintG.innerHTML="";
+ if(n===1&&!save.introSeen){say(LINES.intro[0],LINES.intro[1]);showIntroHint()}
+ else{var line=LINES.start[(n-1)%LINES.start.length];say(line[0],line[1])}
+ var season=R.seasonOf(n),next=R.SEASONS[R.SEASONS.indexOf(season)+1];
+ if(next&&season.to-n<3)ensureSeason(next).catch(function(){});
+}
+function showIntroHint(){
+ var best=R.bestMove(pos,L.edges);if(!best)return;
+ var from=pos[best[0]],to=best[1];
+ el("path",{class:"hint-path",d:"M"+from[0]+" "+from[1]+"L"+to[0]+" "+to[1]},hintG);
+ el("circle",{class:"hint-target",cx:to[0],cy:to[1],r:R.LANTERN_R+4},hintG);
+ el("circle",{class:"hint-ring",cx:from[0],cy:from[1],r:R.HIT_R},hintG);
+}
+function noteStart(){
+ if(levelTouched)return;levelTouched=true;levelStartedAt=Date.now();
+ track("game_start",{level:L.n});track("level_start",{level:L.n,par:L.par});
+}
+function storeProgress(){save.current={level:L.n,pos:pos,moves:moves};persist()}
+function afterMove(){
+ storeProgress();
+ if(render()===0)win();
+}
+
+/* Dragging */
+function toBoard(e){var pt=board.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;var p=pt.matrixTransform(board.getScreenCTM().inverse());return[p.x,p.y]}
+lanternsG.addEventListener("pointerdown",function(e){
+ var g=e.target.closest(".lantern");if(!g||won||drag)return;
+ e.preventDefault();
+ var i=+g.dataset.i,p=toBoard(e);
+ drag={i:i,id:e.pointerId,off:[pos[i][0]-p[0],pos[i][1]-p[1]],from:pos[i].slice(),g:g,zero:false};
+ lanternsG.appendChild(g);g.classList.add("lifted");
+ try{g.setPointerCapture(e.pointerId)}catch(err){}
+ hintG.innerHTML="";noteStart();
+});
+board.addEventListener("pointermove",function(e){
+ if(!drag||e.pointerId!==drag.id)return;
+ var p=toBoard(e),i=drag.i;
+ pos[i]=R.placeLantern(pos,i,[p[0]+drag.off[0],p[1]+drag.off[1]],pos[i]);
+ schedule();
+ var zero=R.countCrossings(pos,L.edges)===0;
+ if(zero&&!drag.zero)say(LINES.almost[0],LINES.almost[1]);
+ drag.zero=zero;
+});
+function endDrag(e){
+ if(!drag||e.pointerId!==drag.id)return;
+ var d=drag;drag=null;d.g.classList.remove("lifted");
+ if(Math.hypot(pos[d.i][0]-d.from[0],pos[d.i][1]-d.from[1])>3)moves++;
+ if(pending){cancelAnimationFrame(pending);pending=0}
+ afterMove();
+}
+board.addEventListener("pointerup",endDrag);
+board.addEventListener("pointercancel",endDrag);
+board.addEventListener("lostpointercapture",endDrag);
+/* Keyboard: arrows move the focused lantern (Shift for bigger steps). A burst of presses is one move. */
+lanternsG.addEventListener("keydown",function(e){
+ var g=e.target.closest(".lantern");if(!g||won)return;
+ var step=e.shiftKey?24:8,d={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key];if(!d)return;
+ e.preventDefault();noteStart();hintG.innerHTML="";
+ var i=+g.dataset.i,before=pos[i].slice();
+ pos[i]=R.placeLantern(pos,i,[pos[i][0]+d[0],pos[i][1]+d[1]],pos[i]);
+ if(pos[i][0]===before[0]&&pos[i][1]===before[1])return;
+ var now=Date.now();if(keyMove.i!==i||now-keyMove.at>1500)moves++;keyMove={i:i,at:now};
+ afterMove();
+});
+
+/* Winning: strands pull tight, then a spark runs out from one lantern along every strand, wave by wave.
+   Bulbs pop on as it passes, each lantern flares when the spark reaches it, cords glow gold; then a bloom
+   of light, twinkling bulbs, confetti and dancing pups. Reduced motion: everything is simply lit. */
+function depths(){
+ var depth=pos.map(function(){return Infinity}),q=[0];depth[0]=0;
+ while(q.length){var n=q.shift();L.edges.forEach(function(e){var m=e[0]===n?e[1]:e[1]===n?e[0]:-1;if(m>=0&&depth[m]===Infinity){depth[m]=depth[n]+1;q.push(m)}})}
+ return depth;
+}
+function burst(){
+ var w=theme.win,rand=R.rng(Date.now()%100000);fxG.innerHTML="";
+ for(var i=0;i<36;i++){
+  var p=pos[i%pos.length],g=el("g",{class:"burst",fill:w.colors[i%w.colors.length]},fxG);g.innerHTML=w.svg;
+  g.style.setProperty("--x",p[0]+"px");g.style.setProperty("--y",p[1]+"px");
+  g.style.setProperty("--dx",Math.round((rand()-.5)*160)+"px");g.style.setProperty("--dy",Math.round(-40-rand()*140)+"px");g.style.setProperty("--delay",(rand()*.3).toFixed(2)+"s");
+ }
+}
+function lightAll(){
+ strandEls.forEach(function(s){s.g.classList.add("lit");s.list.forEach(function(b){b.classList.add("on")})});
+ lanternEls.forEach(function(g){g.classList.add("on")});
+}
+function flare(i){var g=lanternEls[i];g.classList.remove("flaring");void g.getBoundingClientRect();g.classList.add("flaring","on")}
+function celebrate(paws){
+ burst();
+ var bloom=el("rect",{class:"bloom",x:-60,y:-60,width:480,height:600,fill:"url(#ttBloom)"},fxG);
+ board.classList.add("twinkle");
+ strandEls.forEach(function(s){s.list.forEach(function(b){b.style.setProperty("--tw",(-Math.random()*1.6).toFixed(2)+"s")})});
+ $("pups").classList.add("dance");
+ if(window.TangleConfetti)window.TangleConfetti.burst(theme.win.confetti);
+ setTimeout(function(){bloom.remove()},1300);
+ setTimeout(function(){showWin(paws)},1500);
+}
+function win(){
+ if(won)return;won=true;
+ var n=L.n,paws=R.pawsFor(moves,L.par),firstTime=!save.best[n];
+ R.recordWin(save,n,moves,paws);save.introSeen=true;save.level=Math.min(n+1,levelTotal());persist();
+ track("level_complete",{level:n,moves:moves,seconds:levelStartedAt?Math.round((Date.now()-levelStartedAt)/1000):0,paws:paws,par:L.par,kind:firstTime?"first":"replay"});
+ hintG.innerHTML="";say(LINES.clear[0],LINES.clear[1]);
+ if(reduced()){sag=0;render();board.classList.add("lit");lightAll();$("pups").classList.add("dance");showWin(paws);return}
+ var t0=performance.now();
+ (function pull(now){var t=Math.min(1,(now-t0)/380);sag=1-t*t*(3-2*t);render();if(t<1)requestAnimationFrame(pull);else runSpark()})(t0);
+ function runSpark(){
+  // Group strands into waves by how far their nearer end is from the first lantern; sparks run outward.
+  var depth=depths(),waves=[];
+  L.edges.forEach(function(e,k){
+   var a=e[0],b=e[1];if(depth[b]<depth[a]){a=e[1];b=e[0]}
+   (waves[depth[a]]=waves[depth[a]]||[]).push({k:k,a:a,b:b,forward:a===e[0],spark:null,done:false});
+  });
+  waves=waves.filter(Boolean);
+  var WAVE=Math.max(220,Math.min(340,1500/waves.length)),start=performance.now();
+  board.classList.add("lit");flare(0);
+  (function step(now){
+   var t=(now-start)/WAVE,current=Math.floor(t),f=t-current;
+   waves.forEach(function(wave,w){
+    if(w>current)return;
+    wave.forEach(function(run){
+     if(run.done)return;
+     var s=strandEls[run.k],a=pos[run.a],b=pos[run.b],at=w<current?1:f;
+     if(!run.spark)run.spark=el("circle",{class:"spark",r:"4.5"},fxG);
+     run.spark.setAttribute("cx",(a[0]+(b[0]-a[0])*at).toFixed(1));run.spark.setAttribute("cy",(a[1]+(b[1]-a[1])*at).toFixed(1));
+     var n=s.list.filter(function(x){return!x.hasAttribute("display")}).length;
+     for(var j=0;j<n;j++){var tb=(j+1)/(n+1);if((run.forward?tb:1-tb)<=at)s.list[j].classList.add("on")}
+     if(at>=1){run.done=true;run.spark.remove();s.g.classList.add("lit");flare(run.b)}
+    });
+   });
+   if(current<waves.length)requestAnimationFrame(step);else{lightAll();celebrate(paws)}
+  })(start);
+ }
+}
+function pawIcon(on){return'<svg viewBox="0 0 40 40" aria-hidden="true" class="'+(on?"paw-on":"paw-off")+'"><ellipse cx="20" cy="26" rx="9" ry="8"/><ellipse cx="9" cy="16" rx="4" ry="5"/><ellipse cx="16" cy="9" rx="4" ry="5"/><ellipse cx="24" cy="9" rx="4" ry="5"/><ellipse cx="31" cy="16" rx="4" ry="5"/></svg>'}
+function showWin(paws){
+ var n=L.n,last=n>=levelTotal(),card=$("win");
+ $("winTitle").textContent=paws===3?"Perfectly untangled!":"All untangled!";
+ $("winPaws").innerHTML=pawIcon(paws>=1)+pawIcon(paws>=2)+pawIcon(paws>=3);
+ $("winPaws").setAttribute("aria-label",paws+" out of 3 paws");
+ $("winText").textContent="You did it in "+moves+(moves===1?" move":" moves")+"."+(paws<3?" Try it in "+L.par+(L.par===1?" move":" moves")+" for 3 paws.":"")+(last?" Every light in town is shining. Happy festival!":(n===R.seasonOf(n).to?" "+R.seasonOf(n).name+" is all lit up! "+R.seasonOf(n+1).name+" is next.":""));
+ $("nextBtn").textContent=last?"Choose a level":"Next lights →";
+ card.querySelector(".portfolio-companion")&&card.querySelector(".portfolio-companion").remove();
+ card.hidden=false;
+ if(window.PortfolioCompanions)window.PortfolioCompanions.announce(card,{pup:n%2?"Pooch":"Mack",mood:"celebrate",line:n%2?["The whole street is glowing. You're a lantern champ!","Every strand is shining. Let's do the next one!","Look at it sparkle! Mack is wagging his tail."]:["Lights on, and not a single knot. Nice work.","That untangle was neat and tidy. Well done!","The festival thanks you. Ready for the next string?"]});
+ setTimeout(function(){$("nextBtn").focus({preventScroll:true})},50);
+ setTimeout(function(){$("pups").classList.remove("dance")},4000);
+}
+$("nextBtn").addEventListener("click",function(){
+ if(L.n>=levelTotal()){$("win").hidden=true;openLevels();return}
+ loadLevel(L.n+1,false);
+});
+$("againBtn").addEventListener("click",function(){loadLevel(L.n,false)});
+$("restartBtn").addEventListener("click",function(){if(won)return;loadLevel(L.n,false)});
+
+/* Level picker and settings */
+function openLevels(){
+ var grid=$("levelGrid");grid.innerHTML="";
+ R.SEASONS.forEach(function(season){
+  var head=document.createElement("h3"),got=0;head.className="tt-season";
+  for(var k=season.from;k<=season.to;k++)got+=save.best[k]?save.best[k].paws:0;
+  head.innerHTML=season.name+"<small>"+got+" of "+(season.to-season.from+1)*3+" paws</small>";
+  var list=document.createElement("div");list.className="tt-levels";
+  grid.appendChild(head);grid.appendChild(list);
+  for(var n=season.from;n<=season.to;n++)list.appendChild(levelButton(n));
+ });
+ $("levelsDialog").showModal();
+ var here=grid.querySelector("[aria-current]");if(here)here.scrollIntoView({block:"center"});
+}
+function levelButton(n){
+ var b=document.createElement("button"),best=save.best[n],open=n<=save.unlocked;
+ b.type="button";b.className="tt-level-btn";b.disabled=!open;b.dataset.n=n;
+ b.innerHTML=(open?n:"🔒")+"<small>"+(best?"🐾".repeat(best.paws):"")+"</small>";
+ b.setAttribute("aria-label","Level "+n+(open?(best?", "+best.paws+(best.paws===1?" paw":" paws"):", not solved yet"):", locked"));
+ if(L&&n===L.n)b.setAttribute("aria-current","true");
+ return b;
+}
+$("levelGrid").addEventListener("click",function(e){var b=e.target.closest("button");if(!b||b.disabled)return;$("levelsDialog").close();loadLevel(+b.dataset.n,+b.dataset.n===save.level)});
+$("levelsBtn").addEventListener("click",openLevels);
+$("settingsBtn").addEventListener("click",function(){$("motionToggle").checked=!!save.ignoreDeviceReducedMotion;applyTheme();$("settingsDialog").showModal()});
+document.querySelectorAll("dialog").forEach(function(d){
+ d.addEventListener("click",function(e){if(e.target===d||e.target.closest("[data-close]"))d.close()});
+});
+$("colorSelect").addEventListener("change",function(){if(window.NTColorMode)NTColorMode.set(this.value)});
+$("motionToggle").addEventListener("change",function(){save.ignoreDeviceReducedMotion=this.checked;persist();applyMotion()});
+
+/* Board size: as big as fits, keeping the 3:4 board. */
+function fit(){
+ var wrap=$("boardWrap"),w=wrap.clientWidth-16,h=wrap.clientHeight-4,s=Math.max(.5,Math.min(w/360,h/480));
+ board.style.width=Math.floor(360*s)+"px";board.style.height=Math.floor(480*s)+"px";
+}
+if(window.ResizeObserver)new ResizeObserver(fit).observe($("boardWrap"));else addEventListener("resize",fit);
+
+applyMotion();applyTheme();buildScenery();fit();
+loadLevel(save.level,true);
+/* Read-only view of the board for tests. */
+window.TwinkleTangle={state:function(){if(!L)return null;return{level:L.n,moves:moves,won:won,crossings:R.countCrossings(pos,L.edges),pos:pos.map(function(p){return p.slice()})}}};
+})();
+</script>
+<script type="module">/* Shared settings and cloud save through the portfolio shell, without its top bar (this game keeps its own header). */import("/portfolio-shell.js").then(({mountPortfolioShell})=>mountPortfolioShell({gameId:"twinkleTangle",title:"Twinkle Tangle",bar:false,storageKeys:["twinkleTangle"]})).catch(()=>{})</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/service-worker.js", { scope: "/" }).catch(() => {}));
+}
+</script>
+</body>
+</html>

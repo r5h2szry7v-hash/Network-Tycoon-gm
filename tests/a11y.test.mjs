@@ -10,7 +10,7 @@ import test from "node:test";
 import {ROOT, launchBrowser, siteUrl} from "./helpers/site.mjs";
 
 const base = await siteUrl();
-const PAGES = ["/", "/daily/", "/tycoon/", "/paws/", "/flow/", "/match/", "/tinker/", "/rescue/", "/starlight/", "/privacy/"];
+const PAGES = ["/", "/daily/", "/tycoon/", "/paws/", "/flow/", "/match/", "/tinker/", "/rescue/", "/starlight/", "/tangle/", "/privacy/"];
 const BASELINE = `${ROOT}/tests/a11y-baseline.json`;
 const AXE = readFileSync(`${ROOT}/node_modules/axe-core/axe.min.js`, "utf8");
 const update = process.env.A11Y_UPDATE === "1";

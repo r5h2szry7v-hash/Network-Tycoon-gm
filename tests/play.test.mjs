@@ -1,8 +1,9 @@
-// Play a round of Match Garden, Critter Rescue and Starlight in the browser, the way a player does, and
+// Play a round of Match Garden, Critter Rescue, Starlight and Twinkle Tangle in the browser, the way a player does, and
 // check it ends in a win with no page errors. The rules tests check the rules; this checks the page uses them.
 //
 //   node --test tests/play.test.mjs   (serves dist/, building it if missing)
 /* global startGame, deck, matches, moves, state -- Match Garden's page globals, read in page.evaluate */
+/* global TwinkleTangle, TangleRules, dataLayer -- Twinkle Tangle's page globals */
 import assert from "node:assert/strict";
 import test from "node:test";
 import {launchBrowser, siteUrl} from "./helpers/site.mjs";
@@ -173,4 +174,114 @@ test("Starlight: the tracing screen, settings and Your Sky have no serious acces
     await serious("Your Sky");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
+});
+
+// Twinkle Tangle: drag lanterns with real pointer input. boardPoint turns a board position (360 x 480) into
+// page pixels.
+const boardPoint = (page, p) => page.evaluate(([x, y]) => {
+  const svg = document.getElementById("board"), pt = svg.createSVGPoint();
+  pt.x = x; pt.y = y;
+  const q = pt.matrixTransform(svg.getScreenCTM());
+  return [q.x, q.y];
+}, p);
+async function dragLantern(page, from, to) {
+  const [a, b] = [await boardPoint(page, from), await boardPoint(page, to)];
+  await page.mouse.move(...a);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(a[0] + (b[0] - a[0]) * i / 10, a[1] + (b[1] - a[1]) * i / 10);
+  await page.mouse.up();
+}
+
+test("Twinkle Tangle: one drag untangles level 1, lights it up and earns three paws", async () => {
+  const {context, page, errors} = await open("/tangle/");
+  try {
+    const start = await page.evaluate(() => TwinkleTangle.state());
+    assert.deepEqual([start.level, start.moves, start.crossings, start.won], [1, 0, 1, false]);
+    assert.equal(await page.locator("#board .lantern").count(), 5);
+    assert.equal(await page.locator("#board .strand.hot").count(), 2, "both crossing strands glow");
+    // The first-visit hint shows which lantern to move and where.
+    assert.equal(await page.locator("#hint .hint-ring").count(), 1);
+    const move = await page.evaluate(() => { const s = TwinkleTangle.state(), b = TangleRules.bestMove(s.pos, TangleRules.getLevel(1).edges); return [s.pos[b[0]], b[1]]; });
+    await dragLantern(page, ...move);
+    await page.locator("#win").waitFor({state: "visible", timeout: 5000});
+    assert.deepEqual(await page.evaluate(() => TwinkleTangle.state()).then(s => [s.moves, s.crossings, s.won]), [1, 0, true]);
+    assert.equal(await page.locator("#winPaws").getAttribute("aria-label"), "3 out of 3 paws");
+    assert.ok(await page.locator("#board.lit").count(), "the lights come on");
+    const save = JSON.parse(await page.evaluate(() => localStorage.getItem("twinkleTangle")));
+    assert.deepEqual([save.v, save.level, save.unlocked, save.best[1]], [1, 2, 2, {paws: 3, moves: 1}]);
+    const events = await page.evaluate(() => dataLayer.filter(e => /^(game_start|level_start|level_complete)$/.test(e.event))
+      .map(e => [e.event, e.nt_game, e.nt_level, e.nt_moves, e.nt_paws, e.nt_par]));
+    assert.deepEqual(events, [["game_start", "tangle", 1, undefined, undefined, undefined], ["level_start", "tangle", 1, undefined, undefined, 1],
+      ["level_complete", "tangle", 1, 1, 3, 1]]);
+    await page.click("#nextBtn");
+    assert.equal((await page.evaluate(() => TwinkleTangle.state())).level, 2);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Twinkle Tangle: a level in progress comes back after a reload, and lanterns stay on the board", async () => {
+  // Nothing seeded (the helper would seed it again on reload): play from a first visit.
+  const {context, page, errors} = await open("/tangle/");
+  try {
+    const before = await page.evaluate(() => TwinkleTangle.state());
+    // Drag a lantern that does not fix the tangle far past the board's corner: it stops inside the edge.
+    const other = await page.evaluate(() => { const s = TwinkleTangle.state(); return (TangleRules.bestMove(s.pos, TangleRules.getLevel(1).edges)[0] + 1) % s.pos.length; });
+    await dragLantern(page, before.pos[other], [-200, -200]);
+    const moved = await page.evaluate(() => TwinkleTangle.state());
+    assert.equal(moved.moves, 1);
+    assert.equal(moved.won, false);
+    assert.ok(await page.evaluate(() => { const s = TwinkleTangle.state(); return s.pos.every((p, i) => TangleRules.fits(s.pos, i, p)); }));
+    const pad = await page.evaluate(() => TangleRules.EDGE_PAD);
+    assert.deepEqual(moved.pos[other], [pad, pad], "stopped at the corner");
+    await page.reload({waitUntil: "load"});
+    const after = await page.evaluate(() => TwinkleTangle.state());
+    assert.deepEqual([after.level, after.moves, after.pos], [1, 1, moved.pos]);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Twinkle Tangle: a later season's levels load when needed, and the picker groups levels by season", async () => {
+  const save = JSON.stringify({v: 1, level: 45, unlocked: 45, best: {1: {paws: 3, moves: 1}}, introSeen: true});
+  const {context, page, errors} = await open("/tangle/", {twinkleTangle: save});
+  try {
+    await page.waitForFunction(() => window.TwinkleTangle && TwinkleTangle.state()?.level === 45, null, {timeout: 5000});
+    assert.match(await page.textContent("#levelLabel"), /^Summer · Level 45 · /);
+    const loaded = await page.evaluate(() => [...document.scripts].map(s => s.src).filter(src => /\/tangle\/levels\//.test(src)).map(src => src.replace(/^.*\/levels\/|\.v-[0-9a-f]+/g, "")));
+    assert.deepEqual(loaded.sort(), ["spring.js", "summer.js"], "only the seasons in play are fetched");
+    await page.click("#levelsBtn");
+    assert.deepEqual(await page.$$eval("#levelGrid h3", hs => hs.map(h => h.firstChild.textContent)), ["Spring", "Summer", "Autumn", "Winter"]);
+    assert.equal(await page.locator("#levelGrid .tt-level-btn").count(), 120);
+    assert.equal(await page.locator("#levelGrid .tt-level-btn:not([disabled])").count(), 45);
+    // Picking level 1 goes back to Spring.
+    await page.click('#levelGrid [data-n="1"]');
+    assert.match(await page.textContent("#levelLabel"), /^Spring · Level 1 · /);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Twinkle Tangle: the win card, level picker and settings have no serious accessibility issues", async () => {
+  const {readFileSync} = await import("node:fs");
+  const AXE = readFileSync(new URL("../node_modules/axe-core/axe.min.js", import.meta.url), "utf8");
+  for (const colorScheme of ["light", "dark"]) {
+    const {context, page, errors} = await open("/tangle/", {}, {isMobile: true, hasTouch: true, colorScheme, reducedMotion: "reduce"});
+    const serious = async where => {
+      await page.addScriptTag({content: AXE});
+      const found = await page.evaluate(async () => (await axe.run(document, {runOnly: {type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]}}))
+        .violations.filter(v => v.impact === "serious" || v.impact === "critical").map(v => `${v.id} at ${v.nodes[0].target.join(" ")}`));
+      assert.deepEqual(found, [], `${colorScheme} ${where}: serious accessibility issues`);
+    };
+    try {
+      const move = await page.evaluate(() => { const s = TwinkleTangle.state(), b = TangleRules.bestMove(s.pos, TangleRules.getLevel(1).edges); return [s.pos[b[0]], b[1]]; });
+      await dragLantern(page, ...move);
+      await page.locator("#win").waitFor({state: "visible", timeout: 5000});
+      await serious("win card");
+      await page.click("#nextBtn");
+      await page.click("#levelsBtn");
+      await serious("level picker");
+      await page.keyboard.press("Escape");
+      await page.click("#settingsBtn");
+      await serious("settings");
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
 });

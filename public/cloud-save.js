@@ -48,6 +48,7 @@ const gameStorage = {
   matchGarden: ["matchGarden"],
   greatFlowExpedition: ["greatFlowExpedition"],
   starlightTracer: ["starlightTracer"],
+  twinkleTangle: ["twinkleTangle"],
   tinkerFactory: ["tinkerFactory"],
   pawprintPursuit: ["pawprintPursuit"],
   critterRescue: [
@@ -743,7 +744,7 @@ function openAccountModal() {
   overlay.innerHTML = `
     <section class="cloud-card" role="dialog" aria-modal="true" aria-labelledby="cloud-title">
       <h2 id="cloud-title">${portfolioMode ? "Sync your game portfolio" : "Save across devices"}</h2>
-      <p>${portfolioMode ? "Sync your seven games and Daily Puzzle Pack with one account." : "Guest play keeps progress on this device. Link an account to continue the same games on another device."}</p>
+      <p>${portfolioMode ? "Sync your eight games and Daily Puzzle Pack with one account." : "Guest play keeps progress on this device. Link an account to continue the same games on another device."}</p>
       <div class="cloud-account-name" data-cloud-account>Guest · this device</div>
       <div class="cloud-provider-list">
         <button type="button" class="cloud-primary" data-provider="google">Continue with Google</button>
