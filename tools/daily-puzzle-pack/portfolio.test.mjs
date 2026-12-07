@@ -49,7 +49,7 @@ async function enterLegacy(page, host, mobile, assertions) {
   assert.equal(await page.locator("html").evaluate(html => html.classList.contains("dark-mode")), true);
   if (host === candidate) {
     assert.equal(await page.locator("#daily-open").getAttribute("href"), "/daily/");
-    assert.equal(await page.locator("#daily-open").getAttribute("target"), "_blank");
+    assert.equal(await page.locator("#daily-open").getAttribute("target"), null);
     assert.equal(await page.locator("#daily-panel").count(), 0);
   }
   assert.equal(await page.locator(".footer-feedback[href='/privacy/']").count(), 1);
@@ -132,7 +132,7 @@ test("the staged service worker caches the pack and opens it offline", {timeout:
       return Object.keys(meta?.hashes ?? {}).map(url => url.replace(/\.v-[0-9a-f]{10}(?=\.)/, ""));
     });
     for (const route of ["/daily/", "/daily/app.mjs", "/daily/progress.mjs", "/daily/puzzles.mjs",
-      "/daily/native.js", "/daily/flow-config.mjs", "/daily/styles.css", "/match/", "/paws/", "/flow/", "/rescue/", "/tinker/"]) {
+      "/daily/native.js", "/daily/flow-config.mjs", "/daily/banner.css", "/daily/styles.css", "/match/", "/paws/", "/flow/", "/rescue/", "/tinker/"]) {
       assert.ok(assets.includes(route), `${route} is missing from the precache`);
     }
     await context.setOffline(true);
