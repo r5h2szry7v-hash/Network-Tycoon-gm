@@ -74,8 +74,6 @@ slug `tangle`. The design, phase history and every rule as built are in `design/
 
 ## Before launch
 
-- Add `/tangle/` to `public/sitemap.xml` with a preview image (`scripts/og/`), drop the `noindex`, and add it
-  to the home page's JSON-LD game list.
 - Add "Twinkle Tangle" as an answer to the feedback form's "Which game?" question, then add `tangle` to
   `FORM_CHOICES` in `public/feedback/index.html` so the form pre-fills it.
 - Re-import `docs/analytics/gtm-ga4-network-tycoon.json` in Tag Manager and add the custom definitions listed
