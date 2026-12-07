@@ -1,6 +1,6 @@
 # Network Tycoon: The Journey (phased plan)
 
-Status as of 2026-12-07: **Phase 0 done (baseline and switch); Phase 1 in progress.** This plan builds on the live Road + Depot game
+Status as of 2026-12-07: **Phases 0 and 1 done (baseline, switch, director); Phase 2 next.** This plan builds on the live Road + Depot game
 (`docs/NETWORK-TYCOON-ROAD-DEPOT.md`) and its art rules (`docs/NETWORK-TYCOON-ART-DIRECTION.md`). Read both first.
 
 ## Why
@@ -335,9 +335,14 @@ Per 12 months, averaged over every month played. **Interruptions** = pop-ups + t
 | Mode, player | **Interruptions** | Pop-ups | Tray items | Ribbons | Needs you | Player decisions | Mack decisions | Months with no player decision | Bankrupt (of 100) | Customers / cash at month 120 (median) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Balanced, careful | **41.3** | 1.5 | 5.6 | 17.1 | 17.1 | 11.2 | 0 | 6.0 | 0 | 2,541 / $266k |
-| Balanced, lazy | **61.6** | 1.5 | 8.7 | 20.5 | 30.9 | 2.4 | 1.5 | 9.7 | 1 | 731 / $81k |
+| Balanced, lazy | **62.2** | 2.1 | 9.1 | 20.5 | 30.5 | 2.6 | 1.5 | 9.6 | 7 | 581 / $61k |
 | Casual, careful | **46.3** | 1.6 | 7.4 | 18.7 | 18.6 | 11.8 | 0 | 5.7 | 0 | 4,792 / $1.93M |
-| Casual, lazy | **64.9** | 1.4 | 9.1 | 21.5 | 32.9 | 2.4 | 1.5 | 9.8 | 0 | 4,274 / $2.29M |
+| Casual, lazy | **68.0** | 2.5 | 10.9 | 22.2 | 32.4 | 2.7 | 1.5 | 9.5 | 0 | 3,981 / $1.42M |
+
+_Lazy rows corrected in Phase 1._ The first count (Balanced lazy 61.6, 1 bankrupt, 731 / $81k; Casual lazy 64.9,
+4,274 / $2.29M) never cleared the "service is back" notice for the lazy player. In the game, closing any dialog shows it
+next and clears it. While it waits, the engine starts no new big incident, so the lazy player was shielded from them.
+The model now clears it the way the game does (`OLD_MILESTONE=1` reproduces the rows above).
 
 Years 3–10 only (the plan's "after year 2"), Balanced careful: pop-ups 1.4, tray 5.8, ribbons 17.8, Needs you 18.1
 (interruptions 43.1), player decisions 12.5, months with no player decision 5.5. At most 3 pop-ups in one month.
@@ -354,9 +359,9 @@ What stands out:
 - **Letters are the biggest tray source** (3 a year careful, about 7 lazy, since unread letters pile up), then repairs.
 - **Needs you is nearly always full** for a lazy player (3 items most visits): "service restored" notices, Town Hall,
   unhappy speed, board offers.
-- **A hands-off player survives but stays small.** The lazy player (Mack's safe choices only) almost never goes
-  bankrupt (1 in 100 Balanced), but ends Balanced with 731 customers against the careful player's 2,541. Waiting out
-  Speed Waves and leaving billboards standing are the big costs.
+- **A hands-off player stays small and sometimes goes broke.** The lazy player (Mack's safe choices only) goes
+  bankrupt in 7 of 100 Balanced games (corrected count, see above) and ends with 581 customers against the careful
+  player's 2,541. Waiting out Speed Waves and leaving billboards standing are the big costs.
 
 **First real choice** (`qa/first_choice_test.py`, a new player who follows the guide at once, default speed):
 
@@ -384,3 +389,38 @@ _(Each phase adds a short entry: branch, what changed, before/after numbers, ope
   and `interruptions`.
 - Also fixed: the small grey hint text under every Settings toggle was 3.8:1 in light mode; now 5.7:1.
 - Found, for Phase 1: the repeating milestone ribbon, and board offers that are only mentioned in their last month.
+
+**Phase 1, the director** (`feat/tycoon-journey-1-director`, 2026-12-07)
+- New `tycoon-src/modules/director.js` (`jd*`). With the switch on, every source in the table above becomes a stop.
+  The tray shows one chip, "Next stop: …". Depot Needs you shows the same one item. Pop-ups from the old modal-close
+  chain (recruit, infra, mood, recovery, facility, acquisition) no longer jump in; they wait their turn as stops.
+- Rules as planned: urgent > story > optional; at least a month between optional stops; story 2 weeks after any stop;
+  optional stops wait 2 months, then Mack picks (same words as today). Board offers wait until their last month,
+  as today. A story stop that waits 2 months steps aside for others.
+- A neighbor's worried letter about trouble already on the road (an outage, a billboard, a Speed Wave in their
+  neighborhood) rides along with that stop instead of making its own.
+- Month's end, switch on: "service is back", town mood and Depot news become ribbons and go in the Journal. Milestones
+  go to the Journal only, and show as a ribbon only in a quiet December. At most 2 ribbons.
+- Save: optional `game.journey = {seen, done, history, notes, active, opened, lastStopWeek}`, kept short (40 entries).
+  Old saves start empty; nothing applied backward.
+- Analytics: `stop_shown` (`kind`, `lane`), `stop_choice` (`kind`, `how`, `choice`). `road_choice` still fires.
+  New GA4 custom dimensions `lane` and `choice`; GTM re-import needed.
+- Fixed in both modes: the milestone ribbon that came back every month (now marked as seen); milestone words for
+  kids ("Milestone: 250 customers!"); the tray chip is 44 px tall (was 42).
+- Tests: `journey-director` and `journey-director-2` (14 test saves, old ones included, drive 12 months with the
+  switch on: one tray item and one Needs you at most, no other pop-ups, no console errors) and `journey-stop`
+  (tap the Next stop, answer it, nothing else opens; light and dark screenshots, contrast, tap size). The scripted
+  player checks spacing and that no stop is left past its time (0 and 0).
+- Numbers, per 12 months (Phase 0 baseline → today's road with the milestone fix → Journey):
+
+  | Mode, player | Interruptions | Customers / cash at 120 | Bankrupt |
+  | --- | --- | --- | --- |
+  | Balanced, careful | 41.3 → 33.6 → **18.5 (−55%)** | 2,541 / $266k → **2,709 / $300k** | 0 → 0 |
+  | Casual, careful | 46.3 → 39.7 → **20.1 (−57%)** | 4,792 / $1.93M → **4,926 / $2.11M** | 0 → 0 |
+  | Balanced, lazy | 62.2 → 54.4 → **18.4 (−70%)** | 581 / $61k → **565 / $61k** | 7 → 7 |
+  | Casual, lazy | 68.0 → 62.3 → **21.4 (−69%)** | 3,981 / $1.42M → **3,958 / $1.42M** | 0 → 0 |
+
+  Careful players make the same number of choices (10.7 vs 11.2 a year) and end a little ahead, because board offers
+  now reach them as stops. Most pop-ups in one month: 2 → 1.
+- Open: hands-off play still goes broke in 7 of 100 Balanced games, on both roads. That is a balance question for a
+  later phase (Mack's safe choices), not something the director changes.

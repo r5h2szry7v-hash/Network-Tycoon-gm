@@ -23,7 +23,9 @@ const SRC = path.resolve(process.env.SRC || './src');
 const G = await import(pathToFileURL(path.join(SRC, 'game/engine.js')).href);
 const { districtTemplates: DT } = await import(pathToFileURL(path.join(SRC, 'game/data.js')).href);
 const { roadModel } = await import(pathToFileURL(path.resolve(path.dirname(new URL(import.meta.url).pathname), 'road_model.mjs')).href);
-const ROAD = roadModel(SRC, G, DT);
+// JOURNEY=1 plays with the Journey switch on: the real director.js picks one stop at a time (road_model.mjs).
+const JOURNEY = process.env.JOURNEY === '1';
+const ROAD = roadModel(SRC, G, DT, { journey: JOURNEY });
 
 const [out = 'tycoon-op.json', seedsArg = '20', monthsArg = '120', mode = 'balanced', style = 'competent'] = process.argv.slice(2);
 const SEEDS = Array.from({ length: +seedsArg }, (_, i) => 1009 + i * 7919);
@@ -94,10 +96,33 @@ function answerAlert(s, a) {
   n.pendingDecision = null; n.boardAlerts = (n.boardAlerts ?? []).filter(x => x.id !== a.id); player(a.type); return n;
 }
 
+// The careful player's answer to a Journey stop (the same choices it makes in the old flow). null = drove past.
+function answerStop(s, st) {
+  const k = st.kind;
+  if (k === 'decision' || k === 'crisis') { const t = s.pendingDecision?.type, n = answerDecision(s); if (n) player(t); return n; }
+  if (k === 'offer') { const a = (s.boardAlerts ?? []).find(x => x.id === st.alertId); return a ? answerAlert(s, a) : null; }
+  if (k === 'recruit') { player('recruit'); return tryDo(s, x => G.resolveRecruitmentOffer(x, x.cash > reserve(x) + 10_000, Math.max(1, G.staffNeeded(x) - x.staff)), x => G.resolveRecruitmentOffer(x, false, 0)); }
+  if (k === 'infra') { player('infra'); return tryDo(s, x => G.resolveInfrastructureUpgradeOffer(x, [])); }
+  if (k === 'speed') { player('speed'); s.pendingSpeedWave = null; return s; }
+  if (k === 'letter') { st.letter.read = true; return s; }
+  if (k === 'townhall') { const story = (s.communityStories ?? []).find(x => x.id === st.storyId); return story ? answerTownHall(s, story) : null; }
+  if (k === 'rival') { let cost; try { cost = G.billboardAnswerCost(s, st.districtId); } catch (_) { return null; } if (s.cash < cost + reserve(s)) return null; const n = tryDo(s, x => G.answerBillboard(x, st.districtId)); if (n) { player('billboard'); n._answers = (n._answers ?? 0) + 1; n._answerSpend = (n._answerSpend ?? 0) + cost; } return n; }
+  if (k === 'acq') { player('acq'); const n = tryDo(s, x => G.resolveAcquisition(x, 'pass')) ?? s; n.pendingAcquisitionReveal = false; return n; }
+  return null;
+}
+
 function manage(s) {
   // Offers and stories
   if (LAZY) return manageBuild(s);
-  if (s._wave) { player('speed'); s._wave = null; }
+  // With the Journey on, offers, letters, Town Hall, waves and board items reach the player as stops (answerStop).
+  if (!JOURNEY) s = manageOffers(s);
+  s = manageRoad(s);
+  return manageBuild(s);
+}
+
+// What the old tray, pop-ups and Needs you put in front of the careful player.
+function manageOffers(s) {
+  if (s.pendingSpeedWave) { player('speed'); s.pendingSpeedWave = null; }
   if (s.pendingRecruitmentOffer) player('recruit');
   if (s.pendingInfrastructureUpgradeOffer) player('infra');
   if (s.acquisitionOffer && !s.pendingDecision) player('acq');
@@ -109,9 +134,20 @@ function manage(s) {
   // months on the board; Needs you lists them in their last month, where the careful player answers them.
   for (const a of (s.boardAlerts ?? []).filter(a => s.month - (a.createdMonth ?? s.month) >= 5)) s = answerAlert(s, a) ?? s;
   for (const st of (s.communityStories ?? []).filter(x => x.status === 'pending')) {
-    const cost = (() => { try { return G.communitySupportCost(s, st.districtId); } catch (_) { return 1e9; } })();
-    s = tryDo(s, ...(s.cash >= cost + reserve(s) ? ['support', 'listen', 'decline'] : ['listen', 'decline']).map(c => x => G.resolveCommunityStory(x, st.id, c))) ?? s; player('townhall');
+    s = answerTownHall(s, st);
   }
+  return s;
+}
+
+// Town Hall: support it when cash allows, otherwise listen.
+function answerTownHall(s, st) {
+  const cost = (() => { try { return G.communitySupportCost(s, st.districtId); } catch (_) { return 1e9; } })();
+  player('townhall');
+  return tryDo(s, ...(s.cash >= cost + reserve(s) ? ['support', 'listen', 'decline'] : ['listen', 'decline']).map(c => x => G.resolveCommunityStory(x, st.id, c))) ?? s;
+}
+
+// Tune-Ups and billboard answers: Depot and road-card actions, open to the careful player in both flows.
+function manageRoad(s) {
   // Speed Waves (builds that have them): tune up a neighborhood once its wish shows (😐 or 😟) if cash allows.
   // WAVES=ignore plays a player who never answers.
   if (G.tuneUp && process.env.WAVES !== 'ignore') for (const d of s.districts.filter(d => d.status === 'active' && d.speedWish >= 34).sort((a, b) => b.subscribers - a.subscribers)) {
@@ -123,7 +159,7 @@ function manage(s) {
     let cost; try { cost = G.billboardAnswerCost(s, id); } catch (_) { continue; }
     if (s.cash >= cost + reserve(s)) { const n = tryDo(s, x => G.answerBillboard(x, id)); if (n) { s = n; player('billboard'); s._answers = (s._answers ?? 0) + 1; s._answerSpend = (s._answerSpend ?? 0) + cost; } }
   }
-  return manageBuild(s);
+  return s;
 }
 
 // Crews, repairs, building, room, loans and regions: what both careful and lazy players do at the Depot.
@@ -215,17 +251,45 @@ function play(scenario, seed) {
     const before = { d: !!s.pendingDecision, rec: !!s.pendingRecruitmentOffer, inf: !!s.pendingInfrastructureUpgradeOffer, acq: !!s.acquisitionOffer, story: (s.communityStories ?? []).some(x => x.status === 'pending'), wave: !!s.speedWaveNotice && s.speedWaveNotice.type !== 'herald', wish: s.districts.some(d => d.status === 'active' && d.speedWish >= 34), rival: !!s.rivalReturnNotice && s.rivalReturnNotice.type !== 'herald' && s.rivalReturnNotice.type !== 'end', board: (s.rivalReturn?.active?.billboards.length ?? 0) > 0, year: s.month > 0 && s.month % 12 === 0, board_alert: (s.boardAlertSeq ?? 0) > (s._seenAlerts ?? 0) };
     s._seenAlerts = s.boardAlertSeq ?? 0;
     const decided = Object.entries(before).filter(([, v]) => v).map(([k]) => k);
-    M = { player: [], mack: [] }; const road = { ...pending, needs: ROAD.needs(s, { chapterReady, chapter }) };
-    if (chapterReady) { player('story'); chapterReady = false; }
+    M = { player: [], mack: [] };
     const decide = () => { for (let g = 0; g < 8 && s.pendingDecision && !(LAZY && s.pendingDecision.type !== 'crisis'); g++) { const t = s.pendingDecision.type, n = answerDecision(s); if (!n) break; s = n; player(t); } };
+    let road;
+    if (JOURNEY) {
+      // Four weeks of road: the director shows one stop at a time; the careful player answers it, the lazy one
+      // drives past (story stops are progress, so both take those). The Depot visit happens in week 1.
+      road = { ...pending, tray: [], needs: [] };
+      // Checks from the plan: an optional stop never comes less than a month after the last one (spacing), and no
+      // stop waits past its last month without the player or Mack settling it (stuck).
+      let wk = 0; road.spacing = 0; road.stuck = 0;
+      const env = () => ROAD.env(s, { chapterReady }), shown = x => { road.tray.push(x.kind); if (x.lane === 'optional' && wk - s.journey.lastStopWeek < 4) road.spacing++; };
+      for (let w = 0; w < 4; w++) {
+        wk = s.month * 4 + w;
+        const st = ROAD.jd.jdNext(s, env(), s.month * 4 + w, shown);
+        if (w === 0) road.needs = st ? [st.kind] : [];
+        if (st?.kind === 'story') { chapterReady = false; player('story'); }
+        else if (st && !LAZY) { const n = answerStop(s, st); if (n) s = n; }
+        if (w === 0) { s = manage(s); s = planYear(s); }
+      }
+      ROAD.jd.jdNext(s, env(), s.month * 4 + 3, shown);
+      const r = ROAD.jd.jdMonthEnd(s, env(), s.month * 4 + 3); s = r.g; M.mack.push(...r.kinds); if (r.notes.length) road.ribbons.push('mack');
+      { const j = s.journey; for (const x of ROAD.jd.jdStops(s, env())) if (!(x.key in j.done) && x.lane !== 'story' && x.kind !== 'crisis' && s.month - (j.seen[x.key] ?? s.month) > 6) road.stuck++; }
+      if (s.pendingDecision?.type === 'crisis') road.pop.push('crisis');
+    } else {
+    road = { ...pending, needs: ROAD.needs(s, { chapterReady, chapter }) };
+    if (chapterReady) { player('story'); chapterReady = false; }
     if (!LAZY) decide();
     s = manage(s);
     s = planYear(s);
-    if (LAZY) {
+    }
+    if (LAZY && !JOURNEY) {
       // Month's end: Mack's safe defaults, then an unanswered big incident pops up and must be answered.
       const r = ROAD.mackDefaults(s, tryDo); s = r.s; M.mack.push(...r.kinds); if (r.kinds.length) road.ribbons.push('mack');
       if (s.pendingDecision?.type === 'crisis') road.pop.push('crisis');
     }
+    // Closing any dialog on today's road shows the waiting "service is back" notice next (app.js pop-up chain) and
+    // clears it, so the hands-off player sees it too. (Before Phase 1 the model kept it, and with it the engine's
+    // pause on new big incidents, which made hands-off play look safer than it is.)
+    if (LAZY && !JOURNEY && road.pop.length && s.pendingRecoveryNotices?.length) { road.pop.push('recovery'); s.pendingRecoveryNotices = []; }
     decide();
     if (s.pendingDecision) { errors++; break; }
     ROAD.settle(s, { chapterReady, chapter });
@@ -236,7 +300,7 @@ function play(scenario, seed) {
     const stats = { connected: activeCount(s), customers: subs(s), regions: G.activeRegionCount(s), fiber: s.districts.filter(d => isOn(d) && d.technology === 'fiber').length, reputation: s.reputation, profitStreak, lifetimeRevenue: s.history.reduce((a, h) => a + (h.revenue ?? 0), 0) };
     while (chapter < CHAPTERS.length && stats[CHAPTERS[chapter][0]] >= CHAPTERS[chapter][1]) { chapterMonth.push(s.month); chapter++; }
     s._chapter = chapter;
-    if (s.speedWaveNotice?.type === 'wave' && s.speedWaveNotice.month === s.month) s._wave = { count: s.speedWaveNotice.count };
+    if (s.speedWaveNotice?.type === 'wave' && s.speedWaveNotice.month === s.month) s.pendingSpeedWave = { count: s.speedWaveNotice.count };
     chapterReady = story && chapter > chapterBefore;
     pending = ROAD.monthEnd(s, prior, { chapterReady, chapter, story });
     const stage = s.career?.stage ?? 0; if (stageMonth[stage] === undefined) for (let k = 0; k <= stage; k++) stageMonth[k] ??= s.month;

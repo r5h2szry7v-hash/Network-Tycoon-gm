@@ -417,6 +417,36 @@
                     "value": "{{DLV - nt_attempts}}"
                   }
                 ]
+              },
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "lane"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{DLV - nt_lane}}"
+                  }
+                ]
+              },
+              {
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameter",
+                    "value": "choice"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "parameterValue",
+                    "value": "{{DLV - nt_choice}}"
+                  }
+                ]
               }
             ]
           }
@@ -452,7 +482,7 @@
               {
                 "type": "TEMPLATE",
                 "key": "arg1",
-                "value": "^(game_start|level_start|level_complete|level_fail|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy|year_plan|depot_visit|depot_room|road_choice|road_action|road_find|story_tip|rival_campaign|garage|speed_wave|hint_used|daily_played|outfit_bought|js_error|web_vital|daily_pack)$"
+                "value": "^(game_start|level_start|level_complete|level_fail|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy|year_plan|depot_visit|depot_room|road_choice|road_action|road_find|story_tip|rival_campaign|garage|speed_wave|hint_used|daily_played|outfit_bought|js_error|web_vital|daily_pack|stop_shown|stop_choice)$"
               }
             ]
           }
@@ -1081,6 +1111,56 @@
             "type": "TEMPLATE",
             "key": "name",
             "value": "nt_attempts"
+          }
+        ],
+        "formatValue": {}
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "variableId": "35",
+        "name": "DLV - nt_lane",
+        "type": "v",
+        "parameter": [
+          {
+            "type": "INTEGER",
+            "key": "dataLayerVersion",
+            "value": "2"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "setDefaultValue",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "name",
+            "value": "nt_lane"
+          }
+        ],
+        "formatValue": {}
+      },
+      {
+        "accountId": "0",
+        "containerId": "0",
+        "variableId": "36",
+        "name": "DLV - nt_choice",
+        "type": "v",
+        "parameter": [
+          {
+            "type": "INTEGER",
+            "key": "dataLayerVersion",
+            "value": "2"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "setDefaultValue",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "name",
+            "value": "nt_choice"
           }
         ],
         "formatValue": {}

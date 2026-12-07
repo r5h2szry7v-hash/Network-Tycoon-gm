@@ -1,0 +1,144 @@
+// ---------------------------------------------------------------------------------------------
+// The Journey director (docs/NETWORK-TYCOON-JOURNEY-PLAN.md, Phase 1). Only runs with the Journey switch on (jdOn).
+// One road, one next stop: every week the director looks at what is waiting in the game (urgent repairs, board
+// offers, letters, billboards, Town Hall, Speed Waves, hiring and upgrade ideas, story chapters, low cash), puts
+// ONE of them in front of the player as the "Next stop", spaces them out, and lets Mack take today's safe choice
+// for anything left waiting too long. Nothing in the engine changes: a stop is a view of state that already exists.
+// Joined after townsfolk.js into the page's app.js (shared module scope). The pure part (jdStops, jdNext,
+// jdMonthEnd, jdMonthMessages) also runs in the scripted player (tools/tycoon-road-depot/qa/road_model.mjs), so
+// it only touches the game object, engine functions and the small `env` it is handed.
+// Save: optional game.journey = {seen:{key:month}, done:{key:month}, active, lastStopWeek, history:[], notes:[]}.
+const jdRules={optionalGap:1,storyGapWeeks:2,optionalWait:2,storyStepAside:2,keep:40};
+const jdLaneRank={urgent:0,story:1,optional:2};
+const jdBoardLabels={competitor:['⚔️','Rival moving in','Mack holds steady'],opportunity:['🤝','Partnership offer','Mack passes'],housing:['🏘️','New homes bid','Mack passes'],contract:['📝','Contract offer','Mack passes'],labor:['👷','Crew shortage','Mack waits'],downturn:['📉','Slow economy','Mack holds steady'],grant:['🏛️','Grant chance','Mack passes'],storm:['⚡','Storm damage','Mack patches it'],failure:['⚡','Outage','Mack patches it'],crisis:['🚨','Big trouble','You decide']};
+const jdMackWords={storm:'🩹 Mack set up a temporary fix in {place}.',failure:'🩹 Mack set up a temporary fix in {place}.',competitor:'⚔️ Mack held steady against the rival in {place}.',opportunity:'🤝 Mack passed on the partnership in {place}.',recruit:'🧑‍💼 Mack said “maybe later” to the hiring offer.',infra:'🛠️ Mack saved the upgrade idea for another day.',speed:'📶 Mack waited out the Speed Wave. Some neighbors are grumbling.',offer:'📋 Mack left that offer on your desk at the depot.'};
+// The journey part of the save, created on first use. Old saves start with an empty one; nothing is applied backward.
+function jdState(g){
+ if(!g.journey||typeof g.journey!=='object')g.journey={};
+ const j=g.journey;j.seen??={};j.done??={};j.history=Array.isArray(j.history)?j.history:[];j.notes=Array.isArray(j.notes)?j.notes:[];j.active??=null;j.lastStopWeek??=-99;
+ return j;
+}
+// Everything that could be a stop right now, derived from the game. env: {letters(), person(id), storyReady(), name(id), rival()}.
+function jdStops(g,env){
+ const out=[],name=id=>env.name(id)??'town',add=s=>out.push({districtId:null,who:null,choices:[],...s,createdMonth:g.month});
+ const e=g.pendingDecision;
+ if(e){const [icon,label,mack]=jdBoardLabels[e.type]??['❗','Decision','Mack decides'];const place=e.districtId?name(e.districtId):'';
+  add({key:e.type==='crisis'?`crisis-${e.districtId??''}-${g.month}`:'id' in e?`offer-${e.id}`:`decision-${e.type}-${e.districtId??''}-${g.month}`,kind:e.type==='crisis'?'crisis':'id' in e?'offer':'decision',lane:'urgent',districtId:e.districtId??null,icon,title:place?`${label} in ${place}`:label,line:e.title??'',mackPick:e.type==='crisis'?null:{storm:'temporary',failure:'temporary'}[e.type]??'hold',mackLabel:mack,decision:e.type});}
+ if(g.cash<15000&&!g.bankrupt)add({key:`cash-${Math.floor(g.month/3)}`,kind:'cash',lane:'urgent',icon:'💵',title:'Cash is low',line:'Check prices at the depot, or borrow a little.',mackPick:'wait'});
+ if(env.storyReady())add({key:`story-${g.storyCampaign?.chapter??0}`,kind:'story',lane:'story',icon:'📖',title:'Chapter goal reached!',line:'Start the next chapter at the depot.',mackPick:null});
+ const rr=g.rivalReturn?.active,rival=env.rival();
+ const rk=`rival-${g.rivalReturn?.count}-`,firstRival=Object.keys(g.journey?.seen??{}).find(k=>k.startsWith(rk));
+ if(rr)(rr.billboards??[]).forEach((id,i)=>add({key:`${rk}${id}`,kind:'rival',lane:(firstRival?firstRival===`${rk}${id}`:i===0)?'story':'optional',districtId:id,who:rr.rivalId,icon:'🪧',title:`${rival??'A rival'} billboard in ${name(id)}`,line:'Neighbors are being tempted away. A neighbor deal takes it down.',mackPick:'leave'}));
+ // A neighbor's worried letter about the same trouble joins that stop (told by them) instead of making its own.
+ const host=(l,p)=>l.kind==='trouble'?out.find(s=>(s.kind==='decision'||s.kind==='crisis')&&s.districtId===p.home):l.kind==='billboard'?out.find(s=>s.kind==='rival'&&s.districtId===p.home):l.kind==='speed'?out.find(s=>s.kind==='speed'):null;
+ if(g.pendingSpeedWave)add({key:`speed-${g.pendingSpeedWave.count}`,kind:'speed',lane:'optional',icon:'📶',title:'Speed Wave: neighbors want more speed',line:'',mackPick:'wait'});
+ for(const l of env.letters()){const p=env.person(l.who);if(!p)continue;const h=host(l,p);if(h){h.who??=p.id;(h.letters??=[]).push(l);continue;}add({key:`letter-${l.id}`,kind:'letter',lane:['online','thriving','fiber'].includes(l.kind)?'story':'optional',districtId:p.home,who:p.id,icon:'✉️',title:`Letter from ${p.short??p.name}`,line:'',letter:l,mackPick:'file'});}
+ for(const a of (g.boardAlerts??[]).filter(a=>!(e&&e.id===a.id))){const [icon,label,mack]=jdBoardLabels[a.type]??['📋','Offer','Mack passes'];add({key:`offer-${a.id}`,kind:'offer',lane:'optional',districtId:a.districtId??null,created:a.createdMonth??g.month,icon,title:a.districtId?`${label} in ${name(a.districtId)}`:label,line:a.title??'',alertId:a.id,mackPick:'leave',mackLabel:mack});}
+ if(g.pendingRecruitmentOffer)add({key:`recruit-${g.pendingRecruitmentOffer.month??0}`,kind:'recruit',lane:'optional',icon:'🧑‍💼',title:'Hiring offer',line:'',mackPick:'decline'});
+ if(g.pendingInfrastructureUpgradeOffer)add({key:`infra-${g.pendingInfrastructureUpgradeOffer.month??0}`,kind:'infra',lane:'optional',icon:'🛠️',title:'Upgrade idea',line:'',mackPick:'decline'});
+ for(const st of (g.communityStories??[]).filter(x=>x.status==='pending'))add({key:`townhall-${st.id}`,kind:'townhall',lane:'optional',districtId:st.districtId??null,icon:'🏘️',title:`Town Hall: ${st.resident??'a neighbor'} would like a word`,line:'',storyId:st.id,mackPick:'leave'});
+ if(g.pendingAcquisitionReveal&&g.acquisitionOffer)add({key:`acq-${g.acquisitionOffer.createdMonth??g.month}`,kind:'acq',lane:'optional',icon:'🏢',title:'Company for sale',line:'',mackPick:'pass'});
+ return out;
+}
+// The next stop. Keeps the active one until it is answered or expires; an urgent stop steps in front. Spacing: optional
+// stops at least jdRules.optionalGap months after the last stop ended, story stops 2 weeks, urgent ones right away.
+// A story stop left waiting 2 months steps aside for the others (it stays on the story card). week = month*4+week.
+// onShow(stop) is called when a new stop is put on the road.
+function jdNext(g,env,week,onShow){
+ const j=jdState(g),m=g.month,stops=jdStops(g,env).filter(s=>!(s.key in j.done));
+ for(const s of stops)if(!(s.key in j.seen))j.seen[s.key]=m;
+ if(j.active&&!stops.some(s=>s.key===j.active)){jdCloseLetters(j,j.active,m);j.history.push({key:j.active,month:m,how:j.opened===j.active?'player':'gone'});if(j.history.length>jdRules.keep)j.history.splice(0,j.history.length-jdRules.keep);j.done[j.active]=m;j.active=null;j.lastStopWeek=week;}
+ const rank=s=>s.lane==='story'&&m-j.seen[s.key]>=jdRules.storyStepAside?3:jdLaneRank[s.lane];
+ stops.sort((a,b)=>rank(a)-rank(b)||j.seen[a.key]-j.seen[b.key]);
+ let cur=stops.find(s=>s.key===j.active)??null;const top=stops[0];
+ if(cur&&top&&top.lane==='urgent'&&cur.lane!=='urgent')cur=null;
+ if(!cur&&top){const gap=week-j.lastStopWeek;const ok=s=>s.lane==='urgent'||(s.lane==='story'&&rank(s)===1?gap>=jdRules.storyGapWeeks:gap>=jdRules.optionalGap*4);cur=stops.find(ok)??null;}
+ if(cur&&cur.key!==j.active){j.active=cur.key;j.opened=null;onShow?.(cur);}
+ j.with=cur?.letters?.length?{[cur.key]:cur.letters.map(l=>l.id)}:{};
+ return cur;
+}
+// Letters that rode along with a stop are read and done when it is.
+function jdCloseLetters(j,key,m,letters){for(const id of letters?letters.map(l=>l.id):j.with?.[key]??[])j.done[`letter-${id}`]=m;for(const l of letters??[])l.read=true;}
+// Month's end (replaces the road's rvApplyDefaults with the switch on): urgent repairs get Mack's patch as today, and
+// stops left waiting jdRules.optionalWait months get Mack's safe choice. Returns {g, notes (ribbon words), kinds}.
+// Big incidents are never decided by Mack (they still open at month's end), and story stops never expire.
+function jdMonthEnd(g,env,week){
+ const j=jdState(g),notes=[],kinds=[],m=g.month,stops=jdStops(g,env).filter(s=>!(s.key in j.done));
+ for(const s of stops){
+  // Board offers already wait 6 months on the board, so their stop waits until their last month (as Needs you did).
+  const waited=m-(j.seen[s.key]??m)+1,due=s.lane==='urgent'?s.kind!=='crisis':s.kind==='offer'?m-(s.created??m)>=5:s.lane==='optional'&&waited>=jdRules.optionalWait;
+  if(!due)continue;
+  const r=jdMack(g,s);g=r.g;if(r.note)notes.push(r.note.replace('{place}',env.name(s.districtId)??'town'));kinds.push(s.kind==='decision'?s.decision:s.kind);
+  jdState(g).done[s.key]=m;jdCloseLetters(jdState(g),s.key,m,s.letters);if(jdState(g).active===s.key){jdState(g).active=null;jdState(g).lastStopWeek=week;}
+  jdState(g).history.push({key:s.key,month:m,how:'mack',choice:s.mackPick});
+ }
+ const jj=jdState(g);if(jj.history.length>jdRules.keep)jj.history.splice(0,jj.history.length-jdRules.keep);
+ for(const k of Object.keys(jj.done))if(m-jj.done[k]>24)delete jj.done[k];
+ for(const k of Object.keys(jj.seen))if(m-jj.seen[k]>24&&!stops.some(s=>s.key===k))delete jj.seen[k];
+ return {g,notes,kinds};
+}
+// Mack's safe choice for one stop: the same engine calls and words as the road's rvApplyDefaults.
+function jdMack(g,s){
+ try{
+  if(s.kind==='decision'){const e=g.pendingDecision;
+   if(e.type==='storm'||e.type==='failure'){try{g=resolveDecision(g,'temporary');return {g,note:jdMackWords.storm};}catch{g=resolveDecision(g,'ignore');return {g,note:'⚠️ Mack put off the repair in {place}. Service is spotty there.'};}}
+   if(e.type==='competitor'||e.type==='opportunity'){g=resolveStrategicDecision(g,'hold');return {g,note:jdMackWords[e.type]};}
+   const act={housing:'pass',contract:'pass',grant:'pass',labor:'delay',downturn:'steady'}[e.type];if(act){g=resolveWorldEvent(g,act).state;return {g,note:`🐾 Mack took the safe choice on the ${(jdBoardLabels[e.type]?.[1]??'event').toLowerCase()}.`};}
+   g.pendingDecision=null;return {g,note:null};}
+  if(s.kind==='offer'){if(g.pendingDecision&&g.pendingDecision.id===s.alertId){g.pendingDecision=null;return {g,note:jdMackWords.offer};}return {g,note:null};}
+  if(s.kind==='recruit'){g=resolveRecruitmentOffer(g,false).state;return {g,note:jdMackWords.recruit};}
+  if(s.kind==='infra'){g=resolveInfrastructureUpgradeOffer(g,null).state;return {g,note:jdMackWords.infra};}
+  if(s.kind==='speed'){g.pendingSpeedWave=null;return {g,note:jdMackWords.speed};}
+  if(s.kind==='acq'){g.pendingAcquisitionReveal=false;return {g,note:null};}
+ }catch(err){console.warn('Journey default failed',err);if(s.kind==='decision')g.pendingDecision=null;if(s.kind==='recruit')g.pendingRecruitmentOffer=null;if(s.kind==='infra')g.pendingInfrastructureUpgradeOffer=null;}
+ return {g,note:null};
+}
+// Month-end ribbons with the switch on: what changed in town (neighborhoods online, big news, the rival's rumor and
+// exit, town mood, service restored, something new at the depot), never what waits for a choice (that is the next
+// stop). Mood, recovery and facility notices are used up here and kept as Journal notes. info: {online:[ids],
+// highlights:[text], rival:{t,id}|null}. At most two a month, like today.
+function jdMonthMessages(g,env,info){
+ const j=jdState(g),msgs=[],note=t=>{j.notes.push({month:g.month,t});if(j.notes.length>jdRules.keep)j.notes.splice(0,j.notes.length-jdRules.keep);};
+ const rn=g.rivalReturnNotice;if(info.rival&&rn&&rn.month===g.month&&(rn.type==='herald'||rn.type==='end'))msgs.push(info.rival);
+ if(info.online.length)msgs.push(info.online.length===1?{t:`🎉 ${env.name(info.online[0])} is online! Look for it up the road.`,id:info.online[0]}:{t:`🎉 ${info.online.length} neighborhoods came online!`});
+ // Milestones are keepsakes: they go to the Journal, and only show as a ribbon in a month with no other news.
+ for(const h of info.highlights.slice(0,1))note(`🏆 ${h}`);
+ const moods=g.pendingPeopleMoodNotices??[];if(moods.length){const to=moods.at(-1).to;g.pendingPeopleMoodNotices=[];const t=to==='happy'?'😊 Neighbors are delighted with your network!':to==='unhappy'?'😟 Neighbors are getting grumpy. Look for cones, clouds and full neighborhoods.':'🙂 The town mood is back to calm.';msgs.push({t});note(t);}
+ if(g.pendingRecoveryNotices?.length){const n=g.pendingRecoveryNotices.reduce((a,x)=>a+(x.affectedDistricts??0),0);g.pendingRecoveryNotices=[];const t=`✅ Service is back${n?` in ${n} neighborhood${n===1?'':'s'}`:''}. Nice work, crews!`;msgs.push({t});note(t);}
+ if(g.facilityNotices?.length){const f=g.facilityNotices;g.facilityNotices=[];const t=f.some(x=>x.startsWith('unlock'))?'🏗️ Something new opened at the depot. Find it in the Company room.':'🔬 A Discovery Center project is done!';msgs.push({t});note(t);}
+ if(!msgs.length&&info.highlights.length&&!(g.month%12))msgs.push({t:`🏆 ${info.highlights[0]}`});
+ return msgs.slice(0,2);
+}
+// ----- Page side (only with the switch on) -----------------------------------------------------------------
+function jdEnv(){return {letters:()=>tfUnread(),person:id=>tfPerson(id),storyReady:()=>Boolean(document.querySelector('#story-campaign-card [data-story-continue],#story-campaign-card [data-story-next]')),name:id=>id?byId(id)?.name:null,rival:()=>rrRival()?.name??null};}
+function jdWeek(){return (game?.month??0)*WEEKS_PER_MONTH+weekIndex;}
+// The single stop for the tray, Needs you and the road; analytics stop_shown when a new one appears.
+function jdCurrent(){if(!game||game.bankrupt)return null;const s=jdNext(game,jdEnv(),jdWeek(),x=>ntEvent('stop_shown',{kind:x.kind,lane:x.lane}));jdReportAnswered();return s;}
+function jdTrayItems(){const s=jdCurrent();return s?[{key:`jd:${s.key}`,kind:s.kind==='decision'||s.kind==='crisis'?'decision':s.kind,icon:s.icon,label:`Next stop: ${s.title}`,deadline:s.lane!=='story'&&s.kind!=='crisis',stop:s}]:[];}
+function jdNote(s){if(!s)return '';if(s.kind==='crisis')return 'Needs you this month';if(s.kind==='story')return ntScreen==='depot'?'Next chapter is at the top':'Start the next chapter at the depot';if(s.kind==='cash')return ntScreen==='depot'?'Open Money':'Tap to visit the depot';if(s.lane==='urgent')return 'Drive past and Mack decides at month’s end';return s.mackPick&&s.lane==='optional'?'Tap when ready · Mack decides if you drive past':'Tap when ready';}
+// Opening a stop does what the tray item did before: the same pop-ups, cards and desks.
+function jdOpen(key){
+ const s=jdStops(game,jdEnv()).find(x=>`jd:${x.key}`===key);if(!s)return;jdState(game).opened=s.key;
+ if(s.kind!=='story'&&s.kind!=='cash')ntEvent('road_choice',{kind:s.kind==='decision'||s.kind==='crisis'?(game.pendingDecision?.type??'decision'):s.kind==='offer'?'decision':s.kind,how:'player'});
+ if(s.kind==='decision'||s.kind==='crisis')showDecision();
+ else if(s.kind==='offer')openBoardAlert(s.alertId);
+ else if(s.kind==='recruit')presentPendingRecruitmentOffer();
+ else if(s.kind==='infra')presentPendingInfrastructureUpgradeOffer();
+ else if(s.kind==='speed')presentSpeedWave();
+ else if(s.kind==='acq')presentPendingAcquisitionNotice();
+ else if(s.kind==='letter')tfShowLetter(s.letter);
+ else if(s.kind==='townhall')showCommunityStories();
+ else if(s.kind==='rival'){if(ntScreen==='depot')dpOpenDistrict(s.districtId);else rvActionCard(s.districtId,'billboard');}
+ else if(s.kind==='cash'){ntShow('depot');dpOpenRoom('money');}
+ else if(s.kind==='story'){ntShow('depot');rvRoot.querySelector('.dp-main').scrollTop=0;}
+}
+// Month's end with the switch on: Mack's choices (ribbon words as today) and analytics for each.
+function jdApplyDefaults(){
+ const before=jdState(game).history.length,r=jdMonthEnd(game,jdEnv(),jdWeek());game=r.g;
+ for(const h of jdState(game).history.slice(before))if(h.how==='mack'){const kind=h.key.split('-')[0];ntEvent('stop_choice',{kind,how:'mack',choice:h.choice??'none'});if(['decision','recruit','infra','speed','offer'].includes(kind))ntEvent('road_choice',{kind:kind==='decision'?(r.kinds[0]??'decision'):kind,how:'mack'});}
+ return r.notes;
+}
+// A stop the player opened and then answered (its source is gone) reports stop_choice once.
+function jdReportAnswered(){const j=game?.journey;if(!j)return;const h=j.history.at(-1);if(h&&h.how==='player'&&!h.reported){h.reported=true;ntEvent('stop_choice',{kind:h.key.split('-')[0],how:'player',choice:'answered'});}}
+// Needs you with the switch on: the same single stop.
+function jdNeeds(){const s=jdCurrent();return s?[{icon:s.icon,title:s.title,tone:s.lane==='urgent'?'bad':s.lane==='story'?'good':'gold',detail:jdNote(s),go:()=>jdOpen(`jd:${s.key}`)}]:[];}

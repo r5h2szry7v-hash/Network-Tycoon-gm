@@ -123,7 +123,7 @@ function tfActions(l){
 function tfCloseLetter(){const el=rvRoot?.querySelector('.rv-letter'),had=el?.contains(document.activeElement),was=tfLetterOpen;el?.remove();tfLetterOpen=false;if(had)rvRoot.querySelector('[data-rv-tray] .rv-chip,[data-rv-depot]')?.focus({preventScroll:true});if(was)setTimeout(ntCoachCheck,0);}
 function tfShowLetter(l){
  if(!l){tfCloseLetter();return;}const p=tfPerson(l.who);if(!p)return;tfCloseLetter();rvCloseCard();
- const acts=tfActions(l),more=tfUnread().filter(x=>x.id!==l.id).length,home=byId(p.home)?.name??'';
+ const acts=tfActions(l),more=jdOn?0:tfUnread().filter(x=>x.id!==l.id).length,home=byId(p.home)?.name??'';
  const el=document.createElement('div');el.className='rv-card rv-letter';el.setAttribute('role','dialog');el.setAttribute('aria-label',`Letter from ${p.name}`);el.tabIndex=-1;
  el.innerHTML=`<div class="rv-card-head"><span class="rv-letter-from" aria-hidden="true">${tfFace(p,44)}</span><span><strong>From ${escapeHtml(p.name)}</strong><small>${escapeHtml(home)}</small></span><button type="button" class="rv-card-x" data-tf-close aria-label="Close">×</button></div><p class="rv-letter-text">${escapeHtml(tfLine(l))}</p><div class="rv-card-acts">${acts.map((a,i)=>`<button type="button" class="primary" data-tf-act="${i}"${a.disabled?' disabled':''}>${escapeHtml(a.label)}</button>`).join('')}<button type="button" class="${acts.length?'':'primary'}" data-tf-thanks>${more?`💌 Thanks! Next letter (${more}) ›`:`💌 Thanks, ${escapeHtml(p.short)}!`}</button></div>`;
  el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();tfCloseLetter();}});
@@ -131,7 +131,7 @@ function tfShowLetter(l){
   if(b.hasAttribute('data-tf-close')){tfCloseLetter();return;}
   l.read=true;save();rvRenderTray();
   if(b.dataset.tfAct!==undefined){const a=acts[Number(b.dataset.tfAct)];tfCloseLetter();ntEvent('road_action',{kind:'letter'});try{a?.run();}catch(err){toast(err.message);}return;}
-  const next=tfUnread()[0];if(next)tfShowLetter(next);else tfCloseLetter();
+  const next=jdOn?null:tfUnread()[0];if(next)tfShowLetter(next);else tfCloseLetter();
   if(ntScreen==='depot')dpRender();});
  rvRoot.querySelector('.rv-frame').append(el);tfLetterOpen=true;el.focus({preventScroll:true});
  // reading a letter answers the Story guide's letter tip

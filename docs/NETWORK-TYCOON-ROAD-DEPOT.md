@@ -152,7 +152,8 @@ Key pieces in `route-view.js`:
 - `rv*` = road. `rvLoop`, `rvWeekStep` (calls `showWeek`/`stepMonth`), `rvApplyDefaults`, `rvAfterMonth`, the fork, the lots, the action cards.
 - `dp*` = Depot. `dpRender`, `dpOpenRoom`, `dpOpenDistrict`, the cards, `dpComputeNeeds`, plan snapshots.
 - `nt*` = shell and guide. `ntOpen`/`ntShow`/`ntClose` follow `#game` visibility via a MutationObserver. `ntCoachCheck` is the Story guide.
-- Test hooks: `window.__routeView.{card,lots,glints}`.
+- Test hooks: `window.__routeView.{card,lots,glints,journey,stops}` (`stops()` is a copy of `game.journey` with the Journey switch on).
+- **The Journey (behind its switch, `?journey=1`):** `director.js` turns every pending choice into one "Next stop" at a time (see `docs/NETWORK-TYCOON-JOURNEY-PLAN.md`, Phase 1). Tests: `journey-switch`, `journey-director`, `journey-director-2`, `journey-stop`, and `interruptions.sh` (today's road against the Journey, with spacing and "stuck stop" checks).
 
 Save compatibility: new optional fields `routeFinds` and `storyCampaign.roadTips`. Road preferences live in `localStorage['network-tycoon-route-view-v1']`. Old saves load; a gap in a stuck month is booked once as prize money.
 
