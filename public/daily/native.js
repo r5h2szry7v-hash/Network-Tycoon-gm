@@ -5,6 +5,7 @@
   const utc = new Date(date + "T12:00:00Z");
   if (!Number.isFinite(+utc) || utc.toISOString().slice(0, 10) !== date) return;
   const game = location.pathname.split("/")[1];
+  // The Daily game ids; progress.mjs GAMES is the full list, and puzzles.test.mjs keeps the two in step.
   if (!["match", "tinker", "paws", "flow", "rescue"].includes(game)) return;
 
   const root = document.documentElement;
@@ -16,13 +17,12 @@
   function parse(key) {
     try { return JSON.parse(local(key)); } catch { return null; }
   }
-  const prefs = parse("network-tycoon-player-preferences-v1");
   const settings = parse("portfolio.settings.v1");
   const motion = local("nt-daily-motion-v1");
   const preference = motion && motion !== "system" ? motion : settings?.accessibility?.motion ?? "system";
-  const colorMode = typeof prefs?.darkMode === "boolean" ? (prefs.darkMode ? "dark" : "light") :
-    settings?.appearance?.colorMode ?? "system";
-  const dark = colorMode === "dark" || (colorMode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+  // color-mode.js loads first on every game page and owns the colour setting.
+  const colorMode = window.NTColorMode?.mode() ?? "system";
+  const dark = window.NTColorMode?.isDark(colorMode) ?? matchMedia("(prefers-color-scheme: dark)").matches;
 
   function seed(salt = "") {
     let hash = 2166136261;

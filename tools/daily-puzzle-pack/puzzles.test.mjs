@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {dayKey, dayTier, offsetDay} from "../../public/daily/puzzles.mjs";
-import {AVATARS, GAMES, dayTotals, leaderboard, mergeProgress, packStreak, readProgress, recordResult, streak} from "../../public/daily/progress.mjs";
+import {readFileSync} from "node:fs";
+import {dayKey, dayTier, offsetDay, seededRandom} from "../../public/daily/puzzles.mjs";
+import {AVATARS, GAMES, dayTotals, gamesOn, leaderboard, mergeProgress, packStreak, readProgress, recordResult, streak} from "../../public/daily/progress.mjs";
 import {flowFixture, matchFixture, nativeMode, pawsFixture, rescueFixture, tinkerFixture} from "./native-fixtures.mjs";
 
 const MONDAY = "2026-11-30";
@@ -117,8 +118,10 @@ test("results award points once and retain independent streaks and cast", () => 
   const progress = readProgress("broken storage");
   const place = () => leaderboard(progress, MONDAY).find(entry => entry.id === "you").rank;
   const starting = place();
+  const scores = () => leaderboard(progress, MONDAY).map(entry => entry.score);
   assert.equal(recordResult(progress, MONDAY, "tinker", {won: false}).score, 0);
-  assert.ok(place() > starting);
+  assert.equal(place(), starting, "a missed attempt costs no places");
+  assert.ok(scores().every(score => score === 0), "rivals score only on puzzles you have solved");
   const won = recordResult(progress, MONDAY, "tinker", {won: true, cost: 0});
   assert.ok(place() < 11);
   assert.equal(won.medal, "Silver");
@@ -161,4 +164,44 @@ test("full-pack streaks require every puzzle on consecutive days", () => {
   const tuesday = offsetDay(sunday, 2);
   win(tuesday);
   assert.equal(packStreak(progress, tuesday), 1);
+});
+
+test("a game added later does not break streaks from days before it joined", () => {
+  const progress = readProgress(null);
+  const tuesday = offsetDay(MONDAY, 1), wednesday = offsetDay(MONDAY, 2);
+  const later = {id: "later", name: "Later", icon: "✨", detail: "Joins on Wednesday", since: wednesday};
+  GAMES.push(later);
+  try {
+    assert.deepEqual(gamesOn(tuesday).map(game => game.id), GAMES.slice(0, -1).map(game => game.id));
+    assert.equal(gamesOn(wednesday).at(-1), later);
+    for (const date of [MONDAY, tuesday, wednesday]) {
+      for (const {id} of gamesOn(date)) recordResult(progress, date, id, {won: true, cost: 0});
+    }
+    assert.equal(packStreak(progress, wednesday), 3);
+    const thursday = offsetDay(wednesday, 1);
+    for (const {id} of gamesOn(thursday).slice(0, -1)) recordResult(progress, thursday, id, {won: true, cost: 0});
+    assert.equal(packStreak(progress, thursday), 0, "from its first day the new game is part of the pack");
+  } finally {
+    GAMES.pop();
+  }
+});
+
+test("every copy of the Daily game list matches GAMES", () => {
+  const ids = JSON.stringify(GAMES.map(game => game.id));
+  const read = path => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
+  const listIn = (text, pattern) => JSON.stringify(JSON.parse(pattern.exec(text)[1]));
+  assert.equal(listIn(read("public/daily/native.js"), /if \(!(\[[^\]]+\])\.includes\(game\)\)/), ids);
+  assert.equal(listIn(read("public/service-worker.js"), /first === "daily"\) return (\[[^\]]+\])/), ids);
+  const words = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+  for (const page of ["public/index.html", "public/daily/index.html"]) {
+    assert.match(read(page), new RegExp(`>${words[GAMES.length]} fresh puzzles every day\\.<`), page);
+  }
+});
+
+test("native.js and puzzles.mjs draw the same random numbers", () => {
+  for (const game of GAMES.map(game => game.id)) {
+    const mode = nativeMode(game, MONDAY), mine = mode.random("deck");
+    const shared = seededRandom(`nt-native-v1:${MONDAY}:${game}:deck`);
+    for (let draw = 0; draw < 20; draw++) assert.equal(mine(), shared());
+  }
 });

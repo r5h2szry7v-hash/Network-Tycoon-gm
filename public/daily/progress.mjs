@@ -2,6 +2,9 @@ import {offsetDay, seededRandom, shuffled} from "./puzzles.mjs";
 
 export const SAVE_KEY = "nt-daily-puzzle-pack-v1";
 export const CLOUD_ID = "dailyPuzzlePack";
+// The one list of Daily games. native.js and service-worker.js keep their own copy of the ids
+// (they are classic scripts); puzzles.test.mjs checks they match. A game added later carries
+// `since` (its first pack date) so that earlier days, which never offered it, still count as complete.
 export const GAMES = [
   {id: "match", name: "Match Garden", icon: "🌻", detail: "Find matching cards"},
   {id: "tinker", name: "Tinker Factory", icon: "⚙️", detail: "Build a marble machine"},
@@ -83,6 +86,11 @@ export function recordResult(progress, date, game, {won, cost}) {
   return day[game] = {attempts, won, score, medal, cookies};
 }
 
+// The games in the pack on `date`.
+export function gamesOn(date) {
+  return GAMES.filter(game => !game.since || game.since <= date);
+}
+
 export function streak(progress, date, game) {
   let cursor = progress.days[date]?.[game]?.won ? date : offsetDay(date, -1);
   let count = 0;
@@ -95,7 +103,7 @@ export function streak(progress, date, game) {
 
 export function packStreak(progress, date) {
   let count = 0;
-  for (let cursor = date; GAMES.every(({id}) => progress.days[cursor]?.[id]?.won === true); cursor = offsetDay(cursor, -1)) {
+  for (let cursor = date; gamesOn(cursor).every(({id}) => progress.days[cursor]?.[id]?.won === true); cursor = offsetDay(cursor, -1)) {
     count++;
   }
   return count;
@@ -122,9 +130,10 @@ export function leaderboard(progress, date) {
   const rivals = [...CAST, ...guests].map((entry, index) => {
     const ability = [0.86, 0.75, 0.79, 0.72, 0.68][index] ?? (0.37 + random() * 0.49);
     let score = 0;
+    // Rivals finish the puzzles you have solved, so a missed attempt never costs you places.
     for (const {id} of GAMES) {
       const round = 0.75 + random() * 0.50;
-      if (day?.[id]) score += Math.min(985, Math.round(1000 * ability * round));
+      if (day?.[id]?.won) score += Math.min(985, Math.round(1000 * ability * round));
     }
     return {...entry, score, cast: index < CAST.length, tie: random()};
   });

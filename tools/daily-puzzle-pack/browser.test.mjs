@@ -166,18 +166,15 @@ function mazeRoute(model) {
   return moves;
 }
 
-test("home tile opens a fresh Daily window with 15 avatars and the native game routes", {timeout:45000}, async () => {
+test("home tile opens the Daily Pack with 15 avatars and the native game routes", {timeout:45000}, async () => {
   const browser = await launch();
   try {
     const {page} = await frame(browser,{viewport:phone,reducedMotion:"reduce"});
     await page.goto(base + "/",{waitUntil:"domcontentloaded"});
-    const popupPromise = page.waitForEvent("popup");
-    await page.locator("#daily-open").click();
-    const pop = await popupPromise;
-    await pop.waitForURL(base + "/daily/");
-    assert.equal(new URL(page.url()).pathname,"/");
     assert.equal(await page.locator(".games .game").count(),8);
     assert.equal(await page.locator("#daily-games").count(),0);
+    await intoPack(page, page.locator("#daily-open"));
+    const pop = page;
     await pop.locator("#daily-avatar").click();
     assert.equal(await pop.locator("[data-avatar]").count(), 15);
     for (const label of ["Bear","Raccoon","Penguin","Hedgehog"]) await pop.getByRole("button",{name:label,exact:true}).waitFor();
@@ -198,17 +195,23 @@ test("native win and loss results animate the leaderboard for 1.7 seconds and pe
     await dashboard(page);
     await auditDashboard(page,"light desktop dashboard");
     await page.evaluate(keys=>keys.forEach(key=>localStorage.setItem(key,'{"oldCampaign":true}')),Object.values(campaign));
+    assert.equal(await page.locator(".dp-game.is-next").getAttribute("data-game"),"match");
+    assert.equal(await page.locator(".dp-streak").count(),0,"no streak chips before a first win");
     await choose(page,"tinker",monday);
     await page.locator("#run-button").click();
     await page.waitForFunction(({key,date})=>JSON.parse(localStorage.getItem(key))?.days[date]?.tinker?.won===false,{key:SAVE_KEY,date:monday});
     await intoPack(page,page.getByRole("link",{name:"Back to Daily Pack"}));
-    assert.match(await page.locator("#daily-rank").textContent(),/^Down/);
-    assert.ok((await page.evaluate(()=>window.rankAnimations)).some(([id,ms])=>id==="you"&&ms===1700));
+    assert.equal(await page.locator("#daily-rank").textContent(),"Solve a puzzle to place.");
+    assert.equal(await page.evaluate(()=>window.rankAnimations.length),0,"a missed attempt moves nobody");
+    assert.match(await page.locator("[data-game=tinker] .dp-game-detail").textContent(),/Retry available/);
     await choose(page,"match",monday);
     const faces = await winMatch(page);
     assert.equal(faces.length,16);
     assert.match(await page.locator("#daily-rank").textContent(),/^Up/);
+    assert.ok((await page.evaluate(()=>window.rankAnimations)).some(([id,ms])=>id==="you"&&ms===1700));
     assert.match(await page.locator("[data-game=match] .dp-streak").textContent(),/1-day/);
+    assert.match(await page.locator(".dp-game.is-won[data-game=match] .dp-medal").textContent(),/Gold|Silver|Bronze/);
+    assert.equal(await page.locator(".dp-game.is-next").getAttribute("data-game"),"tinker");
     assert.equal((await result(page,monday,"match")).attempts,1);
     await choose(page,"match",monday);
     assert.deepEqual(await winMatch(page),faces);

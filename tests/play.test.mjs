@@ -584,3 +584,42 @@ test("Network Tycoon: no story coach on the build and funding dialogs of a new S
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+// Great Flow: level 1 teaches the controls with no clock, and a Flow! press before the path is connected shows how far
+// the water got, marks where it stops and says so, instead of a silent shake while the timer runs.
+async function openFlowLevel(levelIndex) {
+  const save = levelIndex ? {greatFlowExpedition: JSON.stringify({coins: 0, levelIndex, unlockedLevel: levelIndex, economyVersion: 3, claimedCookieRewards: [...Array(levelIndex).keys()]})} : {};
+  const opened = await open("/flow/", save);
+  await opened.page.click(levelIndex ? "#resume-game-button" : "#new-game-button");
+  await opened.page.waitForTimeout(800);
+  return opened;
+}
+const flowCheck = page => page.evaluate(() => ({coach: document.getElementById("flow-coach").hidden ? "" : document.getElementById("flow-coach").textContent,
+  stop: document.querySelectorAll("#pipe-grid .flow-stop").length, timer: document.getElementById("timer-count").textContent}));
+
+test("Great Flow: level 1 has no timer and a how-to line until the first turn", async () => {
+  const {context, page, errors} = await openFlowLevel(0);
+  try {
+    assert.deepEqual(await flowCheck(page), {coach: "Tap pipes to turn them. Then press Flow!", stop: 0, timer: "No timer"});
+    await page.click("#test-button");
+    await page.waitForTimeout(1500);
+    assert.deepEqual(await flowCheck(page), {coach: "Water stops here. Keep turning pipes!", stop: 1, timer: "No timer"});
+    await page.click("#pipe-grid .pipe >> nth=0");
+    await page.waitForTimeout(300);
+    assert.deepEqual(await flowCheck(page), {coach: "", stop: 0, timer: "No timer"});
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Great Flow: a failed Flow! on a timed level marks where water stops and holds the clock while it plays", async () => {
+  const {context, page, errors} = await openFlowLevel(1);
+  try {
+    assert.equal((await flowCheck(page)).coach, "");
+    await page.click("#test-button");
+    const start = (await flowCheck(page)).timer;
+    await page.waitForTimeout(1500);
+    const shown = await flowCheck(page);
+    assert.deepEqual(shown, {coach: "Water stops here. Keep turning pipes!", stop: 1, timer: start});
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
