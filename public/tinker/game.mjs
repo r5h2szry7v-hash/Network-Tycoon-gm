@@ -133,7 +133,10 @@ const removeButton = document.getElementById("remove-button");
 const nextButton = document.getElementById("next-button");
 let selectedPart = "";
 let removeMode = false;
-let removingPart = false;
+let lastRemoved = null, undoTimer = 0, pressTimer = 0, pressCell = null, pressStart = null, suppressClickUntil = 0;
+const HOLD_TO_REMOVE_MS = 420;
+const undoToast = document.getElementById("undo-toast");
+const phoneLayout = window.matchMedia("(max-width: 600px)");
 let running = false;
 let solved = [];
 let levelIndex = dailyLevel;
@@ -925,10 +928,11 @@ function playTone(kind = "tap") {
     if (audioContext.state === "suspended") audioContext.resume();
     const osc = audioContext.createOscillator(), gain = audioContext.createGain();
     const now = audioContext.currentTime;
-    const tones = { tap: 440, place: 620, connect: 760, run: 360, hint: 520, win: 880 };
+    const tones = { tap: 440, place: 620, connect: 760, run: 360, hint: 520, win: 880, lift: 560 };
     osc.type = kind === "win" ? "sine" : "triangle";
     osc.frequency.setValueAtTime(tones[kind] || 440, now);
     if (kind === "win") osc.frequency.exponentialRampToValueAtTime(1175, now + .16);
+    if (kind === "lift") osc.frequency.exponentialRampToValueAtTime(300, now + .11);
     gain.gain.setValueAtTime(.0001, now);
     gain.gain.exponentialRampToValueAtTime(kind === "win" ? .08 : .035, now + .012);
     gain.gain.exponentialRampToValueAtTime(.0001, now + (kind === "win" ? .28 : .11));
@@ -1122,6 +1126,9 @@ function render() {
   document.getElementById("workshop-line").textContent = workshopLabel(levelIndex);
   document.getElementById("home-workshops-button").disabled = !hasSavedGame;
   app.classList.toggle("remove-mode-active",removeMode);
+  app.classList.toggle("is-early-level", levelIndex < 3);
+  if (app.dataset.missionLevel !== String(levelIndex)) { app.dataset.missionLevel = String(levelIndex); document.querySelector("#game-screen .mission").classList.remove("is-expanded"); }
+  if (lastRemoved && lastRemoved.level !== levelIndex) hideUndo();
   document.getElementById("resume-game-button").disabled = !hasSavedGame;
   document.getElementById("hint-button").disabled = running || hintCredits < 1;
   document.getElementById("hint-button").textContent = hintCredits ? "Use hint · " + hintCredits : "Hint · earn one";
@@ -1129,10 +1136,10 @@ function render() {
   document.getElementById("bolt-count").textContent = String(bolts);
   document.getElementById("header-bolt-count").textContent = String(bolts);
   document.getElementById("store-button-balance").textContent = bolts + " 🔩";
-  document.getElementById("store-button").disabled = running || removingPart || solved.includes(levelIndex);
+  document.getElementById("store-button").disabled = running || solved.includes(levelIndex);
   renderPartsStore();
-  document.getElementById("help-button").disabled = running || removingPart;
-  document.getElementById("parts-guide-tutorial").disabled = running || removingPart;
+  document.getElementById("help-button").disabled = running;
+  document.getElementById("parts-guide-tutorial").disabled = running;
   const current = level();
   const partCount = playerPartCount();
   const budgetReached = current.partBudget != null && partCount >= current.partBudget;
@@ -1141,6 +1148,8 @@ function render() {
     ? "Select a part, then tap a square. Tap a placed part to rotate."
     : "Precision build · " + partCount + " / " + current.partBudget + " parts used" + (current.targets?.length ? " · hit every ★" : "");
   document.getElementById("level-number").textContent = String(levelIndex + 1).padStart(2, "0");
+  document.getElementById("mission-level").textContent = String(levelIndex + 1).padStart(2, "0");
+  statusNode.dataset.budget = current.partBudget == null ? "" : partCount + "/" + current.partBudget + " parts";
   document.getElementById("mission-title").textContent = current.title;
   document.getElementById("mission-copy").textContent = current.copy;
   const badgeGoal = document.getElementById("badge-goal"), badgeHere = badgeFor(levelIndex);
@@ -1154,6 +1163,7 @@ function render() {
   const size = current.size || gridSizeForLevel(levelIndex);
   document.getElementById("board-size").textContent = size + " × " + size + " grid";
   board.replaceChildren();
+  board.style.setProperty("--board-min", (size * 46 + 44) + "px");
   const railWidth = window.matchMedia("(max-width: 540px)").matches ? 18 : 26;
   const header = document.createElement("div");
   header.className = "board-head";
@@ -1206,7 +1216,7 @@ function render() {
         cell.setAttribute("aria-label", "Row " + (row + 1) + ", column " + (col + 1) + ", " + PARTS[tile.type].name + ", bolted down");
       } else if (tile) {
         cell.innerHTML = iconFor(tile);
-        cell.setAttribute("aria-label", "Row " + (row + 1) + ", column " + (col + 1) + ", " + PARTS[tile.type].name + (removeMode ? ". Tap to break and return to tray." : ". Activate to rotate clockwise."));
+        cell.setAttribute("aria-label", "Row " + (row + 1) + ", column " + (col + 1) + ", " + PARTS[tile.type].name + (removeMode ? ". Activate to return it to the tray." : ". Activate to rotate clockwise. Hold, or press Delete, to remove."));
       } else {
         cell.setAttribute("aria-label", "Row " + (row + 1) + ", column " + (col + 1) + ", empty");
       }
@@ -1230,7 +1240,8 @@ function render() {
         cell.classList.add("checkpoint-cell");
         cell.setAttribute("aria-label", "Row " + (row + 1) + ", column " + (col + 1) + ", checkpoint " + (checkpointIndex + 1) + (tile ? ", " + PARTS[tile.type].name : ", empty"));
       }
-      if (visualChange?.index === index) cell.classList.add(visualChange.kind === "turn" ? "tile-turn" : "tile-enter");
+      if (visualChange?.index === index && visualChange.kind === "vacate") cell.insertAdjacentHTML("beforeend", '<span class="vacate-puff" aria-hidden="true"><i></i><i></i><i></i><i></i></span>');
+      else if (visualChange?.index === index) cell.classList.add(visualChange.kind === "turn" ? "tile-turn" : "tile-enter");
       rowNode.append(cell);
     }
     const exit = document.createElement("span");
@@ -1266,7 +1277,7 @@ function render() {
     button.className = "part";
     button.dataset.part = id;
     if (hintCue?.type === id && hintCue.index == null) button.classList.add("hint-target");
-    button.disabled = available <= 0 || running || removingPart || budgetReached;
+    button.disabled = available <= 0 || running || budgetReached;
     button.setAttribute("aria-pressed", String(selectedPart === id));
     button.setAttribute("aria-label", part.name + ", " + Math.max(0, available) + " available");
     button.innerHTML = part.symbol + '<span>' + part.name + '</span><span class="part-count">' + Math.max(0, available) + '</span>';
@@ -1279,15 +1290,17 @@ function render() {
   progress.textContent = solved.length + (solved.length === 1 ? " puzzle solved" : " puzzles solved") + (medalTotal ? " · " + medalTotal + " workshop medals" : "");
   progress.setAttribute("aria-label", progress.textContent);
   nextButton.hidden = !solved.includes(levelIndex);
-  runButton.disabled = running || removingPart;
-  resetButton.disabled = running || removingPart;
-  removeButton.disabled = running || removingPart;
-  nextButton.disabled = running || removingPart;
+  runButton.disabled = running;
+  resetButton.disabled = running;
+  removeButton.disabled = running;
+  nextButton.disabled = running;
   removeButton.setAttribute("aria-pressed", String(removeMode));
   removeButton.classList.toggle("remove-active",removeMode);
-  removeButton.textContent = removeMode ? "Tap a square to break" : "Remove part";
-  document.getElementById("selection-help").textContent = removeMode ? "Tap a highlighted part to break it and return it to the tray. Tap the button again to cancel." :
-    selectedPart ? PARTS[selectedPart].name + " selected. Tap empty squares to place more; tap placed parts to rotate; tap this part again to stop." : "Tap a part to place it. Tap a placed part to rotate.";
+  document.getElementById("remove-button-label").textContent = removeMode ? "Done" : "Remove";
+  removeButton.setAttribute("aria-label", removeMode ? "Done removing parts" : "Remove parts");
+  fitBoard();
+  document.getElementById("selection-help").textContent = removeMode ? "Tap any part marked ✕ to send it back to the tray. Tap Done when you're finished." :
+    selectedPart ? PARTS[selectedPart].name + " selected. Tap empty squares to place more; tap placed parts to rotate; tap this part again to stop." : "Tap a part to place it. Tap a placed part to rotate; hold it to remove.";
 }
 function clearTrace() {
   board.querySelectorAll(".cell").forEach(cell => { cell.classList.remove("is-lit", "is-missing", "failure-stop", "signal-lit", "bulb-lit"); cell.querySelector(".failure-stop-mark")?.remove(); });
@@ -1297,9 +1310,10 @@ function storePlacement(index, tile) {
   saveGame();
   render();
 }
-board.addEventListener("click", async event => {
+board.addEventListener("click", event => {
   const cell = event.target.closest(".cell");
-  if (!cell || cell.disabled || running || removingPart) return;
+  if (!cell || cell.disabled || running) return;
+  if (Date.now() < suppressClickUntil) return;
   stopFirstPuzzleDemo();
   const index = Number(cell.dataset.index);
   const existing = placements[index];
@@ -1307,38 +1321,10 @@ board.addEventListener("click", async event => {
   if (tunnel >= 0) { setStatus("That's a tunnel mouth. A marble rolling in pops out of the matching " + TUNNEL_MARKS[tunnel] + " tunnel. Tunnels can't hold parts."); return; }
   if (existing?.fixed) { setStatus("This " + PARTS[existing.type].name.toLowerCase() + " is bolted down. Build around it."); return; }
   if (removeMode) {
-    if (!existing) return;
-    removingPart = true;
-    removeButton.disabled = true;
-    runButton.disabled = true;
-    resetButton.disabled = true;
-    const reduced = document.documentElement.dataset.portfolioMotion === "reduce";
-    const hammer = document.createElement("span");
-    hammer.className = "remove-hammer";
-    hammer.textContent = "🔨";
-    hammer.setAttribute("aria-hidden","true");
-    cell.classList.remove("remove-target");
-    cell.classList.add("hammer-strike");
-    cell.append(hammer);
-    playTone("tap");
-    await wait(reduced ? 40 : 680);
-    if(cell.isConnected){
-      cell.classList.add("hammer-cracked");
-      const cracks=document.createElement("span");
-      cracks.className="remove-cracks";
-      cracks.setAttribute("aria-hidden","true");
-      cracks.innerHTML='<svg viewBox="0 0 100 100"><path d="M48 4 43 24 53 34 42 48 54 57 46 73 51 96M44 25 27 18 35 39 18 52 39 55M55 35 74 21 64 43 84 53 58 59M45 72 28 82 48 79 66 92"/></svg>';
-      cell.append(cracks);
-    }
-    await wait(reduced ? 20 : 520);
-    placements[index] = null;
-    hintCue = null;
-    visualChange = null;
-    clearTrace();
-    saveGame();
-    removingPart = false;
+    if (existing) { removePart(index); return; }
+    removeMode = false;
     render();
-    setStatus(PARTS[existing.type].name + " broken free and returned to your tray.");
+    setStatus("Done removing. " + (selectedPart ? "" : "Choose a part from the tray to keep building."));
     return;
   }
   if (existing) {
@@ -1380,18 +1366,192 @@ board.addEventListener("click", async event => {
 });
 partsNode.addEventListener("click", event => {
   const button = event.target.closest(".part");
-  if (!button || button.disabled || running || removingPart) return;
+  if (!button || button.disabled || running) return;
   stopFirstPuzzleDemo();
   selectedPart = selectedPart === button.dataset.part ? "" : button.dataset.part;
   removeMode = false;
   render();
 });
 removeButton.addEventListener("click", () => {
-  if (running || removingPart) return;
+  if (running) return;
+  if (!removeMode && playerPartCount() === 0) {
+    setStatus("Nothing to remove yet. Place a part first; later you can hold any part to take it off.");
+    return;
+  }
   removeMode = !removeMode;
   selectedPart = "";
   render();
+  setStatus(removeMode ? "Tap any part marked ✕ to send it back to the tray." : "Done removing.");
 });
+// Removing a part is instant: the bench updates at once while the part arcs back to its tray slot, so taps never wait on the animation.
+function motionReduced() {
+  const pref = document.documentElement.dataset.portfolioMotion;
+  return pref === "reduce" || (pref !== "full" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+function removePart(index) {
+  const tile = placements[index];
+  if (!tile || tile.fixed || running) return false;
+  const from = board.querySelector('.cell[data-index="' + index + '"]')?.getBoundingClientRect();
+  placements[index] = null;
+  hintCue = null;
+  visualChange = { index, kind: "vacate" };
+  lastRemoved = { index, level: levelIndex, tile: { type: tile.type, rotation: tile.rotation } };
+  if (removeMode && playerPartCount() === 0) removeMode = false;
+  playTone("lift");
+  try { navigator.vibrate?.(12); } catch {}
+  clearTrace();
+  saveGame();
+  render();
+  flyPartToTray(tile, from);
+  showUndo(PARTS[tile.type].name + " back in the tray");
+  setStatus(PARTS[tile.type].name + " back in the tray." + (removeMode ? " Tap another ✕ part, or Done." : ""));
+  return true;
+}
+function flyPartToTray(tile, from) {
+  const slot = partsNode.querySelector('.part[data-part="' + tile.type + '"]');
+  const catchIt = () => { if (!slot?.isConnected) return; slot.classList.remove("part-catch"); void slot.offsetWidth; slot.classList.add("part-catch"); };
+  if (!from || !slot || motionReduced() || !Element.prototype.animate) { catchIt(); return; }
+  const icon = slot.querySelector(".part-icon") || slot;
+  const to = icon.getBoundingClientRect();
+  const ghost = document.createElement("span");
+  ghost.className = "part-ghost";
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.innerHTML = iconFor(tile);
+  Object.assign(ghost.style, { left: from.left + "px", top: from.top + "px", width: from.width + "px", height: from.height + "px" });
+  app.append(ghost);
+  const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height / 2 - (from.top + from.height / 2);
+  const endScale = Math.max(.3, Math.min(1, (to.width * 1.5) / from.width));
+  const arc = Math.min(110, 40 + Math.hypot(dx, dy) * .22);
+  // Lift and wobble, then a parabola down into the tray slot.
+  const frames = [{ transform: "translate(0,0) scale(1) rotate(0deg)", offset: 0 }, { transform: "translate(0,-12px) scale(1.16) rotate(-7deg)", offset: .2 }];
+  for (let step = 1; step <= 8; step++) {
+    const t = step / 8, lift = 12 * (1 - t);
+    const x = dx * t, y = dy * t - arc * 4 * t * (1 - t) - lift, scale = 1.16 + (endScale - 1.16) * t;
+    frames.push({ transform: `translate(${x}px,${y}px) scale(${scale}) rotate(${(-7 + 16 * Math.sin(Math.PI * t)).toFixed(1)}deg)`, opacity: t > .85 ? .85 : 1, offset: .2 + .8 * t });
+  }
+  frames[frames.length - 1].transform = `translate(${dx}px,${dy}px) scale(${endScale}) rotate(0deg)`;
+  const flight = ghost.animate(frames, { duration: 560, easing: "cubic-bezier(.4,.05,.45,1)", fill: "forwards" });
+  const land = () => { ghost.remove(); catchIt(); };
+  flight.onfinish = land;
+  flight.oncancel = land;
+}
+function showUndo(message) {
+  document.getElementById("undo-copy").textContent = message;
+  undoToast.hidden = false;
+  undoToast.style.animation = "none"; void undoToast.offsetWidth; undoToast.style.animation = "";
+  window.clearTimeout(undoTimer);
+  undoTimer = window.setTimeout(hideUndo, 4500);
+}
+function hideUndo() {
+  window.clearTimeout(undoTimer);
+  undoToast.hidden = true;
+  lastRemoved = null;
+}
+document.getElementById("undo-button").addEventListener("click", () => {
+  const undo = lastRemoved;
+  hideUndo();
+  if (!undo || running || undo.level !== levelIndex || placements[undo.index]) return;
+  const current = level();
+  if ((current.partBudget != null && playerPartCount() >= current.partBudget) || !partAvailable(undo.tile.type, null)) {
+    setStatus("No spare " + PARTS[undo.tile.type].name.toLowerCase() + " to put back.", "error");
+    return;
+  }
+  placements[undo.index] = { type: undo.tile.type, rotation: undo.tile.rotation };
+  visualChange = { index: undo.index, kind: "place" };
+  playTone("place");
+  clearTrace();
+  saveGame();
+  render();
+  setStatus(PARTS[undo.tile.type].name + " put back where it was.");
+});
+// Hold a placed part to remove it, without switching modes. Right-click and Delete do the same.
+function cancelPress() {
+  window.clearTimeout(pressTimer);
+  pressCell?.classList.remove("press-arming");
+  pressCell?.querySelector(".press-ring")?.remove();
+  pressCell = null; pressStart = null;
+}
+board.addEventListener("pointerdown", event => {
+  cancelPress();
+  if (removeMode || running || (event.pointerType === "mouse" && event.button !== 0)) return;
+  const cell = event.target.closest(".cell");
+  const tile = cell && placements[Number(cell.dataset.index)];
+  if (!tile || tile.fixed) return;
+  pressCell = cell; pressStart = { x: event.clientX, y: event.clientY };
+  pressTimer = window.setTimeout(() => {
+    const index = Number(cell.dataset.index);
+    cancelPress();
+    suppressClickUntil = Date.now() + 700;
+    removePart(index);
+  }, HOLD_TO_REMOVE_MS);
+  // Show the ring only once it's clearly a hold, so ordinary taps stay quiet.
+  window.setTimeout(() => {
+    if (pressCell !== cell) return;
+    cell.classList.add("press-arming");
+    const ring = document.createElement("span");
+    ring.className = "press-ring"; ring.setAttribute("aria-hidden", "true");
+    ring.style.setProperty("--hold", (HOLD_TO_REMOVE_MS - 120) + "ms");
+    cell.append(ring);
+  }, 120);
+});
+board.addEventListener("pointermove", event => {
+  if (pressStart && Math.hypot(event.clientX - pressStart.x, event.clientY - pressStart.y) > 10) cancelPress();
+});
+["pointerup", "pointercancel", "pointerleave"].forEach(type => board.addEventListener(type, cancelPress));
+board.addEventListener("contextmenu", event => {
+  const cell = event.target.closest(".cell");
+  if (!cell) return;
+  event.preventDefault();
+  const tile = placements[Number(cell.dataset.index)];
+  if (Date.now() < suppressClickUntil || !tile || tile.fixed) { cancelPress(); return; }
+  cancelPress();
+  suppressClickUntil = Date.now() + 700;
+  removePart(Number(cell.dataset.index));
+});
+board.addEventListener("keydown", event => {
+  if (event.key !== "Delete" && event.key !== "Backspace") return;
+  const cell = event.target.closest(".cell");
+  if (!cell) return;
+  event.preventDefault();
+  const index = Number(cell.dataset.index);
+  if (removePart(index)) board.querySelector('.cell[data-index="' + index + '"]')?.focus();
+});
+// Phones: keep the docked tray's height in a CSS variable so the board can size to what's left, and open each puzzle with the board in view.
+function stickyHeaderHeight() {
+  const shell = document.querySelector(".portfolio-shell");
+  if (!shell) return 0;
+  const position = getComputedStyle(shell).position;
+  return position === "sticky" || position === "fixed" ? shell.offsetHeight : 0;
+}
+// On phones the mission copy is clamped; tapping the card shows all of it.
+document.querySelector("#game-screen .mission").addEventListener("click", event => {
+  if (!phoneLayout.matches) return;
+  const mission = event.currentTarget;
+  mission.classList.toggle("is-expanded");
+  fitBoard();
+});
+function syncDockHeight() {
+  const dock = document.getElementById("play-dock");
+  if (dock.offsetHeight) document.documentElement.style.setProperty("--tinker-dock-h", dock.offsetHeight + "px");
+  fitBoard();
+}
+// The board takes whatever height is left between the sticky site header, the mission card and the dock, but never shrinks squares below a comfortable tap size.
+function fitBoard() {
+  if (!phoneLayout.matches) { board.style.removeProperty("--board-fit"); return; }
+  const dock = document.getElementById("play-dock"), workbench = board.closest(".workbench");
+  if (!dock.offsetHeight || !workbench?.offsetHeight) return;
+  const chrome = workbench.offsetHeight - board.offsetHeight;
+  const room = window.innerHeight - dock.offsetHeight - stickyHeaderHeight() - chrome - 14;
+  board.style.setProperty("--board-fit", Math.max(0, Math.round(room + 16)) + "px");
+}
+if (window.ResizeObserver) new ResizeObserver(syncDockHeight).observe(document.getElementById("play-dock"));
+window.addEventListener("resize", syncDockHeight);
+function bringBoardIntoView() {
+  if (!phoneLayout.matches) return;
+  syncDockHeight();
+  const top = document.querySelector("#game-screen .workbench").getBoundingClientRect().top + window.scrollY - stickyHeaderHeight() - 6;
+  window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+}
 function wait(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 function playBoardIntro() {
   if (introCueLevel === levelIndex) return;
@@ -1448,6 +1608,8 @@ async function runMachine() {
   if (running) return;
   daily?.begin();
   stopFirstPuzzleDemo();
+  hideUndo();
+  cancelPress();
   running = true;
   clearTrace();
   app.classList.add("machine-running");
@@ -1594,6 +1756,7 @@ resetButton.addEventListener("click", () => {
   placements = Array(gridSizeForLevel(levelIndex) ** 2).fill(null);
   selectedPart = "";
   removeMode = false;
+  hideUndo();
   clearTrace();
   saveGame();
   render();
@@ -1618,7 +1781,8 @@ function showGame() {
   document.getElementById("home-screen").hidden = true;
   document.getElementById("game-screen").hidden = false;
   document.getElementById("home-button").hidden = false;
-  document.getElementById("mission-title").focus();
+  document.getElementById("mission-title").focus({ preventScroll: phoneLayout.matches });
+  bringBoardIntoView();
   playBoardIntro();
   playFirstPuzzleDemo();
   if (retroWorkshopRewards.length) {
@@ -1758,7 +1922,8 @@ function advancePuzzle() {
   saveGame();
   render();
   setStatus("A new workbench is ready. Follow the marble from START to the bell.");
-  document.getElementById("mission-title").focus();
+  document.getElementById("mission-title").focus({ preventScroll: phoneLayout.matches });
+  bringBoardIntoView();
   playBoardIntro();
   maybeShowMechanicIntro();
 }
@@ -1803,7 +1968,8 @@ function goToLevel(index) {
     setStatus(solved.includes(levelIndex) ? "A solved machine to tinker with again. Try it with fewer parts." : "Back to your latest workbench.");
   }
   if (document.getElementById("game-screen").hidden) { showGame(); return; }
-  document.getElementById("mission-title").focus();
+  document.getElementById("mission-title").focus({ preventScroll: phoneLayout.matches });
+  bringBoardIntoView();
   playBoardIntro();
   maybeShowMechanicIntro();
 }
@@ -1952,7 +2118,7 @@ function renderPartsStore() {
     buy.className = "button store-buy";
     buy.dataset.buyOffer = offerId;
     buy.textContent = purchased ? (purchased===offer.type ? "Bought this round" : "Purchase used") : offer.price + " bolts";
-    buy.disabled = running || removingPart || solved.includes(levelIndex) || !!purchased || bolts < offer.price;
+    buy.disabled = running || solved.includes(levelIndex) || !!purchased || bolts < offer.price;
     item.append(icon, copy, buy);
     list.append(item);
   });
@@ -1969,7 +2135,7 @@ function renderPartsStore() {
 }
 function buyPart(offerId) {
   const offer=STORE_OFFERS[offerId];
-  if (!offer || running || removingPart || solved.includes(levelIndex)) return;
+  if (!offer || running || solved.includes(levelIndex)) return;
   if (purchasedByLevel[levelIndex]) {
     document.getElementById("parts-store-status").textContent = "You’ve already bought one supply this round.";
     return;
@@ -2008,7 +2174,7 @@ document.getElementById("win-close").addEventListener("click", () => closeModal(
 document.getElementById("win-next").addEventListener("click", advancePuzzle);
 document.querySelectorAll("[data-close-modal]").forEach(button => button.addEventListener("click", () => closeModal(button.dataset.closeModal)));
 document.querySelectorAll(".home-modal").forEach(modal => modal.addEventListener("click", event => { if (event.target === modal) closeModal(modal.id); }));
-document.addEventListener("keydown", event => { if (event.key === "Escape") { const open = document.querySelector(".home-modal:not([hidden])"); if (open) closeModal(open.id); } });
+document.addEventListener("keydown", event => { if (event.key === "Escape") { const open = document.querySelector(".home-modal:not([hidden])"); if (open) closeModal(open.id); else if (removeMode) { removeMode = false; render(); setStatus("Done removing."); } } });
 nextButton.addEventListener("click", advancePuzzle);
 document.getElementById("workshops-button").addEventListener("click", openWorkshops);
 document.getElementById("home-workshops-button").addEventListener("click", openWorkshops);
