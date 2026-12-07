@@ -351,3 +351,75 @@ test("a completed pack spins and bursts once when the gold star enters view", {t
     assert.equal(await scene.evaluate(node => node.getAnimations({subtree:true}).length), 0);
   } finally { await browser.close(); }
 });
+
+// Twinkle Tangle's knot, solved by dragging lanterns where Mack's hints point.
+async function untieKnot(page) {
+  const point = p => page.evaluate(([x, y]) => {
+    const svg = document.getElementById("board"), pt = svg.createSVGPoint();
+    pt.x = x; pt.y = y;
+    const q = pt.matrixTransform(svg.getScreenCTM());
+    return [q.x, q.y];
+  }, p);
+  for (let i = 0; i < 40 && !(await page.evaluate(() => window.TwinkleTangle.state().won)); i++) {
+    const [from, to] = await page.evaluate(() => {
+      const s = window.TwinkleTangle.state(), h = window.TangleRules.hintFor(window.TangleRules.dailyLevel(s.daily), s.pos, []);
+      return [s.pos[h.i], h.to];
+    });
+    const [a, b] = [await point(from), await point(to)];
+    await page.mouse.move(...a);
+    await page.mouse.down();
+    for (let step = 1; step <= 10; step++) await page.mouse.move(a[0] + (b[0] - a[0]) * step / 10, a[1] + (b[1] - a[1]) * step / 10);
+    await page.mouse.up();
+  }
+  await page.locator("#win").waitFor({state: "visible"});
+}
+
+test("Twinkle Tangle joins the pack: one Midnight Knot counts for the pack and the festival", {timeout:60000}, async () => {
+  const browser = await launch();
+  const date = "2026-12-14";
+  try {
+    const {page} = await frame(browser, {dark:false, date, reducedMotion:"reduce"});
+    await page.emulateMedia({reducedMotion:"reduce"});
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await dashboard(page);
+    assert.equal(await page.locator(".dp-game").count(), 6);
+    assert.equal(await page.locator("#daily-tagline").textContent(), "Six fresh puzzles every day.");
+    assert.match(await page.locator("#daily-summary").textContent(), /^0\/6 solved/);
+
+    // A brand-new player: the pack's knot opens without the festival's level-5 lock or its map.
+    await choose(page, "tangle", date);
+    await page.waitForFunction(day => window.TwinkleTangle?.state()?.daily === day, date);
+    assert.equal(await page.locator("#levelsBtn").isVisible(), false);
+    assert.equal(await page.getByRole("link", {name: "Back to Daily Pack"}).count(), 1);
+    await untieKnot(page);
+    assert.equal(await page.locator("#nextBtn").textContent(), "Daily Pack →");
+    await intoPack(page, page.locator("#nextBtn"));
+    const won = await result(page, date, "tangle");
+    assert.ok(won.won && ["Gold", "Silver", "Bronze"].includes(won.medal));
+    assert.match(await page.locator("#daily-rank").textContent(), /^Up/);
+    assert.ok(await page.locator('.dp-game.is-won[data-game="tangle"]').count());
+    const festival = await page.evaluate(() => JSON.parse(localStorage.getItem("twinkleTangle")));
+    assert.deepEqual([festival.daily.last, festival.daily.streak, festival.level, festival.unlocked], [date, 1, 1, 1],
+      "the festival streak counts the night; the seasons are untouched");
+    assert.ok(festival.treats > 0);
+
+    // The other door: a festival solve of tonight's knot credits the pack.
+    await page.evaluate(key => {
+      const progress = JSON.parse(localStorage.getItem(key));
+      delete progress.days[Object.keys(progress.days)[0]].tangle;
+      localStorage.setItem(key, JSON.stringify(progress));
+      const save = JSON.parse(localStorage.getItem("twinkleTangle"));
+      Object.assign(save, {unlocked: 10, level: 10, daily: {last: "", streak: 0, best: 1, today: null}});
+      localStorage.setItem("twinkleTangle", JSON.stringify(save));
+    }, SAVE_KEY);
+    await page.goto(base + "/tangle/", {waitUntil: "domcontentloaded"});
+    await page.locator("#levelsBtn").click();
+    await page.locator("#dailyBtn").click();
+    await page.waitForFunction(day => window.TwinkleTangle?.state()?.daily === day, date);
+    await untieKnot(page);
+    assert.equal(await page.locator("#nextBtn").textContent(), "Back to the festival");
+    await page.waitForFunction(({key, day}) => JSON.parse(localStorage.getItem(key))?.days[day]?.tangle?.won === true, {key: SAVE_KEY, day: date});
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+});

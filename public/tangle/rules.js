@@ -124,6 +124,14 @@ function pawsFor(moves,par){
  if(moves<=par+Math.max(2,Math.ceil(par/2)))return 2;
  return 1;
 }
+// The Daily Puzzle Pack's cost for a solve (its score is 1000 less the cost, from 610 up): 3 paws is a
+// Gold 1000, 2 paws a Silver (cost 110-300) and 1 paw a Bronze (310-390), each lower for every move over par.
+function packCost(moves,par){
+ var over=Math.max(0,moves-par),slack=Math.max(2,Math.ceil(par/2));
+ if(over===0)return 0;
+ if(over<=slack)return Math.min(300,110+30*(over-1));
+ return Math.min(390,310+10*(over-slack-1));
+}
 // Tangles that involve lantern i: strand pairs where one strand ends at i, strands of i running through
 // another lantern, snagged or stretched, and other strands running through i. Moving only lantern i
 // changes only these, so the solvers below score a move as total - involved(before) + involved(after),
@@ -526,7 +534,7 @@ function recordWin(save,level,moves,paws){
 
 var api={BOARD:BOARD,LANTERN_R:LANTERN_R,HIT_R:HIT_R,MIN_DIST:MIN_DIST,EDGE_PAD:EDGE_PAD,TOUCH:TOUCH,SAVE_KEY:SAVE_KEY,SAVE_VERSION:SAVE_VERSION,
  rng:rng,segmentsCross:segmentsCross,crossings:crossings,countCrossings:countCrossings,distToSeg:distToSeg,clampToBoard:clampToBoard,fits:fits,
- placeLantern:placeLantern,pawsFor:pawsFor,estimatePar:estimatePar,bestMove:bestMove,involved:involved,rulesFor:rulesFor,tieKnots:tieKnots,OBSTACLE_GAP:OBSTACLE_GAP,addLevels:addLevels,getLevel:getLevel,levelCount:levelCount,SEASONS:SEASONS,seasonOf:seasonOf,
+ placeLantern:placeLantern,pawsFor:pawsFor,packCost:packCost,estimatePar:estimatePar,bestMove:bestMove,involved:involved,rulesFor:rulesFor,tieKnots:tieKnots,OBSTACLE_GAP:OBSTACLE_GAP,addLevels:addLevels,getLevel:getLevel,levelCount:levelCount,SEASONS:SEASONS,seasonOf:seasonOf,
  freshSave:freshSave,readSave:readSave,recordWin:recordWin,hintFor:hintFor,
  DAILY:DAILY,FESTIVAL_FILE:FESTIVAL_FILE,DAILY_POOL:DAILY_POOL,DAILY_SIZES:DAILY_SIZES,dailySize:dailySize,dayKey:dayKey,dayNumber:dayNumber,dailyLevel:dailyLevel,dailyStreak:dailyStreak,
  STICKERS:STICKERS,OUTFITS:OUTFITS,MILESTONE_TREATS:MILESTONE_TREATS,DAILY_TREATS:DAILY_TREATS,outfitById:outfitById,

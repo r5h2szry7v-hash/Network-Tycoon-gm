@@ -346,3 +346,19 @@ test("hints: following Mack's hints always untangles every level and Midnight Kn
   assert.ok(Math.max(...ratios) <= 3.5, "never far past par");
   assert.equal(R.hintFor(LEVELS[0], LEVELS[0].solved, []), null, "no hint once untangled");
 });
+
+test("a Daily Puzzle Pack solve earns the medal its paws do, and fewer points for every move over par", async () => {
+  const {readProgress, recordResult} = await import("../public/daily/progress.mjs");
+  const medal = {3: "Gold", 2: "Silver", 1: "Bronze"};
+  for (let par = 1; par <= 12; par++) {
+    let last = -1;
+    for (let moves = par; moves <= par + 40; moves++) {
+      const cost = R.packCost(moves, par);
+      assert.ok(cost >= last, `par ${par}, ${moves} moves: never cheaper for more moves`);
+      last = cost;
+      const result = recordResult(readProgress(null), "2026-12-08", "tangle", {won: true, cost});
+      assert.equal(result.medal, medal[R.pawsFor(moves, par)], `par ${par}, ${moves} moves`);
+    }
+  }
+  assert.equal(R.packCost(4, 4), 0);
+});

@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
-<head><script src="/color-mode.js"></script><link rel="manifest" href="/manifest.webmanifest?v=icons-6"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-v6.png"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=cookie-6"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32-v6.png">
+<head><script src="/color-mode.js"></script>
+<script src="/daily/native.js"></script><link rel="manifest" href="/manifest.webmanifest?v=icons-6"><link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-v6.png"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=cookie-6"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32-v6.png">
 <script src="/analytics.js"></script>
 <!-- Google Tag Manager -->
 <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!=='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-TS2V39LR');</script>
@@ -358,7 +359,7 @@ html.pref-reduced-motion .tt-petal,html.pref-reduced-motion .tt-float,html.pref-
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TS2V39LR" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- End Google Tag Manager (noscript) -->
 <header class="tt-top">
- <a class="tt-icon" href="/" aria-label="All games" title="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.8l8.5 6.7v8.2a1.4 1.4 0 0 1-1.4 1.4h-4.3v-6.3H9.2v6.3H4.9a1.4 1.4 0 0 1-1.4-1.4z"/></svg></a>
+ <a class="tt-icon" href="/" aria-label="All games" title="All games" data-daily-icon><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.8l8.5 6.7v8.2a1.4 1.4 0 0 1-1.4 1.4h-4.3v-6.3H9.2v6.3H4.9a1.4 1.4 0 0 1-1.4-1.4z"/></svg></a>
  <div class="tt-title"><h1 class="tt-name" style="margin:0;font-weight:400">Twinkle Tangle</h1><span class="tt-level" id="levelLabel">Spring</span></div>
  <button class="tt-icon" id="levelsBtn" type="button" aria-label="Festival map" title="Festival map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 3.8 6.6v13l5.2-2.1 6 2.1 5.2-2.1v-13L15 6.6z"/><path d="M9 4.5v13M15 6.6v13"/></svg><span class="tt-badge" id="mapBadge" hidden></span></button>
  <button class="tt-icon" id="settingsBtn" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.4 1.1.8-1.6 2.8-1.3-.6a7.8 7.8 0 0 1-1.6.9l-.2 1.4h-3.3l-.2-1.4a7.8 7.8 0 0 1-1.6-.9l-1.3.6-1.6-2.8 1.1-.8a7.5 7.5 0 0 1 0-1.8l-1.1-.8 1.6-2.8 1.3.6a7.8 7.8 0 0 1 1.6-.9l.2-1.4h3.3l.2 1.4a7.8 7.8 0 0 1 1.6.9l1.3-.6 1.6 2.8-1.1.8a7.5 7.5 0 0 1 0 1.8Z"/></svg></button>
@@ -477,6 +478,8 @@ var R=window.TangleRules,theme=window.TangleThemes.spring,NS="http://www.w3.org/
 var $=function(id){return document.getElementById(id)};
 var board=$("board"),strandsG=$("strands"),marksG=$("marks"),lanternsG=$("lanterns"),hintG=$("hint"),fxG=$("fx"),knotsG=$("knots"),obstaclesG=$("obstacles");
 var save=R.readSave(localStorage.getItem(R.SAVE_KEY));
+/* Opened from the Daily Puzzle Pack (/tangle/?pack=date): the pack's night of the Midnight Knot and nothing else. */
+var pack=window.NTDaily&&window.NTDaily.game==="tangle"?window.NTDaily:null;
 function persist(){try{localStorage.setItem(R.SAVE_KEY,JSON.stringify(save))}catch(e){}}
 function track(name,params){if(window.ntTrack)window.ntTrack(name,params)}
 function el(tag,attrs,parent){var n=document.createElementNS(NS,tag);for(var k in attrs)n.setAttribute(k,attrs[k]);if(parent)parent.appendChild(n);return n}
@@ -484,7 +487,7 @@ function el(tag,attrs,parent){var n=document.createElementNS(NS,tag);for(var k i
 /* Motion: the shared Motion setting wins; otherwise the device, unless the player ignores it here. */
 var motionQuery=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)");
 function sharedMotion(){try{return((JSON.parse(localStorage.getItem("portfolio.settings.v1")||"{}")||{}).accessibility||{}).motion||"system"}catch(e){return"system"}}
-function reduced(){var m=sharedMotion();if(m==="reduce")return true;if(m==="full")return false;return!!(motionQuery&&motionQuery.matches&&!save.ignoreDeviceReducedMotion)}
+function reduced(){var m=pack?pack.motion:sharedMotion();if(m==="reduce")return true;if(m==="full")return false;return!!(motionQuery&&motionQuery.matches&&!save.ignoreDeviceReducedMotion)}
 function applyMotion(){root.classList.toggle("pref-reduced-motion",reduced())}
 if(motionQuery&&motionQuery.addEventListener)motionQuery.addEventListener("change",applyMotion);
 document.addEventListener("portfolio:settings",applyMotion);
@@ -702,6 +705,7 @@ var LINES={
   pooch:[["Pooch","Yip! Is it party time yet?"],["Pooch","I helped tangle these. Sorry! Hee hee."],["Pooch","Do I look festive? I feel festive."],["Pooch","Belly rubs later, untangling now!"]]},
  daily:["Pooch","Tonight's Midnight Knot! A new one every night. Untie it to keep your streak."],
  dailyAgain:["Mack","You already untied tonight's knot. Play again just for fun!"],
+ packDaily:["Pooch","The Daily Pack's Midnight Knot! Untie it for a medal."],
  clear:["Mack","No more crossings! Lights on!"],
  clearAll:["Mack","All untangled! Lights on!"]
 };
@@ -813,7 +817,7 @@ function begin(level,cur){
  hintG.innerHTML="";
  var ideas=daily?[]:ideasOf(L),fresh=ideas.filter(function(m){return save.ideasSeen.indexOf(m)<0});
  $("ideaBtn").hidden=!ideas.length;
- if(daily){var d=save.daily.last===L.daily?LINES.dailyAgain:LINES.daily;say(d[0],d[1])}
+ if(daily){var d=save.daily.last===L.daily?LINES.dailyAgain:pack?LINES.packDaily:LINES.daily;say(d[0],d[1])}
  else if(n===1&&!save.introSeen){say(LINES.intro[0],LINES.intro[1]);showIntroHint()}
  else if(ideas.length){var tip=LINES.idea[(fresh[0]||ideas[(n-1)%ideas.length])];say(tip[0],tip[1])}
  else{var line=LINES.start[(n-1)%LINES.start.length];say(line[0],line[1])}
@@ -851,6 +855,8 @@ function noteStart(){
  track("game_start",{level:L.n});track("level_start",{level:L.n,par:L.par});
 }
 function storeProgress(){
+ // The pack keeps its knot apart, so a pack night never overwrites tonight's knot in the festival.
+ if(mode==="daily"&&pack){try{localStorage.setItem(pack.storage("knot"),JSON.stringify({pos:pos,moves:moves,v:R.DAILY.version}))}catch(e){}return}
  if(mode==="daily")save.daily.today={date:L.daily,pos:pos,moves:moves,v:R.DAILY.version};
  else save.current={level:L.n,pos:pos,moves:moves,knots:knots.slice()};
  persist();
@@ -964,7 +970,13 @@ function win(){
  if(won)return;won=true;clearTimeout(idleTimer);
  var n=L.n,paws=R.pawsFor(moves,L.par),firstTime=!save.best[n],seconds=levelStartedAt?Math.round((Date.now()-levelStartedAt)/1000):0,reward;
  if(mode==="daily"){
-  reward=R.dailyRewards(save,L.daily);persist();
+  // One knot, two doors: a solve counts for the festival streak and the pack alike when the pack's date is
+  // tonight's here (otherwise they are two different knots, and it counts only where it was played).
+  if(pack)pack.report(true,R.packCost(moves,L.par));
+  if(!pack||L.daily===R.dayKey())reward=R.dailyRewards(save,L.daily);
+  else reward={treats:0,stickers:[],streak:R.dailyStreak(save,R.dayKey()),again:true};
+  persist();
+  if(!pack)creditPack(L.daily,moves,L.par);
   track("daily_played",{kind:reward.again?"replay":"complete",moves:moves,seconds:seconds,paws:paws,par:L.par,streak:reward.streak});
  }else{
   // Rewards first: they compare this solve with the best so far.
@@ -1031,12 +1043,13 @@ function showWin(paws,reward){
  $("winPaws").classList.toggle("full",paws===3);
  $("winPaws").setAttribute("aria-label",paws+" out of 3 paws");
  var text="You did it in "+moves+(moves===1?" move":" moves")+"."+(paws<3?" Try it in "+L.par+(L.par===1?" move":" moves")+" for 3 paws.":"");
- if(daily)text+=reward.again?" Come back after midnight for a new knot.":" That's "+reward.streak+(reward.streak===1?" night":" nights in a row")+". A new knot ties itself at midnight.";
+ if(daily&&pack)text+=reward.again?"":" That's "+reward.streak+(reward.streak===1?" night":" nights in a row")+" in the festival too.";
+ else if(daily)text+=reward.again?" Come back after midnight for a new knot.":" That's "+reward.streak+(reward.streak===1?" night":" nights in a row")+". A new knot ties itself at midnight.";
  else text+=last?" Every light in town is shining. Happy festival!":(n===R.seasonOf(n).to?" "+R.seasonOf(n).name+" is all lit up! "+R.seasonOf(n+1).name+" is next.":"");
  $("winText").textContent=text;
  announce($("winTitle").textContent+" "+paws+(paws===1?" paw. ":" paws. ")+text);
  showRewards(reward);
- $("nextBtn").textContent=daily?"Back to the festival":last?"Festival map":"Next lights →";
+ $("nextBtn").textContent=pack?"Daily Pack →":daily?"Back to the festival":last?"Festival map":"Next lights →";
  card.querySelector(".portfolio-companion")&&card.querySelector(".portfolio-companion").remove();
  card.hidden=false;
  var line=daily?["Mack","Midnight knot, all undone. See you tomorrow night!"]:milestone?["Pooch","A milestone! There's a new sticker in your album."]:null;
@@ -1045,6 +1058,7 @@ function showWin(paws,reward){
  setTimeout(function(){$("pups").classList.remove("dance")},4000);
 }
 $("nextBtn").addEventListener("click",function(){
+ if(pack){pack.back();return}
  if(mode==="daily"){loadLevel(save.level,true);return}
  if(L.n>=levelTotal()){$("win").hidden=true;openLevels();return}
  loadLevel(L.n+1,false);
@@ -1116,16 +1130,35 @@ $("levelsBtn").addEventListener("click",openLevels);
 function dailyOpen(){return save.unlocked>R.DAILY.opensAfter}
 function dailyDone(){return save.daily.last===R.dayKey()}
 function updateBadge(){var on=dailyOpen()&&!dailyDone();$("mapBadge").hidden=!on;$("levelsBtn").setAttribute("aria-label","Festival map"+(on?" (tonight's Midnight Knot is ready)":""))}
-function startDaily(){
- var key=R.dayKey();loadingTo=-1;$("levelLabel").textContent="Tying tonight's knot…";
+function startDaily(key){
+ key=key||R.dayKey();loadingTo=-1;$("levelLabel").textContent="Tying tonight's knot…";
  loadScript(R.DAILY.theme,function(){return!!(window.TangleThemes&&window.TangleThemes[R.DAILY.id])}).catch(function(){}).then(function(){
   if(loadingTo!==-1)return;loadingTo=0;
-  var level=R.dailyLevel(key),t=save.daily.today;if(!level)return;
+  var level=R.dailyLevel(key),t=pack?packKnot():save.daily.today;if(!level)return;
+  if(pack){t=t&&{date:key,pos:t.pos,moves:t.moves,v:t.v};pack.begin()}
   /* Pick up tonight's knot where it was left, unless it was saved from an older kind of knot. */
   begin(level,t&&t.date===key&&t.v===R.DAILY.version&&t.pos.length===level.lanterns?{pos:t.pos,moves:t.moves,knots:[]}:null);
  });
 }
 $("dailyBtn").addEventListener("click",function(){if(!dailyOpen())return;$("mapDialog").close();startDaily()});
+/* A pack knot in progress, as storeProgress keeps it. */
+function packKnot(){
+ try{var t=JSON.parse(localStorage.getItem(pack.storage("knot")));return t&&Array.isArray(t.pos)&&t.pos.every(function(p){return Array.isArray(p)&&p.length===2&&p.every(isFinite)})?{pos:t.pos,moves:Math.max(0,t.moves|0),v:t.v|0}:null}catch(e){return null}
+}
+/* A festival solve of tonight's knot also counts in the Daily Puzzle Pack, when tonight is the pack's day too. */
+function creditPack(key,moves,par){
+ Promise.all([import("/daily/puzzles.mjs"),import("/daily/progress.mjs")]).then(function(m){
+  var P=m[1];
+  if(m[0].dayKey()!==key||!P.gamesOn(key).some(function(g){return g.id==="tangle"}))return;
+  var write=function(){
+   var progress=P.readProgress(localStorage.getItem(P.SAVE_KEY));
+   if(progress.days[key]&&progress.days[key].tangle&&progress.days[key].tangle.won)return;
+   P.recordResult(progress,key,"tangle",{won:true,cost:R.packCost(moves,par)});
+   try{localStorage.setItem(P.SAVE_KEY,JSON.stringify(progress))}catch(e){}
+  };
+  return navigator.locks?navigator.locks.request(P.SAVE_KEY,write):write();
+ }).catch(function(){});
+}
 
 /* Wardrobe: buy outfits with treats, then dress either pup. */
 var dressing="mack";
@@ -1200,14 +1233,15 @@ function fit(){
 if(window.ResizeObserver)new ResizeObserver(fit).observe($("boardWrap"));else addEventListener("resize",fit);
 
 applyMotion();applyEffects();fit();
-loadLevel(save.level,true);
+if(pack){$("levelsBtn").style.display="none";startDaily(pack.date)}
+else loadLevel(save.level,true);
 // Outfits bought earlier need festival.js to be drawn.
 if(dressedUp())festival().then(function(){dressPups(false)},function(){});
 /* Read-only view of the board for tests. */
 window.TwinkleTangle={state:function(){if(!L)return null;return{level:L.n,mode:mode,daily:L.daily||null,par:L.par,treats:save.treats,moves:moves,won:won,crossings:R.countCrossings(pos,edges,rules),knots:knots.slice(),pos:pos.map(function(p){return p.slice()})}}};
 })();
 </script>
-<script type="module">/* Shared settings and cloud save through the portfolio shell, without its top bar (this game keeps its own header). */import("/portfolio-shell.js").then(({mountPortfolioShell})=>mountPortfolioShell({gameId:"twinkleTangle",title:"Twinkle Tangle",bar:false,storageKeys:["twinkleTangle"]})).catch(()=>{})</script>
+<script type="module">/* Shared settings and cloud save through the portfolio shell, without its top bar (this game keeps its own header). */if(!window.NTDaily)import("/portfolio-shell.js").then(({mountPortfolioShell})=>mountPortfolioShell({gameId:"twinkleTangle",title:"Twinkle Tangle",bar:false,storageKeys:["twinkleTangle"]})).catch(()=>{})</script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("/service-worker.js", { scope: "/" }).catch(() => {}));
