@@ -59,13 +59,14 @@
       if (reported) return;
       reported = true;
       resultPending = resultPending.then(async () => {
-        const {SAVE_KEY, leaderboard, readProgress, recordResult} = await import("/daily/progress.mjs");
+        const {SAVE_KEY, leaderboard, readProgress, recordResult, resultEvents} = await import("/daily/progress.mjs");
         const save = () => {
           const progress = readProgress(local(SAVE_KEY));
           if (progress.days[date]?.[game]?.won) return;
           const before = leaderboard(progress, date);
           const result = recordResult(progress, date, game, {won, cost});
           try { localStorage.setItem(SAVE_KEY, JSON.stringify(progress)); } catch {}
+          for (const [name, params] of resultEvents(progress, date, game, result)) window.ntTrack?.(name, params);
           try {
             const key = "nt-daily-result";
             const previous = JSON.parse(sessionStorage.getItem(key));
@@ -84,6 +85,14 @@
   root.classList.toggle("dark-mode", dark);
   import("/cloud-save.js?v=portfolio-cloud-v1")
     .then(({startCloudSync}) => startCloudSync("dailyPuzzlePack", {showAccount: false})).catch(() => {});
+  // daily_pack start: this pack game was opened and isn't solved yet (analytics.js loads after this file).
+  document.addEventListener("DOMContentLoaded", () => {
+    import("/daily/progress.mjs").then(({SAVE_KEY, readProgress}) => {
+      if (!readProgress(local(SAVE_KEY)).days[date]?.[game]?.won) {
+        window.ntTrack?.("daily_pack", {kind: "start", level: window.NTDaily.tier + 1});
+      }
+    }).catch(() => {});
+  });
   document.addEventListener("DOMContentLoaded", () => {
     for (const home of document.querySelectorAll('a[href="/"]:not([data-nt-share])')) {
       home.href = "/daily/";

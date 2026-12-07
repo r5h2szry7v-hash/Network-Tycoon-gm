@@ -695,7 +695,7 @@ function hitCat(cat=null){
   const caughtTile=tileNodes.get(key(player.x,player.y));if(caughtTile){const burst=document.createElement("span");burst.className="catch-burst";burst.textContent="💫";caughtTile.append(burst);setTimeout(()=>burst.remove(),620)}
   stopMovement();$("maze").classList.remove("shake");void $("maze").offsetWidth;$("maze").classList.add("shake");
   const finalCatch=lives<=0;$("status-message").textContent=finalCatch?"Caught! The cats got you.":"Boop! Back to the starting paw.";
-  if(finalCatch){const earned=Math.ceil(collected/2);prefs.biscuits=(prefs.biscuits||0)+earned;let gift=false;if(!prefs.charges.splash&&prefs.biscuits<E.PRICES.splash){prefs.charges.splash=1;gift=true}lastResult={won:false,level,earned,gift,collected};window.ntTrack?.("level_fail",{level,collected,seconds:Math.round(levelPlayMs/1000)});daily?.report(false);runActive=false;prefs.savedRun=null;running=false;setPaused(false);clearInterval(catTimer);clearToyDecoy()}else{setPaused(true,"catch")}
+  if(finalCatch){const earned=Math.ceil(collected/2);prefs.biscuits=(prefs.biscuits||0)+earned;let gift=false;if(!prefs.charges.splash&&prefs.biscuits<E.PRICES.splash){prefs.charges.splash=1;gift=true}lastResult={won:false,level,earned,gift,collected};window.ntTrack?.("level_fail",{level,seconds:Math.round(levelPlayMs/1000)});daily?.report(false);runActive=false;prefs.savedRun=null;running=false;setPaused(false);clearInterval(catTimer);clearToyDecoy()}else{setPaused(true,"catch")}
   render();save();clearTimeout(catchTimer);showCatchInterlude(cat,finalCatch);
 }
 // Puppy mode catch: no heart lost and no restart. The cat bounces to a far corner of the maze for a moment.

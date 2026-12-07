@@ -1152,8 +1152,9 @@ function creditPack(key,moves,par){
   var write=function(){
    var progress=P.readProgress(localStorage.getItem(P.SAVE_KEY));
    if(progress.days[key]&&progress.days[key].tangle&&progress.days[key].tangle.won)return;
-   P.recordResult(progress,key,"tangle",{won:true,cost:R.packCost(moves,par)});
+   var result=P.recordResult(progress,key,"tangle",{won:true,cost:R.packCost(moves,par)});
    try{localStorage.setItem(P.SAVE_KEY,JSON.stringify(progress))}catch(e){}
+   P.resultEvents(progress,key,"tangle",result).forEach(function(e){track(e[0],e[1])});
   };
   return navigator.locks?navigator.locks.request(P.SAVE_KEY,write):write();
  }).catch(function(){});

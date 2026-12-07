@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import {dayKey, dayTier, offsetDay, seededRandom} from "../../public/daily/puzzles.mjs";
-import {AVATARS, GAMES, dayTotals, gamesOn, leaderboard, mergeProgress, packStreak, readProgress, recordResult, streak} from "../../public/daily/progress.mjs";
+import {AVATARS, GAMES, dayTotals, gamesOn, leaderboard, mergeProgress, packStreak, readProgress, recordResult, resultEvents, streak} from "../../public/daily/progress.mjs";
 import {flowFixture, matchFixture, nativeMode, pawsFixture, rescueFixture, tinkerFixture} from "./native-fixtures.mjs";
 
 const MONDAY = "2026-11-30";
@@ -218,4 +218,21 @@ test("Twinkle Tangle joins the pack on its start date without breaking streaks",
   const next = offsetDay(tangle.since, 1);
   for (const {id} of gamesOn(next)) if (id !== "tangle") recordResult(progress, next, id, {won: true, cost: 0});
   assert.equal(packStreak(progress, next), 0);
+});
+
+test("daily_pack events: a miss, a solve, and the solve that completes the pack", () => {
+  const progress = readProgress(null), saturday = "2026-12-05";
+  const miss = recordResult(progress, saturday, "flow", {won:false, cost:0});
+  assert.deepEqual(resultEvents(progress, saturday, "flow", miss),
+    [["daily_pack", {kind:"miss", level:6, attempts:1, how:undefined}]]);
+  const [last, ...rest] = gamesOn(saturday).map(({id}) => id).filter(id => id !== "flow");
+  for (const id of rest) recordResult(progress, saturday, id, {won:true, cost:0});
+  const solve = recordResult(progress, saturday, "flow", {won:true, cost:200});
+  assert.deepEqual(resultEvents(progress, saturday, "flow", solve),
+    [["daily_pack", {kind:"solve", level:6, attempts:2, how:"bronze"}]], "not complete while a game is left");
+  const finish = recordResult(progress, saturday, last, {won:true, cost:0});
+  assert.deepEqual(resultEvents(progress, saturday, last, finish), [
+    ["daily_pack", {kind:"solve", level:6, attempts:1, how:"gold"}],
+    ["daily_pack", {kind:"complete", level:6, streak:1}]
+  ]);
 });
