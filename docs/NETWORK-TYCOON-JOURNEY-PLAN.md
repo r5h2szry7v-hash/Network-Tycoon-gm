@@ -187,6 +187,10 @@ Branch: `feat/tycoon-journey-2-stops`
 
 Carried over from Phase 2: reword the short message shown after a choice in plain words for kids.
 
+Gary decided (2026-12-07): two named rivals, Penny Pinch (Budget Broadband, Act 2) and Baron Von Fiber (the fiber
+company, Act 4), friendly-smug and never mean; the act titles and cast as drafted below; the yearly fork merges into
+an act end when they fall within 2 months; keep the names "Next stop" and "Journal".
+
 Branch: `feat/tycoon-journey-3-acts`
 
 Replace the 18 number goals (`storyChapters` in `app.js`) with four acts. Each chapter is a short chain of story stops
@@ -467,6 +471,7 @@ every phase.
 | 0 | none (`road_action` kinds `journey_on` / `journey_off` reuse `kind`) | none |
 | 1 | new events `stop_shown`, `stop_choice` in the trigger; new variables `DLV - nt_lane`, `DLV - nt_choice` and tag rows `lane`, `choice` | `lane`, `choice` |
 | 2 | none (`stop_choice` gains choice value `drive_on`; same event and param) | none |
+| 3 | none (new values only: `stop_shown` kind `intro`, `road_action` kinds `act_1_done` … `act_4_done`, `story_done`, `story_free`, and story `stop_choice` choices) | none |
 
 **Steps when it's time.**
 1. In Tag Manager, open container `GTM-TS2V39LR`. In Chrome, also tick "Inherited access" in the account filter, or

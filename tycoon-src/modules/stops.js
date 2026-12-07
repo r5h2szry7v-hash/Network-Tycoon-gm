@@ -57,7 +57,8 @@ function jdHarvest(s,open,type){
  return list;
 }
 // Who is asking: a neighbor's portrait, the rival's badge, or Mack or Pooch.
-function jdFace(s){const p=s.who?tfPerson(s.who):null;if(p)return tfFace(p,56);if(s.kind==='rival')return `<span class="jd-rival" style="background:${rrColor()}" aria-hidden="true">🪧</span>`;const pup=s.lane==='urgent'||s.kind==='cash'?'Mack':'Pooch';return `<img class="jd-pup" src="${ntPups[pup]}" alt="" width="56" height="56">`;}
+// The face for a stop (Phase 3: neighbors, the named rivals, Mack or Pooch; see acts.js).
+function jdFace(s){return jdFaceFor(s);}
 // The scene's words and choices for a stop. Returns {place, line, quotes, choices, driveLabel}.
 function jdSceneInfo(s){
  const place=s.districtId?byId(s.districtId)?.name??'':'',e=game.pendingDecision,quotes=(s.letters??[]).map(l=>({who:tfPerson(l.who),t:tfLine(l)}));
@@ -67,13 +68,14 @@ function jdSceneInfo(s){
  else if(s.kind==='offer'){const a=(game.boardAlerts??[]).find(x=>x.id===s.alertId);line=typed(a?.type)??a?.description??line;const keep=game.pendingDecision;choices=jdHarvest(s,()=>openBoardAlert(s.alertId),a?.type);if(!keep&&game.pendingDecision?.id===s.alertId)game.pendingDecision=null;}
  else if(s.kind==='recruit')choices=jdHarvest(s,()=>presentPendingRecruitmentOffer(),'recruit');
  else if(s.kind==='infra')choices=jdHarvest(s,()=>presentPendingInfrastructureUpgradeOffer(),'infra');
- else if(s.kind==='townhall'){const st=(game.communityStories??[]).find(x=>x.id===s.storyId);line=st?`${st.resident} (${(st.role??'a neighbor').toLowerCase()}) says: ${st.description}`:`A neighbor has an idea for ${place||'the neighborhood'}.`;choices=jdHarvest(s,()=>showCommunityStories(),'townhall');}
+ else if(s.kind==='townhall'){const st=(game.communityStories??[]).find(x=>x.id===s.storyId),v=st&&jdTownHallVoice(st);if(v)s.who=v.id;line=st?(v?`${v.short} says: “${st.description} Can you help? There’s a Town Hall vote.”`:`${st.resident} (${(st.role??'a neighbor').toLowerCase()}) says: ${st.description}`):`A neighbor has an idea for ${place||'the neighborhood'}.`;choices=jdHarvest(s,()=>showCommunityStories(),'townhall');}
  else if(s.kind==='letter'){const l=s.letter,p=tfPerson(l.who);line=tfLine(l);choices=tfActions(l).map(a=>({label:a.label,effect:'',cost:null,disabled:a.disabled,acted:true,pick:'help',run:()=>{l.read=true;save();a.run();}}));choices.push({label:`💌 Thanks, ${p.short}!`,effect:'Put the letter in the Journal',cost:null,acted:false,pick:'thanks',run:()=>{l.read=true;save();rvRenderTray();}});}
- else if(s.kind==='rival'){let cost=null;try{cost=billboardAnswerCost(game,s.districtId);}catch{}if(cost!==null)choices=[{label:'🤝 Neighbor deal: take it down',effect:'Neighbors stay with you',cost:money(cost),disabled:!canFundPurchase(cost),acted:true,pick:'answer',run:()=>rrAnswer(s.districtId)}];}
+ else if(s.kind==='rival'){const rp=JD_RIVALS[rrRival()?.id??''];if(rp)line=`${rp.name} says: ${rp.says} ${line}`;let cost=null;try{cost=billboardAnswerCost(game,s.districtId);}catch{}if(cost!==null)choices=[{label:'🤝 Neighbor deal: take it down',effect:'Neighbors stay with you',cost:money(cost),disabled:!canFundPurchase(cost),acted:true,pick:'answer',run:()=>rrAnswer(s.districtId)}];}
  else if(s.kind==='speed'){const top=wantingNeighborhoods()[0],n=wantingNeighborhoods().length;line=n?`Everyone is online at once! ${n===1?'One neighborhood wants':`${n} neighborhoods want`} more speed.`:'Everyone is online at once, and your network kept up!';let cost=null;if(top)try{cost=tuneUpCost(game,top.id);}catch{}
   if(top&&cost!==null)choices.push({label:`📶 Tune-Up ${byId(top.id)?.name??''}`,effect:'The quick fix for the slowest place',cost:money(cost),disabled:!canFundPurchase(cost),acted:true,pick:'tuneup',district:top.id,run:()=>{game.pendingSpeedWave=null;doTuneUp(top.id);}});
   choices.push({label:'🗺 See every neighborhood',effect:'Pick Tune-Ups or Fast Fiber',cost:null,acted:false,pick:'look',run:()=>presentSpeedWave()});}
  else if(s.kind==='acq')choices=[{label:'🏢 Look at the offer',effect:'See the price and what you’d get',cost:null,acted:false,pick:'look',run:()=>presentPendingAcquisitionNotice()}];
+ else if((s.kind==='story'||s.kind==='intro')&&jdStoryNow()){const x=jdStoryScene(s);return {place,line:x.line,quotes,choices:x.choices,driveLabel:x.driveLabel,mackDrive:false,eyebrow:x.eyebrow,goal:x.goal,heading:x.heading};}
  else if(s.kind==='story')choices=[{label:'📖 Start the next chapter',effect:'At the depot',cost:null,acted:false,pick:'story',run:()=>{ntShow('depot');rvRoot.querySelector('.dp-main').scrollTop=0;}}];
  else if(s.kind==='cash')choices=[{label:'🏦 Visit the money room',effect:'Change prices or borrow a little',cost:null,acted:false,pick:'money',run:()=>{ntShow('depot');dpOpenRoom('money');}}];
  const mackDrive=!choices.some(c=>c.mack)&&!['crisis','story','letter','cash'].includes(s.kind);
@@ -83,12 +85,12 @@ function jdSceneInfo(s){
 // Opens the stop scene for the active stop (pulled over, or tapped on the tray, sign or screen-reader list).
 function jdShowScene(s){
  if(!s||ntScreen!=='road')return;jdCloseScene(false);rvCloseCard();tfCloseLetter();
- const info=jdSceneInfo(s),j=jdState(game);j.opened=s.key;jdSceneStop={...s,info};
+ const info=jdSceneInfo(s),j=jdState(game),tip=jdTip(s,{letter:'letter',speed:'speed',rival:'rival',intro:'intro'}[s.kind],info.mackDrive||s.lane==='urgent');j.opened=s.key;jdSceneStop={...s,info};
  jdSceneOpener=document.activeElement&&document.activeElement!==document.body?document.activeElement:null;
  const el=document.createElement('div');el.className='jd-scene';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','jd-scene-title');el.tabIndex=-1;
- const cost=c=>c.cost?`<b class="jd-cost">${escapeHtml(c.cost)}</b>`:'<b class="jd-cost free">Free</b>';
- el.innerHTML=`<div class="jd-scene-head"><span class="jd-face">${jdFace(s)}</span><span><small>${s.icon} Next stop${info.place?` · ${escapeHtml(info.place)}`:''}</small><strong id="jd-scene-title">${escapeHtml(s.title)}</strong></span></div>
- ${info.line?`<p class="jd-line">${escapeHtml(info.line)}</p>`:''}${info.quotes.map(q=>`<p class="jd-quote">${q.who?tfFace(q.who,22):''}<span>${escapeHtml(q.t)}</span></p>`).join('')}
+ const cost=c=>c.plain?'':c.cost?`<b class="jd-cost">${escapeHtml(c.cost)}</b>`:'<b class="jd-cost free">Free</b>';
+ el.innerHTML=`<div class="jd-scene-head"><span class="jd-face">${jdFace(s)}</span><span><small>${info.eyebrow?escapeHtml(info.eyebrow):`${s.icon} Next stop${info.place?` · ${escapeHtml(info.place)}`:''}`}</small><strong id="jd-scene-title">${escapeHtml(s.title)}</strong></span></div>
+ ${info.line?`<p class="jd-line">${escapeHtml(info.line)}</p>`:''}${info.goal?`<div class="jd-goal"><span><b>🎯 ${escapeHtml(info.goal.text)}</b><small>${info.goal.value.toLocaleString('en-US')} of ${info.goal.target.toLocaleString('en-US')}</small></span><i role="progressbar" aria-label="Goal progress" aria-valuemin="0" aria-valuemax="${info.goal.target}" aria-valuenow="${info.goal.value}"><b style="width:${Math.round(info.goal.value/info.goal.target*100)}%"></b></i></div>`:''}${tip?`<p class="jd-tip"><img src="${ntPups.Mack}" alt="" width="22" height="22"><span><b>Mack’s tip:</b> ${escapeHtml(tip)}</span></p>`:''}${info.heading?`<p class="jd-ask">${escapeHtml(info.heading)}</p>`:''}${info.quotes.map(q=>`<p class="jd-quote">${q.who?tfFace(q.who,22):''}<span>${escapeHtml(q.t)}</span></p>`).join('')}
  <div class="jd-choices">${info.choices.map((c,i)=>`<button type="button" data-jd-choice="${i}"${c.disabled?' disabled':''}><span><strong>${escapeHtml(c.label)}</strong>${c.effect?`<small>${escapeHtml(c.effect)}</small>`:''}</span>${cost(c)}${c.mack?'<em>🐾 Mack’s pick</em>':''}</button>`).join('')}</div>
  <button type="button" class="jd-drive" data-jd-drive>${escapeHtml(info.driveLabel)}${info.mackDrive?'<em>🐾 Mack’s pick</em>':''}</button>`;
  el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();jdDriveOn();}else if(e.key==='Tab'){const f=[...el.querySelectorAll('button:not([disabled])')];if(!f.length)return;const a=f.indexOf(document.activeElement);if(e.shiftKey&&a<=0){e.preventDefault();f.at(-1).focus();}else if(!e.shiftKey&&a===f.length-1){e.preventDefault();f[0].focus();}}});
@@ -100,11 +102,11 @@ function jdCloseScene(restore=true){const el=rvRoot?.querySelector('.jd-scene');
 // A choice: remember it (for the callback and stop_choice), close the sheet, run today's code for it.
 function jdChoose(s,c){
  const j=jdState(game);j.opened=s.key;j.pick={key:s.key,choice:c.pick??'answered',acted:Boolean(c.acted),district:c.district??s.districtId};j.passed??={};j.passed[s.key]=jdWeek();save();
- jdCloseScene();jdQuickPay=true;try{c.run();}catch(err){toast(err.message);}finally{jdQuickPay=false;}
+ jdCloseScene();jdQuickPay=true;try{c.run();jdResult(s,c);}catch(err){toast(err.message);}finally{jdQuickPay=false;}
  rvRenderTray();rvRenderHud();
 }
 // Drive on: the stop stays as the Next stop (tap the chip or the sign any time); no more pulling over for it.
-function jdDriveOn(){const s=jdSceneStop;if(!s){jdCloseScene();return;}const j=jdState(game);j.passed??={};j.passed[s.key]=jdWeek();save();ntEvent('stop_choice',{kind:s.kind,how:'player',choice:'drive_on'});jdCloseScene();}
+function jdDriveOn(){const s=jdSceneStop;if(!s){jdCloseScene();return;}const j=jdState(game);j.passed??={};j.passed[s.key]=jdWeek();if(s.kind==='intro')j.done[s.key]=game.month;save();ntEvent('stop_choice',{kind:s.kind,how:'player',choice:'drive_on'});jdCloseScene();}
 // ----- On the road: the signpost lot, slowing down and pulling over ----------------------------
 // Picks the lot the stop's signpost stands on: one already up the road (so nothing pops in close by), preferably
 // one that already shows the stop's neighborhood; urgent stops must be reached before the month ends.
@@ -170,7 +172,7 @@ html[data-portfolio-motion=reduce] .jd-scene{animation:none}
 .jd-face img,.jd-face svg{width:56px;height:56px;border-radius:50%;background:#f4ead2;border:2.5px solid #4b3a2f;box-sizing:border-box}
 .jd-face .jd-pup{object-fit:contain;padding:2px}
 .jd-rival{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;border:2.5px solid #4b3a2f;font-size:26px;box-sizing:border-box}
-.jd-line{margin:10px 2px 8px;font:600 14px/1.45 system-ui;color:#3d4a52}
+.jd-line{margin:10px 2px 8px;font:600 14px/1.45 system-ui;color:#3d4a52}.jd-goal{display:grid;gap:5px;margin:4px 2px 10px;padding:8px 10px;border-radius:12px;background:#fff3d6;color:#5f4a1f}.jd-goal>span{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.jd-goal b{font:800 14px/1.3 system-ui}.jd-goal small{font:700 12px/1.3 system-ui;color:#6b5428;white-space:nowrap}.jd-goal i{display:block;height:8px;border-radius:4px;background:#f0dfb5;overflow:hidden}.jd-goal i b{display:block;height:100%;background:#1d9e75;border-radius:4px}.jd-tip{display:flex;gap:8px;align-items:flex-start;margin:2px 2px 10px;padding:7px 9px;border-radius:12px;background:#eaf4f1;font:500 13px/1.4 system-ui;color:#24433c}.jd-tip img{flex:none;border-radius:50%}.jd-ask{margin:2px 2px 8px;font:800 13px/1.3 system-ui;color:#5f4a1f;letter-spacing:.01em}
 .jd-quote{display:flex;gap:8px;align-items:flex-start;margin:6px 2px 8px;font:500 14px/1.5 Georgia,'Times New Roman',serif;color:#3a2f1c}
 .jd-quote svg,.jd-quote img{flex:0 0 22px;width:22px;height:22px;border-radius:50%}
 .jd-choices{display:grid;gap:7px;margin-top:8px}
@@ -187,7 +189,7 @@ html[data-portfolio-motion=reduce] .jd-scene{animation:none}
 html.dark-mode .jd-scene{background:#22312f;border-color:#3d5450;color:#eef4f5}
 html.dark-mode .jd-scene-head small{color:#e2cfa4}
 html.dark-mode .jd-scene-head strong{color:#f3f7f6}
-html.dark-mode .jd-line{color:#c9d6da}
+html.dark-mode .jd-line{color:#c9d6da}html.dark-mode .jd-goal{background:#3a3424;color:#f3e6c4}html.dark-mode .jd-goal small{color:#e2cfa4}html.dark-mode .jd-goal i{background:#4d4530}html.dark-mode .jd-tip{background:#2b403c;color:#d9ece7}html.dark-mode .jd-ask{color:#e2cfa4}
 html.dark-mode .jd-quote{color:#f3ead2}
 html.dark-mode .jd-choices button{background:#2b3d3a;border-color:#4a625d;color:#eef4f5}
 html.dark-mode .jd-choices small{color:#bccbcd}

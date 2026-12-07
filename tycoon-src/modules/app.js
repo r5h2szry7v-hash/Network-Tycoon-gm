@@ -546,7 +546,8 @@ function renderStoryCampaign(){
  const state=game.storyCampaign;
  // Saves made before the regional story existed finished the three chapter opening arc.
  if(state.complete&&!state.storyTwoStarted){state.complete=false;state.firstStoryComplete=true;state.chapter=3;save();}
- if(state.firstStoryComplete&&!state.storyTwoStarted){
+ // With the Journey switch on there is no "Story One complete" screen: chapter 3's thanks leads straight into chapter 4.
+ if(state.firstStoryComplete&&!state.storyTwoStarted&&!jdOn){
   card.className='story-campaign-card is-finished';
   card.innerHTML='<div class="story-card-icon" aria-hidden="true">🏆</div><div class="story-card-copy"><span class="eyebrow">STORY ONE COMPLETE</span><h3>The town is connected!</h3><p>You built the foundation. Choose whether to continue the regional story or keep building freely.</p></div><div class="story-card-action story-choice-actions"><button class="story-continue" type="button" data-story-next>Begin the next story <span>→</span></button><button class="secondary-button" type="button" data-story-free>Enter free build</button></div>';
   card.querySelector('[data-story-next]').addEventListener('click',()=>{tickStoryPlaytime();state.chapter=4;state.storyTwoStarted=true;state.profitStreakMonths=0;save();renderStoryCampaign();renderStoryCoach();});
@@ -563,11 +564,11 @@ function renderStoryCampaign(){
   focusStoryContinuePrompt(card,'stories-complete');
   return;
  }
- const stats=storyStats(),chapterNumber=Math.max(1,Math.min(storyChapters.length,state.chapter??1)),index=chapterNumber-1,chapter=storyChapters[index],value=chapter.measure(stats),complete=value>=chapter.target,percent=Math.min(100,Math.round(value/chapter.target*100)),arc=index<3?'STORY ONE · FIRST CONNECTIONS':'STORY TWO · THE REGIONAL NETWORK';
+ const stats=storyStats(),chapterNumber=Math.max(1,Math.min(storyChapters.length,state.chapter??1)),index=chapterNumber-1,chapter=storyChapters[index],value=chapter.measure(stats),complete=value>=chapter.target,percent=Math.min(100,Math.round(value/chapter.target*100)),arc=jdOn?`ACT ${jdActOf(chapterNumber).n} · ${jdActOf(chapterNumber).title.toUpperCase()}`:index<3?'STORY ONE · FIRST CONNECTIONS':'STORY TWO · THE REGIONAL NETWORK';
  if(complete)trackStoryChapterGoal(state,chapterNumber);
- if(state.storyTwoStarted&&storyChapterGuidance[chapterNumber]&&state.chapterGuideSeen!==chapterNumber&&state.chapterGuideChapter!==chapterNumber){state.chapterGuideChapter=chapterNumber;state.chapterGuideOpen=true;setMobileView(storyChapterGuidance[chapterNumber].view,{scroll:false});save();}
+ if(!jdOn&&state.storyTwoStarted&&storyChapterGuidance[chapterNumber]&&state.chapterGuideSeen!==chapterNumber&&state.chapterGuideChapter!==chapterNumber){state.chapterGuideChapter=chapterNumber;state.chapterGuideOpen=true;setMobileView(storyChapterGuidance[chapterNumber].view,{scroll:false});save();}
  card.className='story-campaign-card'+(complete?' is-complete':'');card.innerHTML='<div class="story-card-icon" aria-hidden="true">'+(complete?'✨':chapter.icon)+'</div><div class="story-card-copy"><span class="eyebrow">'+arc+' · CHAPTER '+chapterNumber+' OF '+storyChapters.length+' · NO DEADLINE</span><h3>'+escapeHtml(chapter.title)+'</h3><p>'+escapeHtml(complete?'Chapter goal reached!':chapter.intro)+'</p><div class="story-goal"><strong>'+escapeHtml(chapter.goal)+'</strong><span>'+Math.min(value,chapter.target).toLocaleString()+' / '+chapter.target.toLocaleString()+'</span></div><div class="story-progress" role="progressbar" aria-label="Chapter goal progress" aria-valuemin="0" aria-valuemax="'+chapter.target+'" aria-valuenow="'+Math.min(value,chapter.target)+'"><i style="width:'+percent+'%"></i></div></div><div class="story-card-action">'+(complete?'<button class="story-continue" type="button" data-story-continue>'+(index===2?'Choose what’s next':index===storyChapters.length-1?'Finish stories':'Continue')+' <span>→</span></button>':'<span class="story-wait">Drive on when you’re ready</span>')+'</div>';
- const next=card.querySelector('[data-story-continue]');if(next)next.addEventListener('click',()=>{tickStoryPlaytime();if(index===2){state.firstStoryComplete=true;}else if(index===storyChapters.length-1){state.complete=true;}else{state.chapter=index+2;}save();renderStoryCampaign();renderStoryCoach();if(state.complete)renderTime();});
+ const next=card.querySelector('[data-story-continue]');if(next)next.addEventListener('click',()=>{if(jdOn&&jdStoryNow()){jdAdvanceChapter();return;}tickStoryPlaytime();if(index===2){state.firstStoryComplete=true;}else if(index===storyChapters.length-1){state.complete=true;}else{state.chapter=index+2;}save();renderStoryCampaign();renderStoryCoach();if(state.complete)renderTime();});
  if(complete)focusStoryContinuePrompt(card,'chapter-'+chapterNumber);
 }
 
@@ -799,7 +800,7 @@ function renderHomeContinue(){
  home.classList.toggle('nh-has-save',Boolean(s));box.hidden=!s;if(!s){box.innerHTML='';return;}
  const on=s.districts.filter(d=>d.status==='active'||d.status==='upgrading'),subs=on.reduce((t,d)=>t+d.subscribers,0),n=s.month+1,year=Math.floor((n-1)/12)+1,ofYear=((n-1)%12)+1;
  let season='';try{season=seasonForMonth(s.month).icon+' ';}catch{}
- let last='';try{const p=JSON.parse(localStorage.getItem('network-tycoon-route-view-v1')||'{}');if(p.lastSeen)last=`Last drive: ${homeAgo(Math.max(0,Date.now()-p.lastSeen))}`;}catch{}
+ let last='';try{const p=JSON.parse(localStorage.getItem('network-tycoon-route-view-v1')||'{}');if(p.lastSeen)last=`Last drive: ${homeAgo(Math.max(0,Date.now()-p.lastSeen))}`;if(p.teaser&&p.journey&&s.experience==='story')last+=`${last?' · ':''}Coming up: ${p.teaser}`;}catch{}
  box.innerHTML=`<div class="nh-co-head"><span class="nh-co-logo" aria-hidden="true">${escapeHtml(s.companyLogo||'⚡')}</span><div><strong>${escapeHtml(s.companyName||'Your company')}</strong><small>${escapeHtml(s.cityName||'Your town')} · ${season}Year ${year} · Month ${ofYear}</small></div></div><div class="nh-stats"><span><b>${subs.toLocaleString('en-US')}</b>customers</span><span><b>${on.length}</b>${on.length===1?'neighborhood':'neighborhoods'}</span><span><b>${money(s.cash)}</b>cash</span></div>${last?`<p class="nh-last">${escapeHtml(last)}</p>`:''}`;
 }
 function goHome(){stopTime();retireCompany(game);try{localStorage.removeItem(savedKey);}catch{}game=null;$('resume-game').disabled=true;showHome();}
@@ -1047,7 +1048,7 @@ function showWorldEvent(e){
   const delta=nextState.cash-oldCash;
   if(result.won!==undefined&&action!=='pass'&&['housing','contract','grant'].includes(e.type)){
    const details=`${result.message} Cash impact: ${delta===0?'No immediate change':money(delta)}.${e.type==='grant'&&result.won?' This is a grant, not a loan, and does not require repayment.':''}`;
-   const heading=e.type==='housing'?'Development bid decision':e.type==='contract'?'Commercial bid decision':'Grant application decision';
+   const heading=jdOn?(e.type==='housing'?'Did we win the new homes job?':e.type==='contract'?'Did we win the business job?':'Did we get the grant?'):e.type==='housing'?'Development bid decision':e.type==='contract'?'Commercial bid decision':'Grant application decision';
    commitDecisionReveal(nextState,{outcome:result.won?'approved':'denied',heading,message:details});
    return;
   }
@@ -1803,7 +1804,7 @@ function showFinancing(){if(activeLoanCount(game)>=3){toast('Three active loans 
  openModal('🏦 Pitch the lender','');draw();
 }
 let storageWarningShown=false,activeDecisionRevealController=null;
-function tickStoryPlaytime(now=Date.now()){const state=game?.storyCampaign,active=Boolean(game?.experience==='story'&&state&&!state.complete);if(!active){storyTimingEnabled=false;storyActiveSince=now;storyTimingPersistAt=now;return 0;}if(!storyTimingEnabled){storyTimingEnabled=true;storyActiveSince=now;storyTimingPersistAt=now;return 0;}const elapsed=Math.max(0,Math.min(10000,now-storyActiveSince));storyActiveSince=now;if(!elapsed)return 0;state.activePlayMs=(state.activePlayMs??0)+elapsed;state.chapterPlayMs??={};const chapter=String(Math.max(1,state.chapter??1));state.chapterPlayMs[chapter]=(state.chapterPlayMs[chapter]??0)+elapsed;return elapsed;}
+function tickStoryPlaytime(now=Date.now()){const state=game?.storyCampaign,active=Boolean(game?.experience==='story'&&state&&!state.complete);if(!active){storyTimingEnabled=false;storyActiveSince=now;storyTimingPersistAt=now;return 0;}if(!storyTimingEnabled){storyTimingEnabled=true;storyActiveSince=now;storyTimingPersistAt=now;return 0;}const elapsed=Math.max(0,Math.min(10000,now-storyActiveSince));storyActiveSince=now;if(!elapsed)return 0;state.activePlayMs=(state.activePlayMs??0)+elapsed;state.chapterPlayMs??={};const chapter=String(Math.max(1,state.chapter??1));state.chapterPlayMs[chapter]=(state.chapterPlayMs[chapter]??0)+elapsed;state.actPlayMs??={};const act=String(jdActOf(Number(chapter)).n);state.actPlayMs[act]=(state.actPlayMs[act]??0)+elapsed;return elapsed;}
 function storyDurationLabel(milliseconds){const minutes=Math.floor(Math.max(0,milliseconds||0)/60000),hours=Math.floor(minutes/60),remaining=minutes%60;if(hours)return hours+' hr'+(hours===1?'':'s')+' '+remaining+' min';return minutes?minutes+' min':milliseconds>0?'<1 min':'Not recorded';}
 function storyChapterTimingRows(state){return Object.entries(state.chapterPlayMs??{}).sort((a,b)=>Number(a[0])-Number(b[0])).map(([number,milliseconds])=>{const chapter=storyChapters[Number(number)-1];return chapter?'<li><span>Chapter '+number+' · '+escapeHtml(chapter.title)+'</span><strong>'+storyDurationLabel(milliseconds)+'</strong></li>':'';}).filter(Boolean).join('');}
 function save(){tickStoryPlaytime();syncLegacy();try{localStorage.setItem(savedKey,serialize(game));storageWarningShown=false;}catch{if(!storageWarningShown){storageWarningShown=true;toast('Browser storage unavailable; game may not be saved.');}}}
@@ -2155,7 +2156,7 @@ function yearStats(year){
 }
 const monthNames=['January','February','March','April','May','June','July','August','September','October','November','December'];
 function presentYearReview(){
- if(!yearReviewDue())return false;
+ if(!yearReviewDue())return false;if(jdUsePlanAhead())return false;
  const year=game.yearReviewPending,st=yearStats(year),last=game.yearPlan?.year===year?game.yearPlan.focus:null;
  const pup=year%2?'Pooch':'Mack';
  const cheer=st.grew>0?`We added ${st.grew.toLocaleString()} customers this year. What should we focus on next?`:st.neighborhoods?'A quiet year. A clear plan can get things moving again.':'Every big network starts small. Let’s plan a strong year.';

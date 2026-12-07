@@ -219,6 +219,7 @@ function rvEnter(){
  for(const d of game.districts)if((d.status==='building'||d.status==='upgrading')&&d.id!==sel?.id){rvSpot.push({id:d.id});break;}
  rvResize();rvRenderHud();rvRenderTray();rvRenderControls();
  if(!rvHintShown&&!ntStoryOn())rvShowHint();
+ jdNewLook();
  cancelAnimationFrame(rvFrame);rvLast=performance.now();rvFrame=requestAnimationFrame(rvLoop);
 }
 
@@ -231,7 +232,7 @@ function rvShowHint(){
 }
 function rvRenderControls(){if(!rvRoot)return;const play=rvRoot.querySelector('[data-rv-play]');play.textContent=rvPaused?'▶':'❚❚';play.setAttribute('aria-label',rvPaused?'Drive':'Pause');rvRoot.querySelector('[data-rv-speed]').textContent=rvSpeeds[rvSpeed].label;rvRoot.querySelector('[data-rv-speed]').setAttribute('aria-label',`Driving speed ${rvSpeeds[rvSpeed].label}. Tap to change.`);const found=game?.routeFinds?.count??0;rvRoot.querySelector('[data-rv-chest]').textContent=`🧰 ${found} found`;}
 function rvWeekNumbers(){const subs0=game.districts.reduce((t,d)=>t+d.subscribers,0),p=weekIndex>0?previewMonth():null;if(!p)return {cash:game.cash,subs:subs0,adds:0};const f=weekIndex/WEEKS_PER_MONTH;return {cash:game.cash+(p.cash-game.cash)*f,subs:Math.round(subs0+(p.subscribers-subs0)*f),adds:[...p.adds.values()].reduce((n,a)=>n+weekShare(a,weekIndex),0)};}
-function rvBeat(){if(game.bankrupt)return 'The company is in trouble';if(game.pendingDecision)return 'A choice is waiting for you';const n=rvWeekNumbers(),builds=game.districts.filter(d=>d.status==='building'||d.status==='upgrading').length;if(!weekIndex)return ntScreen==='depot'?`Planning at the depot in ${game.cityName}`:rvCruising()?'⏩ Cruising to opening day':`Driving through ${game.cityName}`;return n.adds>0?`Week ${weekIndex}: +${n.adds.toLocaleString()} neighbor${n.adds===1?'':'s'} joined`:builds?(rvCruising()?`Week ${weekIndex}: ⏩ cruising to opening day`:`Week ${weekIndex}: crews at work in ${builds} neighborhood${builds===1?'':'s'}`):`Week ${weekIndex} in ${game.cityName}`;}
+function rvBeat(){if(game.bankrupt)return 'The company is in trouble';{const t=jdTeaserLine();if(t&&!game.pendingDecision)return t;}if(game.pendingDecision)return 'A choice is waiting for you';const n=rvWeekNumbers(),builds=game.districts.filter(d=>d.status==='building'||d.status==='upgrading').length;if(!weekIndex)return ntScreen==='depot'?`Planning at the depot in ${game.cityName}`:rvCruising()?'⏩ Cruising to opening day':`Driving through ${game.cityName}`;return n.adds>0?`Week ${weekIndex}: +${n.adds.toLocaleString()} neighbor${n.adds===1?'':'s'} joined`:builds?(rvCruising()?`Week ${weekIndex}: ⏩ cruising to opening day`:`Week ${weekIndex}: crews at work in ${builds} neighborhood${builds===1?'':'s'}`):`Week ${weekIndex} in ${game.cityName}`;}
 function rvRenderHud(){
  if(!rvRoot||!game)return;const n=game.month+1,year=Math.floor((n-1)/12)+1,ofYear=((n-1)%12)+1,season=seasonForMonth(game.month),nums=rvWeekNumbers();
  rvRoot.querySelector('[data-rv-date]').textContent=`${season.icon} Year ${year} · Month ${ofYear}${weekIndex?` · Week ${weekIndex}`:''}`;
@@ -265,12 +266,12 @@ function rrAnswer(id){
   rvRenderTray();rvRenderHud();if(ntScreen==='depot'){dpRender();}}catch(err){toast(err.message);}
 }
 function rrNotice(){
- const n=game?.rivalReturnNotice;if(!n||n.month!==game.month)return null;const rival=(game.rivals??[]).find(r=>r.id===n.rivalId),name=rival?.name??'A rival';
+ const n=game?.rivalReturnNotice;if(!n||n.month!==game.month)return null;const rival=(game.rivals??[]).find(r=>r.id===n.rivalId),name=jdOn?jdRivalName(n.rivalId):rival?.name??'A rival';
  ntEvent('rival_campaign',n.type==='end'?{kind:'end',how:n.standing?'left':'beaten'}:{kind:n.type});
  if(n.type==='herald')return {t:`🪧 Rumor: ${name} is planning a comeback. Happy neighborhoods keep rivals out!`};
  if(n.type==='start')return {t:`🪧 ${name} is back! Billboards are going up. Tap one to answer it.`,id:n.districtId};
  if(n.type==='spread')return {t:`🪧 ${name} billboards spread to ${byId(n.districtId)?.name}.`,id:n.districtId};
- if(n.type==='end')return {t:n.standing?`🪧 ${name} packed up its billboards.`:`🎉 You answered every billboard. ${name} gave up!`};
+ if(n.type==='end')return {t:n.standing?`🪧 ${name} packed up ${jdOn?(n.rivalId==='value'?'her':'his'):'its'} billboards.`:`🎉 You answered every billboard. ${name} gave up!`};
  return null;
 }
 function rvTrayItems(){
@@ -349,7 +350,7 @@ function rvAfterMonth({completed,highlights,metricNotice}){
  rvRenderTray();rvRenderHud();
 }
 // ----- Forks: the yearly plan becomes a choice of road -------------------------------------
-function rvMakeFork(){if(rvFork||!game?.yearReviewPending)return;rvFork={year:game.yearReviewPending,wy:rvDist+RV_SEG*1.6,choice:null,chosenAt:null};}
+function rvMakeFork(){if(rvFork||!game?.yearReviewPending||jdUsePlanAhead())return;rvFork={year:game.yearReviewPending,wy:rvDist+RV_SEG*1.6,choice:null,chosenAt:null};}
 function rvShowForkPanel(){
  if(!rvFork||rvRoot.querySelector('.rv-fork'))return;const year=rvFork.year,st=yearStats(year),scene=rvRoot.querySelector('[data-rv-scene]');
  const panel=document.createElement('div');panel.className='rv-fork';panel.setAttribute('role','dialog');panel.setAttribute('aria-label',`Year ${year} is done. Pick a road.`);
@@ -412,10 +413,10 @@ function ntTips(){
   {id:'depot-map',when:()=>ntScreen==='depot'&&!built&&!dpSheet,pup:'Pooch',line:'This is our town map. Tap a neighborhood to see what it takes to connect it.',target:'.dp-map',top:true},
   {id:'sheet-tech',when:()=>ntScreen==='depot'&&sheet&&sheet.status==='unserved'&&!built,pup:'Mack',line:'Pick a network, then tap Plan. Wide Wireless builds fastest; Coax and Fiber give homes more room.',target:'.dp-techs',top:true},
   {id:'after-build',when:()=>ntScreen==='depot'&&building&&!dpSheet,pup:'Pooch',line:'Crews are on it! Head back on the road and watch them work. Time only moves while you drive.',target:'[data-dp-drive]',top:true},
-  {id:'road-tap',when:()=>ntScreen==='road'&&built,pup:'Mack',line:'Tap any neighborhood, badge or rival van to act on it right here on the road.',target:'[data-rv-scene]',top:true},
-  {id:'road-tray',when:()=>ntScreen==='road'&&rvTrayItems().some(x=>x.kind!=='story'&&x.kind!=='cash'),pup:'Pooch',line:jdOn?'Your next stop waits down here. Tap it when you’re ready, or drive past and Mack picks the safe choice.':'Choices wait down here. Skip one and Mack picks the safe option at the end of the month.',target:'[data-rv-tray]',top:true},
-  {id:'road-letter',when:()=>ntScreen==='road'&&tfUnread().length>0,pup:'Pooch',line:'A neighbor wrote to you! Letters show how people’s lives change with your network. Tap the letter to read it.',target:'[data-rv-tray]',top:true},
-  {id:'road-wave',when:()=>ntScreen==='road'&&speedWishDistricts(game).some(d=>d.status==='active'),pup:'Mack',line:'A Speed Wave! Clouds mean neighbors want more speed. Tap a cloudy neighborhood for a quick Tune-Up, or switch it to Fast Fiber.',target:'[data-rv-scene]',top:true},   {id:'road-rival',when:()=>ntScreen==='road'&&(game.rivalReturn?.active?.billboards?.length??0)>0,pup:'Pooch',line:'A rival put up billboards! Tap one to answer it with a neighbor deal. Happy neighborhoods keep billboards out.',target:'[data-rv-scene]',top:true},   {id:'road-online',when:()=>ntScreen==='road'&&online,pup:'Mack',line:'Our first neighbors are online! Watch the windows light up as more homes join each week.',target:null,top:true},
+  {id:'road-tap',when:()=>!jdOn&&ntScreen==='road'&&built,pup:'Mack',line:'Tap any neighborhood, badge or rival van to act on it right here on the road.',target:'[data-rv-scene]',top:true},
+  {id:'road-tray',when:()=>!jdOn&&ntScreen==='road'&&rvTrayItems().some(x=>x.kind!=='story'&&x.kind!=='cash'),pup:'Pooch',line:jdOn?'Your next stop waits down here. Tap it when you’re ready, or drive past and Mack picks the safe choice.':'Choices wait down here. Skip one and Mack picks the safe option at the end of the month.',target:'[data-rv-tray]',top:true},
+  {id:'road-letter',when:()=>!jdOn&&ntScreen==='road'&&tfUnread().length>0,pup:'Pooch',line:'A neighbor wrote to you! Letters show how people’s lives change with your network. Tap the letter to read it.',target:'[data-rv-tray]',top:true},
+  {id:'road-wave',when:()=>!jdOn&&ntScreen==='road'&&speedWishDistricts(game).some(d=>d.status==='active'),pup:'Mack',line:'A Speed Wave! Clouds mean neighbors want more speed. Tap a cloudy neighborhood for a quick Tune-Up, or switch it to Fast Fiber.',target:'[data-rv-scene]',top:true},   {id:'road-rival',when:()=>!jdOn&&ntScreen==='road'&&(game.rivalReturn?.active?.billboards?.length??0)>0,pup:'Pooch',line:'A rival put up billboards! Tap one to answer it with a neighbor deal. Happy neighborhoods keep billboards out.',target:'[data-rv-scene]',top:true},   {id:'road-online',when:()=>ntScreen==='road'&&online,pup:'Mack',line:'Our first neighbors are online! Watch the windows light up as more homes join each week.',target:null,top:true},
   {id:'depot-needs',when:()=>ntScreen==='depot'&&!dpSheet&&dpNeeds.length>0&&built,pup:'Pooch',line:'“Needs you” shows the most useful things to do right now. Start there when you’re not sure.',target:'.dp-needs',top:true},
   {id:'depot-rooms',when:()=>ntScreen==='depot'&&!dpSheet&&online,pup:'Mack',line:'Rooms hold everything else: building, money, people and your company. Time stays paused while you look around.',target:'.dp-rooms',top:true},
  ];

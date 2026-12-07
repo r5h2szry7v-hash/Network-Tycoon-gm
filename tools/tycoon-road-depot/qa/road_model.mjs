@@ -22,7 +22,7 @@ export function roadModel(SRC, G, DT, { journey = false } = {}) {
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(SRC, 'townsfolk.js'), 'utf8') + '\n;globalThis.__tf={tfMonth,tfUnread,tfState,tfPerson};', ctx);
   const tf = ctx.__tf;
-  const jd = journey ? (vm.runInContext(fs.readFileSync(path.join(SRC, 'director.js'), 'utf8') + '\n;globalThis.__jd={jdStops,jdNext,jdMonthEnd,jdMonthMessages,jdState,jdDueCallbacks};', ctx), ctx.__jd) : null;
+  const jd = journey ? (vm.runInContext(fs.readFileSync(path.join(SRC, 'director.js'), 'utf8') + '\n;globalThis.__jd={jdStops,jdNext,jdMonthEnd,jdMonthMessages,jdState,jdDueCallbacks,jdActOf,jdActStart};', ctx), ctx.__jd) : null;
   const on = d => d.status === 'active' || d.status === 'upgrading';
   const tpl = (s, id) => DT.find(t => t.id === id) ?? (s.frontierTemplates ?? []).find(t => t.id === id);
   // Same as app.js peopleMood().
@@ -32,7 +32,8 @@ export function roadModel(SRC, G, DT, { journey = false } = {}) {
   const model = {
     journey, jd,
     // What the director is handed in the page (jdEnv), here from the game state and the harness's chapter flag.
-    env(s, { chapterReady = false } = {}) { ctx.game = s; return { letters: () => (ctx.game = s, tf.tfUnread()), person: id => tf.tfPerson(id), storyReady: () => chapterReady, name: id => id ? tpl(s, id)?.name ?? null : null, rival: () => (s.rivals ?? []).find(r => r.id === s.rivalReturn?.active?.rivalId)?.name ?? null }; },
+    // story: Phase 3's story() for Story mode with the Journey on ({chapter, ready}), or null.
+    env(s, { chapterReady = false, story = null } = {}) { ctx.game = s; return { ...(story ? { story } : {}), letters: () => (ctx.game = s, tf.tfUnread()), person: id => tf.tfPerson(id), storyReady: () => chapterReady, name: id => id ? tpl(s, id)?.name ?? null : null, rival: () => (s.rivals ?? []).find(r => r.id === s.rivalReturn?.active?.rivalId)?.name ?? null }; },
     // Keys of what the tray shows (rvTrayItems), with one key per unread letter.
     trayKeys(s, extra = {}) {
       ctx.game = s; const k = [], e = s.pendingDecision;
