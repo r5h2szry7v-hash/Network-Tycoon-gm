@@ -185,6 +185,8 @@ Branch: `feat/tycoon-journey-2-stops`
 
 ## Phase 3: Story as acts, told by neighbors
 
+Carried over from Phase 2: reword the short message shown after a choice in plain words for kids.
+
 Branch: `feat/tycoon-journey-3-acts`
 
 Replace the 18 number goals (`storyChapters` in `app.js`) with four acts. Each chapter is a short chain of story stops
@@ -450,8 +452,9 @@ _(Each phase adds a short entry: branch, what changed, before/after numbers, ope
   | Casual, lazy | 68.0 → 62.3 → **21.4 (−69%)** | 3,981 / $1.42M → **3,958 / $1.42M** | 0 → 0 |
 
   Careful players are up about 3 a year from Phase 1 (18.5 → 21.2): the callback ribbons. Most pop-ups in one month: 1.
-- Open: the short message after a choice still uses the old words ("🛠 Emergency repair completed", "Development bid
-  decision"). Rewording it belongs with Phase 3's story pass unless Gary wants it sooner.
+- Gary decided (2026-12-07): keep the callback notes as they are (one every 4 months at most); reword the message
+  after a choice ("🛠 Emergency repair completed", "Development bid decision") in Phase 3; the cancelled-payment fix
+  also went to Phase 1's branch.
 
 ## Tag Manager and GA4 to do (Gary, once, after the last phase)
 
