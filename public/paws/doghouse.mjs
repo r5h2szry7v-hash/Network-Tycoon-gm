@@ -14,32 +14,30 @@ export const PUPS = [
 ];
 export const pupById = id => PUPS.find(p => p.id === id) || PUPS[0];
 
-// Pictures: [regular, Puppy mode, Puppy mode still]. The Doghouse pups are drawn puppy-style
-// already, so they use one picture everywhere. Paths are written out in full so the offline
+// One picture per pup, used in every mode: Mack and Pooch keep their original look in Puppy mode too,
+// and the Doghouse pups are drawn puppy-style already. Paths are written out in full so the offline
 // precache (scripts/build-precache.py) finds them.
 const PUP_ART = {
-  pooch: ["/images/dog-tan.webp", "/images/companions/pooch.svg", "/images/companions/pooch-still.svg"],
-  mack: ["/images/dog-dark.webp", "/images/companions/mack.svg", "/images/companions/mack-still.svg"],
+  pooch: ["/images/dog-tan.webp"],
+  mack: ["/images/dog-dark.webp"],
   waffles: ["/paws/images/pups/waffles.svg"],
   dottie: ["/paws/images/pups/dottie.svg"],
   nugget: ["/paws/images/pups/nugget.svg"],
   snowball: ["/paws/images/pups/snowball.svg"],
   marshmallow: ["/paws/images/pups/marshmallow.svg"],
 };
-export function pupSrc(id, { puppy = false, still = false } = {}) {
-  const art = PUP_ART[pupById(id).id];
-  return art.length === 1 ? art[0] : puppy ? art[still ? 2 : 1] : art[0];
+// Options are accepted for older callers; the picture no longer changes with Puppy mode.
+export function pupSrc(id, _opts = {}) {
+  return PUP_ART[pupById(id).id][0];
 }
-// Whether the pup's picture is the tall puppy-style kind (the new pups always are).
-export const tallArt = (id, puppy) => puppy || PUP_ART[pupById(id).id].length === 1;
+// Whether the pup's picture is the tall puppy-style kind (the Doghouse pups are; Mack and Pooch are not).
+export const tallArt = id => !["pooch", "mack"].includes(pupById(id).id);
 
 // Each picture's box (its viewBox) and where its neck is, in the picture's own units: the middle
 // of the neck line, its width and its tilt in degrees.
 const ART = {
   "pooch": { x: 0, y: 0, w: 420, h: 384, neck: { x: 196, y: 268, width: 104, tilt: 9 } },
   "mack": { x: 0, y: 0, w: 420, h: 415, neck: { x: 168, y: 300, width: 118, tilt: -10 } },
-  "pooch-puppy": { x: 0, y: 0, w: 315.5, h: 386.1, neck: { x: 134, y: 282, width: 106, tilt: 5 } },
-  "mack-puppy": { x: 0, y: 0, w: 341.3, h: 425.8, neck: { x: 128, y: 318, width: 124, tilt: -8 } },
   waffles: { x: 158, y: 100, w: 933, h: 1100, neck: { x: 713, y: 838, width: 360, tilt: 0 } },
   dottie: { x: 176, y: 48, w: 942, h: 1123, neck: { x: 705, y: 855, width: 345, tilt: 0 } },
   nugget: { x: 234, y: 31, w: 837, h: 1154, neck: { x: 723, y: 885, width: 345, tilt: 0 } },
@@ -51,16 +49,14 @@ const ART = {
 const EYES = {
   "pooch": [[0.45, 0.37], [0.66, 0.40]],
   "mack": [[0.43, 0.39], [0.66, 0.34]],
-  "pooch-puppy": [[0.41, 0.39], [0.69, 0.39]],
-  "mack-puppy": [[0.29, 0.41], [0.67, 0.41]],
   waffles: [[0.38, 0.30], [0.67, 0.28]],
   dottie: [[0.40, 0.31], [0.66, 0.29]],
   nugget: [[0.39, 0.40], [0.67, 0.40]],
   snowball: [[0.43, 0.39], [0.66, 0.39]],
   marshmallow: [[0.41, 0.39], [0.645, 0.39]],
 };
-export const eyesFor = (id, puppy) => { const p = pupById(id).id; return EYES[p] || EYES[p + (puppy ? "-puppy" : "")]; };
-export const artFor = (id, puppy) => { const p = pupById(id).id; return ART[p] || ART[p + (puppy ? "-puppy" : "")]; };
+export const eyesFor = id => EYES[pupById(id).id];
+export const artFor = id => ART[pupById(id).id];
 
 // Items for sale. Prices in biscuits.
 export const ITEMS = [

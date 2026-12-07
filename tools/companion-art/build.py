@@ -7,10 +7,9 @@
 Source: design/companions/source-trace.svg (both dogs, flat colour-traced paths, no layers).
 For each dog the build:
   1. reads the dog's paths and converts every curve to cubics,
-  2. applies the "puppy" warp (bigger head and eyes, shorter muzzle) as one smooth field over every
-     control point, so stacked shapes stay aligned and no gaps open,
+  2. optionally applies the "puppy" warp (PUPPY; off, so the art keeps the trace's proportions),
   3. gathers the eye and tongue shapes into named parts (the swap contract in
-     docs/COMPANION-ASSET-PIPELINE.md) and adds catchlights, cheek blush and a tongue outline,
+     docs/COMPANION-ASSET-PIPELINE.md) and adds a tongue outline (and optional catchlights and cheek blush),
   4. crops to the dog with the paws on the bottom edge and writes three files:
        <id>.svg        animated (blink + tongue), for <img> when motion is allowed
        <id>-still.svg  same art, no animation (reduced motion, canvas drawing)
@@ -143,46 +142,30 @@ DOGS = {
         'side': lambda b: b[2] <= 450,
         'eyes': [('#020101', (194, 139)), ('#020101', (296, 118))],
         'tongue': ('#fa7482', (283, 280)),
-        'sparkles': [(200, 148, 2.6), (290, 126, 2.2)],  # second catchlight per eye, source coords
+        'sparkles': [None, None],  # extra catchlight per eye (x, y, r in source coords); None keeps the trace's own
         'nose': (288, 185),
         'head': (232, 150),
-        'blush': [((176, 218), 17, 11), ((330, 196), 13, 9)],
+        'blush': [],  # cheek blush ellipses ((x, y), rx, ry); none, to match the original art
         'lids': ['#312728', '#312728'],
         'outline': '#200b05',
-        # Mack only: fewer tufts, slimmer sides, smaller ears (source coordinates)
-        'smooth': {'sigma': 14, 'protect': [((248, 172), 92, 96),                        # brows, eyes, nose
-                                            ((115, 388), 72, 42), ((350, 388), 72, 42)],  # paws (toe lines)
-                   'keep_inside': (188, 218, 332, 292),  # mouth: lips, teeth and inside stay exact
-                   'face_sigma': 4},  # lighter smoothing inside the face area (brows, cheeks); ink lines stay exact
-        'paws': [((122, 414), 84, .3), ((348, 414), 84, .3)],  # bigger puppy paws: centre, reach, growth
-        'slim': {'cx': 232, 'k_head': .06, 'k_body': .14, 'y_head': 150, 'y_body': 260, 'inner': 70, 'outer': 190},
-        'ears': [((150, 62), (92, 118), 88, .26), ((292, 40), (340, 76), 72, .26)],
     },
     'pooch': {
         'side': lambda b: b[0] >= 450,
         'eyes': [('#200b05', (649, 121)), ('#200b05', (741, 141))],
         'tongue': ('#fa7e7b', (678, 240)),
-        'sparkles': [(651, 131, 2.6), None],  # Pooch's right eye already has a traced second sparkle
+        'sparkles': [None, None],
         'nose': (701, 189),
         'head': (690, 135),
-        'blush': [((618, 176), 14, 9), ((741, 199), 10, 7)],
+        'blush': [],
         'lids': ['#f2b676', '#f2b676'],  # fur colour behind each eye, shown while it blinks
         'outline': '#421806',
-        'smooth': {'sigma': 11, 'protect': [((692, 150), 84, 78),                        # brows, eyes, nose
-                                            ((570, 368), 50, 30), ((736, 370), 50, 30),   # paws (toe lines)
-                                            ((650, 290), 62, 40),                         # collar and tag
-                                            ((653, 392), 46, 16)],                        # sill line between paws
-                   'keep_inside': (628, 165, 728, 292),  # mouth
-                   'keep_box': (596, 244, 702, 326),     # collar, buckle and tag stay exact
-                   'face_sigma': 4},
-        'slim': {'cx': 680, 'k_head': .03, 'k_body': .08, 'y_head': 160, 'y_body': 260, 'inner': 60, 'outer': 160},
-        'ears': [((640, 74), (585, 66), 70, .22), ((762, 92), (800, 122), 58, .22)],
-        'paws': [((570, 384), 68, .3), ((736, 386), 68, .3)],
     },
 }
 
 
-PUPPY = {'head': .22, 'eye': .45, 'muzzle': .24, 'nose': -.08, 'eye_drop': 5}
+# The puppy warp is off: Mack and Pooch keep the original trace's proportions (Dec 2026, the warped eyes
+# looked too big). To try it again, set e.g. {'head': .22, 'eye': .45, 'muzzle': .24, 'nose': -.08, 'eye_drop': 5}.
+PUPPY = None
 
 
 def puppy_warp(cfg, eyes, P=None):
@@ -235,7 +218,7 @@ def build_dog(paths, cfg):
             if fs and not small_ink:
                 face = soft_ellipses(cfg['smooth']['protect'][:1])
                 p['subs'] = geom.smooth_subs(p['subs'], fs, lambda q: 1 - face(q))
-    warp = puppy_warp(cfg, [s['bb'] for s in eye_seeds])
+    warp = puppy_warp(cfg, [s['bb'] for s in eye_seeds]) if PUPPY else (lambda p: p)
     return mine, eyes, tongue, warp
 
 
@@ -333,7 +316,7 @@ def emit(dog, cfg, mine, eyes, tongue, warp, frame='live', at='first'):
     style = f'<style>{anim_css(dog)}</style>' if frame == 'live' else ''
     h = WIDTH * vh / vw
     defs = ('<defs><radialGradient id="blush"><stop offset="0" stop-color="#ff7d8c" stop-opacity=".55"/>'
-            '<stop offset="1" stop-color="#ff7d8c" stop-opacity="0"/></radialGradient></defs>')
+            '<stop offset="1" stop-color="#ff7d8c" stop-opacity="0"/></radialGradient></defs>') if cfg['blush'] else ''
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {geom.fmt(vw)} {geom.fmt(vh)}" '
             f'width="{WIDTH}" height="{geom.fmt(h)}">{style}{defs}<g id="art">' + ''.join(body) + '</g></svg>\n')
 
