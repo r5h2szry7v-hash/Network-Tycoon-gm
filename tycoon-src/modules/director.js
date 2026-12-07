@@ -23,7 +23,7 @@ function jdStops(g,env){
  const out=[],name=id=>env.name(id)??'town',add=s=>out.push({districtId:null,who:null,choices:[],...s,createdMonth:g.month});
  const e=g.pendingDecision;
  if(e){const [icon,label,mack]=jdBoardLabels[e.type]??['❗','Decision','Mack decides'];const place=e.districtId?name(e.districtId):'';
-  add({key:e.type==='crisis'?`crisis-${e.districtId??''}-${g.month}`:'id' in e?`offer-${e.id}`:`decision-${e.type}-${e.districtId??''}-${g.month}`,kind:e.type==='crisis'?'crisis':'id' in e?'offer':'decision',lane:'urgent',districtId:e.districtId??null,icon,title:place?`${label} in ${place}`:label,line:e.title??'',mackPick:e.type==='crisis'?null:{storm:'temporary',failure:'temporary'}[e.type]??'hold',mackLabel:mack,decision:e.type});}
+  add({key:e.type==='crisis'?`crisis-${e.districtId??''}-${g.month}`:'id' in e?`offer-${e.id}`:`decision-${e.type}-${e.districtId??''}-${g.month}`,kind:e.type==='crisis'?'crisis':'id' in e?'offer':'decision',lane:'urgent',districtId:e.districtId??null,icon,title:place?`${label} in ${place}`:label,line:e.title??'',mackPick:e.type==='crisis'?null:{storm:'temporary',failure:'temporary'}[e.type]??'hold',mackLabel:mack,decision:e.type,...('id' in e?{alertId:e.id}:{})});}
  if(g.cash<15000&&!g.bankrupt)add({key:`cash-${Math.floor(g.month/3)}`,kind:'cash',lane:'urgent',icon:'💵',title:'Cash is low',line:'Check prices at the depot, or borrow a little.',mackPick:'wait'});
  if(env.storyReady())add({key:`story-${g.storyCampaign?.chapter??0}`,kind:'story',lane:'story',icon:'📖',title:'Chapter goal reached!',line:'Start the next chapter at the depot.',mackPick:null});
  const rr=g.rivalReturn?.active,rival=env.rival();
