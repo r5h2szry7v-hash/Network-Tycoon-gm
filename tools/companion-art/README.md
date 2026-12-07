@@ -6,8 +6,9 @@ Builds Mack and Pooch's six runtime SVGs in `public/images/companions/` from
     python3 tools/companion-art/build.py          # write the files
     python3 tools/companion-art/build.py --check  # CI: fail if they are out of date
 
-Tune the puppy look with the `PUPPY` table (warp strengths) and the per-dog `DOGS` entries (eye, tongue,
-nose and cheek positions in source coordinates, eye sparkles, fur colour behind each eye). Each dog's entry also has `smooth` (how much to smooth his fur
+The puppy look is off (`PUPPY = None`): the dogs keep the trace's proportions. To bring it back, set the
+`PUPPY` table (warp strengths; #118 has the old values) and the per-dog `DOGS` entries (eye, tongue,
+nose and cheek positions in source coordinates, eye sparkles, fur colour behind each eye). Each dog's entry can also have `smooth` (how much to smooth his fur
 outlines, and the face and paw areas left alone), `slim` (how far his sides draw in) `ears` (how much
 each ear tucks toward the head) and `paws` (how much bigger each paw grows). Tune motion in
 `STYLE` (blink and tongue cycle lengths) and `anim_css()`.

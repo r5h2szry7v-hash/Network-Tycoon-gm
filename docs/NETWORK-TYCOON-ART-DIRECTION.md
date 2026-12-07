@@ -183,7 +183,7 @@ overshoot only for celebrations.
 
 - **Source art**: `/images/companions/mack*.svg` and `pooch*.svg` (vector, built by
   `tools/companion-art/build.py`; see `docs/COMPANION-ASSET-PIPELINE.md`). Bold ink outline, cartoon cel
-  shading, "paws over the edge" pose, puppy proportions: big head and eyes, short muzzle, cheek blush.
+  shading, "paws over the edge" pose, friendly proportions (the original trace, no puppy reshaping).
   These are the character style anchor for every future character.
 - **Mack** (black, tan points): the steady observer. He notices risks: outages, rivals, choices waiting.
 - **Pooch** (beige, collar with orange tag): the upbeat guide. She celebrates progress and finds.

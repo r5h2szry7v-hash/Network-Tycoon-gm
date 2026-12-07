@@ -22,13 +22,12 @@ the files below; nothing else names the dogs' art.
 
 - **Source**: `design/companions/source-trace.svg` (both dogs, flat colour trace, no layers).
 - **Build**: `python3 tools/companion-art/build.py` writes all six files; `--check` (run in CI) fails if they
-  are out of date. The build makes the dogs more puppy-like with one smooth warp over every shape (bigger head
-  and eyes, eyes a little lower, shorter muzzle, slightly smaller nose), adds a second eye sparkle and cheek
-  blush, and crops each dog with the paws on the bottom edge (about 480 × 520 CSS px intrinsic size). The warp
-  strengths are the `PUPPY` table at the top of the build. Each dog also gets shaping first: fur outlines smoothed so the
-  tufts become soft curves (strongly on the body and chest, lightly around the face; eyes, nose, mouth, ink lines,
-  toe lines and Pooch's collar and tag stay exact), sides drawn in, smaller ears and bigger puppy paws that grow
-  up and out from the sill (`smooth`, `slim`, `ears` and `paws` in each `DOGS` entry).
+  are out of date. The dogs keep the original trace's proportions: the build gathers the eye and tongue
+  parts for animation and crops each dog with the paws on the bottom edge (480 CSS px wide intrinsic size).
+  The earlier "puppy" reshaping (bigger head and eyes, shorter muzzle, extra sparkle, cheek blush, smoothed fur,
+  slimmer sides, smaller ears, bigger paws) is switched off (`PUPPY = None`, Dec 2026: the eyes looked too big);
+  the code is still there and git history (#118) has the old tuning. Pawprint Pursuit's Puppy mode uses the
+  same Mack and Pooch pictures as its regular mode.
 - **Motion rules**: `public/companion-art.js` (loaded on every page that shows the dogs) swaps animated files
   to still files while the page asks for reduced motion (`data-portfolio-motion="reduce"` or the
   `pref-reduced-motion` class), and back. The animated files also hold still under the device's reduced-motion
