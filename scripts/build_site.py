@@ -280,6 +280,8 @@ def main():
     if not args.skip_source_checks:
         source_checks()
     copy_public(out)
+    log("Date sitemap pages from git history")
+    helper("sitemap_lastmod.py", out)
     stage_tycoon(out, args.channel)
     minify_modules(out, args.channel)
     pwa_release(out, version)

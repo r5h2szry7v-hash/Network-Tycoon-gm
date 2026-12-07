@@ -225,7 +225,5 @@ level/daily), `daily_played` (`kind` start/complete/replay, `streak`, and on a s
 
 ## Before launch
 
-- Add `/tangle/` to `public/sitemap.xml` with a preview image (`scripts/og/`), drop the `noindex`, and add
-  it to the home page's JSON-LD game list.
 - Add "Twinkle Tangle" as an answer to the feedback form's "Which game?" question, then add `tangle` to
   `FORM_CHOICES` in `public/feedback/index.html` so the form pre-fills it.

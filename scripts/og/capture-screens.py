@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 B="http://127.0.0.1:8768"
 with sync_playwright() as pw:
     b=pw.chromium.launch(args=["--no-sandbox"])
-    for g in ["home","flow","match","rescue","starlight","tinker","paws","tycoon"]:
+    for g in ["home","flow","match","rescue","starlight","tangle","tinker","paws","tycoon"]:
         ctx=b.new_context(viewport={"width":390,"height":780},device_scale_factor=2,is_mobile=True,has_touch=True,service_workers="block")
         ctx.add_init_script("try{sessionStorage.setItem('nt-intro-seen','1')}catch(e){}")
         p=ctx.new_page(); errs=[]; p.on("pageerror",lambda e: errs.append(str(e)[:120]))
