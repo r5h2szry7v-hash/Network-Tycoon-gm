@@ -171,7 +171,7 @@ burst, the lights come on at once and the win card appears straight away.
 | Stickers | 18 in the album: one per milestone (12), first 3-paw level, first outfit, Midnight Knot streaks of 3, 7, 14 and 30 nights. Unwon ones show their outline and how to win them |
 | Outfits | 9, bought once with treats and worn by either pup: neckwear (bandana, bow tie, bell collar, star scarf), glasses (heart, star), hats (party hat, lantern headband, golden crown). A hat replaces the season's hat. Prices 20–60 |
 | Festival map | The map button (header). Each season is a patch of ground with a string of lights through its 30 lanterns, five a row; solved lanterns glow with their paws, the cord between two solved ones lights up. Chips up top: Midnight Knot, Wardrobe, Stickers, and the treats count |
-| Midnight Knot | One puzzle a day (the player's own midnight), the same for everyone on that date, opens after level 5. A Spring answer of 8–10 lanterns, mirrored and scrambled from the date (`TangleRules.dailyLevel`). Its own night-time look. Paid once a day; a streak counts nights in a row and lapses after a missed night. A red dot on the map button while tonight's is unsolved. It never moves the player's place in the seasons |
+| Midnight Knot | One puzzle a day (the player's own midnight), the same for everyone on that date, opens after level 5. Built fresh from the date each night (`TangleRules.dailyLevel`): a new untangled picture of short strands, then a handful of lanterns swapped round. Its size follows the week: 8 lanterns Monday and Tuesday, 9 midweek, 10 Friday and Saturday, 11 on Sunday. Checked: the answer has no crossings, the tangle is fair (60% of the lanterns up to lanterns + 3 crossings), and Mack's hints solve it. A night saved by the older knot starts fresh rather than reusing its spots (`daily.today.v`). If no seed passed, the night would fall back to a mirrored Spring answer; over two years of dates none needs it. Its own night-time look. Paid once a day; a streak counts nights in a row and lapses after a missed night. A red dot on the map button while tonight's is unsolved. It never moves the player's place in the seasons |
 
 ## Polish (Phase 6)
 
@@ -201,11 +201,12 @@ burst, the lights come on at once and the win card appears straight away.
       "ideasSeen": ["fixed"], "seasonsSeen": ["spring"], "ignoreDeviceReducedMotion": false, "effects": "auto",
       "treats": 3, "stickers": ["perfect"], "hints": 0,
       "outfits": { "owned": ["bandana"], "wear": { "mack": { "head": null, "face": null, "neck": "bandana" }, "pooch": { … } } },
-      "daily": { "last": "2026-12-06", "streak": 1, "best": 1, "today": { "date": "2026-12-07", "pos": [[x, y], …], "moves": 2 } } }
+      "daily": { "last": "2026-12-06", "streak": 1, "best": 1, "today": { "date": "2026-12-07", "pos": [[x, y], …], "moves": 2, "v": 2 } } }
 
 Phase 3 added `ideasSeen` and `current.knots`, Phase 4 `seasonsSeen`, each with a default. Version 2
 (Phase 5) adds treats, stickers, outfits, the Midnight Knot and a hint count; Phase 6 adds `effects`
-(default `auto`). A version 1 save is paid
+(default `auto`), and the fresh nightly knot adds `daily.today.v`, the kind of knot that night was
+saved from (missing means 1, the older Spring-based knot), so it is not resumed onto a different puzzle. A version 1 save is paid
 what its levels would have earned: a treat per paw, plus the milestone stickers and treats it has passed
 and the 3-paw sticker if it has one. Damaged fields are dropped one by one (an outfit not owned, a sticker
 that does not exist, a date that is not a date).

@@ -243,7 +243,8 @@ test("save version 2: a version 1 save is paid its treats and milestone stickers
   assert.deepEqual(v2.stickers, ["m10"]);
   assert.deepEqual(v2.outfits.owned, ["scarf", "party"]);
   assert.deepEqual(v2.outfits.wear, {mack: {head: null, face: null, neck: "scarf"}, pooch: {head: null, face: null, neck: null}}, "only owned outfits, in their own slot");
-  assert.deepEqual(v2.daily, {last: "2026-12-05", streak: 4, best: 4, today: {date: "2026-12-06", pos: [[40, 40]], moves: 3}});
+  assert.deepEqual(v2.daily, {last: "2026-12-05", streak: 4, best: 4, today: {date: "2026-12-06", pos: [[40, 40]], moves: 3, v: 1}}, "a night saved before knots were versioned counts as the old kind");
+  assert.equal(R.readSave({v: 2, daily: {today: {date: "2026-12-06", pos: [[40, 40]], moves: 1, v: R.DAILY.version}}}).daily.today.v, R.DAILY.version);
   assert.equal(v2.hints, 0);
   assert.equal(v2.effects, "auto");
   assert.equal(R.readSave({v: 2, effects: "light"}).effects, "light");
@@ -295,7 +296,9 @@ test("Midnight Knot: the same puzzle all day, a fair tangle, and a streak that g
     const level = R.dailyLevel(key);
     assert.deepEqual(R.dailyLevel(key), level, `${key} is always the same puzzle`);
     assert.equal(level.daily, key);
-    assert.ok(level.lanterns >= 8 && level.lanterns <= 10);
+    assert.equal(level.lanterns, R.dailySize(key), "its size follows the week");
+    assert.ok(level.lanterns >= 8 && level.lanterns <= 11);
+    assert.equal(level.start.length, level.lanterns);
     assert.ok(level.crossings >= Math.ceil(level.lanterns * 0.6) - 2 && level.crossings <= level.lanterns + 3, `${key}: ${level.crossings} crossings`);
     assert.equal(R.countCrossings(level.solved, level.edges), 0, "its answer is untangled");
     level.start.forEach((p, i) => assert.ok(R.fits(level.start, i, p), `${key}: lantern ${i} fits`));
@@ -303,6 +306,12 @@ test("Midnight Knot: the same puzzle all day, a fair tangle, and a streak that g
     shapes.add(JSON.stringify(level.start));
   }
   assert.equal(shapes.size, days.length, "no two nights alike");
+  // Each night is a new picture, not a Spring level turned round.
+  const spring = new Set(LEVELS.filter(l => l.season === "spring").map(l => JSON.stringify(l.edges)));
+  const pictures = new Set(days.map(key => JSON.stringify(R.dailyLevel(key).edges) + JSON.stringify(R.dailyLevel(key).solved)));
+  assert.equal(pictures.size, days.length, "a new answer every night");
+  assert.ok(days.every(key => !spring.has(JSON.stringify(R.dailyLevel(key).edges))), "built fresh, not borrowed");
+  assert.deepEqual(["2026-12-06", "2026-12-07", "2026-12-11", "2026-12-12"].map(R.dailySize), [11, 8, 10, 10], "gentle Monday, big Sunday");
   assert.equal(R.dailyLevel("not a date"), null);
   // Streaks and rewards.
   const save = R.freshSave();
@@ -333,7 +342,7 @@ test("hints: following Mack's hints always untangles every level and Midnight Kn
     return steps / level.par;
   };
   const ratios = LEVELS.map(follow);
-  for (let i = 0; i < 14; i++) ratios.push(follow(R.dailyLevel(R.dayKey(new Date(2026, 11, 6 + i)))));
+  for (let i = 0; i < 28; i++) ratios.push(follow(R.dailyLevel(R.dayKey(new Date(2026, 11, 6 + i)))));
   assert.ok(Math.max(...ratios) <= 3.5, "never far past par");
   assert.equal(R.hintFor(LEVELS[0], LEVELS[0].solved, []), null, "no hint once untangled");
 });

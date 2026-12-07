@@ -851,7 +851,7 @@ function noteStart(){
  track("game_start",{level:L.n});track("level_start",{level:L.n,par:L.par});
 }
 function storeProgress(){
- if(mode==="daily")save.daily.today={date:L.daily,pos:pos,moves:moves};
+ if(mode==="daily")save.daily.today={date:L.daily,pos:pos,moves:moves,v:R.DAILY.version};
  else save.current={level:L.n,pos:pos,moves:moves,knots:knots.slice()};
  persist();
 }
@@ -1121,7 +1121,8 @@ function startDaily(){
  loadScript(R.DAILY.theme,function(){return!!(window.TangleThemes&&window.TangleThemes[R.DAILY.id])}).catch(function(){}).then(function(){
   if(loadingTo!==-1)return;loadingTo=0;
   var level=R.dailyLevel(key),t=save.daily.today;if(!level)return;
-  begin(level,t&&t.date===key?{pos:t.pos,moves:t.moves,knots:[]}:null);
+  /* Pick up tonight's knot where it was left, unless it was saved from an older kind of knot. */
+  begin(level,t&&t.date===key&&t.v===R.DAILY.version&&t.pos.length===level.lanterns?{pos:t.pos,moves:t.moves,knots:[]}:null);
  });
 }
 $("dailyBtn").addEventListener("click",function(){if(!dailyOpen())return;$("mapDialog").close();startDaily()});
