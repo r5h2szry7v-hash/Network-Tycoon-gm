@@ -1,6 +1,7 @@
 /* The Daily Puzzle Pack's colours, banner and buttons: all the home page needs for its banner.
-   The dashboard adds styles.css on top. */
-.daily-pack {
+   The dashboard adds styles.css on top. The colours also sit on the dashboard's body (.dp-dashboard),
+   so pieces the page adds outside the pack, such as the sign-in card, can use them. */
+:is(.daily-pack, .dp-dashboard) {
   --dp-paper: #fffbf2;
   --dp-panel: #fffdf8;
   --dp-card: #f7ecfa;
@@ -17,6 +18,8 @@
   --dp-negative-bg: #fff0df;
   --dp-gold: #765009;
   --dp-gold-bg: #ffedac;
+}
+.daily-pack {
   color: var(--dp-ink);
   isolation: isolate;
   margin: 0 auto clamp(23px, 4vw, 42px);
@@ -24,7 +27,7 @@
   text-align: left;
   z-index: 1;
 }
-html.dark-mode .daily-pack {
+html.dark-mode :is(.daily-pack, .dp-dashboard) {
   --dp-paper: #211b31;
   --dp-panel: #231e31;
   --dp-card: #302640;
