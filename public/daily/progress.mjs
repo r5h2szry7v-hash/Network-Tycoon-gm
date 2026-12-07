@@ -2,15 +2,17 @@ import {offsetDay, seededRandom, shuffled} from "./puzzles.mjs";
 
 export const SAVE_KEY = "nt-daily-puzzle-pack-v1";
 export const CLOUD_ID = "dailyPuzzlePack";
-// The one list of Daily games. native.js and service-worker.js keep their own copy of the ids
+// The one list of Daily games (each id names its picture in icons.svg). native.js and service-worker.js keep their own copy of the ids
 // (they are classic scripts); puzzles.test.mjs checks they match. A game added later carries
 // `since` (its first pack date) so that earlier days, which never offered it, still count as complete.
 export const GAMES = [
-  {id: "match", name: "Match Garden", icon: "🌻", detail: "Find matching cards"},
-  {id: "tinker", name: "Tinker Factory", icon: "⚙️", detail: "Build a marble machine"},
-  {id: "paws", name: "Pawprint Pursuit", icon: "🐾", detail: "Collect treats and escape"},
-  {id: "flow", name: "Great Flow Expedition", icon: "💧", detail: "Connect the water route"},
-  {id: "rescue", name: "Critter Rescue", icon: "🦊", detail: "Read clues and clear a trail"}
+  {id: "match", name: "Match Garden", detail: "Find matching cards"},
+  {id: "tinker", name: "Tinker Factory", detail: "Build a marble machine"},
+  {id: "paws", name: "Pawprint Pursuit", detail: "Collect treats and escape"},
+  {id: "flow", name: "Great Flow Expedition", detail: "Connect the water route"},
+  {id: "rescue", name: "Critter Rescue", detail: "Read clues and clear a trail"},
+  // The Midnight Knot, the same night's puzzle as in the game when your date and the pack's agree.
+  {id: "tangle", name: "Twinkle Tangle", detail: "Untie the Midnight Knot", since: "2026-12-07"}
 ];
 
 const CAST = [

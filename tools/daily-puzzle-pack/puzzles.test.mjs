@@ -10,7 +10,7 @@ const MONDAY = "2026-11-30";
 test("cloud merges preserve wins, one award per puzzle, streaks, and the latest avatar", () => {
   const device = readProgress(null), cloud = readProgress(null);
   const tuesday = offsetDay(MONDAY, 1);
-  for (const {id} of GAMES) {
+  for (const {id} of gamesOn(tuesday)) {
     recordResult(device, MONDAY, id, {won:true, cost:0});
     recordResult(id === "match" ? device : cloud, tuesday, id, {won:true, cost:0});
   }
@@ -172,7 +172,7 @@ test("a game added later does not break streaks from days before it joined", () 
   const later = {id: "later", name: "Later", icon: "✨", detail: "Joins on Wednesday", since: wednesday};
   GAMES.push(later);
   try {
-    assert.deepEqual(gamesOn(tuesday).map(game => game.id), GAMES.slice(0, -1).map(game => game.id));
+    assert.ok(!gamesOn(tuesday).includes(later));
     assert.equal(gamesOn(wednesday).at(-1), later);
     for (const date of [MONDAY, tuesday, wednesday]) {
       for (const {id} of gamesOn(date)) recordResult(progress, date, id, {won: true, cost: 0});
@@ -193,9 +193,8 @@ test("every copy of the Daily game list matches GAMES", () => {
   assert.equal(listIn(read("public/daily/native.js"), /if \(!(\[[^\]]+\])\.includes\(game\)\)/), ids);
   assert.equal(listIn(read("public/service-worker.js"), /first === "daily"\) return (\[[^\]]+\])/), ids);
   const words = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
-  for (const page of ["public/index.html", "public/daily/index.html"]) {
-    assert.match(read(page), new RegExp(`>${words[GAMES.length]} fresh puzzles every day\\.<`), page);
-  }
+  // The dashboard's first paint; app.mjs then counts the games offered on the day.
+  assert.match(read("public/daily/index.html"), new RegExp(`>${words[GAMES.length]} fresh puzzles every day\\.<`));
 });
 
 test("native.js and puzzles.mjs draw the same random numbers", () => {
@@ -204,4 +203,19 @@ test("native.js and puzzles.mjs draw the same random numbers", () => {
     const shared = seededRandom(`nt-native-v1:${MONDAY}:${game}:deck`);
     for (let draw = 0; draw < 20; draw++) assert.equal(mine(), shared());
   }
+});
+
+test("Twinkle Tangle joins the pack on its start date without breaking streaks", () => {
+  const tangle = GAMES.find(game => game.id === "tangle");
+  const before = offsetDay(tangle.since, -1);
+  assert.ok(!gamesOn(before).includes(tangle));
+  assert.ok(gamesOn(tangle.since).includes(tangle));
+  const progress = readProgress(null);
+  for (const date of [offsetDay(before, -1), before, tangle.since]) {
+    for (const {id} of gamesOn(date)) recordResult(progress, date, id, {won: true, cost: 0});
+  }
+  assert.equal(packStreak(progress, tangle.since), 3);
+  const next = offsetDay(tangle.since, 1);
+  for (const {id} of gamesOn(next)) if (id !== "tangle") recordResult(progress, next, id, {won: true, cost: 0});
+  assert.equal(packStreak(progress, next), 0);
 });

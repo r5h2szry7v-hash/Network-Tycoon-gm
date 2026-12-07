@@ -6,7 +6,7 @@
   if (!Number.isFinite(+utc) || utc.toISOString().slice(0, 10) !== date) return;
   const game = location.pathname.split("/")[1];
   // The Daily game ids; progress.mjs GAMES is the full list, and puzzles.test.mjs keeps the two in step.
-  if (!["match", "tinker", "paws", "flow", "rescue"].includes(game)) return;
+  if (!["match", "tinker", "paws", "flow", "rescue", "tangle"].includes(game)) return;
 
   const root = document.documentElement;
   let resultPending = Promise.resolve();
@@ -88,7 +88,9 @@
     for (const home of document.querySelectorAll('a[href="/"]:not([data-nt-share])')) {
       home.href = "/daily/";
       home.setAttribute("aria-label", "Back to Daily Pack");
-      home.textContent = "← Daily Pack";
+      // An icon-only link (data-daily-icon) keeps its picture and gets the name as a tooltip.
+      if (home.hasAttribute("data-daily-icon")) home.title = "Back to Daily Pack";
+      else home.textContent = "← Daily Pack";
     }
   });
   document.addEventListener("click", event => {
