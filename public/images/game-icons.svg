@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg">
-<!-- The Daily Puzzle Pack's game icons: one rounded tile per game, in its own colour, with what you do in it.
-     Use as <svg viewBox="0 0 48 48"><use href="/daily/icons.svg#match"/></svg>. -->
+<!-- The games' icons: one rounded tile per game, in its own colour, with what you do in it. The home page
+     and the Daily Puzzle Pack use them as <svg viewBox="0 0 48 48"><use href="/images/game-icons.svg#match"/></svg>.
+     No gradients or nested <use>: some browsers draw neither through an external sprite. -->
 <!-- Match Garden: two cards, the front one turned up on a flower. -->
 <symbol id="match" viewBox="0 0 48 48">
   <rect width="48" height="48" rx="12" fill="#d9577f"/><path d="M0 12A12 12 0 0 1 12 0h24a12 12 0 0 1 12 12v8H0z" fill="#fff" opacity=".13"/>
@@ -39,10 +40,10 @@
 
 <!-- Great Flow Expedition: a pipe bend with water running out. -->
 <symbol id="flow" viewBox="0 0 48 48">
-  <rect width="48" height="48" rx="12" fill="#178a86"/><path d="M0 12A12 12 0 0 1 12 0h24a12 12 0 0 1 12 12v8H0z" fill="#fff" opacity=".13"/>
-  <path d="M8 15h12a9 9 0 0 1 9 9v6" fill="none" stroke="#e5f7f2" stroke-width="8"/>
-  <rect x="6" y="9.5" width="4" height="11" rx="1.5" fill="#bfe7de"/>
-  <rect x="23.5" y="28" width="11" height="4" rx="1.5" fill="#bfe7de"/>
+  <rect width="48" height="48" rx="12" fill="#1f78b4"/><path d="M0 12A12 12 0 0 1 12 0h24a12 12 0 0 1 12 12v8H0z" fill="#fff" opacity=".13"/>
+  <path d="M8 15h12a9 9 0 0 1 9 9v6" fill="none" stroke="#e6f4ff" stroke-width="8"/>
+  <rect x="6" y="9.5" width="4" height="11" rx="1.5" fill="#bcdcf5"/>
+  <rect x="23.5" y="28" width="11" height="4" rx="1.5" fill="#bcdcf5"/>
   <path d="M29 34.5c-2.6 3.4-3.9 5.3-3.9 7a3.9 3.9 0 0 0 7.8 0c0-1.7-1.3-3.6-3.9-7z" fill="#7fd8ff"/>
 </symbol>
 
@@ -58,7 +59,7 @@
 
 <!-- Twinkle Tangle: a glowing lantern on its string, under a star. -->
 <symbol id="tangle" viewBox="0 0 48 48">
-  <rect width="48" height="48" rx="12" fill="#2c357a"/><path d="M0 12A12 12 0 0 1 12 0h24a12 12 0 0 1 12 12v8H0z" fill="#fff" opacity=".13"/>
+  <rect width="48" height="48" rx="12" fill="#47307f"/><path d="M0 12A12 12 0 0 1 12 0h24a12 12 0 0 1 12 12v8H0z" fill="#fff" opacity=".13"/>
   <path d="M3 9c9 6 18 7 21 7s12-1 21-7" fill="none" stroke="#c7cdf5" stroke-width="1.6" stroke-dasharray="2 2.4"/>
   <circle cx="24" cy="30" r="13" fill="#ffd45c" opacity=".22"/>
   <path d="M24 16v3" stroke="#c7cdf5" stroke-width="1.6"/>
@@ -67,5 +68,28 @@
   <path d="M24 21.5v16M19.6 22.6c-1.6 4-1.6 10.8 0 14.8M28.4 22.6c1.6 4 1.6 10.8 0 14.8" stroke="#e39a25" stroke-width="1.1" fill="none"/>
   <rect x="19.5" y="37.5" width="9" height="2.6" rx="1" fill="#e7a83a"/>
   <path d="M38 22l1 2.3 2.4.3-1.8 1.6.5 2.4-2.1-1.2-2.1 1.2.5-2.4-1.8-1.6 2.4-.3z" fill="#fff3b8"/>
+</symbol>
+
+<!-- Network Tycoon: three little houses on a street, joined by a glowing network line. -->
+<symbol id="tycoon" viewBox="0 0 48 48">
+  <rect width="48" height="48" rx="12" fill="#137d70"/><path d="M0 12A12 12 0 0 1 12 0h24a12 12 0 0 1 12 12v8H0z" fill="#fff" opacity=".13"/>
+  <path d="M9.5 16.5Q24 7 38.5 16.5" fill="none" stroke="#ffd166" stroke-width="1.8" stroke-dasharray="2.4 2"/>
+  <circle cx="9.5" cy="16.5" r="2.3" fill="#ffd166"/><circle cx="24" cy="11.8" r="2.3" fill="#ffd166"/><circle cx="38.5" cy="16.5" r="2.3" fill="#ffd166"/>
+  <path d="M4 28l6-6 6 6v9H4z" fill="#ff8a65"/><path d="M3 28.6l7-7 7 7" fill="none" stroke="#c2452a" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M17 26l7-7.5 7 7.5v11H17z" fill="#7fc4ff"/><path d="M16 26.6l8-8.5 8 8.5" fill="none" stroke="#2f6fb0" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M32 28l6-6 6 6v9H32z" fill="#c59bff"/><path d="M31 28.6l7-7 7 7" fill="none" stroke="#7a4cc0" stroke-width="1.8" stroke-linejoin="round"/>
+  <rect x="8.2" y="31" width="3.6" height="6" rx="1" fill="#7a2e1c"/><rect x="21.8" y="30" width="4.4" height="7" rx="1" fill="#1f4f80"/>
+  <rect x="36.2" y="31" width="3.6" height="6" rx="1" fill="#55308c"/>
+  <rect x="2" y="37" width="44" height="3" rx="1.5" fill="#0c5a50"/>
+</symbol>
+
+<!-- Starlight Tracer: a constellation traced in light, its brightest star sparkling. -->
+<symbol id="starlight" viewBox="0 0 48 48">
+  <rect width="48" height="48" rx="12" fill="#121735"/><path d="M0 12A12 12 0 0 1 12 0h24a12 12 0 0 1 12 12v8H0z" fill="#fff" opacity=".09"/>
+  <path d="M9 34L17 25l11 3 9-13" fill="none" stroke="#9fb4ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="9" cy="34" r="2" fill="#dfe6ff"/><circle cx="17" cy="25" r="2" fill="#dfe6ff"/><circle cx="28" cy="28" r="2" fill="#dfe6ff"/>
+  <circle cx="37" cy="15" r="7.5" fill="#8fe3ff" opacity=".18"/>
+  <path d="M37 6.5l1.9 6.6 6.6 1.9-6.6 1.9-1.9 6.6-1.9-6.6-6.6-1.9 6.6-1.9z" fill="#fff6c2"/>
+  <circle cx="13" cy="11" r="1" fill="#dfe6ff"/><circle cx="25" cy="16" r=".8" fill="#dfe6ff"/><circle cx="40" cy="38" r="1" fill="#dfe6ff"/>
 </symbol>
 </svg>
