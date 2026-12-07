@@ -33,6 +33,16 @@ Shared files in `public/`: `portfolio-shell.js`, `companion-layer.*`, `tycoon-co
 - **Making changes:** work on a branch, open a PR and give Gary its preview link. **Merge only when he says "merge"**, then squash-merge.
 - **Visual changes:** test headless first and show phone-size (390×844) screenshots.
 - **Writing to Gary:** keep summaries short and the wording plain.
+- **Console work (Tag Manager, GA4, Firebase console, anything behind Gary's logins):**
+  - A cloud Claude Code session can't reach Gary's browser.
+  - Gary does this kind of work in a **claude.ai chat with Claude in Chrome**. He can't install the local Claude Code app on his 2016 MacBook Pro.
+  - Never stop at "I can't". Finish the repo side, then give him a ready-to-paste prompt for that chat. The prompt must name:
+    - the container or property and IDs;
+    - the exact clicks and values;
+    - what not to touch (for example, never use GTM's top-level Overwrite);
+    - the version name to publish;
+    - how to verify the change.
+  - Also give the manual steps, in case he'd rather do it himself.
 
 ## Analytics
 Site: GA4 `G-7KFBVB9P6D` via Tag Manager `GTM-TS2V39LR`. Full details: `docs/analytics/README.md`.
