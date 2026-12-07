@@ -452,7 +452,7 @@
               {
                 "type": "TEMPLATE",
                 "key": "arg1",
-                "value": "^(game_start|level_start|level_complete|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy|year_plan|depot_visit|depot_room|road_choice|road_action|road_find|story_tip|rival_campaign|garage|speed_wave|hint_used|daily_played|outfit_bought|js_error|web_vital|daily_pack)$"
+                "value": "^(game_start|level_start|level_complete|level_fail|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy|year_plan|depot_visit|depot_room|road_choice|road_action|road_find|story_tip|rival_campaign|garage|speed_wave|hint_used|daily_played|outfit_bought|js_error|web_vital|daily_pack)$"
               }
             ]
           }

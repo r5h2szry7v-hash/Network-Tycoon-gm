@@ -100,3 +100,28 @@ test("web vitals are sent once, when the page is first hidden", async () => {
     }
   } finally { await context.close(); }
 });
+
+// Every event analytics.js lets through must also be in Tag Manager's trigger and the README, or GA4 never sees it.
+// (Paws sent level_fail for weeks while the allow-list dropped it.)
+test("each allowed event is in the Tag Manager trigger and the analytics README", async () => {
+  const {readFile} = await import("node:fs/promises");
+  const root = new URL("../", import.meta.url);
+  const source = await readFile(new URL("public/analytics.js", root), "utf8");
+  const events = JSON.parse(source.match(/const EVENTS = (\[[^\]]*\])/)[1]);
+  const gtm = await readFile(new URL("docs/analytics/gtm-ga4-network-tycoon.json", root), "utf8");
+  const trigger = gtm.match(/\^\(([a-z_|]+)\)\$/)[1].split("|");
+  const readme = await readFile(new URL("docs/analytics/README.md", root), "utf8");
+  assert.deepEqual(events.filter(e => !trigger.includes(e)), [], "missing from the GTM trigger");
+  assert.deepEqual(events.filter(e => !readme.includes("| `" + e + "` |")), [], "missing from the README event table");
+});
+
+test("Paws' level_fail reaches the data layer", async () => {
+  const {context, page} = await open("/paws/");
+  try {
+    await page.evaluate(() => window.ntTrack("level_fail", {level: 3, seconds: 41, collected: 5}));
+    const [sent] = await events(page, "level_fail");
+    assert.equal(sent?.nt_level, 3);
+    assert.equal(sent?.nt_seconds, 41);
+    assert.equal("nt_collected" in sent, false);
+  } finally { await context.close(); }
+});
