@@ -144,24 +144,7 @@ html[data-portfolio-motion=reduce] .cell.failure-stop{animation:none!important}
 .button:hover:not(:disabled){border-color:var(--game-accent)}
 .button.primary{background:var(--game-accent);border-color:var(--game-accent);color:#fff}
 .button[aria-pressed=true]{border-color:#bd7651;background:#fff0db}
-#remove-button.remove-active{position:relative;background:#b84232;border-color:#8d2d23;color:#fff;box-shadow:0 0 0 3px #d7644a44,0 4px 0 #7b2c25;transform:translateY(-1px);animation:remove-mode-pulse 1.15s ease-in-out infinite}
-#remove-button.remove-active::before{content:"🔨";display:inline-block;margin-right:6px;animation:remove-hammer-ready .7s ease-in-out infinite alternate}
-@keyframes remove-mode-pulse{50%{box-shadow:0 0 0 5px #d7644a3d,0 4px 0 #7b2c25}}
-@keyframes remove-hammer-ready{to{transform:rotate(-20deg) translateY(-2px)}}
-.cell.remove-target{border:2px dashed #d94c3d!important;box-shadow:0 0 0 3px #db514144,0 3px 0 #bd3f35!important;animation:remove-target-pulse .9s ease-in-out infinite alternate}
-@keyframes remove-target-pulse{to{box-shadow:0 0 0 6px #db514155,0 3px 0 #bd3f35!important}}
-.cell.hammer-strike{overflow:visible;z-index:8;animation:tile-hammer-shake .68s ease-in both}
-.remove-hammer{position:absolute;z-index:12;right:0;top:-.72em;font-size:1.8em;line-height:1;pointer-events:none;filter:drop-shadow(0 2px 1px #0005);animation:hammer-smash .68s cubic-bezier(.35,.02,.75,.42) both}
-@keyframes hammer-smash{0%{transform:translate(8px,-22px) rotate(-48deg) scale(1.12)}48%{transform:translate(-1px,3px) rotate(8deg) scale(.92)}64%{transform:translate(0,0) rotate(0) scale(1.04)}100%{transform:translate(0,0) rotate(0) scale(1)}}
-@keyframes tile-hammer-shake{0%,100%{translate:0 0}55%{translate:0 2px}75%{translate:0 -1px}}
-.cell.hammer-cracked{background-color:#f6dbd0!important;border-color:#c64639!important;box-shadow:inset 0 0 0 2px #c6463955!important}
-.remove-cracks{position:absolute;inset:8%;z-index:10;pointer-events:none;animation:cracks-burst .46s ease-out both}
-.remove-cracks svg{width:100%;height:100%;overflow:visible}
-.remove-cracks path{fill:none;stroke:#a3322b;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px #fff)}
-@keyframes cracks-burst{0%{opacity:0;transform:scale(.3)}45%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:scale(1)}}
-html[data-portfolio-motion="reduce"] #remove-button.remove-active,html[data-portfolio-motion="reduce"] .cell.remove-target{animation:none}
-html[data-portfolio-motion="reduce"] .remove-hammer,html[data-portfolio-motion="reduce"] .remove-cracks{animation:none}
-@media(prefers-reduced-motion:reduce){#remove-button.remove-active,.cell.remove-target,.cell.hammer-strike,.remove-hammer,.remove-cracks{animation:none!important}}
+/* Remove-part styles live in the "Remove a part" block near the end of this sheet. */
 
 .button:disabled{opacity:.48;cursor:not-allowed}
 .button.wide{grid-column:1/-1}
@@ -326,6 +309,92 @@ html[data-portfolio-color-mode=dark] .cell.tunnel-cell{background:radial-gradien
 
 /* Dark mode: the theme's second accent, lightened so small labels stay readable on the dark card. */
 html.dark-mode #tinker-app .eyebrow{color:color-mix(in srgb,var(--game-accent-2) 55%,#fff)}
+
+/* Remove a part: tap with Remove on, hold a part, right-click, or Delete. The part lifts off, arcs back to its tray slot and the slot catches it. */
+.play-dock{position:relative}
+.play-dock .status{margin:8px 0 9px}
+.dock-actions{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px;margin-top:10px}
+.dock-tool{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:96px;transition:background .18s,border-color .18s,color .18s,transform .12s}
+.dock-tool:active:not(:disabled),#run-button:active:not(:disabled){transform:translateY(1px) scale(.98)}
+.dock-tool-icon{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:color-mix(in srgb,var(--game-accent) 16%,transparent);font-size:.86em;line-height:1;transition:transform .25s cubic-bezier(.2,1.4,.3,1),background .18s}
+#remove-button.remove-active{background:#b84232;border-color:#8d2d23;color:#fff}
+#remove-button.remove-active .dock-tool-icon{background:#fff;color:#b84232;transform:rotate(90deg)}
+#run-button{min-height:44px}
+.cell{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+/* Remove mode: removable parts jiggle gently and wear a ✕ badge. */
+.cell.remove-target .part-orientation{animation:removeJiggle .32s ease-in-out infinite alternate}
+.cell.remove-target:nth-child(odd) .part-orientation{animation-delay:-.16s}
+.cell.remove-target::after{content:"✕";position:absolute;z-index:9;top:-5px;right:-5px;display:grid;place-items:center;width:19px;height:19px;border:2px solid var(--game-surface);border-radius:50%;background:#c2412f;color:#fff;font-size:10px;font-weight:950;line-height:1;box-shadow:0 2px 4px #0003;animation:badgeIn .26s cubic-bezier(.2,1.5,.3,1) both;pointer-events:none}
+.cell.remove-target{border-color:#d0705f}
+@keyframes removeJiggle{from{rotate:-4deg}to{rotate:4deg}}
+@keyframes badgeIn{from{transform:scale(0)}to{transform:scale(1)}}
+.cell[data-type=gear].remove-target .part-orientation{animation:removeJiggle .32s ease-in-out infinite alternate}
+/* Hold to remove: a ring fills around the part, then it pops. */
+.cell.press-arming{z-index:7}
+.cell.press-arming .part-orientation{transition:transform .42s ease-in;transform:scale(.84)!important}
+.press-ring{position:absolute;inset:-4px;z-index:8;border-radius:inherit;pointer-events:none;background:conic-gradient(#c2412f calc(var(--p,0)*1turn),transparent 0);-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);padding:3px;animation:pressFill var(--hold,420ms) linear both}
+@property --p{syntax:"<number>";inherits:false;initial-value:0}
+@keyframes pressFill{from{--p:0}to{--p:1}}
+/* The part flying home, and the dust where it stood. */
+.part-ghost{position:fixed;z-index:1150;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--game-accent) 34%,var(--game-line));border-radius:10px;background:var(--game-surface);box-shadow:0 10px 22px #0003;pointer-events:none;will-change:transform,opacity}
+.part-ghost .part-icon{width:62%;height:62%}
+.vacate-puff{position:absolute;inset:0;z-index:5;pointer-events:none}
+.vacate-puff::before{content:"";position:absolute;inset:22%;border-radius:50%;border:3px solid color-mix(in srgb,var(--game-accent) 55%,transparent);animation:vacateRing .44s ease-out both}
+.vacate-puff i{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:color-mix(in srgb,var(--game-accent) 60%,var(--game-line));animation:vacateDust .46s ease-out both}
+.vacate-puff i:nth-child(1){--dx:-16px;--dy:-12px}.vacate-puff i:nth-child(2){--dx:15px;--dy:-14px}.vacate-puff i:nth-child(3){--dx:-13px;--dy:15px}.vacate-puff i:nth-child(4){--dx:17px;--dy:12px}
+@keyframes vacateRing{0%{transform:scale(.3);opacity:.95}100%{transform:scale(1.45);opacity:0}}
+@keyframes vacateDust{0%{transform:translate(0,0) scale(1);opacity:.9}100%{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0}}
+.part.part-catch{animation:partCatch .38s cubic-bezier(.2,1.5,.35,1)}
+.part.part-catch .part-count{animation:countBump .42s cubic-bezier(.2,1.6,.3,1)}
+@keyframes partCatch{0%{transform:translateY(0) scale(1)}35%{transform:translateY(3px) scale(.94)}100%{transform:translateY(0) scale(1)}}
+@keyframes countBump{0%{transform:scale(1)}40%{transform:scale(1.55);background:var(--game-accent-2);color:#fff}100%{transform:scale(1)}}
+/* Undo chip. */
+.undo-toast{position:absolute;left:50%;bottom:calc(100% + 8px);z-index:20;display:flex;align-items:center;gap:10px;padding:5px 5px 5px 14px;border-radius:999px;background:#26342f;color:#fff;font-size:.84em;font-weight:850;white-space:nowrap;box-shadow:0 8px 22px #0004;transform:translateX(-50%);animation:undoIn .3s cubic-bezier(.2,1.3,.3,1) both}
+.undo-button{min-height:36px;min-width:64px;padding:0 14px;border:0;border-radius:999px;background:#f5c36a;color:#26342f;font:inherit;font-weight:950;cursor:pointer}
+.undo-button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@keyframes undoIn{from{opacity:0;transform:translate(-50%,10px) scale(.92)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.mission-level{display:none}
+html[data-portfolio-motion=reduce] .cell.remove-target .part-orientation,html[data-portfolio-motion=reduce] .press-ring,html[data-portfolio-motion=reduce] .vacate-puff,html[data-portfolio-motion=reduce] .part.part-catch,html[data-portfolio-motion=reduce] .part.part-catch .part-count{animation:none}
+@media(prefers-reduced-motion:reduce){html:not([data-portfolio-motion=full]) .cell.remove-target .part-orientation,html:not([data-portfolio-motion=full]) .vacate-puff,html:not([data-portfolio-motion=full]) .part.part-catch,html:not([data-portfolio-motion=full]) .part.part-catch .part-count,html:not([data-portfolio-motion=full]) .undo-toast{animation:none}}
+
+/* Phones: everything needed to finish the board fits on one screen. The tray, status and Run / Remove / Reset dock to the bottom edge; the title row folds into the mission card; the board sizes to the space between. */
+@media(max-width:600px){
+  #game-screen{padding-bottom:calc(var(--tinker-dock-h,190px) + 10px)}
+  #game-screen .hero{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  #game-screen .mission-gear{display:none}
+  #game-screen .mission-level{display:block;font-size:1.02em;font-weight:950;color:var(--game-accent);letter-spacing:-.02em}
+  #game-screen .mission-icon{width:36px;height:36px;border-radius:11px}
+  #game-screen .mission{align-items:center}
+  #game-screen .mission #mission-copy{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #game-screen .board-heading{display:none}
+  #tinker-app:not(.is-early-level) #game-screen .board-caption{display:none}
+  #game-screen .board-grid{width:min(100%,max(var(--board-min,260px),var(--board-fit,100%)))}
+  #game-screen .layout>.inventory.play-dock{position:fixed;left:0;right:0;bottom:0;z-index:60;margin:0;padding:7px 9px calc(8px + env(safe-area-inset-bottom));border-width:1px 0 0;border-radius:18px 18px 0 0;background:color-mix(in srgb,var(--game-surface) 94%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 -10px 28px #0000002a}
+  #game-screen .play-dock .inventory-top{display:none}
+  #game-screen .play-dock .status{display:flex;align-items:center;gap:8px;min-height:30px;margin:0 0 6px;padding:5px 9px;font-size:.72em;line-height:1.2;border-radius:9px}
+  #game-screen .play-dock .status::after{content:attr(data-budget);flex:none;margin-left:auto;padding:2px 7px;border-radius:99px;background:color-mix(in srgb,var(--game-accent) 18%,var(--game-surface));font-weight:950}
+  #game-screen .play-dock .status:not([data-budget])::after,#game-screen .play-dock .status[data-budget=""]::after{display:none}
+  #game-screen .play-dock .parts{display:grid;grid-template-columns:none;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:5px}
+  #game-screen .play-dock .part{min-height:52px}
+  #game-screen .dock-actions{grid-template-columns:auto auto minmax(0,1fr);gap:6px;margin-top:7px}
+  #game-screen .dock-tool{min-width:0;min-height:46px;padding:5px 11px;font-size:.8em;border-radius:12px}
+  #game-screen #run-button{min-height:46px;font-size:.9em;border-radius:12px}
+  #game-screen .undo-toast{font-size:.78em}
+  #game-screen .mission{cursor:pointer}
+  #game-screen .mission>div:last-child{min-width:0}
+  #game-screen .mission .badge-goal{margin-top:2px;font-size:.7em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #game-screen .mission.is-expanded #mission-copy{display:block;-webkit-line-clamp:unset}
+  #game-screen .mission.is-expanded .badge-goal{white-space:normal}
+}
+@media(max-width:360px){#game-screen .run-long{display:none}#game-screen .dock-tool{padding:5px 9px}}
+@media(max-width:600px) and (max-height:600px){
+  #game-screen .mission #mission-copy{-webkit-line-clamp:1}
+  #game-screen .workshop-line{font-size:.66em}
+  #game-screen .play-dock .status{min-height:26px;padding:3px 8px;margin-bottom:4px}
+  #game-screen .play-dock .part{min-height:46px}
+  #game-screen .dock-actions{margin-top:5px}
+  #game-screen .dock-tool,#game-screen #run-button{min-height:44px}
+}
 </style>
 <link rel="stylesheet" href="/disable-text-selection.css">
   <link rel="stylesheet" href="/companion-layer.css">
@@ -467,7 +536,7 @@ html.dark-mode #tinker-app .eyebrow{color:color-mix(in srgb,var(--game-accent-2)
             <span class="tutorial-route-cell" data-tutorial-part-icon="belt"></span><span class="tutorial-route-arrow">›</span>
             <span class="tutorial-route-cell goal">🔔</span>
           </div>
-          <div class="tutorial-interactions"><span class="tutorial-gesture"><b>⟳</b>Tap to rotate</span><span class="tutorial-gesture"><b>↩</b>Remove</span><button type="button" class="tutorial-run-chip" disabled><span>▶</span>Run</button></div>
+          <div class="tutorial-interactions"><span class="tutorial-gesture"><b>⟳</b>Tap to rotate</span><span class="tutorial-gesture"><b>✋</b>Hold to remove</span><button type="button" class="tutorial-run-chip" disabled><span>▶</span>Run</button></div>
         </div>
       </div>
       <div class="tutorial-capabilities" aria-label="Part quick reference">
@@ -531,7 +600,7 @@ html.dark-mode #tinker-app .eyebrow{color:color-mix(in srgb,var(--game-accent-2)
   <main class="layout">
     <section class="panel workbench" aria-label="Machine workbench">
       <div class="mission">
-        <div class="mission-icon" aria-hidden="true">⚙</div>
+        <div class="mission-icon" aria-hidden="true"><span class="mission-gear">⚙</span><b class="mission-level" id="mission-level">01</b></div>
         <div><span class="workshop-line" id="workshop-line">Workshop 1 · Starter Bench · 1 of 10</span><strong id="mission-title" tabindex="-1">Bridge the little gap</strong><p id="mission-copy">Build a path across the workbench and send the marble to the bell.</p><p class="badge-goal" id="badge-goal" hidden></p></div>
       </div>
       <div class="board-heading"><h2>Workbench</h2><div class="board-heading-meta"><span class="difficulty-tag" id="difficulty-tag" hidden></span><span id="board-size">5 × 5 grid</span></div></div>
@@ -541,23 +610,26 @@ html.dark-mode #tinker-app .eyebrow{color:color-mix(in srgb,var(--game-accent-2)
         <div class="first-run-demo" id="first-run-demo" hidden aria-live="polite"><span class="demo-step-number" id="demo-step-number">1</span><span id="demo-step-copy">Choose a part from the tray.</span></div>
       </div>
     </section>
-    <section class="inventory" aria-label="Parts tray">
+    <section class="inventory play-dock" id="play-dock" aria-label="Parts tray and machine controls">
+      <div class="undo-toast" id="undo-toast" hidden><span class="undo-copy" id="undo-copy">Part removed</span><button class="undo-button" id="undo-button" type="button">Undo</button></div>
       <div class="inventory-top"><h2>Parts tray</h2><div class="inventory-guidance"><p id="parts-budget-note">Select a part, then tap a square. Tap a placed part to rotate.</p><p id="selection-help" aria-live="polite">Choose a part, then place it on the grid.</p></div></div>
+      <div class="status" id="status" role="status" aria-live="polite">Your workbench is ready. Place a part to begin.</div>
       <div class="parts" id="parts"></div>
+      <div class="dock-actions">
+        <button class="button dock-tool" id="remove-button" type="button" aria-pressed="false"><span class="dock-tool-icon" aria-hidden="true">✕</span><span class="dock-tool-label" id="remove-button-label">Remove</span></button>
+        <button class="button dock-tool" id="reset-button" type="button"><span class="dock-tool-icon" aria-hidden="true">↺</span><span class="dock-tool-label">Reset</span></button>
+        <button class="button primary" id="run-button" type="button"><span aria-hidden="true">▶ </span>Run<span class="run-long"> machine</span></button>
+      </div>
     </section>
     <aside class="side" aria-label="Puzzle controls and workshop note">
       <section class="panel controls">
-        <h2>Make it move</h2>
+        <h2>Workshop tools</h2>
         <p id="control-copy">Build a connected route from the marble to the bell.</p>
         <div class="actions">
-          <button class="button primary wide" id="run-button" type="button">Run machine</button>
-          <button class="button" id="remove-button" type="button" aria-pressed="false">Remove part</button>
-          <button class="button" id="reset-button" type="button">Reset board</button>
           <button class="button wide" id="next-button" type="button" hidden>Next puzzle</button>
           <button class="button wide" id="workshops-button" type="button">Workshops</button>
           <select class="button wide home-destination-select" id="home-button" aria-label="Choose where to go"><option value="">Home…</option><option value="tinker">Tinker Factory home</option><option value="/">Game selector home</option></select>
         </div>
-        <div class="status" id="status" role="status" aria-live="polite">Your workbench is ready. Place a part to begin.</div>
         <div id="companion-guide-slot"></div>
         <div class="hint-tools" aria-label="Puzzle helpers"><button class="button" id="hint-button" type="button" disabled>Hint · earn one</button><button class="button" id="store-button" type="button" aria-label="Open parts store"><svg class="storefront-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.2 4.7 4h14.6l1.7 6.2v1.1a2.5 2.5 0 0 1-2.5 2.5 2.4 2.4 0 0 1-1.8-.8 2.4 2.4 0 0 1-1.8.8 2.4 2.4 0 0 1-1.8-.8 2.4 2.4 0 0 1-1.8.8 2.4 2.4 0 0 1-1.8-.8 2.4 2.4 0 0 1-1.8.8 2.5 2.5 0 0 1-2.5-2.5v-1.1ZM5 14.1V21h14v-6.9M9 21v-5h6v5M4.7 4h14.6"/></svg><span>Store</span><span id="store-button-balance">0 🔩</span></button><button class="button" id="help-button" type="button">Parts guide</button></div>
       </section>
