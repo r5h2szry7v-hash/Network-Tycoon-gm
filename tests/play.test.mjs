@@ -6,7 +6,10 @@
 /* global TwinkleTangle, TangleRules, dataLayer -- Twinkle Tangle's page globals */
 import assert from "node:assert/strict";
 import test from "node:test";
+import {createRequire} from "node:module";
 import {launchBrowser, siteUrl} from "./helpers/site.mjs";
+
+const Rules = createRequire(import.meta.url)("../public/tangle/rules.js");
 
 const base = await siteUrl();
 let browser;
@@ -389,7 +392,7 @@ test("Twinkle Tangle: Mack's hints, the festival map, the wardrobe and the Midni
     assert.equal(daily.daily, await page.evaluate(() => TangleRules.dayKey()));
     assert.match(await page.textContent("#levelLabel"), /^Midnight Knot · /);
     assert.equal(await page.evaluate(() => [...document.querySelectorAll("#scenery .layer")].map(l => l.dataset.layer).join()), "sky,roofs,square,cobbles");
-    for (let i = 0; i < 25 && !(await page.evaluate(() => TwinkleTangle.state().won)); i++) {
+    for (let i = 0; i < 40 && !(await page.evaluate(() => TwinkleTangle.state().won)); i++) {
       const s = await page.evaluate(() => TwinkleTangle.state());
       const h = await page.evaluate(() => { const s = TwinkleTangle.state(); return TangleRules.hintFor(TangleRules.dailyLevel(s.daily), s.pos, []); });
       await dragLantern(page, s.pos[h.i], h.to);
@@ -406,6 +409,27 @@ test("Twinkle Tangle: Mack's hints, the festival map, the wardrobe and the Midni
     assert.equal(await page.locator("#mapBadge:not([hidden])").count(), 0, "tonight's is done");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
+});
+
+test("Twinkle Tangle: tonight's knot picks up where it was left, but a night saved from the old kind of knot starts fresh", async () => {
+  const best = {};
+  for (let n = 1; n <= 9; n++) best[n] = {paws: 3, moves: 3};
+  for (const [v, resumed] of [[undefined, false], [2, true]]) {
+    // Tonight's lantern spots, as a save from earlier tonight would hold them.
+    const key = Rules.dayKey(), pos = Rules.dailyLevel(key).start;
+    const today = {date: key, pos, moves: 4, ...(v ? {v} : {})};
+    const save = JSON.stringify({v: 2, level: 10, unlocked: 10, best, introSeen: true, seasonsSeen: ["spring"], daily: {last: "", streak: 0, best: 0, today}});
+    const {context, page, errors} = await open("/tangle/", {twinkleTangle: save});
+    try {
+      await page.click("#levelsBtn");
+      await page.click("#dailyBtn");
+      await page.waitForFunction(() => TwinkleTangle.state()?.mode === "daily", null, {timeout: 5000});
+      const s = await page.evaluate(() => TwinkleTangle.state());
+      assert.equal(s.moves, resumed ? 4 : 0, v ? "the same kind of knot resumes" : "an old knot's positions are not reused");
+      assert.equal(s.pos.length, (await page.evaluate(k => TangleRules.dailyLevel(k).lanterns, key)));
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
 });
 
 test("Twinkle Tangle: Reduce Motion stills everything; the game's own switch brings the light show back", async () => {

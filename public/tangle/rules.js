@@ -296,34 +296,84 @@ function hintFor(level,points,states){
  return best?{kind:"lantern",i:best[0],to:best[1]}:null;
 }
 
-// The Midnight Knot: one puzzle a day, the same for everyone on that date. It takes a Spring answer
-// (from 8 lanterns up; Spring always comes with the page), mirrors it, and swaps lanterns around until it
-// is properly tangled. The date's own numbers seed everything, so it never changes once a day starts.
-var DAILY={id:"midnight",name:"Midnight Knot",theme:"/tangle/themes/midnight.js",opensAfter:5};
+// The Midnight Knot: one puzzle a day, the same for everyone on that date, built fresh from the date.
+// The date seeds a new picture each night: lanterns spread over the board, joined by short strands that
+// never cross (so the answer is always untangled), then a handful swapped into each other's spots. Its
+// size follows the week, from a gentle Monday to a big Sunday. Should no seed pass the checks (it has not
+// happened), the night falls back to a mirrored Spring answer.
+var DAILY={id:"midnight",name:"Midnight Knot",theme:"/tangle/themes/midnight.js",opensAfter:5,version:2};
+var DAILY_SIZES=[11,8,8,9,9,10,10];   // by weekday, Sunday first
 var DAILY_POOL=[14,15,16,18,19,20,22,23,24,25,26,28,29,30];
 function dayKey(date){
  var d=date||new Date(),pad=function(v){return(v<10?"0":"")+v};
  return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 }
 function dayNumber(key){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(key||"");return m?Math.round(Date.UTC(+m[1],+m[2]-1,+m[3])/864e5):NaN}
-function dailyLevel(key){
- var day=dayNumber(key);if(!isFinite(day))return null;
- var rand=rng(day*7919+13),base=getLevel(DAILY_POOL[Math.floor(rand()*DAILY_POOL.length)]);if(!base)return null;
- var flipX=rand()<.5,flipY=rand()<.5;
- var solved=base.solved.map(function(p){return[flipX?BOARD.w-p[0]:p[0],flipY?BOARD.h-p[1]:p[1]]});
- var count=solved.length,edges=base.edges.map(function(e){return e.slice()}),lo=Math.ceil(count*.6),hi=count+3,best=null,bestGap=Infinity;
- for(var tries=0;tries<200&&bestGap>0;tries++){
-  // Rotate a handful of lanterns into each other's spots.
+function dailySize(key){return DAILY_SIZES[((dayNumber(key)+4)%7+7)%7]}
+// An untangled picture: count lanterns spaced apart, joined shortest-first by strands that cross nothing
+// and pass no other lantern, then trimmed to about 1.45 strands a lantern, two or more on every lantern.
+function dailyPicture(rand,count){
+ var m=40,w=BOARD.w-2*m,h=BOARD.h-2*m,spacing=Math.sqrt(w*h/count)*.78,pts=[],tries,i,j;
+ for(tries=0;pts.length<count&&tries<3000;tries++){
+  var p=[Math.round(m+rand()*w),Math.round(m+rand()*h)];
+  if(pts.every(function(q){return Math.hypot(q[0]-p[0],q[1]-p[1])>=spacing}))pts.push(p);
+ }
+ if(pts.length<count)return null;
+ var pairs=[],edges=[];
+ for(i=0;i<count;i++)for(j=i+1;j<count;j++)pairs.push([i,j,Math.hypot(pts[i][0]-pts[j][0],pts[i][1]-pts[j][1])]);
+ pairs.sort(function(a,b){return a[2]-b[2]});
+ pairs.forEach(function(e){
+  var a=e[0],b=e[1];if(e[2]>270)return;
+  if(pts.some(function(q,k){return k!==a&&k!==b&&distToSeg(q,pts[a],pts[b])<30}))return;
+  if(edges.some(function(f){return f[0]!==a&&f[0]!==b&&f[1]!==a&&f[1]!==b&&segmentsCross(pts[a],pts[b],pts[f[0]],pts[f[1]])}))return;
+  edges.push([a,b]);
+ });
+ var want=Math.round(count*1.45),degree=function(list){var d=pts.map(function(){return 0});list.forEach(function(e){d[e[0]]++;d[e[1]]++});return d};
+ var linked=function(list){var seen=[0],k=0;while(k<seen.length){var at=seen[k++];list.forEach(function(e){var o=e[0]===at?e[1]:e[1]===at?e[0]:-1;if(o>=0&&seen.indexOf(o)<0)seen.push(o)})}return seen.length===count};
+ for(i=edges.length-1;i>0;i--){j=Math.floor(rand()*(i+1));var t=edges[i];edges[i]=edges[j];edges[j]=t}
+ for(i=edges.length-1;i>=0&&edges.length>want;i--){
+  var trial=edges.slice(0,i).concat(edges.slice(i+1));
+  if(degree(trial).every(function(d){return d>=2})&&linked(trial))edges=trial;
+ }
+ if(edges.length!==want||!degree(edges).every(function(d){return d>=2}))return null;
+ return{solved:pts,edges:edges};
+}
+// Swap a handful of lanterns round each other's spots until the tangle is a fair size: no lantern
+// sitting on a strand, every lantern in a legal spot.
+function dailyScramble(rand,solved,edges){
+ var count=solved.length,lo=Math.ceil(count*.6),hi=count+3;
+ for(var tries=0;tries<300;tries++){
   var ids=solved.map(function(_,i){return i});
   for(var i=ids.length-1;i>0;i--){var j=Math.floor(rand()*(i+1)),t=ids[i];ids[i]=ids[j];ids[j]=t}
   var moved=ids.slice(0,Math.max(3,Math.ceil(count*(.5+rand()*.3)))),start=solved.map(function(p){return p.slice()});
   moved.forEach(function(id,n){start[id]=solved[moved[(n+1)%moved.length]].slice()});
-  var c=countCrossings(start,edges),gap=c<lo?lo-c:c>hi?c-hi:0;
-  if(c>0&&gap<bestGap){best=start;bestGap=gap}
+  var found=crossings(start,edges);
+  if(found.touches.length||found.count<lo||found.count>hi)continue;
+  if(start.every(function(p,k){return fits(start,k,p)}))return start;
  }
- var level={n:0,daily:key,name:"Midnight Knot",season:"midnight",lanterns:count,mechanics:[],edges:edges,solved:solved,start:best};
- level.crossings=countCrossings(level.start,edges);level.par=estimatePar(level);
+ return null;
+}
+function dailyLevel(key){
+ var day=dayNumber(key);if(!isFinite(day))return null;
+ var count=dailySize(key),level=null;
+ for(var seed=0;seed<40&&!level;seed++){
+  var rand=rng(day*7919+13+seed*104729),pic=dailyPicture(rand,count);
+  if(!pic||crossings(pic.solved,pic.edges).count)continue;
+  var start=dailyScramble(rand,pic.solved,pic.edges);
+  if(start)level={n:0,daily:key,name:"Midnight Knot",season:"midnight",lanterns:count,mechanics:[],edges:pic.edges,solved:pic.solved,start:start};
+ }
+ if(!level)level=dailyFromSpring(key,day);
+ if(!level)return null;
+ level.crossings=countCrossings(level.start,level.edges);level.par=estimatePar(level);
  return level;
+}
+// The fallback: a Spring answer from 8 lanterns up (Spring always comes with the page), mirrored.
+function dailyFromSpring(key,day){
+ var rand=rng(day*7919+13),base=getLevel(DAILY_POOL[Math.floor(rand()*DAILY_POOL.length)]);if(!base)return null;
+ var flipX=rand()<.5,flipY=rand()<.5;
+ var solved=base.solved.map(function(p){return[flipX?BOARD.w-p[0]:p[0],flipY?BOARD.h-p[1]:p[1]]});
+ var edges=base.edges.map(function(e){return e.slice()}),start=dailyScramble(rand,solved,edges);
+ return start?{n:0,daily:key,name:"Midnight Knot",season:"midnight",lanterns:solved.length,mechanics:[],edges:edges,solved:solved,start:start}:null;
 }
 // The streak as it stands today: nights in a row ending today or yesterday (else it has lapsed).
 function dailyStreak(save,key){
@@ -457,7 +507,7 @@ function readSave(raw){
    out.daily.streak=out.daily.last?int(d.streak,0,0):0;
    out.daily.best=Math.max(out.daily.streak,int(d.best,0,0));
    var t=d.today;
-   if(t&&typeof t==="object"&&isFinite(dayNumber(t.date))&&readPoints(t.pos))out.daily.today={date:t.date,pos:readPoints(t.pos),moves:int(t.moves,0,0)};
+   if(t&&typeof t==="object"&&isFinite(dayNumber(t.date))&&readPoints(t.pos))out.daily.today={date:t.date,pos:readPoints(t.pos),moves:int(t.moves,0,0),v:int(t.v,1,1)};
   }
   out.hints=int(s.hints,0,0);
  }
@@ -478,7 +528,7 @@ var api={BOARD:BOARD,LANTERN_R:LANTERN_R,HIT_R:HIT_R,MIN_DIST:MIN_DIST,EDGE_PAD:
  rng:rng,segmentsCross:segmentsCross,crossings:crossings,countCrossings:countCrossings,distToSeg:distToSeg,clampToBoard:clampToBoard,fits:fits,
  placeLantern:placeLantern,pawsFor:pawsFor,estimatePar:estimatePar,bestMove:bestMove,involved:involved,rulesFor:rulesFor,tieKnots:tieKnots,OBSTACLE_GAP:OBSTACLE_GAP,addLevels:addLevels,getLevel:getLevel,levelCount:levelCount,SEASONS:SEASONS,seasonOf:seasonOf,
  freshSave:freshSave,readSave:readSave,recordWin:recordWin,hintFor:hintFor,
- DAILY:DAILY,FESTIVAL_FILE:FESTIVAL_FILE,DAILY_POOL:DAILY_POOL,dayKey:dayKey,dayNumber:dayNumber,dailyLevel:dailyLevel,dailyStreak:dailyStreak,
+ DAILY:DAILY,FESTIVAL_FILE:FESTIVAL_FILE,DAILY_POOL:DAILY_POOL,DAILY_SIZES:DAILY_SIZES,dailySize:dailySize,dayKey:dayKey,dayNumber:dayNumber,dailyLevel:dailyLevel,dailyStreak:dailyStreak,
  STICKERS:STICKERS,OUTFITS:OUTFITS,MILESTONE_TREATS:MILESTONE_TREATS,DAILY_TREATS:DAILY_TREATS,outfitById:outfitById,
  levelRewards:levelRewards,dailyRewards:dailyRewards,buyOutfit:buyOutfit,wearOutfit:wearOutfit};
 root.TangleRules=api;
