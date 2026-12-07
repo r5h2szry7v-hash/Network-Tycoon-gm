@@ -52,7 +52,7 @@ html.dark-mode .tile{background:#24342f;border-color:#50675c}
 .tile{position:relative;display:grid;place-items:center;min-width:0;min-height:0;padding:0;border:1px solid #b8d0bd;border-radius:13px;background:linear-gradient(145deg,#f8fff7,#e8f4e6);box-shadow:inset 0 -3px 0 #c8ddc7,0 2px 4px #334b3014;transition:transform .14s,border-color .15s,background .15s;overflow:hidden}
 .tile.empty{background:linear-gradient(145deg,#e4efdc,#d8e8d3);border-color:#c9dfc6;box-shadow:inset 0 2px 4px #c1d7bb}
 .tile.empty:after{content:"";width:5px;height:5px;border-radius:50%;background:#8cb48755;box-shadow:14px 5px 0 #8cb48733,-10px -8px 0 #8cb48733}
-.tile.pipe{cursor:pointer}.tile.pipe:hover{border-color:#6fbc96;transform:translateY(-1px)}.tile.bridge-tile,.tile.bridge-tile:hover{cursor:default;background:linear-gradient(145deg,#eef4e8,#dce9e7);border-color:#a7c4bd;transform:none}.bridge-tile .rotor{transition:none}
+.tile.pipe{cursor:pointer}.tile.pipe:hover{border-color:#6fbc96;transform:translateY(-1px)}.tile.bridge-tile,.tile.bridge-tile:hover{cursor:default;transform:none}.bridge-tile .rotor{transition:none}
 .tile svg{width:88%;height:88%;overflow:visible}.rotor{transform-box:view-box;transform-origin:50% 50%;transition:transform .25s cubic-bezier(.2,.8,.2,1)}html[data-portfolio-motion=reduce] .rotor{transition:none!important}
 .pipe-shadow{fill:none;stroke:#598477;stroke-width:23;stroke-linecap:round;stroke-linejoin:round;opacity:.2}
 .pipe-base{fill:none;stroke:#fffef1;stroke-width:20;stroke-linecap:round;stroke-linejoin:round}
@@ -805,6 +805,19 @@ html[data-portfolio-motion=reduce] .flow-stop-fx .fx-ring{opacity:.6;transform:s
 @keyframes source-sparkle{0%,100%{opacity:.3;transform:scale(.7)}50%{opacity:1;transform:scale(1.25)}}
 @keyframes source-drop-glug{0%,100%{transform:scale(1)}30%{transform:scale(1.08,.92)}60%{transform:scale(.97,1.05)}}
 @keyframes source-drop-pour{50%{transform:translateY(7px)}}
+/* Crossing bridge: an under lane, a raised deck and an over lane, drawn with the board's pipe layers so skins apply. */
+.bridge-core{fill:none;stroke:url(#pipeMetal);stroke-width:17;stroke-linecap:round}
+#pipe-grid[class*="skin-"] .bridge-core{stroke:var(--skin-core)}
+.bridge-deck-shadow{fill:#1f3a36;opacity:.24}
+.bridge-deck{fill:#fff5d9;stroke:#0a8f87;stroke-width:3}
+#pipe-grid[class*="skin-"] .bridge-deck{fill:var(--skin-shell);stroke:var(--skin-edge)}
+.bridge-tunnel{fill:none;stroke:#1f3a36;stroke-width:2.2;stroke-linecap:round;opacity:.28}
+.bridge-bolt{fill:#ffbd57;stroke:#fff;stroke-width:1.2}
+.bridge-rail{fill:none;stroke:#0a8f87;stroke-width:2;stroke-linecap:round}.bridge-posts{fill:none;stroke:#0a8f87;stroke-width:5;stroke-dasharray:1.6 6.2;stroke-dashoffset:-4}
+#pipe-grid[class*="skin-"] .bridge-rail,#pipe-grid[class*="skin-"] .bridge-posts{stroke:var(--skin-edge)}
+#pipe-grid[class*="skin-"] .bridge-bolt{fill:var(--skin-center)}
+.bridge-tile.water-preview.flow-horizontal-aqua .bridge-h.bridge-flow,.bridge-tile.water-preview.flow-horizontal-azure .bridge-h.bridge-flow,.bridge-tile.water-preview.flow-horizontal-rose .bridge-h.bridge-flow,.bridge-tile.water-preview.flow-vertical-aqua .bridge-v.bridge-flow,.bridge-tile.water-preview.flow-vertical-azure .bridge-v.bridge-flow,.bridge-tile.water-preview.flow-vertical-rose .bridge-v.bridge-flow{opacity:1}
+.bridge-tile.flow-horizontal-aqua .bridge-h.bridge-flow,.bridge-tile.flow-vertical-aqua .bridge-v.bridge-flow{stroke:#18cde0}
 .timer-bottom.untimed #timer-count{font-size:.8em;letter-spacing:.01em}
 </style>
 
