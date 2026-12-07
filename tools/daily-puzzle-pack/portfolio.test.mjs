@@ -133,7 +133,7 @@ test("the staged service worker caches the pack and opens it offline", {timeout:
     });
     for (const route of ["/daily/", "/daily/app.mjs", "/daily/progress.mjs", "/daily/puzzles.mjs",
       "/daily/native.js", "/daily/flow-config.mjs", "/daily/banner.css", "/daily/styles.css", "/match/", "/paws/", "/flow/", "/rescue/", "/tinker/",
-      "/tangle/", "/tangle/rules.js", "/tangle/themes/midnight.js"]) {
+      "/tangle/", "/tangle/rules.js", "/tangle/themes/midnight.js", "/images/game-icons.svg"]) {
       assert.ok(assets.includes(route), `${route} is missing from the precache`);
     }
     await context.setOffline(true);
