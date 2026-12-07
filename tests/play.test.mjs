@@ -623,3 +623,18 @@ test("Great Flow: a failed Flow! on a timed level marks where water stops and ho
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+// Paws: on a phone, where the goal line is hidden, level 1 says how to play until the pup takes its first step.
+test("Paws: level 1 shows how to play on a phone until the first step", async () => {
+  const {context, page, errors} = await open("/paws/");
+  const shown = () => page.evaluate(() => document.getElementById("first-move-hint").getClientRects().length > 0);
+  try {
+    await page.click("#play-button");
+    await page.waitForTimeout(1500);
+    assert.equal(await shown(), true);
+    assert.match(await page.textContent("#first-move-hint"), /grab every 🦴, then find the exit/);
+    for (const key of ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"]) { await page.keyboard.press(key); await page.waitForTimeout(400); }
+    assert.equal(await shown(), false);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
