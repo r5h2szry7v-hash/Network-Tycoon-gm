@@ -818,6 +818,15 @@ html[data-portfolio-motion=reduce] .flow-stop-fx .fx-ring{opacity:.6;transform:s
 #pipe-grid[class*="skin-"] .bridge-bolt{fill:var(--skin-center)}
 .bridge-tile.water-preview.flow-horizontal-aqua .bridge-h.bridge-flow,.bridge-tile.water-preview.flow-horizontal-azure .bridge-h.bridge-flow,.bridge-tile.water-preview.flow-horizontal-rose .bridge-h.bridge-flow,.bridge-tile.water-preview.flow-vertical-aqua .bridge-v.bridge-flow,.bridge-tile.water-preview.flow-vertical-azure .bridge-v.bridge-flow,.bridge-tile.water-preview.flow-vertical-rose .bridge-v.bridge-flow{opacity:1}
 .bridge-tile.flow-horizontal-aqua .bridge-h.bridge-flow,.bridge-tile.flow-vertical-aqua .bridge-v.bridge-flow{stroke:#18cde0}
+/* The water ribbon over the board while the water runs: soft glow, a solid stream, a leading droplet and moving light. */
+.flow-ribbon{position:absolute;z-index:4;overflow:visible;pointer-events:none}
+.flow-ribbon line{stroke-linecap:round;fill:none}
+.ribbon-glow-line{opacity:.42;filter:blur(3px)}
+.ribbon-stream-line{opacity:.95}
+.ribbon-shine-line{opacity:0;animation:ribbon-shine .7s linear infinite}
+.ribbon-head-dot{fill:#fff;stroke:var(--ribbon-color);stroke-width:2;opacity:0;filter:drop-shadow(0 0 5px var(--ribbon-color)) drop-shadow(0 0 2px #fff)}
+@keyframes ribbon-shine{to{stroke-dashoffset:var(--shine-run,-40px)}}
+html[data-portfolio-motion=reduce] .ribbon-shine-line{animation:none}
 .timer-bottom.untimed #timer-count{font-size:.8em;letter-spacing:.01em}
 </style>
 
