@@ -729,17 +729,52 @@ html.dark-mode #result-modal .retry-broken-heart svg{
 .tile.water-preview .pipe-core{stroke:#18cde0;filter:drop-shadow(0 0 4px #64f3ff);animation:water-preview-in .3s ease-out both;animation-delay:var(--trickle-delay,0ms)}
 .tile.water-preview.flow-color-azure .pipe-core{stroke:#36b9ed}.tile.water-preview.flow-color-rose .pipe-core{stroke:#f07aa5;filter:drop-shadow(0 0 4px #ffb3cf)}
 @keyframes water-preview-in{from{opacity:.25;filter:none}}
-.tile.flow-stop{z-index:3;outline:4px solid #ff9a5c;outline-offset:2px;animation:flow-stop-pulse .5s ease-in-out 3 alternate}
-.tile.flow-stop[data-spill]:after{content:"💧";position:absolute;font-size:clamp(14px,3.6vw,22px);line-height:1;z-index:5;pointer-events:none;animation:flow-drip .9s ease-in infinite}
-.tile.flow-stop[data-spill=N]:after{top:1%;left:50%;translate:-50% 0}.tile.flow-stop[data-spill=S]:after{bottom:1%;left:50%;translate:-50% 0}
-.tile.flow-stop[data-spill=E]:after{right:1%;top:50%;translate:0 -50%}.tile.flow-stop[data-spill=W]:after{left:1%;top:50%;translate:0 -50%}
-@keyframes flow-stop-pulse{to{outline-color:#ffd257;outline-offset:5px}}@keyframes flow-drip{0%{opacity:.55;transform:translateY(-3px)}30%{opacity:1}100%{opacity:.55;transform:translateY(5px)}}
+/* Failed Flow!: the tile where water stops shudders once, then holds a warm glow ring while a splash plays at the open end. */
+.tile.flow-stop{z-index:3;--stop-water:#18cde0;animation:flow-stop-shudder .42s ease-in-out 1}
+.tile.flow-stop.flow-color-azure{--stop-water:#36b9ed}.tile.flow-stop.flow-color-rose{--stop-water:#f07aa5}
+#pipe-grid[class] .tile.flow-stop{outline:3px solid #ff6a3d;outline-offset:2px;box-shadow:0 0 0 2px #fff,0 0 18px 5px #ff6a3d99;animation:flow-stop-shudder .42s ease-in-out 1,flow-stop-glow 1.6s ease-in-out .42s infinite}
+@keyframes flow-stop-shudder{0%,100%{translate:0}20%{translate:-3px 0}40%{translate:3px 0}60%{translate:-2px 0}80%{translate:1px 0}}
+@keyframes flow-stop-glow{50%{outline-color:#ffb347;box-shadow:0 0 0 2px #fff,0 0 26px 9px #ff8a4c66}}
+.flow-stop-fx{position:absolute;inset:0;z-index:5;pointer-events:none}
+.flow-stop-fx svg{display:block;width:100%;height:100%;overflow:visible}
+.flow-stop-fx[data-spill=E] svg{rotate:90deg}.flow-stop-fx[data-spill=S] svg{rotate:180deg}.flow-stop-fx[data-spill=W] svg{rotate:270deg}
+.flow-stop-fx .fx-ring{fill:none;stroke:#fff;stroke-width:4;filter:drop-shadow(0 0 2px var(--stop-water));transform-box:fill-box;transform-origin:center;opacity:0;animation:fx-ring 1.5s ease-out infinite}
+.flow-stop-fx .fx-ring.r2{stroke:#ff6a3d;stroke-width:2.2;animation-delay:.5s}
+.flow-stop-fx .fx-drop{fill:var(--stop-water);stroke:#0d3d5a;stroke-width:1.4;opacity:0;animation:fx-drop 1.5s cubic-bezier(.2,.7,.4,1) infinite}
+.flow-stop-fx .fx-drop.d2{animation-delay:.18s}.flow-stop-fx .fx-drop.d3{animation-delay:.36s}.flow-stop-fx .fx-drop.d4{animation-delay:.54s}
+.flow-stop-fx .d1{--dx:-13px;--dy:-38px}.flow-stop-fx .d2{--dx:2px;--dy:-46px}.flow-stop-fx .d3{--dx:13px;--dy:-38px}.flow-stop-fx .d4{--dx:-5px;--dy:-44px}
+.flow-stop-fx .fx-pool{fill:var(--stop-water);opacity:.45;transform-box:fill-box;transform-origin:center;animation:fx-pool 1.5s ease-in-out infinite alternate}
+@keyframes fx-pool{from{opacity:.25;transform:scale(.8)}to{opacity:.6;transform:scale(1.1)}}
+.flow-stop-fx .fx-center .d1{--dx:-20px;--dy:-20px}.flow-stop-fx .fx-center .d2{--dx:20px;--dy:-20px}.flow-stop-fx .fx-center .d3{--dx:20px;--dy:20px}.flow-stop-fx .fx-center .d4{--dx:-20px;--dy:20px}
+@keyframes fx-ring{0%{opacity:.95;transform:scale(.35)}100%{opacity:0;transform:scale(1.6)}}
+@keyframes fx-drop{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1)}}
 .flow-coach{position:absolute;left:50%;top:0;z-index:6;width:max-content;max-width:min(92%,360px);margin:0;padding:7px 13px;border:2px solid #ffd257;border-radius:14px;background:#fffdf2;box-shadow:0 5px 14px #2a4a4033;color:#24504a;font-size:.86rem;font-weight:800;line-height:1.3;text-align:center;pointer-events:none;transform:translate(-50%,-60%);animation:flow-coach-in .28s ease-out both}
 .flow-coach[data-place=above]{transform:translate(-50%,-100%)}.flow-coach[data-place=below]{transform:translate(-50%,0)}
 .flow-coach[data-kind=check]{border-color:#ff9a5c}.flow-coach[hidden]{display:none}
 @keyframes flow-coach-in{from{opacity:0}}
 html.dark-mode .flow-coach{background:#1f3934;color:#f1f6df}
-html[data-portfolio-motion=reduce] .tile.water-preview .pipe-core,html[data-portfolio-motion=reduce] .tile.flow-stop,html[data-portfolio-motion=reduce] .tile.flow-stop:after,html[data-portfolio-motion=reduce] .flow-coach{animation:none!important}
+/* The Flow! message docks just under the board as a banner, so it never covers a tile. */
+.flow-coach[data-place=dock]{top:calc(100% + 8px);bottom:auto;transform:translate(-50%,0);display:flex;align-items:center;gap:9px;max-width:min(96%,400px);padding:8px 14px 8px 9px;border:0;border-left:5px solid #ff6a3d;border-radius:12px;background:#fffaf2;box-shadow:0 8px 22px #2a4a4038,0 0 0 1px #ff6a3d40;text-align:left;animation:flow-coach-dock .32s cubic-bezier(.2,.9,.3,1.2) both}
+.flow-coach[data-place=dock]:before{content:"";flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#ffe6d6;font-size:15px;line-height:26px;text-align:center}
+.flow-coach[data-reason=open]:before{content:"💧"}.flow-coach[data-reason=leak]:before{content:"🔧"}.flow-coach[data-reason=gate]:before{content:"🚧"}.flow-coach[data-reason=color]:before{content:"🎨"}.flow-coach[data-reason=mixed]:before{content:"⭐"}
+.flow-coach[data-place=dock]:after{content:"";position:absolute;left:var(--arrow-x,50%);top:-7px;width:12px;height:12px;background:#fffaf2;border-left:1px solid #ff6a3d40;border-top:1px solid #ff6a3d40;transform:translateX(-50%) rotate(45deg)}
+.flow-coach[data-place=dock][hidden]{display:none}
+@keyframes flow-coach-dock{from{opacity:0;transform:translate(-50%,-8px)}}
+html.dark-mode .flow-coach[data-place=dock],html.dark-mode .flow-coach[data-place=dock]:after{background:#2a2a26}html.dark-mode .flow-coach[data-place=dock]:before{background:#4a3226}
+/* An open leak: a coral warning badge with a pulsing halo and water spraying out of both sides, readable on every skin. */
+.leak-open-mark .leak-halo{fill:none;stroke:#ff5a2e;stroke-width:3;transform-box:fill-box;transform-origin:center;animation:leak-halo 1.4s ease-out infinite}
+.leak-open-mark .leak-spray{fill:#7fe3ff;stroke:#0d3d5a;stroke-width:1.2;opacity:0;animation:leak-spray 1.1s ease-out infinite}
+.leak-open-mark .s2{animation-delay:.37s}.leak-open-mark .s3{animation-delay:.74s}
+.leak-open-mark .leak-side-w{transform:scaleX(-1);transform-origin:50px 50px}
+@keyframes leak-halo{0%{opacity:.9;transform:scale(.85)}100%{opacity:0;transform:scale(1.55)}}
+@keyframes leak-spray{0%{opacity:0;transform:translate(0,0)}20%{opacity:1}100%{opacity:0;transform:translate(22px,var(--sy,0px))}}
+#pipe-grid[class] .tile.leak-tile.leak-open{border:2px solid #ff5a2e;box-shadow:0 0 0 2px #ffffffcc,0 0 14px 3px #ff5a2e88,inset 0 -3px 0 #0000001d;animation:leak-tile-alert 1.4s ease-in-out infinite}
+@keyframes leak-tile-alert{50%{box-shadow:0 0 0 2px #ffffffcc,0 0 22px 7px #ff7a4588,inset 0 -3px 0 #0000001d}}
+#pipe-grid[class] .tile.leak-tile.leak-sealed{border:2px solid #5fae6c}
+#pipe-grid[class] .tile.flow-stop{box-shadow:0 0 0 2px #fff,0 0 18px 5px #ff6a3d99}
+html[data-portfolio-motion=reduce] .tile.water-preview .pipe-core,html[data-portfolio-motion=reduce] .tile.flow-stop,html[data-portfolio-motion=reduce] #pipe-grid[class] .tile.flow-stop,html[data-portfolio-motion=reduce] .flow-stop-fx *,html[data-portfolio-motion=reduce] .flow-coach,html[data-portfolio-motion=reduce] .leak-open-mark *,html[data-portfolio-motion=reduce] #pipe-grid[class] .tile.leak-tile.leak-open{animation:none!important}
+html[data-portfolio-motion=reduce] .flow-stop-fx .fx-drop,html[data-portfolio-motion=reduce] .leak-open-mark .leak-spray{opacity:1;transform:translate(calc(var(--dx,14px)*.5),calc(var(--dy,0px)*.5))}
+html[data-portfolio-motion=reduce] .flow-stop-fx .fx-ring{opacity:.6;transform:scale(.9)}html[data-portfolio-motion=reduce] .flow-stop-fx .fx-pool{opacity:.45}
 .timer-bottom.untimed #timer-count{font-size:.8em;letter-spacing:.01em}
 </style>
 
