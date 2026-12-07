@@ -986,7 +986,7 @@ function connectedPath(){return connectedFlow().active}
 // Where the water gets to before something stops it: each reached cell with its distance from a source, and every
 // place it spills (an open pipe end, a leak, a closed gate, a wrong color). Used to show a failed Flow! check.
 function waterReach(){
- const depth=new Map(),color=new Map(),axis=new Map(),spills=[],seen=new Set(),queue=[];
+ const depth=new Map(),color=new Map(),axis=new Map(),spills=[],edges=[],seen=new Set(),queue=[];
  for(const source of sources){const c=source.color||"aqua";depth.set(source.cell,0);color.set(source.cell,c);for(const out of source.ports||[source.port||"E"])queue.push({at:source.cell,out,color:c,d:0})}
  while(queue.length){
   const step=queue.shift(),key=step.at+":"+step.out+":"+step.color;if(seen.has(key))continue;seen.add(key);
@@ -994,15 +994,16 @@ function waterReach(){
   const next=step.at+(step.out==="N"?-cols:step.out==="S"?cols:step.out==="E"?1:-1);
   if(next<0||next>=rows*cols||step.out==="E"&&step.at%cols===cols-1||step.out==="W"&&step.at%cols===0){spill("open");continue}
   const back=opposite[step.out];
-  if(goals.includes(next)){if(back!==(goalPorts[next]||"S"))spill("open");else if(goalColors[next]&&goalColors[next]!==step.color)spill("color");else if(!depth.has(next)){depth.set(next,step.d+1);color.set(next,step.color)}continue}
+  if(goals.includes(next)){if(back!==(goalPorts[next]||"S"))spill("open");else if(goalColors[next]&&goalColors[next]!==step.color)spill("color");else{edges.push({from:step.at,to:next,d:step.d,color:step.color});if(!depth.has(next)){depth.set(next,step.d+1);color.set(next,step.color)}}continue}
   const tile=tiles[next];if(!tile||sources.some(source=>source.cell===next)){spill("open");continue}
-  if(tile.kind==="leak"&&tile.rot!==tile.sealedRot){if(!depth.has(next)){depth.set(next,step.d+1);color.set(next,step.color)}spills.push({cell:next,out:null,d:step.d+1,reason:"leak"});continue}
+  if(tile.kind==="leak"&&tile.rot!==tile.sealedRot){edges.push({from:step.at,to:next,d:step.d,color:step.color});if(!depth.has(next)){depth.set(next,step.d+1);color.set(next,step.color)}spills.push({cell:next,out:null,d:step.d+1,reason:"leak"});continue}
   let c=step.color;const prism=tile.kind==="prism"&&prisms.find(item=>item.cell===next);if(prism){if(c!==prism.from){spill("color");continue}c=prism.to}
   const exits=nextFromTile(tile,back);if(!exits.length){spill(tile.kind==="gate"?"gate":"open");continue}
+  edges.push({from:step.at,to:next,d:step.d,color:step.color});
   if(!depth.has(next)||depth.get(next)>step.d+1){depth.set(next,step.d+1);color.set(next,c);if(tile.kind==="bridge")axis.set(next,back==="E"||back==="W"?"horizontal":"vertical")}
   for(const out of exits)queue.push({at:next,out,color:c,d:step.d+1});
  }
- return{depth,color,axis,spills,allGoals:goals.every(goal=>depth.has(goal))}
+ return{depth,color,axis,spills,edges,allGoals:goals.every(goal=>depth.has(goal))}
 }
 // The one spill to point at: a leak if the water already reaches every goal, otherwise the spill furthest along,
 // breaking ties by whichever is closest to a goal the water has not reached yet.
@@ -1035,7 +1036,44 @@ function showIntroCoach(){if(levelIsUntimed()&&state.moves===0)setCoach("Tap pip
 function clearFlowCheck(){
  flowCheckTimeouts.forEach(id=>window.clearTimeout(id));flowCheckTimeouts=[];flowCheckPauseUntil=0;
  document.querySelectorAll("#pipe-grid .water-preview,#pipe-grid .flow-stop").forEach(node=>{node.classList.remove("water-preview","flow-stop","flow-color-aqua","flow-color-azure","flow-color-rose","flow-horizontal-aqua","flow-horizontal-azure","flow-horizontal-rose","flow-vertical-aqua","flow-vertical-azure","flow-vertical-rose");node.style.removeProperty("--trickle-delay");delete node.dataset.spill;node.querySelectorAll(".flow-stop-fx").forEach(fx=>fx.remove())});
- setCoach("");
+ setCoach("");clearFlowRibbon();
+}
+// The water ribbon: a glowing stream drawn over the board from tile centre to tile centre as the water advances, led by a
+// bright droplet, with light running along it once it fills. Each segment is {from,to,delay,duration,color}; a segment
+// with no `to` is a spill stub that runs from `from` out of its `out` side. Halves that sit inside a start drop, a finish
+// star or under a bridge deck are trimmed so the art stays visible.
+const FLOW_RIBBON_COLORS={aqua:"#18cde0",azure:"#36b9ed",rose:"#ff6e9c"},SVG_NS="http://www.w3.org/2000/svg";
+function clearFlowRibbon(){const svg=document.getElementById("flow-ribbon");if(svg){svg.getAnimations?.({subtree:true}).forEach(animation=>animation.cancel());svg.replaceChildren()}}
+function playFlowRibbon(segments){
+ clearFlowRibbon();const grid=document.getElementById("pipe-grid"),wrap=grid?.parentElement;if(!segments.length||!wrap||!grid.children.length)return;
+ let svg=document.getElementById("flow-ribbon");
+ if(!svg){svg=document.createElementNS(SVG_NS,"svg");svg.id="flow-ribbon";svg.setAttribute("class","flow-ribbon");svg.setAttribute("aria-hidden","true");wrap.appendChild(svg);window.addEventListener("resize",clearFlowRibbon)}
+ const box=wrap.getBoundingClientRect(),area=grid.getBoundingClientRect(),size=grid.children[0].getBoundingClientRect().width,reduced=root.dataset.portfolioMotion==="reduce";
+ Object.assign(svg.style,{left:area.left-box.left+"px",top:area.top-box.top+"px",width:area.width+"px",height:area.height+"px"});svg.setAttribute("viewBox","0 0 "+area.width+" "+area.height);
+ const layers=["glow","stream","shine","head"].map(name=>{const layer=document.createElementNS(SVG_NS,"g");layer.setAttribute("class","ribbon-"+name);svg.appendChild(layer);return layer});
+ const centre=cell=>{const r=grid.children[cell].getBoundingClientRect();return[r.left-area.left+r.width/2,r.top-area.top+r.height/2]};
+ const toward=(a,b,distance)=>{const length=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[a[0]+(b[0]-a[0])*distance/length,a[1]+(b[1]-a[1])*distance/length]};
+ const trimAt=(cell,vertical)=>sources.some(source=>source.cell===cell)?size*.36:goals.includes(cell)?size*.3:tiles[cell]?.kind==="bridge"&&vertical?size*.3:0;
+ const line=(layer,cls,a,b,color,width)=>{const el=document.createElementNS(SVG_NS,"line");el.setAttribute("class",cls);el.setAttribute("x1",a[0]);el.setAttribute("y1",a[1]);el.setAttribute("x2",b[0]);el.setAttribute("y2",b[1]);el.setAttribute("stroke",color);el.setAttribute("stroke-width",width);layer.appendChild(el);return el};
+ const half=(a,b,delay,duration,color)=>{
+  const length=Math.hypot(b[0]-a[0],b[1]-a[1]);if(length<1)return;
+  const glow=line(layers[0],"ribbon-glow-line",a,b,color,size*.34),stream=line(layers[1],"ribbon-stream-line",a,b,color,size*.17),shine=line(layers[2],"ribbon-shine-line",a,b,"#fff",size*.06);
+  shine.style.strokeDasharray=size*.1+" "+size*.26;shine.style.setProperty("--shine-run",-size*.72+"px");
+  if(reduced||!duration){shine.style.opacity=".8";return}
+  for(const el of [glow,stream]){el.style.strokeDasharray=length+" "+length;el.animate([{strokeDashoffset:length},{strokeDashoffset:0}],{delay,duration,easing:"linear",fill:"both"})}
+  shine.animate([{opacity:0},{opacity:.85}],{delay:delay+duration,duration:260,fill:"both"});
+  const head=document.createElementNS(SVG_NS,"circle");head.setAttribute("r",size*.12);head.setAttribute("class","ribbon-head-dot");head.style.setProperty("--ribbon-color",color);layers[3].appendChild(head);
+  head.animate([{transform:"translate("+a[0]+"px,"+a[1]+"px)",opacity:1},{transform:"translate("+b[0]+"px,"+b[1]+"px)",opacity:1}],{delay,duration,easing:"linear",fill:"none"});
+ };
+ const seen=new Set();
+ for(const segment of segments){
+  const key=segment.from+">"+(segment.to??segment.out);if(seen.has(key))continue;seen.add(key);
+  const color=FLOW_RIBBON_COLORS[segment.color]||FLOW_RIBBON_COLORS.aqua,a=centre(segment.from),step=segment.duration/2;
+  const b=segment.to!=null?centre(segment.to):toward(a,[a[0]+(segment.out==="E"?1:segment.out==="W"?-1:0),a[1]+(segment.out==="S"?1:segment.out==="N"?-1:0)],size*.5+2);
+  const mid=segment.to!=null?[(a[0]+b[0])/2,(a[1]+b[1])/2]:b,vertical=Math.abs(b[1]-a[1])>Math.abs(b[0]-a[0]);
+  half(toward(a,mid,trimAt(segment.from,vertical)),mid,segment.delay,segment.to!=null?step:segment.duration,color);
+  if(segment.to!=null)half(mid,toward(b,mid,trimAt(segment.to,vertical)),segment.delay+step,step,color);
+ }
 }
 // The splash where the water stops: ripples and droplets bursting out of the open end, or out of the middle of the
 // tile when the water is stopped inside it (a leak, a closed gate, the wrong color). Drawn for a spill to the north.
@@ -1048,9 +1086,10 @@ function flowStopFx(stop){
 // Run the water as far as it gets, then mark where it stops and say why. The clock waits while it plays.
 function showFlowCheck(){
  clearFlowCheck();
- const reach=waterReach(),stop=waterStop(reach),grid=document.getElementById("pipe-grid"),reduced=root.dataset.portfolioMotion==="reduce",step=reduced?0:70;
+ const reach=waterReach(),stop=waterStop(reach),grid=document.getElementById("pipe-grid"),reduced=root.dataset.portfolioMotion==="reduce",step=reduced?0:90;
  let last=0;
  reach.depth.forEach((d,cell)=>{const node=grid.children[cell];if(!node||node.classList.contains("flowing"))return;const c=reach.color.get(cell)||"aqua",delay=Math.min(d,16)*step;last=Math.max(last,delay);node.style.setProperty("--trickle-delay",delay+"ms");node.classList.add("water-preview","flow-color-"+c);const bridgeAxis=reach.axis.get(cell);if(bridgeAxis)node.classList.add("flow-"+bridgeAxis+"-"+c)});
+ playFlowRibbon([...reach.edges.map(edge=>({from:edge.from,to:edge.to,delay:Math.min(edge.d,15)*step,duration:step,color:edge.color})),...reach.spills.filter(spill=>spill.out&&spill.reason!=="leak").map(spill=>({from:spill.cell,out:spill.out,delay:Math.min(spill.d,15)*step,duration:step,color:reach.color.get(spill.cell)||"aqua"}))]);
  const message=stop?FLOW_STOP_COPY[stop.reason]:"The colors are crossing. Match each color to its own star!",settle=last+(reduced?0:340);
  flowCheckPauseUntil=performance.now()+settle+1600;
  flowCheckTimeouts.push(window.setTimeout(()=>{
@@ -1335,6 +1374,7 @@ function animateWin(flow){
  window.ntTrack?.("level_complete",{level:levelIndex+1,moves:state.moves,seconds:Math.max(0,levelTimeLimit()-state.seconds)});const reward=claimedCookieRewards.has(levelIndex)?0:levelCookieReward();if(reward){state.coins+=reward;claimedCookieRewards.add(levelIndex)}state.firstClear=true;unlockedLevel=Math.max(unlockedLevel,levelIndex);runAvailable=false;savedRun=null;save();
  const paths=flow.paths,reduced=root.dataset.portfolioMotion==="reduce",stepDelay=reduced?0:240,branchDelay=reduced?0:100;grid.querySelectorAll(".tile.flowing,.tile.water-running").forEach(cell=>cell.classList.remove("flowing","water-running"));let lastStep=0;
  paths.forEach((route,branch)=>route.forEach((index,step)=>{lastStep=Math.max(lastStep,step*stepDelay+branch*branchDelay);window.setTimeout(()=>{const cell=grid.children[index];if(cell){cell.classList.remove("flowing");cell.classList.add("water-running","flow-color-"+(flow.pathCellColors?.[branch]?.[step]||flow.pathColors[branch]||"aqua"));if(tiles[index]?.kind==="bridge"){const axis=routeAxis(route,index),color=flow.pathCellColors?.[branch]?.[step]||flow.pathColors[branch]||"aqua";if(axis)cell.classList.add("flow-"+axis+"-"+color)}}},step*stepDelay+branch*branchDelay)}));
+ playFlowRibbon(paths.flatMap((route,branch)=>route.slice(0,-1).map((from,step)=>({from,to:route[step+1],delay:step*stepDelay+branch*branchDelay,duration:stepDelay,color:flow.pathCellColors?.[branch]?.[step]||flow.pathColors[branch]||"aqua"}))));
  const flowFinish=lastStep+(reduced?60:520);
  window.setTimeout(()=>{hero.classList.add("world-awake");say("pooch",true);spawnConfetti();const revealAt=performance.now()+Math.max(0,2000-(reduced?60:520));(reward?animateCookieReward(reward):Promise.resolve().then(updateHud)).then(()=>window.setTimeout(()=>{const brokenHeart=document.getElementById("retry-broken-heart");brokenHeart.hidden=true;brokenHeart.classList.remove("animate");startSuccessAnimalCelebration();const cfg=LEVELS[levelIndex];document.getElementById("result-title").textContent=levelIndex===LEVELS.length-1?"Expedition complete!":"Beautiful flow!";document.getElementById("result-copy").textContent=cfg.win+(reward?" You earned "+reward+" cookies.":" This level’s cookie reward was already claimed.");const button=document.getElementById("result-button");button.textContent=daily?"Daily Pack":levelIndex===LEVELS.length-1?"Replay level "+(levelIndex+1):"Next location";button.onclick=daily?()=>daily.back():levelIndex===LEVELS.length-1?replayCurrentLevel:advanceLevel;document.getElementById("result-modal").hidden=false;},Math.max(0,revealAt-performance.now())));},flowFinish);
 }
