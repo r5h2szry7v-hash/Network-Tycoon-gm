@@ -423,3 +423,45 @@ test("Twinkle Tangle joins the pack: one Midnight Knot counts for the pack and t
     assert.deepEqual(errors, []);
   } finally { await browser.close(); }
 });
+
+test("daily_pack analytics: open once per tab a day, start, solve and the complete that finishes the pack", {timeout:45000}, async () => {
+  const browser = await launch();
+  try {
+    const {context, page} = await frame(browser, {dark:false, date:monday});
+    // Yesterday's whole pack and four of today's five games are already solved: Match finishes it.
+    const progress = readProgress(null);
+    for (const {id} of GAMES.filter(game => !game.since)) {
+      recordResult(progress, "2026-11-29", id, {won:true, cost:0});
+      if (id !== "match") recordResult(progress, monday, id, {won:true, cost:0});
+    }
+    await context.addInitScript(({key, saved}) => {
+      if (!localStorage.getItem(key)) localStorage.setItem(key, saved);
+      // Keep every daily_pack event across page loads.
+      window.dataLayer = [];
+      window.dataLayer.push = function (...entries) {
+        for (const entry of entries) if (entry.event === "daily_pack") {
+          const log = JSON.parse(sessionStorage.getItem("test-events") || "[]");
+          log.push(Object.fromEntries(Object.entries(entry).filter(([, value]) => value !== undefined)));
+          sessionStorage.setItem("test-events", JSON.stringify(log));
+        }
+        return Array.prototype.push.apply(this, entries);
+      };
+    }, {key: SAVE_KEY, saved: JSON.stringify(progress)});
+    const events = () => page.evaluate(() => JSON.parse(sessionStorage.getItem("test-events") || "[]"));
+    await dashboard(page);
+    await choose(page, "match", monday);
+    await page.waitForFunction(() => JSON.parse(sessionStorage.getItem("test-events") || "[]").length === 2);
+    await winMatch(page);
+    await choose(page, "match", monday);  // solved already: no second start
+    await page.waitForTimeout(500);
+    await dashboard(page);  // and the same tab, same day: no second open
+    await page.waitForTimeout(300);
+    const medal = (await result(page, monday, "match")).medal.toLowerCase();
+    assert.deepEqual(await events(), [
+      {event: "daily_pack", nt_game: "daily", nt_kind: "open", nt_level: 1, nt_streak: 1},
+      {event: "daily_pack", nt_game: "match", nt_kind: "start", nt_level: 1},
+      {event: "daily_pack", nt_game: "match", nt_kind: "solve", nt_level: 1, nt_attempts: 1, nt_how: medal},
+      {event: "daily_pack", nt_game: "match", nt_kind: "complete", nt_level: 1, nt_streak: 2}
+    ]);
+  } finally { await browser.close(); }
+});

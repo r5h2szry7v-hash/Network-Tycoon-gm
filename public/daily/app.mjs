@@ -187,6 +187,19 @@ function showResult(latest, rankText) {
     <p class="dp-result-rank">Leaderboard · ${rankText}</p></div>`;
 }
 
+// daily_pack open: once per tab per pack day, so coming back from each game doesn't count again.
+// streak is the pack streak as it stands: through today if it's solved, else through yesterday.
+function trackOpen() {
+  const key = "nt-daily-opened";
+  try {
+    if (sessionStorage.getItem(key) === calendarDate) return;
+    sessionStorage.setItem(key, calendarDate);
+  } catch {}
+  const progress = readProgress(local(SAVE_KEY));
+  const streak = packStreak(progress, calendarDate) || packStreak(progress, offsetDay(calendarDate, -1));
+  window.ntTrack?.("daily_pack", {kind: "open", level: dayTier(calendarDate) + 1, streak});
+}
+
 function render({consumeResult = false} = {}) {
   const progress = readProgress(local(SAVE_KEY));
   calendarDate = dayKey();
@@ -284,6 +297,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) tick
 applyMotion();
 render({consumeResult: true});
 tick();
+trackOpen();
 import("/cloud-save.js?v=portfolio-cloud-v1").then(({startCloudSync}) => startCloudSync(CLOUD_ID)).catch(() => {});
 
 if ("serviceWorker" in navigator) {

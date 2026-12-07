@@ -10,6 +10,10 @@
      hint_used       Twinkle Tangle: Mack's hint shown                       nt_game, nt_level, nt_kind (lantern or bow), nt_how (level or daily)
      daily_played    Twinkle Tangle Midnight Knot: started, solved or replayed  nt_game, nt_kind (start, complete, replay), nt_streak;
                      on complete/replay also nt_moves, nt_seconds, nt_paws, nt_par
+     daily_pack      Daily Puzzle Pack: open (the pack page, once per tab a day), start (an unsolved pack game opened), solve,
+                     miss, complete (the solve that finished the pack). nt_kind, nt_level (pack difficulty 1-7); nt_game is
+                     "daily" on open, else the game; solve/miss: nt_attempts; solve: nt_how (gold, silver or bronze);
+                     open/complete: nt_streak (days in a row with the whole pack solved)
      outfit_bought   Twinkle Tangle wardrobe purchase                       nt_game, nt_kind (outfit id), nt_how (mack or pooch)
      session_end     the page is hidden or closed after play               nt_game, nt_session_seconds (visible seconds)
      return_visit    a player opens a game on a later calendar day         nt_game, nt_days_since_first, nt_days_since_last
@@ -44,12 +48,13 @@
   const OPT_OUT_KEY = "nt-analytics-off";
   const EVENTS = ["game_start", "level_start", "level_complete", "session_end", "return_visit", "share", "month_reached", "career_stage", "goal_reached", "bankruptcy", "year_plan",
     "depot_visit", "depot_room", "road_choice", "road_action", "road_find", "story_tip", "rival_campaign", "garage", "speed_wave",
-    "hint_used", "daily_played", "outfit_bought", "js_error", "web_vital"];
+    "hint_used", "daily_played", "outfit_bought", "js_error", "web_vital", "daily_pack"];
   const PARAMS = ["game", "level", "moves", "seconds", "session_seconds", "days_since_first", "days_since_last", "method", "month", "stage", "goal", "scenario", "mode", "year", "plan", "kind", "how", "changes",
-    "metric_value", "message", "source", "paws", "par", "streak"];
+    "metric_value", "message", "source", "paws", "par", "streak", "attempts"];
   // Games that call ntTrack("game_start") themselves at the real start of play.
-  // Every other game page counts its first tap or key press as the start.
-  const EXPLICIT_START = ["flow", "match", "paws", "tangle"];
+  // Every other game page counts its first tap or key press as the start. The Daily Pack page is a menu,
+  // not a game: it never sends game_start (the games it opens do), only daily_pack.
+  const EXPLICIT_START = ["flow", "match", "paws", "tangle", "daily"];
 
   const store = {
     get(key) { try { return localStorage.getItem(key); } catch { return null; } },
