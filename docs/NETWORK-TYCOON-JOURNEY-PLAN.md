@@ -424,3 +424,25 @@ _(Each phase adds a short entry: branch, what changed, before/after numbers, ope
   now reach them as stops. Most pop-ups in one month: 2 → 1.
 - Open: hands-off play still goes broke in 7 of 100 Balanced games, on both roads. That is a balance question for a
   later phase (Mack's safe choices), not something the director changes.
+
+## Tag Manager and GA4 to do (Gary, once, after the last phase)
+
+Gary does all of these together when the Journey is finished. Each phase adds its rows here. The GTM file
+`docs/analytics/gtm-ga4-network-tycoon.json` on `main` always holds everything below, so **one** re-import covers
+every phase.
+
+| Phase | Tag Manager (one re-import covers all) | GA4 custom dimensions (event scope) |
+| --- | --- | --- |
+| 0 | none (`road_action` kinds `journey_on` / `journey_off` reuse `kind`) | none |
+| 1 | new events `stop_shown`, `stop_choice` in the trigger; new variables `DLV - nt_lane`, `DLV - nt_choice` and tag rows `lane`, `choice` | `lane`, `choice` |
+
+**Steps when it's time.**
+1. In Tag Manager, open container `GTM-TS2V39LR`. In Chrome, also tick "Inherited access" in the account filter, or
+   the container won't show.
+2. Go to Admin → Import Container and choose the file above from `main`. Pick Default Workspace, then **Merge →
+   Overwrite conflicting**. Never use the top-level Overwrite: it wipes the workspace, including the Google tag.
+3. Publish with the version name "Journey (stops and analytics)".
+4. In GA4 property `G-7KFBVB9P6D`, go to Admin → Custom definitions and add each dimension in the table (event scope,
+   parameter name = dimension name).
+5. **Check it worked.** Run GTM Preview on `/tycoon/?journey=1` and drive until a "Next stop" shows. The GA4 tag
+   should fire on `stop_shown` with `lane`. GA4 Realtime should then list `stop_shown`.
