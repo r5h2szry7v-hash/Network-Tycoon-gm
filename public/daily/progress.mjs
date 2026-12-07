@@ -1,4 +1,4 @@
-import {offsetDay, seededRandom, shuffled} from "./puzzles.mjs";
+import {dayTier, offsetDay, seededRandom, shuffled} from "./puzzles.mjs";
 
 export const SAVE_KEY = "nt-daily-puzzle-pack-v1";
 export const CLOUD_ID = "dailyPuzzlePack";
@@ -86,6 +86,19 @@ export function recordResult(progress, date, game, {won, cost}) {
   const medal = !won ? null : score >= 900 ? "Gold" : score >= 700 ? "Silver" : "Bronze";
   const cookies = {Gold: 3, Silver: 2, Bronze: 1}[medal] ?? 0;
   return day[game] = {attempts, won, score, medal, cookies};
+}
+
+// The analytics events (docs/analytics/README.md, daily_pack) for a result recordResult just saved:
+// solve or miss, then complete when it finished the pack. Each entry is [event name, params].
+export function resultEvents(progress, date, game, result) {
+  const level = dayTier(date) + 1;
+  const events = [["daily_pack", {
+    kind: result.won ? "solve" : "miss", level, attempts: result.attempts, how: result.medal?.toLowerCase()
+  }]];
+  if (result.won && gamesOn(date).some(({id}) => id === game) && packStreak(progress, date) > 0) {
+    events.push(["daily_pack", {kind: "complete", level, streak: packStreak(progress, date)}]);
+  }
+  return events;
 }
 
 // The games in the pack on `date`.
