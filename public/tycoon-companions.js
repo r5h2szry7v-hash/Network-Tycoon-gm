@@ -136,7 +136,8 @@ function decorateCoach(){
  }
  const title=copy?.querySelector('strong')?.textContent?.trim()||'',body=copy?.querySelector('small')?.textContent?.trim()||'',key=[coach.dataset.guideStep,title,body].join('|');
  if(coach.dataset.ntNarration===key)return;coach.dataset.ntNarration=key;
- const step=Number((coach.dataset.guideStep||'').replace('chapter-',''))||0,pup=step%2?'Pooch':'Mack';
+ // A chapter cue's number is the chapter, not a tour step, so it gets the general lines rather than the tour's.
+ const raw=coach.dataset.guideStep||'',chapterCue=raw.startsWith('chapter-'),step=chapterCue?0:Number(raw)||0,pup=(chapterCue?Number(raw.slice(8))||0:step)%2?'Pooch':'Mack';
  if(face){if(!face.dataset.ntOriginal)face.dataset.ntOriginal=face.textContent;face.textContent=face.dataset.ntOriginal}
  const line=step===1?['I’ll help you find your way around.','Let’s take a quick tour so you know where everything lives.','I can point out the important parts of the map as we go.']:step===2?['We can keep track of the important numbers together.','Let’s check the key numbers and see how the company is doing.','I’ll help you read the dashboard as the network grows.']:step===3?['Let’s handle urgent needs first; the rest can wait.','We can sort what needs attention now from what can wait.','Start with the most urgent task, then we’ll work through the rest.']:step===7?['Tap the glowing neighborhood when you’re ready.','The glowing neighborhood is ready for your next move.','Choose the highlighted neighborhood to continue.']:['I’m here if you need a hand with this step.','We can take this one step at a time.','I’ll stay nearby if you want a hint.'];
  const card=announce(copy,pup,line,'reassure');card?.classList.add('nt-coach-voice');
