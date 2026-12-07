@@ -1,0 +1,320 @@
+# Network Tycoon: The Journey (phased plan)
+
+Status as of 2026-12-07: **plan only, nothing built yet.** This plan builds on the live Road + Depot game
+(`docs/NETWORK-TYCOON-ROAD-DEPOT.md`) and its art rules (`docs/NETWORK-TYCOON-ART-DIRECTION.md`). Read both first.
+
+## Why
+
+The road fixed time. The game still has too many ways to talk to the player, and each system uses its own:
+
+| System | How it reaches the player today |
+| --- | --- |
+| Decisions (storm, failure, competitor, opportunity, housing, contract, grant, labor, downturn) | tray item, ribbon, alert lot, "Decide now" on the action card, `showDecision()` modal |
+| Crises | modal that stops the drive |
+| Hiring / upgrade offers | tray item, legacy pop-up |
+| Speed Waves | weather clouds, tray item, pop-up |
+| The Rival Returns | ribbons, billboards, tray item, Needs you, Rivals card |
+| Townsfolk letters | name tags, tray item, Needs you, Neighbors card |
+| Town Hall (`communityStories`) | Needs you only |
+| Board alerts, acquisitions, facilities, recovery notices | tray items, Needs you, legacy desks |
+| Story chapters (18 number goals) | story card at the Depot, tray item, Mack and Pooch tips |
+| Companion layer (`public/tycoon-companions.js`) | its own cards |
+
+So the player keeps checking the tray, Needs you, four rooms and the story card to find what matters. The story is
+a list of number goals ("Connect 4 neighborhoods"), not something that happens to people.
+
+## The idea in one line
+
+**One road, one next stop.** A single *director* decides what happens next and puts it on the road ahead as a
+place you can see coming. You pull over, meet the person, make one choice, drive on, and see the result later.
+Everything else is scenery.
+
+## Rules that hold for every phase
+
+- **Story first, calm pace.** No more than one stop at a time. Quiet stretches are allowed and wanted.
+- **Mack keeps the safe defaults.** Driving past a stop is always allowed; Mack takes the safe choice at month's end
+  (today's `rvApplyDefaults` outcomes, unchanged).
+- **Existing saves keep working.** New content starts a few months after load with an announcement, never applied
+  backward. New save fields are optional.
+- **Plain, playful words.** No industry jargon on screen.
+- **Analytics:** keep every `ntTrack`/`sendProgress` call. Register new events in `public/analytics.js`, the GTM import
+  and `docs/analytics/README.md`.
+- **Reduce Motion, dark mode, accessibility** stay at the level the Road + Depot pre-merge pass set (44 px targets,
+  dialogs take and return focus, the road's screen-reader list stays current, contrast sweeps at 0 failures).
+- **Workflow:** one branch per phase, Firebase preview link, headless phone screenshots (390×844) in light and dark,
+  short plain-language summary with before/after numbers, merge only when Gary says "merge". Edit `tycoon-src/`,
+  run `python3 tycoon-src/build.py`, run `bash tools/tycoon-road-depot/qa/run_all.sh`, commit `index.html` with the sources.
+- **Behind a switch until Phase 4.** Phases 1–3 ship to main behind a Journey switch (Settings toggle plus
+  `?journey=1`, kept in `localStorage['network-tycoon-route-view-v1'].journey`). The current flow stays the default
+  until Gary flips it. That keeps the live game stable and gives a before/after on the same build.
+
+## What we keep, change and remove
+
+**Keep and build on:** road as the clock (time only moves while driving), the slow drive, 2.5D art, one month = one
+day, night windows lighting up, Speed Waves as weather, rival billboards, Mack and Pooch, Mack's safe defaults,
+Townsfolk and portraits, "While you were away", the yearly fork, the Garage, Wireless / Coax / Fiber as the core build choice.
+
+**Change:** Story chapters become acts told through neighbors. The yearly fork becomes the act-end fork in Story mode.
+The Garage becomes act rewards (buying stays for free build). Sparkles become wrenches only.
+
+**Remove or fold in:** the tray list, Needs you, the four Depot rooms and legacy desks, the separate Town Hall cast,
+region bids / territory offers / acquisitions as stand-alone systems (they become stops), the borrowing screen (a loan
+is offered as a stop when cash runs low), fine price tweaking (three levels), the companion layer's own cards, the
+chapter checklist UI, separate achievements / challenges / CEO insights / HQ legacy screens (folded into the Journal).
+
+---
+
+## Phase 0: Baseline and switch (small)
+
+Branch: `feat/tycoon-journey-0-baseline`
+
+1. Add the Journey switch (Settings → "Try the Journey (new)" and `?journey=1`). It does nothing yet.
+2. Add an interruption counter to the scripted player (`qa/late_game_op.mjs`), recorded per 12 months:
+   - pop-ups that stop the drive
+   - tray items created
+   - ribbons
+   - Needs you items
+   - decisions made by the player and by Mack
+   - months with zero player decisions
+3. Record the baseline for 5 scenarios × 20 seeds × 120 months, careful and lazy players, in this doc under
+   "Baseline". Also time the stretch from new game to the first real choice (target later: under 60 s).
+
+**Done when:** baseline table is in this doc, and the switch persists across reload with no behavior change.
+
+## Phase 1: The director (engine of pacing)
+
+Branch: `feat/tycoon-journey-1-director`. New module `tycoon-src/modules/director.js` (add to `modules.json`,
+joined into the app scope like `townsfolk.js`). Prefix `jd*`.
+
+### What a stop is
+
+```js
+// A stop is derived from game state each week; the director only orders, spaces and remembers.
+{ key,          // stable id, e.g. 'decision-storm-north-12', 'letter-rosa-trouble-3', 'rival-start-2'
+  kind,         // decision | crisis | offer | speed | rival | letter | townhall | story | cash | region | build
+  lane,         // 'story' | 'urgent' | 'optional' | 'ambient'
+  districtId,   // where the truck pulls over (null = Depot or town square)
+  who,          // townsfolk id, rival id, 'mack', 'pooch' or null
+  title, line,  // short, plain words
+  choices,      // [{id, label, cost, run}] 2-3, one marked mackPick
+  mackPick,     // choice id Mack takes if you drive past (today's default)
+  expires,      // month index; at expiry Mack applies mackPick
+  createdMonth }
+```
+
+### Sources (adapters over what exists today; engine rules unchanged)
+
+| Source in code | Becomes | Lane |
+| --- | --- | --- |
+| `game.pendingDecision` type `crisis` | crisis stop (truck pulls over now) | urgent |
+| `game.pendingDecision` other types | decision stop at its district | urgent if storm/failure, else optional |
+| `pendingRecruitmentOffer`, `pendingInfrastructureUpgradeOffer` | offer stop at the Depot | optional |
+| `pendingSpeedWave` | speed stop (weather stays as is) | optional |
+| `rivalReturn` herald / start / spread / end (`rrNotice`, `rrBoards`) | rival stops; billboards stay on the road | story for start and end, optional for spread |
+| `tfUnread()` letters | letter stop at the neighbor's home | story for online/thriving/fiber, optional for others |
+| `communityStories` pending (Town Hall) | townhall stop, voiced by a townsfolk neighbor | optional |
+| `boardAlerts`, `pendingAcquisitionReveal`, territory/region offers | offer stops | optional |
+| story chapter ready (`#story-campaign-card [data-story-next]`) | story stop | story |
+| `game.cash < 15000` | cash stop with a loan choice | urgent |
+| `pendingRecoveryNotices`, `facilityNotices`, district online | ribbon plus Journal entry, no stop | ambient |
+
+Today `rvTrayItems()`, `rvApplyDefaults()`, `rvAfterMonth()` and `dpComputeNeeds()` in `route-view.js` each read these
+sources separately. In Journey mode they all read `jdStops()` instead.
+
+### Pacing rules
+
+- One active stop at a time. The next one is shown only after the active one is resolved or expires.
+- Order: urgent > story > optional. Same lane: oldest first.
+- Spacing: at least 1 month between optional stops (`jdRules.optionalGap = 1`), story stops at least 2 weeks after
+  any stop, urgent can skip spacing but never stacks.
+- Expiry: optional stops wait up to 2 months, then Mack applies `mackPick` and a ribbon says so (same words as today).
+  Nothing is lost: every source either reaches a stop or gets Mack's choice.
+- Quiet months are allowed. Target after year 2: one stop every 1–2 months on average, never two pop-ups in one week.
+
+### Save
+
+Optional `game.journey = { seen: {key: month}, lastStopMonth, history: [] }`. Old saves start with an empty object.
+No retro changes.
+
+### Analytics
+
+`stop_shown` (`kind`, `lane`), `stop_choice` (`kind`, `how` = player or mack, `choice`). Keep the existing `road_choice`
+calls firing in parallel until Phase 6, so dashboards don't break.
+
+### Tests
+
+`qa/journey_director_test.py` plus a `journey` mode in `late_game_op.mjs`:
+- never more than one active stop
+- no source is dropped (every pending state resolves by player or Mack)
+- spacing holds
+- old saves from `saves.mjs`, `pressure_saves.mjs`, `townsfolk_saves.mjs` and `outage_saves.mjs` load and drive 12 months
+- interruption counts are compared with the Phase 0 baseline
+
+**Done when:** with the switch on, the tray shows a single "Next stop" chip and Needs you shows the same single item.
+The harness reports at least 50% fewer interruptions than the baseline at the same customers and cash (within ±5%),
+and zero bankruptcies in Balanced careful play.
+
+## Phase 2: Stops on the road
+
+Branch: `feat/tycoon-journey-2-stops`
+
+1. **Signpost on the horizon** (`drive.js`): a roadside sign shows the next stop's icon and short title ("Maple Park:
+   Rosa's calls keep cutting out"). It grows as the truck approaches. Its lot is placed using the existing `rvSpot`
+   queue so the right neighborhood appears.
+2. **Pull over:** the truck eases to a stop at the lot (about 1 s; Reduce Motion means an instant stop). Time stays
+   paused while the stop is open, the same as action cards today.
+3. **Stop scene** (replaces the `showDecision()` modal and legacy offer pop-ups in Journey mode): a bottom sheet with
+   the person's portrait (townsfolk `artFaces`, rival face, or Mack/Pooch), 1–2 lines of story, and 2–3 choices with
+   the cost shown. Mack's pick is labeled "🐾 Mack's pick". There is also "Drive on (decide later)". It calls the same
+   resolve functions as today: `resolveDecision`, `resolveStrategicDecision`, `resolveWorldEvent`,
+   `resolveRecruitmentOffer`, `resolveInfrastructureUpgradeOffer`, `rrAnswer`, `rushOutageRepair`, the Tune-Up, and so on.
+4. **Callbacks:** each player choice adds `{key, month, districtId, choice}` to `journey.history` and schedules an
+   ambient callback 2–3 months later. The truck passes that neighborhood with a visible result (a new house lit,
+   a billboard gone, a party banner, or the outage cones still there) and a ribbon such as "Remember Rosa's calls?
+   She's reading to twelve kids now." Use the townsfolk lines first; add generic lines per decision type.
+5. **Crises** become a stop that pulls over right away instead of a modal over a moving road.
+6. **Accessibility:** the stop sheet is a dialog that takes focus and returns it. The road's screen-reader list leads
+   with "Next stop: …".
+
+**Done when:**
+- With the switch on, no legacy pop-up opens during driving except from Settings or the Depot.
+- Every decision type has a stop scene with portrait, choices and cost.
+- Callbacks show on the road.
+- Screenshots in light and dark, day and night.
+- The a11y, dark mode and Reduce Motion tests pass with new journey cases.
+
+## Phase 3: Story as acts, told by neighbors
+
+Branch: `feat/tycoon-journey-3-acts`
+
+Replace the 18 number goals (`storyChapters` in `app.js`) with four acts. Each chapter is a short chain of story stops
+around one neighbor. **The number goals stay underneath as the "done" check**, so balance and the save mapping
+carry over. Draft, wording for Gary to approve:
+
+The old chapters stay in their current order, so old saves map straight across:
+
+| Act | Old chapters kept underneath | Cast | Ends with |
+| --- | --- | --- | --- |
+| 1. First Connections | 1–4 (first connection, 250 customers, four and six neighborhoods) | Rosa (first customer), Lena and Theo (newcomers), Mei (bakery) | first night drive with the town lit; act-end fork; Old Faithful pickup |
+| 2. The Rival | 5–9 (trust 75, second region, two Fast Fiber, ten neighborhoods, 2,000 customers) | the rival gets a name and a face (from `rivalReturnRival`), Hank (storm radar), the Okafors | the rival's first campaign, beaten or survived; Fiber Van |
+| 3. Faster, Farther | 10–14 (third region, six good months, sixteen neighborhoods, 5,000 customers, fourth region) | Dev (streamer), a Speed Wave told through him; first new-region cast | a "fiber moment" party on the road; Cable Rig |
+| 4. The Long Haul | 15–18 (eight Fast Fiber, a year in the black, twenty-four neighborhoods, $5M) | second new-region cast | the finale night drive; Spark EV and Mobile HQ |
+
+- In Story mode the act starts the rival: when Act 2 begins, set `rivalReturn.nextMonth` to about 3 months ahead
+  (herald first) instead of waiting for month 55. Free build keeps today's timing.
+- Old chapters 6, 10 and 14 open a new region. Until Phase 5 ships they use today's regions; after Phase 5 they
+  open region packs (Seaside first).
+
+- **Old saves:** map the old chapter index to its act and chapter (the table above). Finished campaigns go to free build
+  with Act 4 marked done. Show a one-time "Your story has a new look" ribbon.
+- **Rival with a face:** a name, a portrait and a few lines. They appear on billboards and in rival stops. They leave for
+  good when beaten, as today.
+- **Town Hall voices:** `communityStories` invitations are told by the nearest townsfolk neighbor (or a new neighbor
+  added in Phase 5). Retire Maya Ellis's separate cast.
+- **Mack and Pooch tips:** fold the road tips (`ntCoachCheck`) into first-time lines inside stop scenes. Keep at most one
+  floating tip: the very first drive.
+- **End-of-session teaser:** when the player leaves (Home, page hide) and the next story stop is known, the HUD and the
+  home page's "keep driving" card show "Coming up: …". This uses the recap's `lastSeen` hook.
+- **Act end:** night drive (pin `__routeViewDay` toward night for the last week), a postcard added to the Journal, the
+  act-end fork (in Story mode the yearly fork merges with it when both fall within 2 months), and a vehicle reward.
+- **Free build:** the director runs the same way without story stops. Speed Waves, the rival, letters and offers carry it.
+
+**Done when:**
+- A full Act 1 run by the scripted player, plus a by-hand check, works with stops only and no checklist.
+- Old Story saves at chapters 1, 3, 4, 9 and 18, plus a finished campaign, map correctly.
+- Story timing is recorded per act (reusing the playtime recorder) for later tuning.
+
+## Phase 4: Shrink the Depot, flip the switch
+
+Branch: `feat/tycoon-journey-4-depot`
+
+- **Depot = three tabs:** **Build** (town map, neighborhood sheet, network choice, Add room, Fast Fiber), **Crew**
+  (engineers, regional managers and service crews as simple +/− rows), **Money** (last month, 6-month chart, three
+  price levels, active loans). Top of the Depot: the Next stop card and "This month's plan" (keep).
+- **Gone from the Depot:** Needs you, the four rooms, the full legacy desks, Offers & challenges, territory and region
+  bid cards (now stops), the borrowing screen (now a cash stop), and CEO insights.
+- **New: Journal** (from the HUD and the Depot header): postcards from acts, neighbors and their stages, road finds,
+  vehicles and the Garage, milestones (replaces achievements, challenges, reputation and the HQ/legacy screens),
+  Settings and New company.
+- **Sparkles → wrenches only.** Existing marketing boosts and repair kits in saves keep working until spent, then stop
+  dropping. The $1,000 prize stops dropping too. Wrench uses: speed up a build, or cut a repair or Tune-Up bill by half.
+- **Companion layer:** in Journey mode `tycoon-companions.js` keeps its look and reactions but shows no cards of its own.
+- **Code cleanup:** move stand-in click logic (`$('upgrade-btn')`, `$('new-game')`, `$('crew-control')`) into functions,
+  then remove the old desk renderers that are no longer reachable (`tools/deadcode.mjs`, `tools/css_prune.py`).
+- **Flip the switch:** Journey is the default. Settings keeps "Classic road (old)" for one release, then it is removed
+  in Phase 6.
+
+**Done when:**
+- Every action is reachable in at most two taps from the road or the Depot.
+- `desks_test.py`, `dp_test.py`, `dp2_test.py` and `rooms` are rewritten for three tabs.
+- The contrast sweep is at 0 in both modes, and the page size is not above today's.
+- Older saves open on the road and every tab works.
+
+## Phase 5: Regions as seasons (the late game)
+
+Branch: `feat/tycoon-journey-5-regions`
+
+The late game goes rote because the world stops changing. Each new region is a new season: the road climbs over a hill
+into a new landscape with 3 new neighbors and **one twist rule**, taught by one stop and then reused.
+
+| Region | Look | Twist (one rule) | Stop interaction (from the rebuild prototype, `public/rebuild/`, `NETWORK-TYCOON-REBUILD-ROADMAP.md`) |
+| --- | --- | --- | --- |
+| Seaside | dunes, pier, gulls | storms roll in from the sea; a warning comes two weeks ahead | **Storm Shelf:** place 2 crews on the map before the front arrives |
+| Mountain | pines, switchbacks, snow | no digging on rock; wireless and poles only, or pay for tunnels | **The Detour:** trace a cable route around a closed stretch |
+| Farm country | fields, silos, long roads | homes are far apart; distance raises build cost | route length shown live while you plan |
+| Lake town | cabins, docks | summer visitors double demand for 3 months a year | **Too Many Neighbors:** share limited room across lake lots |
+
+- Each stop interaction is a 30–90 s map puzzle inside the stop sheet, with a tap-only option, undo and cancel. One
+  puzzle per stop. Mack's pick always exists (a slower or costlier safe answer).
+- Regions are data: `regionPacks = [{id, biome, cast:[…], twist, stops:[…]}]`, so more can be added without new code.
+- **Opening:** in Story mode, region packs open at old chapters 6, 10 and 14 (Acts 2 and 3). Free build opens one
+  at 12+ neighborhoods, then every ~24 months. Saves already past those chapters get their first pack announced
+  a few months after load.
+- **Money sink:** a new region costs real money to open (road, depot, first build). This answers the open "Casual end
+  cash" item in the Road + Depot doc (target: a careful Casual player ends noticeably below $2–3M at month 120).
+- **Art:** biome palettes and props follow the art direction doc: soft world, outlines only on things you can tap.
+
+**Done when:**
+- Seaside and Mountain are built and tuned. Farm and Lake can follow in a later round.
+- The harness shows a decision at least every 5–6 months after year 4 with no rote stretch longer than 8 months.
+- 0 bankruptcies in Balanced careful play.
+- Casual end cash meets the target.
+
+## Phase 6: Tune, retain, release
+
+Branch: `tune/tycoon-journey-release`
+
+- **Recap:** "While you were away" lists stops you resolved and stops Mack took, and ends on the "Coming up" sign.
+- **First minute:** a new player gets the first real choice (network type at the first stop) within 60 s.
+- **Analytics:** `act_complete` (`kind` = act), `region_open` (`kind` = biome), `journal_open`, `stop_puzzle` (`kind`,
+  `how` = solved / mack / cancel). Remove the parallel old `road_choice` calls only after Gary confirms the GA4 reports
+  are switched over.
+- **Targets (harness and real play):** one stop every 1–2 months on average after year 2; never two stops in one week;
+  zero pop-ups outside stops while driving; Story Act 1 in 15–25 minutes, all four acts in 3–4 hours of play (the old
+  Story target, now measured per act).
+- **Remove:** the "Classic road (old)" setting, the tray list, Needs you, `dpComputeNeeds`, old desk code that nothing
+  reaches. The pre-Journey road stays in git history. The legacy (pre-road) game stays archived as today.
+- Update this doc and `NETWORK-TYCOON-ROAD-DEPOT.md` (architecture section) to describe the Journey as the game.
+
+**Done when:** the targets are met or Gary signs off on the gaps, `run_all.sh` and `OLD=1` pass, and Gary says "merge".
+
+---
+
+## Decisions for Gary (ask at the start of the phase that needs them)
+
+1. **Name on screen:** "Next stop" for the sign and chip? "Journal" for the scrapbook?
+2. **The rival:** name, look and personality (friendly-smug? flashy?). One rival, or one per act?
+3. **Act titles and the draft cast** in Phase 3, and the line edits for new stop scenes.
+4. **Yearly fork in Story mode:** merge it into act ends (recommended), or keep both?
+5. **Garage:** rewards only in Story and buy in free build (recommended), or keep buying everywhere?
+6. **Regions at launch:** Seaside + Mountain first (recommended), or all four?
+7. **Free build pace:** same as Story or a little busier?
+8. **Classic road setting:** keep for one release (recommended), or remove at the flip?
+
+## Baseline
+
+_(Phase 0 fills this in.)_
+
+## Progress log
+
+_(Each phase adds a short entry: branch, what changed, before/after numbers, open items.)_
