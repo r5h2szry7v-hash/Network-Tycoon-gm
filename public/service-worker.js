@@ -61,7 +61,7 @@ async function cacheGroups(cache, names, sources) {
 }
 function groupsForPath(pathname) {
   const first = pathname.split("/").filter(Boolean)[0] || "";
-  if (first === "daily") return ["match", "tinker", "paws", "flow", "rescue"];
+  if (first === "daily") return ["match", "tinker", "paws", "flow", "rescue", "tangle"];
   return first !== "core" && PRECACHE[first] ? [first] : [];
 }
 async function openGames() {
