@@ -21,6 +21,7 @@
   "depot-look.js",
   "townsfolk.js",
   "director.js",
+  "stops.js",
   "recap.js"
  ]
 }

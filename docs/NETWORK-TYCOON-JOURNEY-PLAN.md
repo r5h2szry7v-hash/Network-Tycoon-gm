@@ -435,6 +435,7 @@ every phase.
 | --- | --- | --- |
 | 0 | none (`road_action` kinds `journey_on` / `journey_off` reuse `kind`) | none |
 | 1 | new events `stop_shown`, `stop_choice` in the trigger; new variables `DLV - nt_lane`, `DLV - nt_choice` and tag rows `lane`, `choice` | `lane`, `choice` |
+| 2 | none (`stop_choice` gains choice value `drive_on`; same event and param) | none |
 
 **Steps when it's time.**
 1. In Tag Manager, open container `GTM-TS2V39LR`. In Chrome, also tick "Inherited access" in the account filter, or
