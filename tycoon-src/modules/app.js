@@ -17,7 +17,7 @@ import { createGreenfieldRound, greenfieldStars, greenfieldTimeLimit, greenfield
 import { createMapArcadePuzzle, mapArcadeGames, mapArcadeStars } from './game/map-arcade.js';
 import { createCrisisMiniGame, crisisMiniGameKinds, crisisMiniGameSeconds, crisisMiniGameStars, crisisMiniGameRecoveryBonus } from './game/crisis-games.js';
 
-const $removedIds=new Set(["welcome-tour-replay","achievement-value","achievements-control","action-queue","action-queue-count","action-queue-later","action-queue-now","action-queue-title","arcade-board","available-cash","board-rival-pressure-card","board-rival-pressure-copy","build-btn","career-hint","career-value","cash-value","challenge-open","character-strip","city-label","city-moment","company-finance-target","company-label","company-mark","convert-btn","crew-control","dashboard","district-capacity","district-company-controls","district-kind","district-name","district-note","district-panel","district-satisfaction","district-subs","economy-cash-detail","economy-cash-meter","economy-cash-state","economy-customer-detail","economy-customer-meter","economy-customer-state","economy-network-detail","economy-network-meter","economy-network-state","economy-vital-cash","economy-vital-customers","economy-vital-network","economy-vitals","event-list","flow-value","frontier-btn","frontier-cost","frontier-detail","inventory-control","inventory-count","loan-btn","mobile-district-close","mobile-game-nav","mode-label","month-label","monthly-recap","monthly-recap-title","new-game","opportunity-control","opportunity-value","premises","queue-later-title","queue-now-title","recap-guidance","recap-metrics","recap-news","recap-signal","rep-value","repair-btn","report-body","report-period","reputation-control","revenue-value","rival-control","rival-value","settings-open","shop-open","shop-wrench-count","staff-value","staff-warning","staffing-agency-status","staffing-headcount","staffing-manage","staffing-monthly-payroll","staffing-people-label","staffing-roster","staffing-unlock-note","staffing-widget-title","subs-trend","subs-value","technology-list","upgrade-btn","wrench-btn","world-beat","world-season-icon","world-beat-text","time-state","time-progress","time-ticks","time-current","time-next","time-speeds","time-play","time-next-event","next-month","time-feedback"]),$sinks=new Map(),$=id=>document.getElementById(id)??($removedIds.has(id)?($sinks.get(id)||$sinks.set(id,document.createElement('div')).get(id)):null), money=n=>`${n<0?'−':''}$${Math.abs(Math.round(n)).toLocaleString()}`;
+const $removedIds=new Set(["achievement-value","achievements-control","action-queue","action-queue-count","action-queue-later","action-queue-now","action-queue-title","arcade-board","available-cash","board-rival-pressure-card","board-rival-pressure-copy","build-btn","career-hint","career-value","cash-value","challenge-open","character-strip","city-label","city-moment","company-finance-target","company-label","company-mark","convert-btn","crew-control","dashboard","district-capacity","district-company-controls","district-kind","district-name","district-note","district-panel","district-satisfaction","district-subs","economy-cash-detail","economy-cash-meter","economy-cash-state","economy-customer-detail","economy-customer-meter","economy-customer-state","economy-network-detail","economy-network-meter","economy-network-state","economy-vital-cash","economy-vital-customers","economy-vital-network","economy-vitals","event-list","flow-value","frontier-btn","frontier-cost","frontier-detail","inventory-control","inventory-count","loan-btn","mobile-district-close","mobile-game-nav","mode-label","month-label","monthly-recap","monthly-recap-title","new-game","opportunity-control","opportunity-value","premises","queue-later-title","queue-now-title","recap-guidance","recap-metrics","recap-news","recap-signal","rep-value","repair-btn","report-body","report-period","reputation-control","revenue-value","rival-control","rival-value","settings-open","shop-open","shop-wrench-count","staff-value","staff-warning","staffing-agency-status","staffing-headcount","staffing-manage","staffing-monthly-payroll","staffing-people-label","staffing-roster","staffing-unlock-note","staffing-widget-title","subs-trend","subs-value","technology-list","upgrade-btn","wrench-btn","world-beat","world-season-icon","world-beat-text","time-state","time-progress","time-ticks","time-current","time-next","time-speeds","time-play","time-next-event","next-month","time-feedback"]),$sinks=new Map(),$=id=>document.getElementById(id)??($removedIds.has(id)?($sinks.get(id)||$sinks.set(id,document.createElement('div')).get(id)):null), money=n=>`${n<0?'−':''}$${Math.abs(Math.round(n)).toLocaleString()}`;
 let worldHeartbeatMonth=null,worldHeartbeatSeason=null;
 
 const glyph={wireless:'◉',coax:'⌁',fiber:'✦'};
@@ -2046,49 +2046,6 @@ function showCommunityStories(){
 document.body.classList.add(`palette-${appearance.palette}`);
 setupWheel('first');setupWheel('second');setupWheel('companyFirst');setupWheel('companySecond');setupWheel('companyLogo');try{if(localStorage.getItem(savedKey))$('resume-game').disabled=false;}catch{}renderHomeContinue();
 
-const welcomeTourOverlay=$('welcome-tour'),welcomeTourCard=welcomeTourOverlay.querySelector('.welcome-tour-card'),welcomeTourPages=[...welcomeTourOverlay.querySelectorAll('[data-welcome-page]')],welcomeTourDots=[...welcomeTourOverlay.querySelectorAll('[data-welcome-dot]')];
-let welcomeTourIndex=0,welcomeTourReturnFocus=null;
-function renderWelcomeTourStep(index,direction='none'){
- welcomeTourIndex=Math.max(0,Math.min(welcomeTourPages.length-1,index));
- welcomeTourPages.forEach((page,i)=>{page.hidden=i!==welcomeTourIndex;page.setAttribute('aria-hidden',String(i!==welcomeTourIndex));page.classList.remove('welcome-enter-forward','welcome-enter-back');if(i===welcomeTourIndex&&direction!=='none'){void page.offsetWidth;page.classList.add(direction==='back'?'welcome-enter-back':'welcome-enter-forward');}});
- const activePage=welcomeTourPages[welcomeTourIndex],activeHeading=activePage.querySelector('h2'),activeDescription=activePage.querySelector('p');
- activeHeading.id=`welcome-tour-title-${welcomeTourIndex}`;activeDescription.id=`welcome-tour-description-${welcomeTourIndex}`;
- welcomeTourCard.setAttribute('aria-labelledby',activeHeading.id);welcomeTourCard.setAttribute('aria-describedby',activeDescription.id);
- welcomeTourDots.forEach((dot,i)=>{if(i===welcomeTourIndex)dot.setAttribute('aria-current','step');else dot.removeAttribute('aria-current');});
- $('welcome-tour-count').textContent=`${String(welcomeTourIndex+1).padStart(2,'0')} / ${String(welcomeTourPages.length).padStart(2,'0')}`;
- $('welcome-tour-progress-fill').style.width=`${((welcomeTourIndex+1)/welcomeTourPages.length)*100}%`;
- $('welcome-tour-back').disabled=welcomeTourIndex===0;
- $('welcome-tour-next').hidden=welcomeTourIndex===welcomeTourPages.length-1;
- $('welcome-tour-finish').hidden=welcomeTourIndex!==welcomeTourPages.length-1;
-}
-function closeWelcomeTour(){
- welcomeTourOverlay.classList.add('hidden');welcomeTourOverlay.setAttribute('aria-hidden','true');document.body.classList.remove('welcome-tour-open');
- const target=welcomeTourReturnFocus&&welcomeTourReturnFocus.isConnected&&!welcomeTourReturnFocus.hidden?welcomeTourReturnFocus:$('home-new');welcomeTourReturnFocus=null;target?.focus?.();
-}
-function openWelcomeTour(){
- if($('home').classList.contains('hidden'))return;
- welcomeTourReturnFocus=document.activeElement;renderWelcomeTourStep(0);welcomeTourOverlay.classList.remove('hidden');welcomeTourOverlay.setAttribute('aria-hidden','false');document.body.classList.add('welcome-tour-open');requestAnimationFrame(()=>$('welcome-tour-close').focus());
-}
-$('welcome-tour-close').addEventListener('click',closeWelcomeTour);
-$('welcome-tour-skip').addEventListener('click',closeWelcomeTour);
-$('welcome-tour-finish').addEventListener('click',closeWelcomeTour);
-$('welcome-tour-back').addEventListener('click',()=>renderWelcomeTourStep(welcomeTourIndex-1,'back'));
-$('welcome-tour-next').addEventListener('click',()=>renderWelcomeTourStep(welcomeTourIndex+1,'next'));
-welcomeTourDots.forEach(dot=>dot.addEventListener('click',()=>{const next=Number(dot.dataset.welcomeDot);renderWelcomeTourStep(next,next<welcomeTourIndex?'back':'next');}));
-$('welcome-tour-replay').addEventListener('click',openWelcomeTour);
-welcomeTourOverlay.addEventListener('click',event=>{if(event.target===welcomeTourOverlay)closeWelcomeTour();});
-document.addEventListener('keydown',event=>{
- if(welcomeTourOverlay.classList.contains('hidden'))return;
- if(event.key==='Escape'){event.preventDefault();closeWelcomeTour();return;}
- if(event.key==='ArrowRight'){event.preventDefault();if(welcomeTourIndex<welcomeTourPages.length-1)renderWelcomeTourStep(welcomeTourIndex+1,'next');return;}
- if(event.key==='ArrowLeft'){event.preventDefault();if(welcomeTourIndex>0)renderWelcomeTourStep(welcomeTourIndex-1,'back');return;}
- if(event.key==='Tab'){
-  const focusable=[...welcomeTourCard.querySelectorAll('button:not([disabled]):not([hidden])')].filter(el=>el.getClientRects().length);
-  if(!focusable.length)return;const first=focusable[0],last=focusable[focusable.length-1];
-  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
-  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
- }
-});
 
 // ---------------------------------------------------------------------------------------------
 // Smoother clock: each month plays as four visible weeks. The month itself is still settled by one

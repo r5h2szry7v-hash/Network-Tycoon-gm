@@ -396,7 +396,7 @@ function ntTips(){
   {id:`chapter-depot-${game.storyCampaign?.chapter??0}`,when:()=>ntScreen==='depot'&&chapterReady&&!dpSheet,pup:'Pooch',line:'Here’s your story card. Tap Continue on it to begin the next chapter.',target:'.dp-story'},
   {id:'road-welcome',when:()=>ntScreen==='road'&&!built,pup:'Mack',line:`Welcome to ${game.cityName}! Every month is a drive through town. Let’s stop at the depot and plan our first neighborhood.`,target:'[data-rv-depot]'},
   {id:'depot-map',when:()=>ntScreen==='depot'&&!built&&!dpSheet,pup:'Pooch',line:'This is our town map. Tap a neighborhood to see what it takes to connect it.',target:'.dp-map',top:true},
-  {id:'sheet-tech',when:()=>ntScreen==='depot'&&sheet&&sheet.status==='unserved'&&!built,pup:'Mack',line:'Pick a network, then tap Plan. Classic Coax is a solid start: plenty of room at a fair price.',target:'.dp-techs',top:true},
+  {id:'sheet-tech',when:()=>ntScreen==='depot'&&sheet&&sheet.status==='unserved'&&!built,pup:'Mack',line:'Pick a network, then tap Plan. Wide Wireless builds fastest; Coax and Fiber give homes more room.',target:'.dp-techs',top:true},
   {id:'after-build',when:()=>ntScreen==='depot'&&building&&!dpSheet,pup:'Pooch',line:'Crews are on it! Head back on the road and watch them work. Time only moves while you drive.',target:'[data-dp-drive]',top:true},
   {id:'road-tap',when:()=>ntScreen==='road'&&built,pup:'Mack',line:'Tap any neighborhood, badge or rival van to act on it right here on the road.',target:'[data-rv-scene]',top:true},
   {id:'road-tray',when:()=>ntScreen==='road'&&rvTrayItems().some(x=>x.kind!=='story'&&x.kind!=='cash'),pup:'Pooch',line:'Choices wait down here. Skip one and Mack picks the safe option at the end of the month.',target:'[data-rv-tray]',top:true},
