@@ -24,7 +24,7 @@ try{const p=JSON.parse(localStorage.getItem(RV_PREF_KEY)||'{}')||{},q=new URLSea
 // Turns the Journey on or off from Settings and remembers it.
 function jdSetSwitch(on){jdOn=Boolean(on);try{const p=JSON.parse(localStorage.getItem(RV_PREF_KEY)||'{}')||{};p.journey=jdOn;localStorage.setItem(RV_PREF_KEY,JSON.stringify(p));}catch{}ntEvent('road_action',{kind:jdOn?'journey_on':'journey_off'});}
 // The Settings row for the switch (Game flow section).
-function jdSwitchRow(){return `<label class="settings-toggle"><input role="switch" type="checkbox" data-journey-pref ${jdOn?'checked':''}><span class="settings-toggle-copy"><strong>Try the Journey (new)</strong><small>One stop at a time on the road. We’re still building it, so not much changes yet.</small></span><span class="switch-track" aria-hidden="true"></span></label>`;}
+function jdSwitchRow(){return `<label class="settings-toggle"><input role="switch" type="checkbox" data-journey-pref ${jdOn?'checked':''}><span class="settings-toggle-copy"><strong>Try the Journey (new)</strong><small>One stop at a time on the road, and Mack handles the rest. We’re still building it.</small></span><span class="switch-track" aria-hidden="true"></span></label>`;}
 // Analytics: road and Depot events go through the game's sendProgress (adds scenario, mode, stage, month).
 function ntEvent(name,extra={}){try{if(game)sendProgress(name,game,extra);}catch{}}
 let dpEnteredAt=0;
