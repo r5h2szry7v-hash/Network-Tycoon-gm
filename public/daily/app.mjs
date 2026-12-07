@@ -17,7 +17,7 @@ const MOTION_KEY = "nt-daily-motion-v1";
 const CELEBRATION_KEY = "nt-daily-star-date";
 const SETTINGS_KEY = "portfolio.settings.v1";
 const RANK_DURATION = 1700;
-const ICONS = "/daily/icons.svg";
+const ICONS = "/images/game-icons.svg";
 const NUMBERS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 const eastern = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/New_York", hourCycle: "h23", hour: "numeric", minute: "numeric", second: "numeric"

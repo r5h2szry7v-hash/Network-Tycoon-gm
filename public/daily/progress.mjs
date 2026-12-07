@@ -2,7 +2,7 @@ import {offsetDay, seededRandom, shuffled} from "./puzzles.mjs";
 
 export const SAVE_KEY = "nt-daily-puzzle-pack-v1";
 export const CLOUD_ID = "dailyPuzzlePack";
-// The one list of Daily games (each id names its picture in icons.svg). native.js and service-worker.js keep their own copy of the ids
+// The one list of Daily games (each id names its picture in /images/game-icons.svg). native.js and service-worker.js keep their own copy of the ids
 // (they are classic scripts); puzzles.test.mjs checks they match. A game added later carries
 // `since` (its first pack date) so that earlier days, which never offered it, still count as complete.
 export const GAMES = [
