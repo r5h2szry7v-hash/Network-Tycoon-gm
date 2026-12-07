@@ -68,7 +68,7 @@ function renderCountdown() {
   const minutes = Math.ceil(untilNextPack() / 60000);
   const hours = Math.floor(minutes / 60), rest = minutes % 60;
   const wait = minutes <= 1 ? "under a minute" : hours ? `${hours} h ${rest} min` : `${rest} min`;
-  pack.querySelector("#daily-next").textContent = `New puzzles in ${wait} (midnight Eastern)`;
+  pack.querySelector("#daily-next").textContent = `New puzzles in ${wait}`;
 }
 
 function renderStatus(progress) {
