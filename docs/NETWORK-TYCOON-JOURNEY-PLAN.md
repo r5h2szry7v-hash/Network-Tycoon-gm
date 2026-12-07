@@ -425,6 +425,34 @@ _(Each phase adds a short entry: branch, what changed, before/after numbers, ope
 - Open: hands-off play still goes broke in 7 of 100 Balanced games, on both roads. That is a balance question for a
   later phase (Mack's safe choices), not something the director changes.
 
+**Phase 2, stops on the road** (`feat/tycoon-journey-2-stops`, 2026-12-07)
+- The next stop is a wooden sign by the road in its neighborhood. The truck slows and pulls over (Reduce Motion: no
+  easing). Crises pull over right away.
+- Stop scene (`stops.js`): a dialog sheet over the road with the neighbor's face, plain lines, 2–3 choices with cost,
+  "🐾 Mack's pick" and "Drive on (Mack decides at month's end)". Choices press the old dialog's own buttons out of
+  sight, so rules and money are unchanged. When cash covers a purchase with $15k to spare, the "how will you pay?"
+  screen is skipped.
+- Callbacks 2–3 months after a choice: balloons or "💡 Lights back on" at that neighborhood, and a 💭 ribbon at most
+  every 4 months, only in a quiet month. None for hires, upgrades, buyouts, story or cash.
+- Fixed: an offer stop whose payment was cancelled could stall month's end (also on Phase 1's branch); old dialogs
+  that re-click their own button after payment now work from the scene.
+- Analytics: `stop_choice` also reports `choice=drive_on`. No new events, no GTM change.
+- Tests: `journey-director` 1–5 answer every other scene and drive past the rest (no old pop-ups, focus in the
+  scene); `journey-stop` pulls over in light, dark and both at night; new `journey-a11y` (dialog, Tab, Escape, 44 px,
+  dark contrast, Reduce Motion). Full `run_all.sh` passes.
+- Numbers, per 12 months (Phase 0 baseline → today's road → Journey). Money matches Phase 1: callbacks are only shown.
+
+  | Mode, player | Interruptions | Customers / cash at 120 | Bankrupt |
+  | --- | --- | --- | --- |
+  | Balanced, careful | 41.3 → 33.6 → **21.2 (−49%)** | 2,541 / $266k → **2,709 / $300k** | 0 → 0 |
+  | Casual, careful | 46.3 → 39.7 → **22.7 (−51%)** | 4,792 / $1.93M → **4,926 / $2.11M** | 0 → 0 |
+  | Balanced, lazy | 62.2 → 54.4 → **18.4 (−70%)** | 581 / $61k → **565 / $61k** | 7 → 7 |
+  | Casual, lazy | 68.0 → 62.3 → **21.4 (−69%)** | 3,981 / $1.42M → **3,958 / $1.42M** | 0 → 0 |
+
+  Careful players are up about 3 a year from Phase 1 (18.5 → 21.2): the callback ribbons. Most pop-ups in one month: 1.
+- Open: the short message after a choice still uses the old words ("🛠 Emergency repair completed", "Development bid
+  decision"). Rewording it belongs with Phase 3's story pass unless Gary wants it sooner.
+
 ## Tag Manager and GA4 to do (Gary, once, after the last phase)
 
 Gary does all of these together when the Journey is finished. Each phase adds its rows here. The GTM file
