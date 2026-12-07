@@ -26,6 +26,27 @@ Shared files in `public/`: `portfolio-shell.js`, `companion-layer.*`, `tycoon-co
 - `npm run test:browser`: Playwright against `dist/` (smoke, a11y, caching, telemetry, color mode, and `tests/play.test.mjs`, which plays each game the way a player does). It takes several minutes, so run it in the background. `tests/helpers/site.mjs` serves `dist/`. Tests set `sessionStorage["nt-intro-seen"]="1"` to skip the site intro.
 - `npm run lint`: eslint. Two `no-unused-vars` warnings in `public/flow` predate this work.
 - CI on PRs: `test`, Firebase `preview` (a preview URL is posted as a comment), and, for Tycoon changes, **`road-depot`** (`.github/workflows/tycoon-qa.yml`), the full Tycoon regression suite. It takes **about 20 minutes**; wait for it before merging.
+- If a preview deploy fails with **"channel quota reached"** (HTTP 429), the build is fine: Firebase allows 50 preview channels per site. Ask Gary to delete old `pr*` channels (Firebase console → Hosting → Preview channels), then re-run the job.
+
+## How Gary works
+- **Before starting:** check open PRs (`gh api "repos/r5h2szry7v-hash/Network-Tycoon-gm/pulls?state=open"`), especially before analytics or Daily Pack work, so two sessions don't build the same thing.
+- **Making changes:** work on a branch, open a PR and give Gary its preview link. **Merge only when he says "merge"**, then squash-merge.
+- **Visual changes:** test headless first and show phone-size (390×844) screenshots.
+- **Writing to Gary:** keep summaries short and the wording plain.
+
+## Analytics
+Site: GA4 `G-7KFBVB9P6D` via Tag Manager `GTM-TS2V39LR`. Full details: `docs/analytics/README.md`.
+- **Sending:** send events with `window.ntTrack(event, params)`. Add each new event to `EVENTS`, and each new param to `PARAMS`, in `public/analytics.js`: unknown names are silently dropped.
+- **Every new event also needs:**
+  - the trigger regex, the `DLV - nt_*` variables and the tag's `eventSettingsTable` updated in `docs/analytics/gtm-ga4-network-tycoon.json`;
+  - a row in the README event table;
+  - a test in `tests/telemetry.test.mjs`. That file checks that every allowed event is in the GTM trigger and the README.
+- **Params:** prefer reusing `kind`, `how`, `level`, `streak`, `moves` and `seconds` over adding new ones. A new param also needs a GA4 custom definition.
+- **Tell Gary** which GTM re-import and which GA4 custom definitions a change needs.
+  - GTM import path: Admin → Import Container → Default Workspace → **Merge → Overwrite conflicting**. Never use top-level Overwrite: it wipes the workspace, including the Google tag.
+  - In Chrome, the container only shows after also ticking "Inherited access" in the account filter.
+- **Daily Puzzle Pack:** it reports through one event, `daily_pack`, with `kind` = `open`, `start`, `solve`, `miss` or `complete` (#179). Don't add separate `pack_*` events: #180 was closed as a duplicate. Games played from the pack also send their normal `game_start`/`level_complete`; use `daily_pack` to tell pack play apart.
+- **Testing on the live site** is acceptable, because the audience is small.
 
 ## Conventions
 - **Code style:** dense, minified-style JS on one line, with explanatory comments above each new function. Match it.
@@ -33,7 +54,7 @@ Shared files in `public/`: `portfolio-shell.js`, `companion-layer.*`, `tycoon-co
 - **Respect reduced motion** (`html[data-portfolio-motion=reduce]`), the dark-mode classes, and `aria-live`/`role=status` for new messages.
 - **Copy is for kids:** short and encouraging, and it tells them the next action.
 - **Pull requests:**
-  - One focused PR per area, squash-merged.
+  - One focused PR per area, squash-merged when Gary says "merge".
   - The PR body has three parts: what was wrong, what changed, and how it was tested.
   - Add a regression test to `tests/play.test.mjs` when possible. Two PRs that both append to that file conflict; resolve by keeping both tests.
 
