@@ -4,7 +4,7 @@
 #   bash tools/tycoon-road-depot/qa/interruptions.sh [out-dir]       (about a minute; default out-dir .qa-work/interruptions)
 #   SRC=<modules folder> compares another build (default tycoon-src/modules); SEEDS=<n> changes the seed count.
 set -eu
-QA=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$QA/../../.." && pwd)
+QA=$(cd "$(dirname "$0")" && pwd); REPO=${QA_REPO:-$(cd "$QA/../../.." && pwd)}
 OUT=${1:-$REPO/.qa-work/interruptions}; mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 cp "$QA"/*.mjs "$W"/; cp -r "${SRC:-$REPO/tycoon-src/modules}" "$W/src"; echo '{"type":"module"}' > "$W/package.json"; cd "$W"

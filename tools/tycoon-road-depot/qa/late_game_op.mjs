@@ -123,14 +123,14 @@ function manage(s) {
     let cost; try { cost = G.billboardAnswerCost(s, id); } catch (_) { continue; }
     if (s.cash >= cost + reserve(s)) { const n = tryDo(s, x => G.answerBillboard(x, id)); if (n) { s = n; player('billboard'); s._answers = (s._answers ?? 0) + 1; s._answerSpend = (s._answerSpend ?? 0) + cost; } }
   }
-  // Crews
-  for (let g = 0; g < 6 && G.staffNeeded(s) > s.staff && s.cash > 8000; g++) { const n = tryDo(s, x => G.hire(x)); if (!n) break; s = n; }
   return manageBuild(s);
 }
 
-// Repairs, building, crews, room, loans and regions: what both careful and lazy players do at the Depot.
+// Crews, repairs, building, room, loans and regions: what both careful and lazy players do at the Depot.
 // REPAIRS=skip plays a lazy player who never pays for a real repair either (Mack's temporary fixes only).
 function manageBuild(s) {
+  // Crews
+  for (let g = 0; g < 6 && G.staffNeeded(s) > s.staff && s.cash > 8000; g++) { const n = tryDo(s, x => G.hire(x)); if (!n) break; s = n; }
   // Deferred repairs
   if (!(LAZY && process.env.REPAIRS === 'skip')) for (const d of s.districts.filter(d => d.deferredRepair)) {
     const cost = G.repairRecoveryCost(s, d.deferredRepair.cost);

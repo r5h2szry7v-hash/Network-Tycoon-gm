@@ -329,34 +329,34 @@ reading the same game state as `route-view.js` (townsfolk letters run the real `
   adds room and pays for repairs, but drives past every choice. Mack takes the safe default, and nobody reads letters,
   answers billboards, does Tune-Ups or picks a year plan. Big incidents still pop up and get the cheapest answer.
 
-Per 12 months, averaged over every month played (a run that goes bankrupt stops counting when it ends):
+Per 12 months, averaged over every month played. **Interruptions** = pop-ups + tray items + ribbons + Needs you items
+(the four counters above; Phase 1's "50% fewer" target is measured on this total):
 
-| Mode, player | Pop-ups | Tray items | Ribbons | **Road total** | Needs you | Player decisions | Mack decisions | Months with no player decision | Bankrupt (of 100) | Customers / cash at month 120 (median, survivors) |
+| Mode, player | **Interruptions** | Pop-ups | Tray items | Ribbons | Needs you | Player decisions | Mack decisions | Months with no player decision | Bankrupt (of 100) | Customers / cash at month 120 (median) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Balanced, careful | 1.5 | 5.6 | 17.1 | **24.2** | 17.1 | 11.2 | 0 | 6.0 | 0 | 2,541 / $266k |
-| Balanced, lazy | 1.6 | 9.2 | 20.6 | **31.4** | 32.6 | 2.3 | 1.5 | 9.8 | 50 | 154 / $28k |
-| Casual, careful | 1.6 | 7.4 | 18.7 | **27.7** | 18.6 | 11.8 | 0 | 5.7 | 0 | 4,792 / $1.93M |
-| Casual, lazy | 1.2 | 12.3 | 23.5 | **37.0** | 33.9 | 2.3 | 1.5 | 9.8 | 0 | 1,683 / $220k |
+| Balanced, careful | **41.3** | 1.5 | 5.6 | 17.1 | 17.1 | 11.2 | 0 | 6.0 | 0 | 2,541 / $266k |
+| Balanced, lazy | **61.6** | 1.5 | 8.7 | 20.5 | 30.9 | 2.4 | 1.5 | 9.7 | 1 | 731 / $81k |
+| Casual, careful | **46.3** | 1.6 | 7.4 | 18.7 | 18.6 | 11.8 | 0 | 5.7 | 0 | 4,792 / $1.93M |
+| Casual, lazy | **64.9** | 1.4 | 9.1 | 21.5 | 32.9 | 2.4 | 1.5 | 9.8 | 0 | 4,274 / $2.29M |
 
-Years 3–10 only (the plan's "after year 2"), Balanced careful: pop-ups 1.4, tray 5.8, ribbons 17.8 (road total 25.0),
-Needs you 18.1, player decisions 12.5, months with no player decision 5.5. At most 2 pop-ups in one month (3 in Casual).
+Years 3–10 only (the plan's "after year 2"), Balanced careful: pop-ups 1.4, tray 5.8, ribbons 17.8, Needs you 18.1
+(interruptions 43.1), player decisions 12.5, months with no player decision 5.5. At most 3 pop-ups in one month.
 
 What stands out:
 - **A ribbon that never goes away.** "🏆 Company metric milestone reached" is about 11 of the ~17 ribbons a year. On the
   road nothing marks the milestone as seen (only the old pop-up's close button did), so the same ribbon comes back
   every month after the first milestone. Checked in the browser: it repeats month after month. Without it the
-  Balanced careful road total is about **13.5** a year. Phase 1 fixes it; the comparison will show both numbers.
+  Balanced careful total would be about **30.6**. Phase 1 fixes it; its comparison shows both numbers.
 - **Board offers are worth a lot and are easy to miss.** Rival moves, partnerships, housing bids, contracts, crew
-  shortages, slow economy and grants wait on a board for 6 months; today the road only mentions them in Needs you in
+  shortages, slow economy and grants wait on a board for 6 months. Today the road only mentions them in Needs you in
   their last month. Answering them there takes a careful Balanced player from 1,579 to 2,541 customers at month 120
   (cash $185k → $266k). Phase 1 brings them to the road as stops.
-- **Letters are the biggest tray source** (3 a year careful, 7–10 lazy, since unread letters pile up), then decisions.
-- **Needs you is full** for a lazy player (3 items nearly every visit): hire, Town Hall, "service restored" notices.
-- **Mack's safe defaults don't keep a hands-off company alive in Balanced:** half the lazy runs go bankrupt (most after
-  year 8). The cause is waiting out every Speed Wave and never answering billboards (with Tune-Ups the lazy player's
-  bankruptcies drop from 50 to 15; with billboard answers, to 12). A lazy player who also never pays for a real
-  repair (`REPAIRS=skip`) goes bankrupt in 72 of 100. The Journey's stops should keep this in mind: Mack's pick on a
-  Speed Wave or rival stop may need to do a little more than nothing.
+- **Letters are the biggest tray source** (3 a year careful, about 7 lazy, since unread letters pile up), then repairs.
+- **Needs you is nearly always full** for a lazy player (3 items most visits): "service restored" notices, Town Hall,
+  unhappy speed, board offers.
+- **A hands-off player survives but stays small.** The lazy player (Mack's safe choices only) almost never goes
+  bankrupt (1 in 100 Balanced), but ends Balanced with 731 customers against the careful player's 2,541. Waiting out
+  Speed Waves and leaving billboards standing are the big costs.
 
 **First real choice** (`qa/first_choice_test.py`, a new player who follows the guide at once, default speed):
 
@@ -383,5 +383,4 @@ _(Each phase adds a short entry: branch, what changed, before/after numbers, ope
   road either way, Settings row contrast and size in light and dark), `first-choice` (seconds to the first real choice),
   and `interruptions`.
 - Also fixed: the small grey hint text under every Settings toggle was 3.8:1 in light mode; now 5.7:1.
-- Found, for Phase 1: the repeating milestone ribbon; board offers are only mentioned in their last month; Mack's
-  safe choices on Speed Waves and billboards let a hands-off Balanced company go broke half the time.
+- Found, for Phase 1: the repeating milestone ribbon, and board offers that are only mentioned in their last month.

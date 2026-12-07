@@ -3,7 +3,8 @@
 //   one line per file: averages per 12 months over every month played (bankrupt runs stop counting when they end),
 //   plus customers and cash at month 120 and bankruptcies, so a later build can be compared "at the same customers
 //   and cash". --years adds a line per year, --json writes the numbers for a later comparison.
-// Counters: pop-ups that stop the drive, new tray items, ribbons, Needs you items (seen once a month at the Depot),
+// Counters: pop-ups that stop the drive, new tray items, ribbons, Needs you items (seen once a month at the Depot) —
+// together "interruptions" —
 // decisions by the player and by Mack, and months in which the player decided nothing.
 import fs from 'fs';
 const args = process.argv.slice(2), files = [], out = {};
@@ -32,7 +33,7 @@ for (const f of files) {
   for (const sc of [...new Set(runs.map(r => r.scenario))]) res.byScenario[sc] = tally(runs.filter(r => r.scenario === sc).flatMap(r => r.log.filter(l => l.road)));
   out[f] = res;
   console.log(`== ${f}  (${runs.length} runs, ${res.mode}, ${res.style}) bankrupt ${res.bankrupt} | survivors at 120: ${res.subs120} customers, ${k(res.cash120)} cash | end ${med(end.map(e => e.month))}`);
-  console.log(`   per 12 months: pop-ups ${s.pop} · tray items ${s.tray} · ribbons ${s.ribbons} · Needs you ${s.needs} · player decisions ${s.player} · Mack decisions ${s.mack} · months with no player decision ${s.quiet} | most pop-ups in one month ${maxPop}`);
+  console.log(`   per 12 months: interruptions ${+(s.pop + s.tray + s.ribbons + s.needs).toFixed(1)} = pop-ups ${s.pop} · tray items ${s.tray} · ribbons ${s.ribbons} · Needs you ${s.needs} · player decisions ${s.player} · Mack decisions ${s.mack} · months with no player decision ${s.quiet} | most pop-ups in one month ${maxPop}`);
   { const v = res.afterYear2; console.log(`   years 3–10: ${KEYS.map(x => `${x} ${v[x]}`).join(' · ')}`); }
   console.log(`   top kinds: ${Object.entries(s.kinds).slice(0, 14).map(([kk, v]) => `${kk} ${v}`).join(' · ')}`);
   if (years) for (let y = 1; y <= 10; y++) { const v = res.byYear[y]; if (v.months) console.log(`   year ${String(y).padStart(2)}: ${KEYS.map(x => `${x} ${v[x]}`).join(' · ')}`); }
