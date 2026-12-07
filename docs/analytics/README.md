@@ -9,6 +9,7 @@ container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 | `game_start` | Once per page visit, when play starts (Flow, Match, Paws, Twinkle Tangle: real level start; other games: first tap or key) | `game`, `level` |
 | `level_start` | Twinkle Tangle: the first lantern touched on a level (so a level only counts once it is played); `par` is the move count for 3 paws | `game`, `level`, `par` |
 | `level_complete` | A level is won (Flow, Match, Paws, Tinker, Starlight). Starlight: `level` is the shape number and `seconds` is the time from the first touch on that shape to finishing it. Tinker: `moves` is how many times Run was pressed on that level, `seconds` is time since the board was shown this visit, `kind` is `first` (first clear) or `replay`. Twinkle Tangle: `moves` is lantern drags, `seconds` is from the first lantern touched, `paws` is 1-3, `par` is the move count for 3 paws, `kind` is `first` or `replay` | `game`, `level`, `moves`, `seconds`, `kind` (Tinker, Twinkle Tangle), `paws`, `par` (Twinkle Tangle) |
+| `level_fail` | Paws: a maze is lost (the last heart goes). `seconds` is the time played on that maze | `game`, `level`, `seconds` |
 | `hint_used` | Twinkle Tangle: Mack's hint button shows a step. `kind` is `lantern` (drag one lantern to a spot) or `bow` (tap a bow); `how` is `level` or `daily` (the Midnight Knot, `level` 0) | `game`, `level`, `kind`, `how` |
 | `daily_played` | Twinkle Tangle's Midnight Knot (one puzzle a day): `kind` is `start` (first lantern touched), `complete` (solved for the first time that day) or `replay` (solved again the same day). `streak` is nights in a row: before this one on `start`, including it on `complete` | `game`, `kind`, `streak`; on `complete` and `replay` also `moves`, `seconds`, `paws`, `par` |
 | `daily_pack` | Daily Puzzle Pack. `kind` is `open` (the pack page, once per browser tab a day), `start` (a pack game opened that isn't solved yet), `solve` or `miss` (a pack game won or lost; a game already solved that day sends nothing), or `complete` (the solve that finished the whole pack, sent right after its `solve`). `level` is the pack's difficulty, 1 (Monday, Easy) to 7 (Sunday, Maximum). `game` is `daily` on `open` and otherwise the pack game (`match`, `tinker`, `paws`, `flow`, `rescue`, `tangle`). `attempts` counts tries at that game today, this one included; `how` is the medal on a solve (`gold`, `silver`, `bronze`); `streak` is days in a row with the whole pack solved (on `open`: through today if it's done, else through yesterday). A Midnight Knot solved in Twinkle Tangle itself on the same day also counts as the pack's `tangle` solve | `game`, `kind`, `level`; on `solve` and `miss` also `attempts`, on `solve` `how`, on `open` and `complete` `streak` |
@@ -48,7 +49,7 @@ Both set `window['ga-disable-G-7KFBVB9P6D']` before Tag Manager loads.
 The container already has a Google tag for G-7KFBVB9P6D (it sends page views and enhanced
 measurement), so the import adds only the game events:
 - **GA4 event - Network Tycoon game events**: event name `{{Event}}`, sent to G-7KFBVB9P6D, fired by the
-  custom-event trigger `^(game_start|level_start|level_complete|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy|year_plan|depot_visit|depot_room|road_choice|road_action|road_find|story_tip|rival_campaign|garage|speed_wave|hint_used|daily_played|outfit_bought|js_error|web_vital|daily_pack)$`.
+  custom-event trigger `^(game_start|level_start|level_complete|level_fail|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy|year_plan|depot_visit|depot_room|road_choice|road_action|road_find|story_tip|rival_campaign|garage|speed_wave|hint_used|daily_played|outfit_bought|js_error|web_vital|daily_pack)$`.
 - Data layer variables `DLV - nt_*` that fill the event parameters, and the built-in `Event` variable.
 
 Since 2026-12-05 the file also sends `js_error` and `web_vital` with three new parameters (`metric_value`,
@@ -63,6 +64,9 @@ parameter (`streak`): re-import with **Merge → Overwrite**, publish, and add `
 Since 2026-12-07 it also sends the Daily Puzzle Pack's `daily_pack` event and a new parameter (`attempts`), and the
 Daily Pack page loads Tag Manager (before, it sent nothing, not even page views): re-import with **Merge → Overwrite**,
 publish, and add `attempts` as a custom metric.
+
+Later on 2026-12-07 it also sends Paws' `level_fail` event (it was sent before but dropped by the allow-list). It uses
+only existing parameters (`level`, `seconds`): re-import with **Merge → Overwrite** and publish; no new custom definitions.
 
 ## 2. Test before publishing
 
@@ -104,6 +108,7 @@ Custom definitions only apply to data collected after they are created, so add t
 ## Reading Twinkle Tangle
 
 - **Where do players stop?** `level_start` by `level` against `level_complete` by `level` (`kind` = `first`): a big gap marks a level that is too hard.
+- **Which Paws mazes beat players?** `level_fail` by `level` against `level_complete` by `level` for `game` = `paws`.
 - **Is par fair?** Average `moves` minus `par` by `level` on `level_complete`, and the share of `paws` = 3. Par is an estimate from the level generator; this is the play data to tune it with.
 - **Which levels need help?** `hint_used` by `level` against `level_start`: a level where most players ask for a hint is a candidate to ease.
 - **Does the Midnight Knot bring players back?** `daily_played` with `kind` = `complete` per day, and its `streak`: the share of streaks of 3 or more, and `return_visit` among players with a `daily_played`.
