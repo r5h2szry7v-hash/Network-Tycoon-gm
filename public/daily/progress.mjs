@@ -12,7 +12,7 @@ export const GAMES = [
   {id: "flow", name: "Great Flow Expedition", icon: "💧", detail: "Connect the water route"},
   {id: "rescue", name: "Critter Rescue", icon: "🦊", detail: "Read clues and clear a trail"},
   // The Midnight Knot, the same night's puzzle as in the game when your date and the pack's agree.
-  {id: "tangle", name: "Twinkle Tangle", icon: "🏮", detail: "Untie the Midnight Knot", since: "2026-12-08"}
+  {id: "tangle", name: "Twinkle Tangle", icon: "🏮", detail: "Untie the Midnight Knot", since: "2026-12-07"}
 ];
 
 const CAST = [
