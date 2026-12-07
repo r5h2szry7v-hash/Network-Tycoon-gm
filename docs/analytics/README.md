@@ -32,8 +32,13 @@ container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 
 | `js_error` | Any page: an uncaught error or unhandled promise rejection from the site's own scripts (not other sites' or browser extensions'). At most 5 different ones per page visit. `kind` is `error` or `rejection`; `message` is cut to 100 characters with quoted text and web addresses replaced by `…` (a message can repeat what a player typed); `source` is the file without its content hash and the line (`/tycoon/js/app.js:812`), or the page path | `game`, `kind`, `message`, `source` |
 | `web_vital` | Any page, once per visit, when it is first hidden: `kind` is `LCP` (Largest Contentful Paint, ms), `CLS` (Cumulative Layout Shift, in thousandths: 100 = 0.1) or `INP` (Interaction to Next Paint, ms; only after an interaction). `how` is Google's rating: `good`, `needs-improvement` or `poor` | `game`, `kind`, `metric_value`, `how` |
+| `pack_open` | The Daily Puzzle Pack page is opened (every load; the pack page is shown again after each game). `game` is `daily`. `kind` is the day's difficulty (`easy`, `gentle`, `steady`, `tricky`, `tough`, `expert`, `maximum`); `how` is `first` (first open of that day's pack on this device) or `again`; `streak` is the whole-pack streak still alive (today's once the pack is done, otherwise yesterday's) | `game`, `kind`, `how`, `streak` |
+| `pack_game_start` | A game is opened from the Daily Pack (`game` is that game). `how` is `first`, `retry` (tried earlier today, not solved) or `replay` (already solved today); `attempts` is the tries already made today | `game`, `how`, `attempts` |
+| `pack_game_result` | A Daily Pack puzzle is solved or missed (once per try; a replay after solving sends nothing). `kind` is `solved` or `missed`; `how` is the medal (`gold`, `silver`, `bronze`) or `none`; `attempts` counts this try | `game`, `kind`, `how`, `attempts` |
+| `pack_complete` | The last unsolved puzzle in the day's pack is solved (`game` is that last game). `streak` is days in a row the whole pack was solved, including today; `moves` is how many puzzles the pack had | `game`, `streak`, `moves` |
 
-`game` is the URL slug: `flow`, `match`, `paws`, `rescue`, `starlight`, `tangle`, `tinker`, `tycoon`, `rebuild`.
+`game` is the URL slug: `flow`, `match`, `paws`, `rescue`, `starlight`, `tangle`, `tinker`, `tycoon`, `rebuild`, and `daily` for the Daily Puzzle Pack page.
+A game played from the pack also sends its own `game_start`/`level_complete` as usual; the `pack_*` events are what separate pack play from regular play.
 
 Players can turn analytics off on `/privacy/`; a Global Privacy Control signal does the same.
 Both set `window['ga-disable-G-7KFBVB9P6D']` before Tag Manager loads.
@@ -47,7 +52,7 @@ Both set `window['ga-disable-G-7KFBVB9P6D']` before Tag Manager loads.
 The container already has a Google tag for G-7KFBVB9P6D (it sends page views and enhanced
 measurement), so the import adds only the game events:
 - **GA4 event - Network Tycoon game events**: event name `{{Event}}`, sent to G-7KFBVB9P6D, fired by the
-  custom-event trigger `^(game_start|level_start|level_complete|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy|year_plan|depot_visit|depot_room|road_choice|road_action|road_find|story_tip|rival_campaign|garage|speed_wave|hint_used|daily_played|outfit_bought|js_error|web_vital)$`.
+  custom-event trigger `^(game_start|level_start|level_complete|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy|year_plan|depot_visit|depot_room|road_choice|road_action|road_find|story_tip|rival_campaign|garage|speed_wave|hint_used|daily_played|outfit_bought|js_error|web_vital|pack_open|pack_game_start|pack_game_result|pack_complete)$`.
 - Data layer variables `DLV - nt_*` that fill the event parameters, and the built-in `Event` variable.
 
 Since 2026-12-05 the file also sends `js_error` and `web_vital` with three new parameters (`metric_value`,
@@ -58,6 +63,10 @@ re-import with **Merge → Overwrite**, publish, and add `paws` and `par` as cus
 
 Later on 2026-12-06 it also gained Twinkle Tangle's `hint_used`, `daily_played` and `outfit_bought` events and a new
 parameter (`streak`): re-import with **Merge → Overwrite**, publish, and add `streak` as a custom metric.
+
+Since 2026-12-07 it also sends the Daily Puzzle Pack events (`pack_open`, `pack_game_start`, `pack_game_result`,
+`pack_complete`) and a new parameter (`attempts`): re-import with **Merge → Overwrite**, publish, and add `attempts`
+as a custom metric. The other pack parameters reuse `kind`, `how`, `streak` and `moves`.
 
 ## 2. Test before publishing
 
@@ -72,7 +81,7 @@ parameter (`streak`): re-import with **Merge → Overwrite**, publish, and add `
 - **Admin → Data collection and modification → Data retention**: event data **14 months** (the privacy policy says this).
 - **Admin → Data display → Custom definitions**:
   - Custom dimensions (event scope): `game`, `level`, `method`, `days_since_first`, `days_since_last`, `goal`, `scenario`, `mode`, `stage`, `month`, `year`, `plan`, `kind`, `how`, `message`, `source`
-  - Custom metrics (event scope): `session_seconds` (unit: seconds), `seconds` (seconds), `moves` (standard), `changes` (standard), `metric_value` (standard), `paws` (standard), `par` (standard), `streak` (standard)
+  - Custom metrics (event scope): `session_seconds` (unit: seconds), `seconds` (seconds), `moves` (standard), `changes` (standard), `metric_value` (standard), `paws` (standard), `par` (standard), `streak` (standard), `attempts` (standard)
 
 Custom definitions only apply to data collected after they are created, so add them before the soft launch.
 
@@ -103,3 +112,11 @@ Custom definitions only apply to data collected after they are created, so add t
 - **Which levels need help?** `hint_used` by `level` against `level_start`: a level where most players ask for a hint is a candidate to ease.
 - **Does the Midnight Knot bring players back?** `daily_played` with `kind` = `complete` per day, and its `streak`: the share of streaks of 3 or more, and `return_visit` among players with a `daily_played`.
 - **Are treats worth earning?** `outfit_bought` by `kind`: which outfits sell, and how many players buy any.
+
+## Reading the Daily Puzzle Pack
+
+- **Do players finish the pack?** `pack_complete` per day against `pack_open` with `how` = `first`: the share of the day's pack players who solve all of it.
+- **Which games do they skip?** `pack_game_start` (`how` = `first`) by `game` against `pack_open` (`how` = `first`): a game opened by far fewer pack players than the others is the one they pass over.
+- **Which puzzles are too hard?** `pack_game_result` by `game` and `kind`: the `missed` share, average `attempts` on `solved`, and the medal mix (`how`). Break it down by day of the week to check the Monday-to-Sunday difficulty climb.
+- **Does Twinkle Tangle help?** From 2026-12-07 the pack has six games. Compare the `pack_complete` share and `pack_open` (`how` = `first`) per player before and after, and `pack_game_start` for `tangle` against the other five.
+- **Does the pack bring players back?** `return_visit` with `game` = `daily`, and `pack_complete` `streak`: the share of streaks of 3 days or more.

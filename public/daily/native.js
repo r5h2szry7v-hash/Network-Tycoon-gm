@@ -59,13 +59,20 @@
       if (reported) return;
       reported = true;
       resultPending = resultPending.then(async () => {
-        const {SAVE_KEY, leaderboard, readProgress, recordResult} = await import("/daily/progress.mjs");
+        const {SAVE_KEY, gamesOn, leaderboard, packStreak, readProgress, recordResult} = await import("/daily/progress.mjs");
         const save = () => {
           const progress = readProgress(local(SAVE_KEY));
           if (progress.days[date]?.[game]?.won) return;
           const before = leaderboard(progress, date);
           const result = recordResult(progress, date, game, {won, cost});
           try { localStorage.setItem(SAVE_KEY, JSON.stringify(progress)); } catch {}
+          window.ntTrack?.("pack_game_result", {
+            kind: won ? "solved" : "missed", how: result.medal?.toLowerCase() ?? "none", attempts: result.attempts
+          });
+          const games = gamesOn(date);
+          if (won && games.every(({id}) => progress.days[date]?.[id]?.won)) {
+            window.ntTrack?.("pack_complete", {streak: packStreak(progress, date), moves: games.length});
+          }
           try {
             const key = "nt-daily-result";
             const previous = JSON.parse(sessionStorage.getItem(key));
@@ -85,6 +92,11 @@
   import("/cloud-save.js?v=portfolio-cloud-v1")
     .then(({startCloudSync}) => startCloudSync("dailyPuzzlePack", {showAccount: false})).catch(() => {});
   document.addEventListener("DOMContentLoaded", () => {
+    // pack_game_start: analytics.js loads after this file, so send once the page has parsed.
+    const earlier = parse("nt-daily-puzzle-pack-v1")?.days?.[date]?.[game];
+    window.ntTrack?.("pack_game_start", {
+      how: earlier?.won ? "replay" : earlier ? "retry" : "first", attempts: earlier?.attempts ?? 0
+    });
     for (const home of document.querySelectorAll('a[href="/"]:not([data-nt-share])')) {
       home.href = "/daily/";
       home.setAttribute("aria-label", "Back to Daily Pack");

@@ -281,9 +281,20 @@ window.addEventListener("daily:cloud-restore", () => render());
 reducedMotion.addEventListener("change", applyMotion);
 window.addEventListener("pageshow", event => { if (event.persisted) render({consumeResult: true}); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+// pack_open: once per page load. `how` is first for the first open of the day's pack on this device;
+// `streak` is the whole-pack streak still alive (today's once the pack is done, else yesterday's).
+function trackOpen() {
+  const progress = readProgress(local(SAVE_KEY)), date = calendarDate, key = "nt-daily-opened";
+  const first = local(key) !== date;
+  try { localStorage.setItem(key, date); } catch {}
+  const streakAlive = packStreak(progress, date) || packStreak(progress, offsetDay(date, -1));
+  window.ntTrack?.("pack_open", {kind: TIERS[dayTier(date)].toLowerCase(), how: first ? "first" : "again", streak: streakAlive});
+}
+
 applyMotion();
 render({consumeResult: true});
 tick();
+trackOpen();
 import("/cloud-save.js?v=portfolio-cloud-v1").then(({startCloudSync}) => startCloudSync(CLOUD_ID)).catch(() => {});
 
 if ("serviceWorker" in navigator) {

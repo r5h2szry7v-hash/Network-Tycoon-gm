@@ -31,6 +31,11 @@
      rival_campaign  The Rival Returns: herald, start, spread, answer, end  nt_kind (that step), nt_how (end only: beaten or left)
      speed_wave      a Speed Wave is announced or arrives                  nt_kind (herald, or the wave: game-night, movie-marathon, smart-home)
      garage          a vehicle bought or picked in the Garage              nt_kind (vehicle id), nt_how (buy or drive)
+   Daily Puzzle Pack (nt_game is "daily" on the pack page, otherwise the game played in the pack):
+     pack_open       the pack page is opened                               nt_kind (day: easy … maximum), nt_how (first today or again), nt_streak
+     pack_game_start a game is opened from the pack                        nt_how (first, retry or replay), nt_attempts (earlier tries today)
+     pack_game_result a pack game is solved or missed (once per try)       nt_kind (solved or missed), nt_how (gold, silver, bronze or none), nt_attempts
+     pack_complete   the last puzzle of the day's pack is solved           nt_streak (days in a row the whole pack was solved), nt_moves (puzzles in the pack)
    Every page (site health):
      js_error        an uncaught error or unhandled promise rejection from the site's own code
                                                                            nt_kind (error or rejection), nt_message, nt_source
@@ -44,12 +49,14 @@
   const OPT_OUT_KEY = "nt-analytics-off";
   const EVENTS = ["game_start", "level_start", "level_complete", "session_end", "return_visit", "share", "month_reached", "career_stage", "goal_reached", "bankruptcy", "year_plan",
     "depot_visit", "depot_room", "road_choice", "road_action", "road_find", "story_tip", "rival_campaign", "garage", "speed_wave",
-    "hint_used", "daily_played", "outfit_bought", "js_error", "web_vital"];
+    "hint_used", "daily_played", "outfit_bought", "js_error", "web_vital",
+    "pack_open", "pack_game_start", "pack_game_result", "pack_complete"];
   const PARAMS = ["game", "level", "moves", "seconds", "session_seconds", "days_since_first", "days_since_last", "method", "month", "stage", "goal", "scenario", "mode", "year", "plan", "kind", "how", "changes",
-    "metric_value", "message", "source", "paws", "par", "streak"];
+    "metric_value", "message", "source", "paws", "par", "streak", "attempts"];
   // Games that call ntTrack("game_start") themselves at the real start of play.
-  // Every other game page counts its first tap or key press as the start.
-  const EXPLICIT_START = ["flow", "match", "paws", "tangle"];
+  // Every other game page counts its first tap or key press as the start. The Daily Pack page is a menu,
+  // not a game: it sends pack_open instead (and still return_visit, for pack retention).
+  const EXPLICIT_START = ["flow", "match", "paws", "tangle", "daily"];
 
   const store = {
     get(key) { try { return localStorage.getItem(key); } catch { return null; } },

@@ -100,3 +100,32 @@ test("web vitals are sent once, when the page is first hidden", async () => {
     }
   } finally { await context.close(); }
 });
+
+test("the Daily Puzzle Pack reports opens, game starts, results and a completed pack", async () => {
+  const date = new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date());
+  const won = {attempts: 1, won: true, score: 950, medal: "Gold", cookies: 3};
+  const day = {tinker: won, paws: won, flow: won, rescue: won, tangle: won, match: {attempts: 1, won: false, score: 0, medal: null, cookies: 0}};
+  const save = JSON.stringify({avatar: "fox", days: {[date]: day}});
+
+  let {context, page} = await open("/daily/", {"nt-daily-puzzle-pack-v1": save});
+  try {
+    const [opened] = await events(page, "pack_open");
+    assert.deepEqual([opened.nt_game, opened.nt_how, opened.nt_streak], ["daily", "first", 0]);
+    assert.match(opened.nt_kind, /^(easy|gentle|steady|tricky|tough|expert|maximum)$/);
+    await page.reload({waitUntil: "load"});
+    assert.equal((await events(page, "pack_open"))[0].nt_how, "again");
+    assert.deepEqual(await events(page, "game_start"), [], "the pack page is not a game");
+  } finally { await context.close(); }
+
+  ({context, page} = await open(`/match/?pack=${date}`, {"nt-daily-puzzle-pack-v1": save}));
+  try {
+    const [start] = await events(page, "pack_game_start");
+    assert.deepEqual([start.nt_game, start.nt_how, start.nt_attempts], ["match", "retry", 1]);
+    await page.evaluate(() => window.NTDaily.report(true, 0));
+    await page.waitForFunction(() => window.dataLayer.some(e => e.event === "pack_complete"), null, {timeout: 5000});
+    const [result] = await events(page, "pack_game_result");
+    assert.deepEqual([result.nt_kind, result.nt_how, result.nt_attempts], ["solved", "silver", 2]);
+    const [complete] = await events(page, "pack_complete");
+    assert.deepEqual([complete.nt_game, complete.nt_streak, complete.nt_moves], ["match", 1, 6]);
+  } finally { await context.close(); }
+});
