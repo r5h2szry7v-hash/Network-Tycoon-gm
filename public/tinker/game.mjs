@@ -928,8 +928,8 @@ function playTone(kind = "tap") {
     if (audioContext.state === "suspended") audioContext.resume();
     const osc = audioContext.createOscillator(), gain = audioContext.createGain();
     const now = audioContext.currentTime;
-    const tones = { tap: 440, place: 620, connect: 760, run: 360, hint: 520, win: 880, lift: 560 };
-    osc.type = kind === "win" ? "sine" : "triangle";
+    const tones = { tap: 440, place: 620, connect: 760, run: 360, hint: 520, win: 880, lift: 560, medal1: 660, medal2: 784, medal3: 988 };
+    osc.type = kind === "win" || kind.startsWith("medal") ? "sine" : "triangle";
     osc.frequency.setValueAtTime(tones[kind] || 440, now);
     if (kind === "win") osc.frequency.exponentialRampToValueAtTime(1175, now + .16);
     if (kind === "lift") osc.frequency.exponentialRampToValueAtTime(300, now + .11);
@@ -1876,16 +1876,94 @@ function applyHint() {
   });
   if (companion) window.setTimeout(() => companion.remove(), 6500);
 }
-function showVictorySplash(firstClear) {
-  const modal = document.getElementById("win-modal");
-  const medalCopy = lastRunMedals ? " · " + MEDAL_SYMBOL.repeat(lastRunMedals) + " " + lastRunMedals + " workshop medals" : "";
-  const badgeLine = document.getElementById("win-badge");
-  badgeLine.hidden = !lastBadge;
-  badgeLine.textContent = lastBadge ? "🏅 Badge earned: " + BADGES[lastBadge].name : "";
+// The win card shows what the run earned as things to look at: medals stamp in one by one, reward chips pop and count up, badges unfurl as rosette banners.
+const MEDAL_SVG = id => '<svg viewBox="0 0 60 74" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset=".45" stop-color="#f2c14e"/><stop offset="1" stop-color="#c98418"/></linearGradient></defs>' +
+  '<path class="tail" d="M18 44 12 72l9-6 6 7 5-27z"/><path class="tail b" d="M42 44l6 28-9-6-6 7-5-27z"/>' +
+  '<path class="gear-body" fill="url(#' + id + ')" d="M26 3h8l1.6 5.6 4.4 1.9 5.2-2.8 5.6 5.6-2.8 5.2 1.9 4.4L55.5 25v8l-5.6 1.6-1.9 4.4 2.8 5.2-5.6 5.6-5.2-2.8-4.4 1.9L34 54.5h-8l-1.6-5.6-4.4-1.9-5.2 2.8-5.6-5.6 2.8-5.2-1.9-4.4L4.5 33v-8l5.6-1.6 1.9-4.4-2.8-5.2 5.6-5.6 5.2 2.8 4.4-1.9z"/>' +
+  '<circle class="gear-core" cx="30" cy="29" r="12"/><path class="gear-star" d="m30 21 2.4 5 5.4.6-4 3.7 1.1 5.3L30 33l-4.9 2.6 1.1-5.3-4-3.7 5.4-.6z"/></svg>';
+function countUp(node, to, delayMs) {
+  if (motionReduced()) { node.textContent = "+" + to; return; }
+  node.textContent = "+0";
+  const start = performance.now() + delayMs, span = 520;
+  const tick = now => {
+    const t = Math.min(1, Math.max(0, (now - start) / span));
+    node.textContent = "+" + Math.round(to * (1 - Math.pow(1 - t, 3)));
+    if (t < 1 && node.isConnected) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+function rewardChip(kind, icon, amount, label, delay) {
+  const chip = document.createElement("div");
+  chip.className = "win-chip " + kind;
+  chip.style.setProperty("--d", delay + "s");
+  chip.innerHTML = '<span class="win-chip-icon" aria-hidden="true">' + icon + '</span><span class="win-chip-copy"><strong></strong><small></small></span>';
+  chip.querySelector("small").textContent = label;
+  const number = chip.querySelector("strong");
+  if (typeof amount === "number") countUp(number, amount, delay * 1000 + 120); else number.textContent = amount;
+  return chip;
+}
+function ribbon(node, eyebrow, title, detail, icon, delay) {
+  node.style.setProperty("--d", delay + "s");
+  node.innerHTML = '<span class="win-rosette" aria-hidden="true"></span><span class="win-ribbon-copy"><small></small><strong></strong><span></span></span>';
+  node.querySelector(".win-rosette").textContent = icon;
+  node.querySelector("small").textContent = eyebrow;
+  node.querySelector("small").insertAdjacentHTML("beforeend", '<span class="sr-only">: </span>');
+  node.querySelector("strong").textContent = title;
+  node.querySelector(".win-ribbon-copy > span").textContent = detail;
+}
+function buildWinRewards(firstClear) {
+  const reduced = motionReduced();
+  let delay = .25;
+  // Medals: only precision builds award them.
+  const medals = document.getElementById("win-medals"), row = document.getElementById("win-medal-row");
+  medals.hidden = !lastRunMedals;
+  row.replaceChildren();
+  if (lastRunMedals) {
+    const current = level(), used = playerPartCount(), ideal = current.idealPartCount;
+    for (let i = 0; i < 3; i++) {
+      const medal = document.createElement("span");
+      const earned = i < lastRunMedals;
+      medal.className = "win-medal " + (earned ? "is-earned" : "is-empty") + (i === 1 ? " center" : "");
+      medal.style.setProperty("--d", (delay + i * .28) + "s");
+      medal.innerHTML = MEDAL_SVG("medal-gold-" + i);
+      row.append(medal);
+      if (earned && !reduced) window.setTimeout(() => { if (!document.getElementById("win-modal").hidden) playTone("medal" + (i + 1)); }, (delay + i * .28 + .2) * 1000);
+    }
+    const caption = document.getElementById("win-medal-caption");
+    caption.innerHTML = "";
+    const strong = document.createElement("b");
+    strong.textContent = lastRunMedals + " of 3 medals";
+    caption.append(strong, document.createTextNode(" · " + (lastRunMedals === 3 ? "the leanest build: " + used + " parts" : lastRunMedals === 2 ? "one part over the best build" : "the best build uses " + ideal + " parts")));
+    medals.setAttribute("aria-label", lastRunMedals + " of 3 workshop medals");
+    medals.setAttribute("role", "img");
+    delay += 3 * .28 + .15;
+  }
+  // Reward chips.
+  const rewards = document.getElementById("win-reward");
+  rewards.replaceChildren();
+  if (firstClear) {
+    rewards.append(rewardChip("hint", "✦", 1, "hint", delay), rewardChip("bolts", "🔩", BOLTS_PER_FIRST_WIN, "bolts · " + bolts + " total", delay + .14));
+    rewards.setAttribute("aria-label", "Rewards: 1 hint and " + BOLTS_PER_FIRST_WIN + " bolts");
+    delay += .4;
+  } else {
+    rewards.append(rewardChip("claimed", "✓", "Clean run", "first-win rewards already claimed", delay));
+    rewards.setAttribute("aria-label", "Clean run. First-win rewards were already claimed.");
+    delay += .25;
+  }
+  // Workshop finished and badge banners.
   const workshopLine = document.getElementById("win-workshop");
   workshopLine.hidden = !lastWorkshopRewards.length;
-  workshopLine.textContent = lastWorkshopRewards.map(w => "🏅 " + workshopTitle(w) + " complete · 🔩 +" + WORKSHOP_BOLTS + " · ✦ +1 hint").join(" ");
-  document.getElementById("win-reward").textContent = (firstClear ? "✦ +1 hint · 🔩 +" + BOLTS_PER_FIRST_WIN + " bolts" : "A clean run · first-win reward already claimed") + medalCopy;
+  if (lastWorkshopRewards.length) {
+    ribbon(workshopLine, "Workshop complete", lastWorkshopRewards.map(w => workshopTitle(w)).join(" · "), "Bonus: 🔩 +" + (WORKSHOP_BOLTS * lastWorkshopRewards.length) + " bolts · ✦ +" + lastWorkshopRewards.length + " hint", "🏆", delay);
+    delay += .2;
+  }
+  const badgeLine = document.getElementById("win-badge");
+  badgeLine.hidden = !lastBadge;
+  if (lastBadge) ribbon(badgeLine, "Badge earned", BADGES[lastBadge].name, "You managed to " + BADGES[lastBadge].goal + ".", "🏅", delay);
+}
+function showVictorySplash(firstClear) {
+  const modal = document.getElementById("win-modal");
+  buildWinRewards(firstClear);
   const next = document.getElementById("win-next");
   next.hidden = false;
   next.classList.remove("wide");
