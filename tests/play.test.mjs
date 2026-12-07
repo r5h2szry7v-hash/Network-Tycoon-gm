@@ -557,6 +557,34 @@ test("Twinkle Tangle: the sync control sits in Settings, not floating over the p
   } finally { await context.close(); }
 });
 
+// Network Tycoon, Story mode: the "paused decision" coach belongs on decisions only. Planning a build and funding it are
+// not decisions, and Pooch must not repeat the old quick-tour lines there.
+test("Network Tycoon: no story coach on the build and funding dialogs of a new Story game", async () => {
+  const {context, page, errors} = await open("/tycoon/");
+  const press = async name => { await page.getByRole("button", {name}).filter({visible: true}).first().click(); await page.waitForTimeout(700); };
+  const coaches = () => page.evaluate(() => ({inModal: document.querySelectorAll("#modal:not(.hidden) .story-coach").length,
+    tourLine: /quick tour|find your way around|important parts of the map/.test(document.body.innerText)}));
+  try {
+    await page.click("#home-new");
+    await press(/Story Chapters/);
+    await press(/^☀ Casual/);
+    await page.click("#start-game");
+    await page.waitForTimeout(900);
+    await press(/^Got it/);
+    await press(/Depot/);
+    await press(/^Got it/);
+    await press(/Ready to build/);
+    await press(/^Got it/);
+    await press(/^Plan Wide Wireless/);
+    assert.equal(await page.isVisible("#modal"), true);
+    assert.deepEqual(await coaches(), {inModal: 0, tourLine: false});
+    await press(/Quick Build/);
+    assert.match(await page.textContent("#modal"), /fund this purchase/);
+    assert.deepEqual(await coaches(), {inModal: 0, tourLine: false});
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Great Flow: level 1 teaches the controls with no clock, and a Flow! press before the path is connected shows how far
 // the water got, marks where it stops and says so, instead of a silent shake while the timer runs.
 async function openFlowLevel(levelIndex) {
