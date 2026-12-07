@@ -917,6 +917,8 @@ function migrateSavedRunTiles(savedTiles,generatedTiles){
 }
 
 function levelTimeLimit(){return LEVELS[levelIndex].time}
+// The first campaign level teaches the controls, so its clock never runs out.
+function levelIsUntimed(){return !daily&&levelIndex===0}
 function levelCookieReward(){const level=levelIndex+1,raw=LEVELS[levelIndex].reward,scale=level<=64?1:level<=200?.45:level<=250?.35:.3;return Math.max(50,Math.round(raw*scale/10)*10)}
 function sceneSvg(cfg){const flows=cfg.flows||[cfg.flow],backdrop=cfg.bannerArt?'<image href="'+cfg.bannerArt+'" x="0" y="0" width="1200" height="360" preserveAspectRatio="xMidYMid slice"/>':'<rect width="1200" height="360" fill="url(#sky)"/><circle cx="1020" cy="63" r="90" fill="url(#sun)"/><circle cx="1020" cy="63" r="31" fill="#fff0aa"/><g fill="#fff" opacity=".68"><ellipse cx="180" cy="75" rx="54" ry="12"/><circle cx="161" cy="68" r="16"/><circle cx="184" cy="62" r="20"/><circle cx="207" cy="69" r="15"/></g>',levelArt=cfg.bannerArt?"":(cfg.art||"");return '<svg viewBox="0 0 1200 360" role="img" aria-labelledby="scene-title scene-desc" preserveAspectRatio="xMidYMid slice"><title id="scene-title">'+cfg.location+'</title><desc id="scene-desc">'+cfg.title+' awaits the flowing water.</desc><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="'+cfg.sky[0]+'"/><stop offset="1" stop-color="'+cfg.sky[1]+'"/></linearGradient><radialGradient id="sun"><stop stop-color="#fff5bd" stop-opacity=".95"/><stop offset="1" stop-color="#fff5bd" stop-opacity="0"/></radialGradient></defs>'+backdrop+levelArt+flows.map((flow,i)=>'<path class="scene-water" d="'+flow+'" fill="none" stroke="'+((cfg.flowColors||[])[i]==="azure"?"#36b9ed":(cfg.flowColors||[])[i]==="rose"?"#ff6e9c":"#56edee")+'" stroke-width="'+(i?8:11)+'" stroke-linecap="round" stroke-dasharray="18 15" style="animation-delay:'+i*.16+'s"/><path class="scene-water" d="'+flow+'" fill="none" stroke="#e8ffff" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 23" style="animation-delay:'+i*.16+'s"/>').join('')+'</svg>'}
 const LEVEL_ONE_SCENE=document.getElementById("hero-scene").innerHTML;
@@ -981,6 +983,66 @@ function connectedFlow(){
 }
 function routeAxis(path,cell){const at=path.indexOf(cell);if(at<=0||at>=path.length-1)return null;const before=path[at-1]-cell,after=path[at+1]-cell;return before===-after?(before===1||before===-1?"horizontal":"vertical"):null}
 function connectedPath(){return connectedFlow().active}
+// Where the water gets to before something stops it: each reached cell with its distance from a source, and every
+// place it spills (an open pipe end, a leak, a closed gate, a wrong color). Used to show a failed Flow! check.
+function waterReach(){
+ const depth=new Map(),color=new Map(),axis=new Map(),spills=[],seen=new Set(),queue=[];
+ for(const source of sources){const c=source.color||"aqua";depth.set(source.cell,0);color.set(source.cell,c);for(const out of source.ports||[source.port||"E"])queue.push({at:source.cell,out,color:c,d:0})}
+ while(queue.length){
+  const step=queue.shift(),key=step.at+":"+step.out+":"+step.color;if(seen.has(key))continue;seen.add(key);
+  const spill=reason=>spills.push({cell:step.at,out:step.out,d:step.d,reason});
+  const next=step.at+(step.out==="N"?-cols:step.out==="S"?cols:step.out==="E"?1:-1);
+  if(next<0||next>=rows*cols||step.out==="E"&&step.at%cols===cols-1||step.out==="W"&&step.at%cols===0){spill("open");continue}
+  const back=opposite[step.out];
+  if(goals.includes(next)){if(back!==(goalPorts[next]||"S"))spill("open");else if(goalColors[next]&&goalColors[next]!==step.color)spill("color");else if(!depth.has(next)){depth.set(next,step.d+1);color.set(next,step.color)}continue}
+  const tile=tiles[next];if(!tile||sources.some(source=>source.cell===next)){spill("open");continue}
+  if(tile.kind==="leak"&&tile.rot!==tile.sealedRot){if(!depth.has(next)){depth.set(next,step.d+1);color.set(next,step.color)}spills.push({cell:next,out:null,d:step.d+1,reason:"leak"});continue}
+  let c=step.color;const prism=tile.kind==="prism"&&prisms.find(item=>item.cell===next);if(prism){if(c!==prism.from){spill("color");continue}c=prism.to}
+  const exits=nextFromTile(tile,back);if(!exits.length){spill(tile.kind==="gate"?"gate":"open");continue}
+  if(!depth.has(next)||depth.get(next)>step.d+1){depth.set(next,step.d+1);color.set(next,c);if(tile.kind==="bridge")axis.set(next,back==="E"||back==="W"?"horizontal":"vertical")}
+  for(const out of exits)queue.push({at:next,out,color:c,d:step.d+1});
+ }
+ return{depth,color,axis,spills,allGoals:goals.every(goal=>depth.has(goal))}
+}
+// The one spill to point at: a leak if the water already reaches every goal, otherwise the spill furthest along,
+// breaking ties by whichever is closest to a goal the water has not reached yet.
+function waterStop(reach){
+ if(!reach.spills.length)return null;
+ if(reach.allGoals)return reach.spills.find(spill=>spill.reason==="leak")||null;
+ const open=goals.filter(goal=>!reach.depth.has(goal)),near=cell=>Math.min(...open.map(goal=>Math.abs(goal%cols-cell%cols)+Math.abs(Math.floor(goal/cols)-Math.floor(cell/cols))));
+ return reach.spills.reduce((best,spill)=>spill.d>best.d||spill.d===best.d&&near(spill.cell)<near(best.cell)?spill:best);
+}
+const FLOW_STOP_COPY={open:"Water stops here. Keep turning pipes!",leak:"A leaky pipe is draining the water. Turn it to seal the leak!",gate:"A closed gate stops the water. Tap it to open!",color:"Wrong color for this spot. Try another route!"};
+let flowCheckTimeouts=[],flowCheckPauseUntil=0;
+// The coach line sits on the board's top edge, or, given a cell, just above or below that tile so it points at it.
+function setCoach(text,kind,cell){
+ const coach=document.getElementById("flow-coach");if(!coach)return;coach.textContent=text||"";coach.hidden=!text;coach.dataset.kind=kind||"";
+ coach.removeAttribute("data-place");coach.style.removeProperty("left");coach.style.removeProperty("top");
+ const tile=cell===undefined?null:document.getElementById("pipe-grid").children[cell],wrap=coach.parentElement;if(!text||!tile||!wrap)return;
+ const box=wrap.getBoundingClientRect(),at=tile.getBoundingClientRect(),below=at.top+at.height/2<box.top+box.height/2,half=coach.offsetWidth/2;
+ coach.dataset.place=below?"below":"above";
+ coach.style.left=Math.max(half+4,Math.min(box.width-half-4,at.left+at.width/2-box.left))+"px";
+ coach.style.top=(below?at.bottom-box.top+6:at.top-box.top-6)+"px";
+}
+function showIntroCoach(){if(levelIsUntimed()&&state.moves===0)setCoach("Tap pipes to turn them. Then press Flow!","intro")}
+function clearFlowCheck(){
+ flowCheckTimeouts.forEach(id=>window.clearTimeout(id));flowCheckTimeouts=[];flowCheckPauseUntil=0;
+ document.querySelectorAll("#pipe-grid .water-preview,#pipe-grid .flow-stop").forEach(node=>{node.classList.remove("water-preview","flow-stop","flow-color-aqua","flow-color-azure","flow-color-rose","flow-horizontal-aqua","flow-horizontal-azure","flow-horizontal-rose","flow-vertical-aqua","flow-vertical-azure","flow-vertical-rose");node.style.removeProperty("--trickle-delay");delete node.dataset.spill});
+ setCoach("");
+}
+// Run the water as far as it gets, then mark where it stops and say why. The clock waits while it plays.
+function showFlowCheck(){
+ clearFlowCheck();
+ const reach=waterReach(),stop=waterStop(reach),grid=document.getElementById("pipe-grid"),reduced=root.dataset.portfolioMotion==="reduce",step=reduced?0:70;
+ let last=0;
+ reach.depth.forEach((d,cell)=>{const node=grid.children[cell];if(!node||node.classList.contains("flowing"))return;const c=reach.color.get(cell)||"aqua",delay=Math.min(d,16)*step;last=Math.max(last,delay);node.style.setProperty("--trickle-delay",delay+"ms");node.classList.add("water-preview","flow-color-"+c);const bridgeAxis=reach.axis.get(cell);if(bridgeAxis)node.classList.add("flow-"+bridgeAxis+"-"+c)});
+ const message=stop?FLOW_STOP_COPY[stop.reason]:"The colors are crossing. Match each color to its own star!",settle=last+(reduced?0:340);
+ flowCheckPauseUntil=performance.now()+settle+1600;
+ flowCheckTimeouts.push(window.setTimeout(()=>{
+  if(stop){const node=grid.children[stop.cell];if(node){node.classList.add("flow-stop");if(stop.out)node.dataset.spill=stop.out}}
+  setCoach(message,"check",stop?.cell);
+ },settle));
+}
 function flowIsComplete(){const flow=connectedFlow();return goals.every(target=>flow.reached.has(target))&&!flow.misrouted&&!flow.mixed&&!flow.leakDrained?flow:null
 }
 function svgFor(tile){
@@ -1005,13 +1067,13 @@ function tileMarkup(index){
 }
 function paintConnectedFlow(flow){const grid=document.getElementById("pipe-grid");flow.paths.forEach((path,branch)=>{for(let i=0;i<path.length;i++){const cell=path[i],color=flow.pathCellColors?.[branch]?.[i]||flow.pathColors[branch]||"aqua",node=grid.children[cell];if(!node)continue;node.classList.add("flowing","flow-color-"+color);if(tiles[cell]?.kind==="bridge"){const axis=routeAxis(path,cell);if(axis)node.classList.add("flow-"+axis+"-"+color)}}})}
 function renderBoard(){
- const grid=document.getElementById("pipe-grid");grid.innerHTML=Array.from({length:rows*cols},(_,i)=>tileMarkup(i)).join("");
+ clearFlowCheck();const grid=document.getElementById("pipe-grid");grid.innerHTML=Array.from({length:rows*cols},(_,i)=>tileMarkup(i)).join("");
  grid.querySelectorAll(".pipe").forEach(button=>button.addEventListener("click",()=>rotateTile(Number(button.dataset.index))));
  paintConnectedFlow(connectedFlow());
  document.getElementById("test-button").disabled=state.ended;
 }
 function refreshBoardFlow(){
- const grid=document.getElementById("pipe-grid");
+ clearFlowCheck();const grid=document.getElementById("pipe-grid");
  grid.querySelectorAll(".tile").forEach(node=>node.classList.remove("flowing","flow-color-aqua","flow-color-azure","flow-color-rose","flow-horizontal-aqua","flow-horizontal-azure","flow-horizontal-rose","flow-vertical-aqua","flow-vertical-azure","flow-vertical-rose"));
  paintConnectedFlow(connectedFlow());
 }
@@ -1060,9 +1122,10 @@ function fitCookieCounter(){
 }
 function updateHud(){
  const count=document.getElementById("timer-count"),clock=document.getElementById("timer-bottom");
- count.textContent=String(Math.floor(state.seconds/60)).padStart(2,"0")+":"+String(state.seconds%60).padStart(2,"0");
- count.style.color=state.seconds<=15?"#c64e48":"";
- clock.setAttribute("aria-label",timeFreezeActive?"Timer paused. "+state.seconds+" seconds remain.":state.seconds+" seconds remaining.");
+ const untimed=levelIsUntimed();clock.classList.toggle("untimed",untimed);
+ count.textContent=untimed?"No timer":String(Math.floor(state.seconds/60)).padStart(2,"0")+":"+String(state.seconds%60).padStart(2,"0");
+ count.style.color=!untimed&&state.seconds<=15?"#c64e48":"";
+ clock.setAttribute("aria-label",untimed?"No timer on this level. Take your time.":timeFreezeActive?"Timer paused. "+state.seconds+" seconds remain.":state.seconds+" seconds remaining.");
  clock.classList.remove("tick");void clock.offsetWidth;clock.classList.add("tick");
  document.querySelectorAll(".heart").forEach((heart,index)=>{heart.classList.toggle("lost",index>=state.lives);heart.classList.remove("break")});
  document.getElementById("lives").setAttribute("aria-label",state.lives+" lives remaining");
@@ -1077,7 +1140,7 @@ function updateHud(){
  document.getElementById("bulb-hint").disabled=state.ended||state.awaitingRetry||state.bulbHints<=0;
  document.getElementById("life-hint").disabled=state.ended||state.awaitingRetry||state.extraLifeHints<=0||state.lives>=3;
  document.getElementById("pressure-hint").disabled=state.ended||state.awaitingRetry||state.pressureTestHints<=0;
- document.getElementById("freeze-hint").disabled=state.ended||state.awaitingRetry||state.timeFreezeHints<=0||timeFreezeActive;
+ document.getElementById("freeze-hint").disabled=levelIsUntimed()||state.ended||state.awaitingRetry||state.timeFreezeHints<=0||timeFreezeActive;
  document.getElementById("test-button").disabled=state.ended||state.awaitingRetry;
 }
 function hasCampaignProgress(){return state.firstClear||unlockedLevel>0||levelIndex>0}
@@ -1159,9 +1222,9 @@ function say(actor,celebrate=false){
 }
 function startTimer(){
  if(state.started||state.ended||state.awaitingRetry)return;state.started=true;state.runId++;
- timerInterval=window.setInterval(()=>{if(state.ended||document.hidden||timeFreezeActive||cookieShop.open)return;if(state.seconds>0)state.seconds--;updateHud();if(state.seconds%5===0)save();if(state.seconds<=0){window.clearInterval(timerInterval);timerInterval=0;loseLife("Time ran out. One heart is gone.");}},1000);
+ timerInterval=window.setInterval(()=>{if(state.ended||document.hidden||timeFreezeActive||cookieShop.open||levelIsUntimed()||performance.now()<flowCheckPauseUntil)return;if(state.seconds>0)state.seconds--;updateHud();if(state.seconds%5===0)save();if(state.seconds<=0){window.clearInterval(timerInterval);timerInterval=0;loseLife("Time ran out. One heart is gone.");}},1000);
 }
-function useTimeFreeze(){if(state.ended||state.awaitingRetry||!state.started||state.timeFreezeHints<=0||timeFreezeActive)return;state.timeFreezeHints--;timeFreezeActive=true;const clock=document.getElementById("timer-bottom");clock.classList.add("time-frozen");updateHud();save();timeFreezeTimeout=window.setTimeout(()=>{timeFreezeActive=false;timeFreezeTimeout=0;clock.classList.remove("time-frozen");updateHud()},15000)}
+function useTimeFreeze(){if(levelIsUntimed()||state.ended||state.awaitingRetry||!state.started||state.timeFreezeHints<=0||timeFreezeActive)return;state.timeFreezeHints--;timeFreezeActive=true;const clock=document.getElementById("timer-bottom");clock.classList.add("time-frozen");updateHud();save();timeFreezeTimeout=window.setTimeout(()=>{timeFreezeActive=false;timeFreezeTimeout=0;clock.classList.remove("time-frozen");updateHud()},15000)}
 function revealPressureIssue(){
  const solution=LEVELS[levelIndex].solution||{},index=Object.keys(solution).map(Number).find(cell=>tiles[cell]&&(tiles[cell].kind==="gate"?!tiles[cell].open:tiles[cell].rot!==solution[cell]));
  if(index===undefined)return false;
@@ -1215,7 +1278,7 @@ function testFlow(){
  const complete=flowIsComplete();
  if(complete){animateWin(complete);return}
  const hero=document.getElementById("hero-scene"),button=document.getElementById("test-button");
- hero.classList.remove("oops");void hero.offsetWidth;hero.classList.add("oops");
+ hero.classList.remove("oops");void hero.offsetWidth;hero.classList.add("oops");showFlowCheck();
  if(button&&root.dataset.portfolioMotion!=="reduce")button.animate([{transform:"translateX(0) rotate(0)"},{transform:"translateX(-5px) rotate(-2deg)"},{transform:"translateX(5px) rotate(2deg)"},{transform:"translateX(0) rotate(0)"}],{duration:380,easing:"ease-out"});
  say("pooch");
 }
@@ -1266,7 +1329,7 @@ function startLevel(restoreLives=true){
  stopSuccessAnimalCelebration();
  if(timerInterval){window.clearInterval(timerInterval);timerInterval=0}if(timeFreezeTimeout){window.clearTimeout(timeFreezeTimeout);timeFreezeTimeout=0}timeFreezeActive=false;if(pressureRevealTimeout){window.clearTimeout(pressureRevealTimeout);pressureRevealTimeout=0}document.getElementById("timer-bottom").classList.remove("time-frozen");document.getElementById("test-button").textContent="Flow!";document.getElementById("test-button").removeAttribute("aria-label");
  state.seconds=levelTimeLimit();if(restoreLives)state.lives=3;state.moves=0;state.started=false;state.ended=false;state.awaitingRetry=false;state.won=false;state.runId++;runAvailable=true;
- document.getElementById("game-home").hidden=true;document.getElementById("flow-app").hidden=false;document.querySelector(".portfolio-shell").hidden=false;document.getElementById("result-modal").hidden=true;installLevel();renderBoard();updateHud();window.requestAnimationFrame(fitCookieCounter);save();say("mack",LEVELS[levelIndex].opening);startTimer();window.ntTrack?.("game_start",{level:levelIndex+1});
+ document.getElementById("game-home").hidden=true;document.getElementById("flow-app").hidden=false;document.querySelector(".portfolio-shell").hidden=false;document.getElementById("result-modal").hidden=true;installLevel();renderBoard();updateHud();window.requestAnimationFrame(fitCookieCounter);save();say("mack",LEVELS[levelIndex].opening);showIntroCoach();startTimer();window.ntTrack?.("game_start",{level:levelIndex+1});
 }
 function resetLevel(){startLevel(true)}
 function retryAttempt(){startLevel(false)}
@@ -1294,7 +1357,7 @@ function confirmNewCampaign(){
 }
 document.getElementById("new-game-confirm")?.addEventListener("close",event=>{if(event.currentTarget.returnValue==="restart")startNewCampaign()});
 document.getElementById("new-game-button").addEventListener("click",()=>{if(hasCampaignProgress()||runAvailable)confirmNewCampaign();else startNewCampaign()});
-document.getElementById("resume-game-button").addEventListener("click",()=>{if(!savedRun){if(!hasCampaignProgress())return;levelIndex=Math.max(0,Math.min(LEVELS.length-1,Math.max(levelIndex,unlockedLevel)));startLevel(true);return}levelIndex=Math.max(0,Math.min(LEVELS.length-1,savedRun.levelIndex));state.seconds=Math.max(1,Math.min(levelTimeLimit(),savedRun.seconds||levelTimeLimit()));state.lives=Math.max(1,Math.min(3,savedRun.lives||3));state.moves=Math.max(0,savedRun.moves||0);state.started=false;state.ended=false;state.awaitingRetry=false;state.won=false;runAvailable=true;document.getElementById("game-home").hidden=true;document.getElementById("flow-app").hidden=false;document.querySelector(".portfolio-shell").hidden=false;installLevel();if(!savedRunFitsLayout(savedRun.tiles||{},tiles)){state.seconds=levelTimeLimit();state.moves=0}tiles=migrateSavedRunTiles(savedRun.tiles||{},tiles);savedRun.tiles=JSON.parse(JSON.stringify(tiles));renderBoard();updateHud();say("mack",LEVELS[levelIndex].opening);startTimer();save()});
+document.getElementById("resume-game-button").addEventListener("click",()=>{if(!savedRun){if(!hasCampaignProgress())return;levelIndex=Math.max(0,Math.min(LEVELS.length-1,Math.max(levelIndex,unlockedLevel)));startLevel(true);return}levelIndex=Math.max(0,Math.min(LEVELS.length-1,savedRun.levelIndex));state.seconds=Math.max(1,Math.min(levelTimeLimit(),savedRun.seconds||levelTimeLimit()));state.lives=Math.max(1,Math.min(3,savedRun.lives||3));state.moves=Math.max(0,savedRun.moves||0);state.started=false;state.ended=false;state.awaitingRetry=false;state.won=false;runAvailable=true;document.getElementById("game-home").hidden=true;document.getElementById("flow-app").hidden=false;document.querySelector(".portfolio-shell").hidden=false;installLevel();if(!savedRunFitsLayout(savedRun.tiles||{},tiles)){state.seconds=levelTimeLimit();state.moves=0}tiles=migrateSavedRunTiles(savedRun.tiles||{},tiles);savedRun.tiles=JSON.parse(JSON.stringify(tiles));renderBoard();updateHud();say("mack",LEVELS[levelIndex].opening);showIntroCoach();startTimer();save()});
 function applyCookieBoardSkin(){const grid=document.getElementById("pipe-grid");if(!grid)return;for(const skin of COOKIE_BOARD_SKINS)grid.classList.remove("skin-"+skin.id);if(activeCookieBoardSkin&&ownedCookieBoardSkins.includes(activeCookieBoardSkin))grid.classList.add("skin-"+activeCookieBoardSkin)}
 function renderCookieBoardSkins(){const shop=document.getElementById("board-skin-shop");if(!shop)return;const choices=[{id:"original",name:"Garden Ceramic",price:0},...COOKIE_BOARD_SKINS];shop.innerHTML=choices.map(skin=>'<article class="board-skin-card"><div class="board-skin-preview '+(skin.id==="original"?"board-skin-original":"skin-"+skin.id+" board-skin-"+skin.id)+'" role="img" aria-label="'+skin.name+' pipe material preview"></div><strong>'+skin.name+'</strong><span class="shop-price">'+(skin.id==="original"?"Always available":skin.price.toLocaleString()+" cookies")+'</span><small class="shop-state" id="board-skin-state-'+skin.id+'"></small><button type="button" data-board-skin="'+skin.id+'">'+(skin.id==="original"?"Equip":"Unlock")+'</button></article>').join("")}
 function refreshCookieBoardSkins(){for(const button of document.querySelectorAll("[data-board-skin]")){const id=button.dataset.boardSkin,original=id==="original",skin=original?{id,name:"Garden Ceramic",price:0}:COOKIE_BOARD_SKINS.find(item=>item.id===id);if(!skin)continue;const owned=original||ownedCookieBoardSkins.includes(id),equipped=original?!activeCookieBoardSkin:activeCookieBoardSkin===id;document.getElementById("board-skin-state-"+id).textContent=equipped?"Equipped":owned&&!original?"Owned":"";button.closest(".board-skin-card").querySelector(".shop-price").textContent=original?"Always available":owned?"Owned":skin.price.toLocaleString()+" cookies";button.textContent=equipped?"Equipped ✓":owned?"Equip":"Unlock · "+skin.price.toLocaleString();button.setAttribute("aria-pressed",String(equipped));button.disabled=equipped||(!owned&&state.coins<skin.price)}}
