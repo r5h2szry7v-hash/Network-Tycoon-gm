@@ -1,0 +1,148 @@
+/* The Daily Puzzle Pack's colours, banner and buttons: all the home page needs for its banner.
+   The dashboard adds styles.css on top. */
+.daily-pack {
+  --dp-paper: #fffbf2;
+  --dp-panel: #fffdf8;
+  --dp-card: #f7ecfa;
+  --dp-ink: #2d203c;
+  --dp-muted: #62516b;
+  --dp-line: #95809f;
+  --dp-emphasis: #68388d;
+  --dp-surface: #ede0f3;
+  --dp-primary: #583178;
+  --dp-on-primary: #ffffff;
+  --dp-positive: #215642;
+  --dp-positive-bg: #ddf3e5;
+  --dp-negative: #7b3a2b;
+  --dp-negative-bg: #fff0df;
+  --dp-gold: #765009;
+  --dp-gold-bg: #ffedac;
+  color: var(--dp-ink);
+  isolation: isolate;
+  margin: 0 auto clamp(23px, 4vw, 42px);
+  position: relative;
+  text-align: left;
+  z-index: 1;
+}
+html.dark-mode .daily-pack {
+  --dp-paper: #211b31;
+  --dp-panel: #231e31;
+  --dp-card: #302640;
+  --dp-ink: #f8efff;
+  --dp-muted: #dac8e3;
+  --dp-line: #9e89ad;
+  --dp-emphasis: #e3b3ff;
+  --dp-surface: #3a2b50;
+  --dp-primary: #e5c3fa;
+  --dp-on-primary: #2b173d;
+  --dp-positive: #b7f0d3;
+  --dp-positive-bg: #163d31;
+  --dp-negative: #ffd8ad;
+  --dp-negative-bg: #4a2d2b;
+  --dp-gold: #ffe1a0;
+  --dp-gold-bg: #493916;
+}
+.daily-pack [hidden] { display: none !important; }
+.daily-pack * { box-sizing: border-box; }
+.daily-pack h1, .daily-pack h2, .daily-pack h3, .daily-pack h4, .daily-pack p { margin: 0; }
+.daily-pack button, .daily-pack select { font: inherit; }
+.daily-pack :is(a,button,select,[tabindex]):focus-visible {
+  outline: 3px solid var(--dp-emphasis);
+  outline-offset: 3px;
+}
+.dp-banner {
+  background: var(--dp-card);
+  border: 1px solid var(--dp-line);
+  border-radius: 26px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: clamp(16px, 3.2vw, 32px);
+  gap: 16px;
+  overflow: hidden;
+  position: relative;
+}
+.dp-banner::after {
+  content: "";
+  position: absolute;
+  width: 245px;
+  height: 245px;
+  border: 1px dashed var(--dp-line);
+  border-radius: 50%;
+  right: -35px;
+  top: -74px;
+  opacity: .52;
+  pointer-events: none;
+}
+.dp-banner-copy { z-index: 1; align-self: center; }
+.dp-banner :is(h1,h2) {
+  color: var(--dp-ink);
+  font-size: clamp(1.57rem, 4vw, 2.65rem);
+  letter-spacing: -.048em;
+  line-height: 1;
+  font-weight: 900;
+}
+.dp-banner p {
+  color: var(--dp-muted);
+  margin: 8px 0 13px;
+  font-weight: 720;
+  line-height: 1.4;
+}
+.dp-banner-art {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: clamp(100px, 23vw, 190px);
+  aspect-ratio: 1.55;
+}
+.dp-banner-art img {
+  position: absolute;
+  width: 62%;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 4px #3421414d);
+}
+.dp-banner-art img:first-of-type { left: 0; bottom: 1%; transform: rotate(-9deg); }
+.dp-banner-art img:last-of-type { right: 0; bottom: -8%; transform: rotate(9deg); }
+.dp-banner-art span {
+  color: var(--dp-emphasis);
+  font-size: clamp(1.32rem, 3vw, 2.2rem);
+  position: absolute;
+  top: -11%;
+  left: 46%;
+}
+.dp-button {
+  text-decoration: none;
+  align-items: center;
+  background: var(--dp-paper);
+  border: 1px solid var(--dp-line);
+  border-radius: 11px;
+  color: var(--dp-ink);
+  cursor: pointer;
+  display: inline-flex;
+  font-weight: 800 !important;
+  gap: 6px;
+  justify-content: center;
+  line-height: 1.15;
+  min-height: 42px;
+  padding: 7px 11px;
+}
+.dp-button:hover { border-color: var(--dp-emphasis); box-shadow: inset 0 0 0 1px var(--dp-emphasis); }
+.dp-primary, .dp-button[aria-pressed="true"] {
+  background: var(--dp-primary);
+  border-color: var(--dp-primary);
+  color: var(--dp-on-primary);
+}
+.dp-primary:hover, .dp-button[aria-pressed="true"]:hover { box-shadow: inset 0 0 0 1px var(--dp-on-primary); }
+@media (max-width: 690px) {
+  .dp-banner { padding: 12px 14px; border-radius: 20px; }
+  .dp-banner p { margin: 4px 0 8px; font-size: .9rem; }
+  .dp-banner .dp-button { min-height: 36px; padding: 5px 10px; }
+  .dp-banner-art { width: 110px; }
+}
+@media (max-width: 390px) {
+  .dp-banner { padding: 12px; gap: 2px; }
+  .dp-banner-art { width: 86px; }
+  .dp-banner :is(h1,h2) { font-size: 1.43rem; }
+}

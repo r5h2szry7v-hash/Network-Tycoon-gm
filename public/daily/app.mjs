@@ -1,10 +1,12 @@
-import {DAYS, TIERS, dayKey, dayTier} from "./puzzles.mjs";
-import {AVATARS, CLOUD_ID, GAMES, SAVE_KEY, dayTotals, leaderboard, packStreak, readProgress, streak} from "./progress.mjs";
+import {DAYS, TIERS, dayKey, dayTier, offsetDay} from "./puzzles.mjs";
+import {AVATARS, CLOUD_ID, SAVE_KEY, dayTotals, gamesOn, leaderboard, packStreak, readProgress, streak} from "./progress.mjs";
 
 const pack = document.querySelector("#daily-pack");
 const avatarDialog = pack.querySelector("#daily-avatar-dialog");
 const avatarButton = pack.querySelector("#daily-avatar");
+const leaders = pack.querySelector(".dp-leaders");
 const board = pack.querySelector("#daily-leaderboard");
+const leadersToggle = pack.querySelector("#daily-leaders-toggle");
 const rankSummary = pack.querySelector("#daily-rank");
 const motionPicker = pack.querySelector("#daily-motion");
 const completion = pack.querySelector("#daily-completion");
@@ -14,8 +16,11 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const MOTION_KEY = "nt-daily-motion-v1";
 const CELEBRATION_KEY = "nt-daily-star-date";
 const SETTINGS_KEY = "portfolio.settings.v1";
-const THEME_KEY = "network-tycoon-player-preferences-v1";
 const RANK_DURATION = 1700;
+const NUMBERS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+const eastern = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York", hourCycle: "h23", hour: "numeric", minute: "numeric", second: "numeric"
+});
 let calendarDate = dayKey();
 let celebratedDate;
 
@@ -25,6 +30,10 @@ function local(key) {
 
 function savedObject(key) {
   try { return JSON.parse(local(key)); } catch { return null; }
+}
+
+function plural(count, word) {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
 function wantsReducedMotion() {
@@ -42,37 +51,62 @@ function applyMotion() {
   }
 }
 
-function applyTheme() {
-  const dark = savedObject(THEME_KEY)?.darkMode;
-  const mode = savedObject(SETTINGS_KEY)?.appearance?.colorMode;
-  document.documentElement.classList.toggle("dark-mode",
-    typeof dark === "boolean" ? dark : mode === "dark" ||
-      (mode !== "light" && matchMedia("(prefers-color-scheme: dark)").matches));
-}
-
 function avatarMarkup(avatar) {
   const face = avatar.image ? `<img src="${avatar.image}" alt="" width="40" height="40">` : avatar.icon;
   return `<span class="dp-avatar" aria-hidden="true">${face}</span>`;
 }
 
+// Milliseconds until the next midnight Eastern, when a new pack starts.
+function untilNextPack(now = new Date()) {
+  const parts = Object.fromEntries(eastern.formatToParts(now).map(({type, value}) => [type, Number(value)]));
+  const elapsed = ((parts.hour * 60 + parts.minute) * 60 + parts.second) * 1000 + now.getMilliseconds();
+  return 864e5 - elapsed;
+}
+
+function renderCountdown() {
+  const minutes = Math.ceil(untilNextPack() / 60000);
+  const hours = Math.floor(minutes / 60), rest = minutes % 60;
+  const wait = minutes <= 1 ? "under a minute" : hours ? `${hours} h ${rest} min` : `${rest} min`;
+  pack.querySelector("#daily-next").textContent = `New puzzles in ${wait} (midnight Eastern)`;
+}
+
 function renderStatus(progress) {
-  const date = calendarDate, tier = dayTier(date), totals = dayTotals(progress.days[date]);
+  const date = calendarDate, tier = dayTier(date), games = gamesOn(date), totals = dayTotals(progress.days[date]);
   const label = new Intl.DateTimeFormat("en-US", {timeZone: "UTC", month: "long", day: "numeric"})
     .format(new Date(date + "T12:00:00Z"));
+  pack.querySelector("#daily-tagline").textContent = `${NUMBERS[games.length] ?? games.length} fresh puzzles every day.`;
+  pack.querySelector("#daily-completion-title").textContent = `All ${games.length} puzzles solved`;
   pack.querySelector("#daily-date").textContent = `${DAYS[tier]}, ${label} · ${TIERS[tier]}`;
-  pack.querySelector("#daily-summary").textContent = `${totals.won}/5 solved · ${totals.score.toLocaleString("en-US")} points · ${totals.cookies} ${totals.cookies === 1 ? "cookie" : "cookies"}`;
-  avatarButton.innerHTML = avatarMarkup(AVATARS.find(avatar => avatar.id === progress.avatar)) + "<span>Choose avatar</span>";
-  pack.querySelector("#daily-games").innerHTML = GAMES.map(game => {
+  pack.querySelector("#daily-week").innerHTML = DAYS.map((day, index) =>
+    `<li class="${index < tier ? "is-past" : index === tier ? "is-today" : ""}" style="--step:${index}"><span>${day[0]}</span></li>`).join("");
+  pack.querySelector("#daily-summary").textContent = `${totals.won}/${games.length} solved · ${totals.score.toLocaleString("en-US")} points · ${plural(totals.cookies, "cookie")}`;
+
+  // A whole-pack streak still alive from yesterday shows before today's pack is done.
+  const atRisk = totals.won < games.length ? packStreak(progress, offsetDay(date, -1)) : 0;
+  const packNote = pack.querySelector("#daily-pack-streak");
+  packNote.hidden = !atRisk;
+  packNote.textContent = atRisk ? `${atRisk}-day pack streak · finish all ${games.length} today to keep it` : "";
+
+  avatarButton.innerHTML = avatarMarkup(AVATARS.find(avatar => avatar.id === progress.avatar)) + `<span class="dp-avatar-long">Choose avatar</span><span class="dp-avatar-short" aria-hidden="true">Avatar</span>`;
+  const next = games.find(game => !progress.days[date]?.[game.id]?.won);
+  pack.querySelector("#daily-games").innerHTML = games.map(game => {
     const result = progress.days[date]?.[game.id], count = streak(progress, date, game.id);
-    const status = result?.won ? `${result.medal} · ${result.score} points` : result ? "Retry available" : game.detail;
-    return `<a class="dp-game" data-game="${game.id}" href="/${game.id}/?pack=${date}">
+    const state = result?.won ? "is-won" : game === next ? "is-next" : "";
+    const detail = result?.won ? `${result.score} points` : result ? "Retry available" : game.detail;
+    const badge = result?.won ? `<span class="dp-medal is-${result.medal.toLowerCase()}"><span aria-hidden="true">✓ </span>${result.medal}</span>` :
+      game === next ? `<span class="dp-up-next">Up next</span>` : "";
+    return `<a class="dp-game ${state}" data-game="${game.id}" href="/${game.id}/?pack=${date}">
       <span class="dp-game-icon" aria-hidden="true">${game.icon}</span><span class="dp-game-info">
-        <strong>${game.name}</strong><span class="dp-game-detail">${status}</span>
-        <span class="dp-streak">${count}-day streak</span>
-      </span></a>`;
+        <strong>${game.name}</strong><span class="dp-game-detail">${detail}</span>
+        ${count ? `<span class="dp-streak">${count}-day streak</span>` : ""}
+      </span>${badge}</a>`;
   }).join("");
+}
+
+function renderAvatarChoices() {
+  const chosen = readProgress(local(SAVE_KEY)).avatar;
   avatarDialog.querySelector(".dp-avatar-choices").innerHTML = AVATARS.map(avatar =>
-    `<button type="button" class="dp-button dp-avatar-option" data-avatar="${avatar.id}" aria-pressed="${avatar.id === progress.avatar}">
+    `<button type="button" class="dp-button dp-avatar-option" data-avatar="${avatar.id}" aria-pressed="${avatar.id === chosen}">
       ${avatarMarkup(avatar)}<span>${avatar.name}</span></button>`).join("");
 }
 
@@ -84,7 +118,7 @@ function renderCompletion(progress) {
     completionStreak.textContent = "";
     return;
   }
-  const caption = `${days} ${days === 1 ? "day" : "days"} in a row!`;
+  const caption = `${plural(days, "day")} in a row!`;
   if (completionStreak.textContent !== caption) completionStreak.textContent = caption;
 }
 
@@ -98,10 +132,18 @@ function celebrateCompletion() {
   if (!wantsReducedMotion()) completion.setAttribute("data-celebrate", "");
 }
 
+// On a phone the board shows the top three and the players either side of you, unless expanded.
 function renderLeaders(entries) {
-  board.innerHTML = entries.map(entry => `<li class="dp-rival${entry.cast ? " dp-cast" : ""}${entry.id === "you" ? " is-you" : ""}" data-player="${entry.id}">
+  const you = entries.find(entry => entry.id === "you").rank;
+  const near = entry => entry.rank <= 3 || Math.abs(entry.rank - you) <= 1;
+  board.innerHTML = entries.map(entry => `<li class="dp-rival${entry.cast ? " dp-cast" : ""}${entry.id === "you" ? " is-you" : ""}${near(entry) ? "" : " is-far"}" data-player="${entry.id}">
     <span class="dp-position">${entry.rank}</span>${avatarMarkup(entry)}<strong>${entry.name}</strong>
     <span class="dp-points">${entry.score.toLocaleString("en-US")}</span></li>`).join("");
+  leadersToggle.hidden = entries.every(near);
+}
+
+function positions() {
+  return Object.fromEntries([...board.children].filter(row => row.offsetParent).map(row => [row.dataset.player, row.offsetTop]));
 }
 
 function place(previous, current) {
@@ -116,9 +158,11 @@ function animateLeaderboard(old, entries) {
     return;
   }
   renderLeaders(old);
-  const previous = Object.fromEntries([...board.children].map(row => [row.dataset.player, row.offsetTop]));
+  const previous = positions();
   renderLeaders(entries);
   for (const row of board.children) {
+    // Rows hidden before or after (on a phone) have no place to slide from or to.
+    if (!(row.dataset.player in previous) || !row.offsetParent) continue;
     const distance = previous[row.dataset.player] - row.offsetTop;
     if (!distance) continue;
     row.animate([{transform: `translateY(${distance}px)`}, {transform: "translateY(0)"}],
@@ -131,7 +175,7 @@ function animateLeaderboard(old, entries) {
 
 function showResult(latest, rankText) {
   const result = pack.querySelector("#daily-result");
-  const game = GAMES.find(game => game.id === latest.game);
+  const game = gamesOn(calendarDate).find(game => game.id === latest.game);
   if (!game) return;
   const won = latest.result.won;
   const pet = AVATARS.find(avatar => avatar.id === (won ? "pooch" : "mack"));
@@ -146,7 +190,9 @@ function render({consumeResult = false} = {}) {
   const progress = readProgress(local(SAVE_KEY));
   calendarDate = dayKey();
   renderStatus(progress);
+  renderCountdown();
   renderCompletion(progress);
+  if (avatarDialog.open) renderAvatarChoices();
   const entries = leaderboard(progress, calendarDate), player = entries.find(entry => entry.id === "you");
   let latest;
   if (consumeResult) {
@@ -155,19 +201,34 @@ function render({consumeResult = false} = {}) {
       sessionStorage.removeItem("nt-daily-result");
     } catch {}
   }
+  const placed = dayTotals(progress.days[calendarDate]).won > 0;
   if (latest?.date === calendarDate) {
     const previous = latest.before.find(entry => entry.id === "you").rank;
-    rankSummary.textContent = place(previous, player.rank);
+    rankSummary.textContent = placed ? place(previous, player.rank) : "Solve a puzzle to place.";
     if (rankSummary.getBoundingClientRect().top > innerHeight * .6) {
-      const destination = completion.hidden ? rankSummary.closest(".dp-leaders") : completion;
+      const destination = completion.hidden ? leaders : completion;
       destination.scrollIntoView({block: "start", behavior: "instant"});
     }
     animateLeaderboard(latest.before, entries);
     showResult(latest, rankSummary.textContent);
   } else {
     renderLeaders(entries);
-    rankSummary.textContent = dayTotals(progress.days[calendarDate]).played ? `You’re #${player.rank}` : "Play a puzzle to place.";
+    rankSummary.textContent = placed ? `You’re #${player.rank}` : "Solve a puzzle to place.";
   }
+}
+
+// Once a minute (and on midnight Eastern exactly), refresh the countdown and start a new day's pack.
+let clock;
+function tick() {
+  clearTimeout(clock);
+  if (calendarDate !== dayKey()) {
+    pack.querySelector("#daily-result").replaceChildren();
+    render();
+  } else {
+    renderCountdown();
+  }
+  const toMinute = 60000 - Date.now() % 60000;
+  clock = setTimeout(tick, Math.min(toMinute, untilNextPack() + 250));
 }
 
 const starVisibility = .65;
@@ -179,7 +240,15 @@ new IntersectionObserver(entries => {
 completion.addEventListener("animationend", event => {
   if (event.animationName === "dp-star-spin") completion.removeAttribute("data-celebrate");
 });
-avatarButton.addEventListener("click", () => avatarDialog.showModal());
+leadersToggle.addEventListener("click", () => {
+  const expanded = leaders.classList.toggle("is-expanded");
+  leadersToggle.setAttribute("aria-expanded", expanded);
+  leadersToggle.textContent = expanded ? "Show fewer" : "Show the whole board";
+});
+avatarButton.addEventListener("click", () => {
+  renderAvatarChoices();
+  avatarDialog.showModal();
+});
 avatarDialog.addEventListener("click", async event => {
   const option = event.target.closest("[data-avatar]");
   if (!option) return;
@@ -201,25 +270,19 @@ motionPicker.addEventListener("change", () => {
   try { localStorage.setItem(MOTION_KEY, motionPicker.value); } catch {}
   applyMotion();
 });
+// Colour mode is color-mode.js's job (loaded in the head); it follows other tabs and the device.
 window.addEventListener("storage", event => {
   if (event.key === SAVE_KEY) render();
-  if (event.key === THEME_KEY || event.key === SETTINGS_KEY) applyTheme();
   if (event.key === MOTION_KEY) motionPicker.value = event.newValue || "system";
   if (event.key === MOTION_KEY || event.key === SETTINGS_KEY) applyMotion();
 });
 window.addEventListener("daily:cloud-restore", () => render());
 reducedMotion.addEventListener("change", applyMotion);
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
 window.addEventListener("pageshow", event => { if (event.persisted) render({consumeResult: true}); });
-window.setInterval(() => {
-  if (calendarDate !== dayKey()) {
-    pack.querySelector("#daily-result").replaceChildren();
-    render();
-  }
-}, 15000);
-applyTheme();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
 applyMotion();
 render({consumeResult: true});
+tick();
 import("/cloud-save.js?v=portfolio-cloud-v1").then(({startCloudSync}) => startCloudSync(CLOUD_ID)).catch(() => {});
 
 if ("serviceWorker" in navigator) {

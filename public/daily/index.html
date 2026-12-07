@@ -7,6 +7,7 @@
 <title>Daily Puzzle Pack · Network Tycoon Games</title>
 <link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/daily/banner.css">
 <link rel="stylesheet" href="/daily/styles.css">
 <script type="module" src="/daily/app.mjs"></script>
 <script src="/companion-art.js" defer></script><script src="/update-manager.js" defer></script></head>
@@ -15,7 +16,7 @@
   <div class="dp-banner">
     <div class="dp-banner-copy">
       <h1 id="daily-pack-title">Daily Puzzle Pack</h1>
-      <p>Five fresh puzzles every day.</p>
+      <p id="daily-tagline">Five fresh puzzles every day.</p>
       <a class="dp-button" href="/">All games</a>
     </div>
     <div class="dp-banner-art" aria-hidden="true">
@@ -27,7 +28,13 @@
   <div data-cloud-slot></div>
   <div id="daily-panel" class="dp-panel">
     <div class="dp-topbar">
-      <div><h2 id="daily-date" tabindex="-1"></h2><p id="daily-summary"></p><p>New puzzles at midnight Eastern time.</p></div>
+      <div class="dp-today">
+        <h2 id="daily-date" tabindex="-1"></h2>
+        <ol class="dp-week" id="daily-week" aria-hidden="true"></ol>
+        <p id="daily-summary"></p>
+        <p id="daily-pack-streak" class="dp-pack-streak" hidden></p>
+        <p id="daily-next">New puzzles at midnight Eastern time.</p>
+      </div>
       <div class="dp-settings">
         <button id="daily-avatar" class="dp-button" type="button" aria-haspopup="dialog">Choose avatar</button>
         <label class="dp-motion-setting" for="daily-motion">Motion
@@ -51,7 +58,7 @@
             <span class="dp-star-glint"></span><span class="dp-star-glint"></span>
             <span class="dp-star-glint"></span><span class="dp-star-glint"></span>
           </div>
-          <p class="dp-completion-title">All 5 puzzles solved</p>
+          <p class="dp-completion-title" id="daily-completion-title">All 5 puzzles solved</p>
           <p class="dp-completion-streak" id="daily-completion-streak" role="status"></p>
         </div>
         <aside class="dp-leaders" aria-labelledby="daily-leaders-title">
@@ -59,6 +66,7 @@
           <p>See how high you can climb.</p>
           <p id="daily-rank" role="status"></p>
           <ol id="daily-leaderboard"></ol>
+          <button id="daily-leaders-toggle" class="dp-button dp-leaders-toggle" type="button" aria-controls="daily-leaderboard" aria-expanded="false" hidden>Show the whole board</button>
         </aside>
       </div>
     </div>
