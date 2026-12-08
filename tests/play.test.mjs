@@ -570,11 +570,14 @@ test("Network Tycoon: no story coach on the build and funding dialogs of a new S
     await press(/^☀ Casual/);
     await page.click("#start-game");
     await page.waitForTimeout(900);
-    await press(/^Got it/);
-    await press(/Depot/);
-    await press(/^Got it/);
-    await press(/Ready to build/);
-    await press(/^Got it/);
+    const gotIt = async () => { if (await page.getByRole("button", {name: /^Got it/}).filter({visible: true}).first().isVisible()) await press(/^Got it/); };
+    await gotIt();
+    // The Journey road: Rosa's first stop offers to plan the build at the Depot.
+    await page.getByRole("button", {name: /Plan it at the depot/}).filter({visible: true}).first().waitFor({timeout: 20000});
+    await press(/Plan it at the depot/);
+    await gotIt();
+    await press(/^North Oaks/);
+    await gotIt();
     await press(/^Plan Wide Wireless/);
     assert.equal(await page.isVisible("#modal"), true);
     assert.deepEqual(await coaches(), {inModal: 0, tourLine: false});
