@@ -333,5 +333,15 @@ first visit stays the same size:
   and then a few birds cross. The added shapes ignore the pointer, and their CSS motion stops under reduced motion.
 - The Garage's top-down vehicles get light across their panels, a glint on the glass and, for the bucket truck,
   a proper lift seen from above: turntable, folded booms with an elbow and an open bucket.
+- `art/home.js` puts a live mini road scene in the home screen's hero: the player's own vehicle, season and
+  shop theme driving past trees, houses and poles, lit by the real local time of day. It runs only while home is
+  showing; under reduced motion it draws one still frame. Tapping it makes the dogs react. With no save it keeps
+  the plain hero art.
+- Each stop sheet opens with a picture of the place (`dyPaintLot` in `depot-look.js`, the same lot painter the
+  Depot uses), fading into the sheet behind the speaker's face.
+- `art/paper.js` gives the cards a storybook paper finish: warm paper with a faint grain and a lifted shadow on
+  the stop sheet, road cards, recap and Journal; ribbon tabs on Journal headings; Journal postcards with a wavy
+  edge, a dashed border and a paw stamp; recap months as ticket stubs. It changes only colors, shadows and
+  decorations, never sizes, and has light and dark versions.
 - Everything moving stops under reduced motion. If frames run slower than about 26 ms for 2 seconds the pack
   switches to `lite` and drops the motes and extras.

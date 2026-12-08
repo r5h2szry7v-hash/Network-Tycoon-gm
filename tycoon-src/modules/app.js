@@ -707,12 +707,17 @@ function homeAgo(ms){const m=Math.round(ms/60000),h=Math.round(ms/3600000),d=Mat
 function renderHomeContinue(){
  const box=$('home-continue'),home=$('home');if(!box||!home)return;let s=null;
  try{const raw=localStorage.getItem(savedKey);if(raw)s=deserialize(raw);}catch{s=null;}
- home.classList.toggle('nh-has-save',Boolean(s));box.hidden=!s;if(!s){box.innerHTML='';return;}
+ home.classList.toggle('nh-has-save',Boolean(s));box.hidden=!s;if(!s){box.innerHTML='';homeArtLater(null);return;}
  const on=s.districts.filter(d=>d.status==='active'||d.status==='upgrading'),subs=on.reduce((t,d)=>t+d.subscribers,0),n=s.month+1,year=Math.floor((n-1)/12)+1,ofYear=((n-1)%12)+1;
  let season='';try{season=seasonForMonth(s.month).icon+' ';}catch{}
  let last='';try{const p=JSON.parse(localStorage.getItem('network-tycoon-route-view-v1')||'{}');if(p.lastSeen)last=`Last drive: ${homeAgo(Math.max(0,Date.now()-p.lastSeen))}`;if(p.teaser&&p.journey!==false&&s.experience==='story')last+=`${last?' · ':''}Coming up: ${p.teaser}`;}catch{}
  box.innerHTML=`<div class="nh-co-head"><span class="nh-co-logo" aria-hidden="true">${escapeHtml(s.companyLogo||'⚡')}</span><div><strong>${escapeHtml(s.companyName||'Your company')}</strong><small>${escapeHtml(s.cityName||'Your town')} · ${season}Year ${year} · Month ${ofYear}</small></div></div><div class="nh-stats"><span><b>${subs.toLocaleString('en-US')}</b>customers</span><span><b>${on.length}</b>${on.length===1?'neighborhood':'neighborhoods'}</span><span><b>${money(s.cash)}</b>cash</span></div>${last?`<p class="nh-last">${escapeHtml(last)}</p>`:''}`;
+ // the art pack turns the hero into a live little drive with your vehicle (art/home.js)
+ homeArtLater({season:seasonForMonth(s.month).id,vehicle:s.shop?.vehicle??'bucket',theme:s.shop?.theme??'classic',logo:s.companyLogo});
 }
+// After start-up (the road's art pack variables are declared later in the page's code): load the pack and
+// start or stop the home scene. o: the saved town's look, or null to stop.
+function homeArtLater(o){setTimeout(()=>{if(o&&!dvFxAsked)dvLoadFx();dvFx?.home(o&&$('home')?.querySelector('.nh-scene'),o);},0);}
 function goHome(){stopTime();retireCompany(game);try{localStorage.removeItem(savedKey);}catch{}game=null;$('resume-game').disabled=true;showHome();}
 function showBankruptcy(){
  const debt=game.loans.reduce((sum,l)=>sum+Math.max(0,l.balance),0),canRecover=(game.bankruptcyRescues??0)<1;

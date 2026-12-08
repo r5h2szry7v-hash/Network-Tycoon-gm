@@ -113,18 +113,27 @@ function dyBuilding(x,y,k,look){
  dvFx?.depot(x,y,k,{L,R,T,w,h,dw,dh,d1,d2,dy,sx,sy,sw,sh,lit,snow});
 }
 // ----- Neighborhood portrait: the same buildings you drive past, at the top of its sheet ----------
-function dyLight(){
- const ph=artDayPhase(),tod=dvTod(ph.u);dvSky=dvSkyAt(tod);const e=Math.sin((tod-.25)*6.2832),dayF=dvEase(dvClamp((e+.1)/.38,0,1));dvNight=1-dayF;const warm=Math.exp(-Math.pow(e/.22,2))*.75,tint=dvMixA([.42,.46,.66],[1,1,1],dayF);
+function dyLight(t){
+ const tod=t??dvTod(artDayPhase().u);dvSky=dvSkyAt(tod);const e=Math.sin((tod-.25)*6.2832),dayF=dvEase(dvClamp((e+.1)/.38,0,1));dvNight=1-dayF;const warm=Math.exp(-Math.pow(e/.22,2))*.75,tint=dvMixA([.42,.46,.66],[1,1,1],dayF);
  dvTint=[tint[0],tint[1]*dvLerp(1,.86,warm),tint[2]*dvLerp(1,.72,warm)];dvFogC=dvMixA(dvSky[1],dvSky[0],.12);return tod;
 }
+// Paints into another canvas with the road's helpers: points them at cv for one call of fn (the Depot's
+// neighborhood portrait, the stop scene's picture, the home scene). still: draw without motion.
+function dyPaint(cv,fn,still=true){
+ const r=cv?.getBoundingClientRect();if(!r?.width)return false;const dpr=Math.min(2,window.devicePixelRatio||1),pw=Math.round(r.width*dpr),ph=Math.round(r.height*dpr);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph;}
+ const saved={ctx:rvCtx,w:rvW,h:rvH,dpr:rvDpr,hy:dvHY,s:dvS,bg:dvBgTheme,blend:dvBgBlend,still:rvStill,cz:dvCZ,cn:dvCN,now:dvNow,fog:dvFog};
+ rvCtx=cv.getContext('2d');rvW=r.width;rvH=r.height;rvDpr=dpr;rvStill=still;
+ try{fn();}finally{rvCtx=saved.ctx;rvW=saved.w;rvH=saved.h;rvDpr=saved.dpr;dvHY=saved.hy;dvS=saved.s;dvBgTheme=saved.bg;dvBgBlend=saved.blend;rvStill=saved.still;dvCZ=saved.cz;dvCN=saved.cn;dvNow=saved.now;dvFog=saved.fog;}return true;
+}
+// A still picture of a neighborhood in a canvas (marked data-lotpic so the art pack can repaint it).
+function dyPaintLot(cv,id){if(!cv||!game||!byId(id))return;cv.dataset.lotpic=id;dyPaint(cv,()=>dyLotScene(id));}
 function dyLotView(id){
  const sheet=rvRoot?.querySelector('[data-dp-sheet]'),head=sheet?.querySelector('.dp-sheet-head');if(!head||!game)return;
  let box=sheet.querySelector('.dp-lotview');if(!box){box=document.createElement('div');box.className='dp-lotview';box.setAttribute('aria-hidden','true');box.innerHTML='<canvas></canvas>';head.after(box);}
- const cv=box.querySelector('canvas'),r=cv.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
- const saved={ctx:rvCtx,w:rvW,h:rvH,dpr:rvDpr,hy:dvHY,s:dvS,bg:dvBgTheme,blend:dvBgBlend,still:rvStill,cz:dvCZ,cn:dvCN};
- rvCtx=cv.getContext('2d');rvW=r.width;rvH=r.height;rvDpr=dpr;rvStill=true;
- try{dyLotScene(id);}finally{rvCtx=saved.ctx;rvW=saved.w;rvH=saved.h;rvDpr=saved.dpr;dvHY=saved.hy;dvS=saved.s;dvBgTheme=saved.bg;dvBgBlend=saved.blend;rvStill=saved.still;dvCZ=saved.cz;dvCN=saved.cn;}
+ dyPaintLot(box.querySelector('canvas'),id);
 }
+// The road's globals for the art pack's own scenes (the home scene), set inside a dyPaint call.
+function dySet(o){rvCtx.setTransform(rvDpr,0,0,rvDpr,0,0);dvHY=o.hy;dvS=o.s;dvBgTheme=o.bg??'hills';dvBgBlend=1;dvNow=o.now??dvNow;dvFog=o.fog??0;dvCZ=o.cz??dvCZ;if('moving'in o)dvMoving=o.moving;}
 function dyLotScene(id){
  const c=rvCtx,W=rvW,H=rvH,tp=byId(id);if(!tp)return;c.setTransform(rvDpr,0,0,rvDpr,0,0);dvHY=Math.round(H*.42);dvS=H;dvInitBG();
  const look=dvLook(id),tod=dyLight(),type=tp.type,lot={id,k:0,side:1},st=dvLotState(lot,look);if(!st)return;

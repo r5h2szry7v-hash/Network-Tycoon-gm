@@ -94,13 +94,13 @@ function jdShowScene(s){
  jdSceneOpener=document.activeElement&&document.activeElement!==document.body?document.activeElement:null;
  const el=document.createElement('div');el.className='jd-scene';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','jd-scene-title');el.tabIndex=-1;
  const cost=c=>c.plain?'':c.cost?`<b class="jd-cost">${escapeHtml(c.cost)}</b>`:'<b class="jd-cost free">Free</b>';
- el.innerHTML=`<div class="jd-scene-head"><span class="jd-face">${jdFace(s)}</span><span><small>${info.eyebrow?escapeHtml(info.eyebrow):`${s.icon} Next stop${info.place?` · ${escapeHtml(info.place)}`:''}`}</small><strong id="jd-scene-title">${escapeHtml(s.title)}</strong></span></div>
+ el.innerHTML=`${s.districtId&&byId(s.districtId)?'<div class="jd-pic" aria-hidden="true"><canvas></canvas></div>':''}<div class="jd-scene-head"><span class="jd-face">${jdFace(s)}</span><span><small>${info.eyebrow?escapeHtml(info.eyebrow):`${s.icon} Next stop${info.place?` · ${escapeHtml(info.place)}`:''}`}</small><strong id="jd-scene-title">${escapeHtml(s.title)}</strong></span></div>
  ${info.line?`<p class="jd-line">${escapeHtml(info.line)}</p>`:''}${info.goal?`<div class="jd-goal"><span><b>🎯 ${escapeHtml(info.goal.text)}</b><small>${info.goal.value.toLocaleString('en-US')} of ${info.goal.target.toLocaleString('en-US')}</small></span><i role="progressbar" aria-label="Goal progress" aria-valuemin="0" aria-valuemax="${info.goal.target}" aria-valuenow="${info.goal.value}"><b style="width:${Math.round(info.goal.value/info.goal.target*100)}%"></b></i></div>`:''}${tip?`<p class="jd-tip"><img src="${ntPups.Mack}" alt="" width="22" height="22"><span><b>Mack’s tip:</b> ${escapeHtml(tip)}</span></p>`:''}${info.heading?`<p class="jd-ask">${escapeHtml(info.heading)}</p>`:''}${info.quotes.map(q=>`<p class="jd-quote">${q.who?tfFace(q.who,22):''}<span>${escapeHtml(q.t)}</span></p>`).join('')}
  <div class="jd-choices">${info.choices.map((c,i)=>`<button type="button" data-jd-choice="${i}"${c.disabled?' disabled':''}><span><strong>${escapeHtml(c.label)}</strong>${c.effect?`<small>${escapeHtml(c.effect)}</small>`:''}</span>${cost(c)}${c.mack?'<em>🐾 Mack’s pick</em>':''}</button>`).join('')}</div>
  <button type="button" class="jd-drive" data-jd-drive>${escapeHtml(info.driveLabel)}${info.mackDrive?'<em>🐾 Mack’s pick</em>':''}</button>`;
  el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();if(jdPz){jdPuzzleCancel();jdShowScene(s);}else jdDriveOn();}else if(e.key==='Tab'){const f=[...el.querySelectorAll('button:not([disabled])')];if(!f.length)return;const a=f.indexOf(document.activeElement);if(e.shiftKey&&a<=0){e.preventDefault();f.at(-1).focus();}else if(!e.shiftKey&&a===f.length-1){e.preventDefault();f[0].focus();}}});
  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.hasAttribute('data-jd-drive')){jdDriveOn();return;}if(b.closest('.jd-puzzle')){jdPuzzleTap(el,s,b);return;}const c=info.choices[Number(b.dataset.jdChoice)];if(c?.puzzle){jdPuzzleOpen(el,s,c);return;}if(c)jdChoose(s,c);});
- rvRoot.querySelector('.rv-frame').append(el);(el.querySelector('.jd-choices button:not([disabled])')??el.querySelector('[data-jd-drive]')).focus({preventScroll:true});
+ rvRoot.querySelector('.rv-frame').append(el);dyPaintLot(el.querySelector('.jd-pic canvas'),s.districtId);(el.querySelector('.jd-choices button:not([disabled])')??el.querySelector('[data-jd-drive]')).focus({preventScroll:true});
 }
 // ----- Phase 5 stop puzzles: Storm Shelf (pick two places for your crews) and The Detour (lay a cable around the rocks).
 // Both live inside the stop sheet, are tap-only with Back and Undo, and say what changed in a polite live region.
@@ -202,6 +202,7 @@ function jdJournal(g,t){const j=jdState(g);j.notes.push({month:g.month,t});if(j.
 html[data-portfolio-motion=reduce] .jd-scene{animation:none}
 .jd-scene:focus{outline:none}
 .jd-scene-head{display:flex;align-items:center;gap:12px}
+.jd-pic{position:relative;height:88px;margin:-14px -14px 0;border-radius:18px 18px 0 0;overflow:hidden}.jd-pic canvas{position:absolute;inset:0;width:100%;height:100%}.jd-pic::after{content:'';position:absolute;inset:auto 0 0;height:58px;background:linear-gradient(transparent,#fffaf0 45%)}.jd-pic+.jd-scene-head{position:relative;margin-top:-30px}.jd-pic+.jd-scene-head .jd-face img,.jd-pic+.jd-scene-head .jd-face svg{box-shadow:0 4px 10px rgba(23,49,67,.25)}
 .jd-scene-head small{display:block;font:800 12px system-ui;color:#6b5a3a;letter-spacing:.02em}
 .jd-scene-head strong{display:block;font:800 17px/1.25 system-ui;color:#173143}
 .jd-face{flex:0 0 56px;width:56px;height:56px;display:grid;place-items:center}
@@ -223,6 +224,7 @@ html[data-portfolio-motion=reduce] .jd-scene{animation:none}
 .jd-drive{justify-content:center;margin-top:10px;background:#f1ece0;border-color:#e0d6bd;font:800 14px system-ui;color:#173143}
 .jd-choices button:focus-visible,.jd-drive:focus-visible{outline:3px solid #2a6fe0;outline-offset:2px}
 html.dark-mode .jd-scene{background:#22312f;border-color:#3d5450;color:#eef4f5}
+html.dark-mode .jd-pic::after{background:linear-gradient(transparent,#22312f 45%)}
 html.dark-mode .jd-scene-head small{color:#e2cfa4}
 html.dark-mode .jd-scene-head strong{color:#f3f7f6}
 html.dark-mode .jd-line{color:#c9d6da}html.dark-mode .jd-goal{background:#3a3424;color:#f3e6c4}html.dark-mode .jd-goal small{color:#e2cfa4}html.dark-mode .jd-goal i{background:#4d4530}html.dark-mode .jd-tip{background:#2b403c;color:#d9ece7}html.dark-mode .jd-ask{color:#e2cfa4}
