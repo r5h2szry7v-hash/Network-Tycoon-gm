@@ -19,6 +19,8 @@ const TAU=Math.PI*2,ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t),clamp=(v,a,b)=>v<a?a:v>b?b
 function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return(s>>>0)/4294967296;};}
 
 import {depotArt} from './depot.js';
+import {homeArt} from './home.js';
+import {paperArt} from './paper.js';
 export function install(A){
  const rigs={},fx={lite:false};
  // the rigged dogs, fetched after the pack itself (paths written out in full so the offline cache finds them);
@@ -214,6 +216,6 @@ export function install(A){
    else if(kind==='seed'){c.fillStyle=`rgba(255,250,225,${.55*fade*(1-night)})`;A.circ(m.x,m.y,1+m.s*.6);}
    else{c.save();c.translate(m.x,m.y);c.rotate(m.p);c.scale(1,Math.sin(m.p*1.7));c.fillStyle=kind==='petal'?`rgba(246,184,203,${.9*fade})`:`rgba(${m.s>1?224:201},${m.s>1?145:95},${m.s>1?58:50},${.9*fade})`;c.beginPath();c.ellipse(0,0,3.2*m.s,1.7*m.s,0,0,TAU);c.fill();c.restore();}}
  };
- depotArt(A,fx,lightSide);
+ depotArt(A,fx,lightSide);homeArt(A,fx);paperArt();
  return fx;
 }

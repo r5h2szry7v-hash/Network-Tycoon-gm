@@ -29,6 +29,8 @@
  "lazy": [
   "art/rig.js",
   "art/depot.js",
+  "art/home.js",
+  "art/paper.js",
   "art/pack.js"
  ]
 }
