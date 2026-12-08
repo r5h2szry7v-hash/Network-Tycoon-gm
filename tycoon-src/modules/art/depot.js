@@ -46,7 +46,7 @@ export function depotArt(A,fx,lightSide){
  // A style sheet for the map's gentle motion, added once; it stops for reduced motion.
  let styled=false;
  const style=()=>{if(styled)return;styled=true;const st=document.createElement('style');st.textContent=`
-#city-map .mt-sway{transform-box:view-box;transform-origin:0 0;animation:mt-sway 5.5s ease-in-out infinite alternate}
+#city-map .mt-sway{transform-box:fill-box;transform-origin:50% 100%;animation:mt-sway 5.5s ease-in-out infinite alternate}
 @keyframes mt-sway{from{transform:rotate(-2.2deg)}to{transform:rotate(2.2deg)}}
 #city-map .mt-water{stroke-dasharray:14 46;animation:mt-flow 9s linear infinite}
 @keyframes mt-flow{to{stroke-dashoffset:-240}}
@@ -74,6 +74,8 @@ html[data-portfolio-motion=reduce] #city-map :is(.mt-birds,.mt-cloud){display:no
   for(const p of root.querySelectorAll('.tile-ground')){const q=p.getAttribute('points').trim().split(/\s+/).map(v=>v.split(',').map(Number));if(q.length===4){const[,r,b,l]=q,d=14;
     p.before(el('polygon',{points:`${l[0]},${l[1]} ${b[0]},${b[1]} ${b[0]},${b[1]+d} ${l[0]},${l[1]+d}`,fill:'url(#mt-soilL)','pointer-events':'none'}),el('polygon',{points:`${b[0]},${b[1]} ${r[0]},${r[1]} ${r[0]},${r[1]+d} ${b[0]},${b[1]+d}`,fill:'url(#mt-soilR)','pointer-events':'none'}));}
    p.after(el('polygon',{points:p.getAttribute('points'),fill:'url(#mt-tile)','pointer-events':'none'}));}
+  // a still, invisible frame in each tile, larger than anything that sways, so a tile's outline never moves
+  for(const t of root.querySelectorAll('.district-tile')){const cx=+t.dataset.cx,cy=+t.dataset.cy;if(Number.isFinite(cx)&&Number.isFinite(cy))t.prepend(el('rect',{x:cx-106,y:cy-48,width:212,height:176,fill:'none','pointer-events':'none',class:'mt-frame'}));}
   for(const g of root.querySelectorAll('.world-tree')){const kids=[...g.children].slice(1);if(!kids.length)continue;const s=el('g',{class:'mt-sway'});s.style.animationDelay=`${-((g.transform.baseVal[0]?.matrix.e??0)%5.5)}s`;s.append(...kids);g.append(s);}
   if(scene)for(const p of [...scene.querySelectorAll('path')].filter(p=>/^#(89c8dc|64c5cb)$/i.test(p.getAttribute('stroke')||''))){const w=el('path',{d:p.getAttribute('d'),fill:'none',stroke:'#ffffff','stroke-width':Math.max(2,+p.getAttribute('stroke-width')*.18),'stroke-linecap':'round',opacity:.55,class:'mt-water','pointer-events':'none'});p.after(w);}
   const sky=el('g',{class:'mt-sky','aria-hidden':'true','pointer-events':'none'});
