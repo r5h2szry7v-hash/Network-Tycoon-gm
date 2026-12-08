@@ -508,6 +508,9 @@ _(Each phase adds a short entry: branch, what changed, before/after numbers, ope
   careful 41.3 → 21.4 → **21.8**; Casual careful 46.3 → 23.2 → **23.5**; Balanced hands-off 62.2 → 18.4 → **18.6**;
   Casual hands-off 68.0 → 21.4 → **21.6** (the new bid stop). Customers, cash and bankruptcies as before.
 
+**Phase 5, Gary decided** (2026-12-08): Seaside and Mountain ship first (Farm and Lake later); free build has the same
+stop pacing as Story; Phase 5 ships as one PR.
+
 ## Tag Manager and GA4 to do (Gary, once, after the last phase)
 
 Gary does all of these together when the Journey is finished. Each phase adds its rows here. The GTM file
