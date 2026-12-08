@@ -23,6 +23,7 @@
   "director.js",
   "stops.js",
   "acts.js",
+  "journal.js",
   "recap.js"
  ]
 }

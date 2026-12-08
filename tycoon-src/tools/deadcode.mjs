@@ -1,4 +1,4 @@
-// Dead-code removal for Network Tycoon's app.js + route-view.js (one module scope).
+// Dead-code removal for Network Tycoon's app modules (modules.json app_parts: one module scope).
 // 1. render(): drop the unreachable statements after `ntLeanRender();return;`.
 // 2. Drop expression statements rooted at $('<id>') for ids the slim page removed ($removedIds).
 // 3. Repeatedly drop top-level functions / function-valued consts and import specifiers that nothing references.
@@ -9,7 +9,7 @@ import * as walk from 'acorn-walk';
 import MagicString from 'magic-string';
 
 const dir = process.argv[2], dry = process.argv.includes('--dry');
-const files = ['app.js', 'route-view.js'];
+const files = JSON.parse(fs.readFileSync(`${dir}/../modules.json`, 'utf8')).app_parts;
 let texts = files.map(f => fs.readFileSync(`${dir}/${f}`, 'utf8'));
 const parse = code => acorn.parse(code, { ecmaVersion: 'latest', sourceType: 'module' });
 const log = { renderTail: 0, removedIdStatements: 0, functions: [], imports: [] };

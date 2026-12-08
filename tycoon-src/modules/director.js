@@ -77,6 +77,8 @@ function jdStops(g,env){
  if(g.pendingRecruitmentOffer)add({key:`recruit-${g.pendingRecruitmentOffer.month??0}`,kind:'recruit',lane:'optional',icon:'🧑‍💼',title:'Hiring offer',line:'',mackPick:'decline'});
  if(g.pendingInfrastructureUpgradeOffer)add({key:`infra-${g.pendingInfrastructureUpgradeOffer.month??0}`,kind:'infra',lane:'optional',icon:'🛠️',title:'Upgrade idea',line:'',mackPick:'decline'});
  for(const st of (g.communityStories??[]).filter(x=>x.status==='pending'))add({key:`townhall-${st.id}`,kind:'townhall',lane:'optional',districtId:st.districtId??null,icon:'🏘️',title:`Town Hall: ${env.voice?.(st)?.short??st.resident??'a neighbor'} would like a word`,line:'',storyId:st.id,mackPick:'leave'});
+ // Phase 4: a territory bid (the old Depot's bid card) is an optional stop, about once a year while one is open.
+ const bid=env.bid?.();if(bid)add({key:`bid-${g.expansion??0}-${Math.floor(g.month/12)}`,kind:'bid',lane:'optional',icon:'🎯',title:'New neighborhoods up for grabs',line:'Town Hall is giving out land past the edge of town. Win the bid game to get 2 to 6 new neighborhoods.',bid,mackPick:'pass'});
  if(g.pendingAcquisitionReveal&&g.acquisitionOffer)add({key:`acq-${g.acquisitionOffer.createdMonth??g.month}`,kind:'acq',lane:'optional',icon:'🏢',title:'Company for sale',line:'',mackPick:'pass'});
  return out;
 }
@@ -100,7 +102,7 @@ function jdNext(g,env,week,onShow){
  return cur;
 }
 // Callbacks: a choice the player made comes back 2 or 3 months later as a visible result on the road (Phase 2).
-function jdAddCallback(g,c){if(['recruit','infra','acq','story','cash'].includes(c.kind))return;const j=jdState(g);j.callbacks=Array.isArray(j.callbacks)?j.callbacks:[];const due=g.month+2+(((c.key??'').length+g.month)%2);j.callbacks.push({...c,month:g.month,due});if(j.callbacks.length>12)j.callbacks.splice(0,j.callbacks.length-12);}
+function jdAddCallback(g,c){if(['recruit','infra','acq','story','cash','bid'].includes(c.kind))return;const j=jdState(g);j.callbacks=Array.isArray(j.callbacks)?j.callbacks:[];const due=g.month+2+(((c.key??'').length+g.month)%2);j.callbacks.push({...c,month:g.month,due});if(j.callbacks.length>12)j.callbacks.splice(0,j.callbacks.length-12);}
 // Callbacks whose month has come (removed from the save).
 // At most one every 4 months gets a ribbon (c.ribbon), and only when the month's end has room (busy = ribbons
 // already shown, under 2); the rest show on the road (balloons) and in the Journal only.
@@ -158,7 +160,7 @@ function jdMonthMessages(g,env,info){
  return msgs.slice(0,2);
 }
 // ----- Page side (only with the switch on) -----------------------------------------------------------------
-function jdEnv(){return {letters:()=>tfUnread(),person:id=>tfPerson(id),storyReady:()=>Boolean(document.querySelector('#story-campaign-card [data-story-continue],#story-campaign-card [data-story-next]')),name:id=>id?byId(id)?.name:null,rival:()=>rrRival()?jdRivalName(rrRival().id):null,story:jdStoryNow,voice:st=>jdTownHallVoice(st)};}
+function jdEnv(){return {letters:()=>tfUnread(),person:id=>tfPerson(id),storyReady:()=>Boolean(document.querySelector('#story-campaign-card [data-story-continue],#story-campaign-card [data-story-next]')),name:id=>id?byId(id)?.name:null,rival:()=>rrRival()?jdRivalName(rrRival().id):null,story:jdStoryNow,voice:st=>jdTownHallVoice(st),bid:()=>{const b=dpBid();return b.ok?{min:b.min,max:b.max}:null;}};}
 function jdWeek(){return (game?.month??0)*WEEKS_PER_MONTH+weekIndex;}
 // The single stop for the tray, Needs you and the road; analytics stop_shown when a new one appears.
 function jdCurrent(){if(!game||game.bankrupt)return null;const s=jdNext(game,jdEnv(),jdWeek(),x=>ntEvent('stop_shown',{kind:x.kind,lane:x.lane}));jdReportAnswered();return s;}
@@ -177,6 +179,7 @@ function jdOpen(key){
  else if(s.kind==='infra')presentPendingInfrastructureUpgradeOffer();
  else if(s.kind==='speed')presentSpeedWave();
  else if(s.kind==='acq')presentPendingAcquisitionNotice();
+ else if(s.kind==='bid')startGreenfieldBid();
  else if(s.kind==='letter')tfShowLetter(s.letter);
  else if(s.kind==='townhall')showCommunityStories();
  else if(s.kind==='rival'){if(ntScreen==='depot')dpOpenDistrict(s.districtId);else rvActionCard(s.districtId,'billboard');}
