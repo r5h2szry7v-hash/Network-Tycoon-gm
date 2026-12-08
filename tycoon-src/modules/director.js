@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------------------------
-// The Journey director (docs/NETWORK-TYCOON-JOURNEY-PLAN.md, Phase 1). Only runs with the Journey switch on (jdOn).
+// The Journey director (docs/NETWORK-TYCOON-JOURNEY-PLAN.md, Phase 1).
 // One road, one next stop: every week the director looks at what is waiting in the game (urgent repairs, board
 // offers, letters, billboards, Town Hall, Speed Waves, hiring and upgrade ideas, story chapters, low cash), puts
 // ONE of them in front of the player as the "Next stop", spaces them out, and lets Mack take today's safe choice

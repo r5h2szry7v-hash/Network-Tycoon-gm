@@ -357,7 +357,7 @@ function dvRear(id,lean){
 function dvBurst(x,y,col,n){if(rvStill)return;for(let i=0;i<n;i++){const a=Math.random()*6.28,v=80+Math.random()*200;dvParts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-80,g:300,life:0,max:.6+Math.random()*.4,r:2+Math.random()*2.5,c:col,t:Math.random()<.5?'star':'dot'});}dvParts.push({x,y,life:0,max:.5,r:10,c:col,t:'ring'});}
 function dvFly(x,y,sel,kind){const el=rvRoot?.querySelector(sel);if(!el||rvStill)return;const r=el.getBoundingClientRect(),cv=rvCanvas.getBoundingClientRect();dvFlyers.push({x0:x,y0:y,x1:r.left-cv.left+18,y1:r.top-cv.top+r.height/2,t:0,dur:.75,kind,el});}
 // Called by route-view.js.
-function dvOnFind(lot){const g=lot.glint;if(g?.sx!==undefined){dvBurst(g.sx,g.sy,[255,214,90],16);dvFly(g.sx,g.sy,jdOn?'[data-rv-journal]':'[data-rv-chest]','star');}dvDogReact('pooch','hop',{amp:1.2});dvDogReact('mack','hop',{delay:.14,amp:.8});}
+function dvOnFind(lot){const g=lot.glint;if(g?.sx!==undefined){dvBurst(g.sx,g.sy,[255,214,90],16);dvFly(g.sx,g.sy,'[data-rv-journal]','star');}dvDogReact('pooch','hop',{amp:1.2});dvDogReact('mack','hop',{delay:.14,amp:.8});}
 function dvOnAdds(lot){lot.pulse=performance.now();if(lot._bx!==undefined)dvFly(lot._bx,lot._by,'[data-rv-cash]','coin');dvDogReact('pooch','hop',{soft:true,amp:.7});}
 function dvOnFork(){dvDogReact('mack','tilt',{dir:-1});dvDogReact('pooch','tilt',{dir:1,delay:.25});}
 function dvOnForkChosen(){dvDogReact('both','bounce');}

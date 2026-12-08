@@ -158,7 +158,7 @@ function jdClaimLot(s){
 // Called every frame from rvLoop with the distance the truck would move. Returns the distance it may move, slowing
 // down for the stop's lot, and opens the scene once pulled over. Crises pull over right away.
 function jdRoadStep(move){
- if(!jdOn||!game||game.bankrupt||jdSceneStop||ntScreen!=='road')return move;
+ if(!game||game.bankrupt||jdSceneStop||ntScreen!=='road')return move;
  // The director is asked a few times a second, not every frame; drive.js draws the sign from jdNow.
  const t=performance.now();if(t-jdNowAt>250||!jdNow){jdNow=jdCurrent();jdNowAt=t;}const s=jdNow;for(const lot of rvLots.values())if(lot.stopKey&&lot.stopKey!==s?.key)lot.stopKey=null;
  if(!s)return move;const j=jdState(game);if(j.passed?.[s.key]!==undefined)return move;
@@ -188,7 +188,7 @@ function jdCallbackLine(c){
  return ch?`Remember your choice in ${place}? Neighbors noticed.`:`Things are looking up in ${place}.`;
 }
 // Month's end: due callbacks get a lot up the road; passing it shows the ribbon (jdPassCallbacks).
-function jdQueueCallbacks(busy=0){if(!jdOn||!game)return;for(const c of jdDueCallbacks(game,busy)){const at=c.districtId?[...rvLots.values()].filter(l=>l.wy>rvDist+RV_SEG*.9&&l.wy<rvDist+RV_SEG*2.6&&!l.stopKey&&!l.cb).sort((a,b)=>a.wy-b.wy)[0]:null;
+function jdQueueCallbacks(busy=0){if(!game)return;for(const c of jdDueCallbacks(game,busy)){const at=c.districtId?[...rvLots.values()].filter(l=>l.wy>rvDist+RV_SEG*.9&&l.wy<rvDist+RV_SEG*2.6&&!l.stopKey&&!l.cb).sort((a,b)=>a.wy-b.wy)[0]:null;
  const line=jdCallbackLine(c);if(!at){if(c.ribbon)rvRibbon(`💭 ${line}`,c.districtId??null);jdJournal(game,line);continue;}if(at.id!==c.districtId){at.id=c.districtId;at.born=performance.now();}at.cb={line,ribbon:c.ribbon,kind:c.kind,decision:c.decision,fx:c.kind==='rival'?'gone':c.decision==='storm'||c.decision==='failure'?'lights':'party'};}save();}
 // The truck passes a callback lot: ribbon and a line in the Journal.
 function jdPassCallbacks(){for(const lot of rvLots.values())if(lot.cb&&!lot.cb.shown&&lot.wy<rvDist+JD_PULL){lot.cb.shown=true;if(lot.cb.ribbon)rvRibbon(`💭 ${lot.cb.line}`,lot.id);jdJournal(game,lot.cb.line);save();}}

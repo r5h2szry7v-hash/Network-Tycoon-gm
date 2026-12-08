@@ -14,14 +14,12 @@ function dpjRender(){
  const main=rvRoot?.querySelector('.dpj');if(!main)return;
  for(const [id] of dpjTabList){const on=id===dpTab,b=main.querySelector(`[data-dp-tab="${id}"]`),p=main.querySelector(`#dpj-panel-${id}`);b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;b.classList.toggle('on',on);p.hidden=!on;}
  const body=main.querySelector(`[data-dpj-body="${dpTab}"]`);
- body.innerHTML=dpTab==='build'?`${dpSpeedWanted()?dpSpeedCard():''}${dpHoodList()}${dpRegionTile()}${jdOn?'':dpBidTile()}`:dpTab==='crew'?`${dpTeamCard()}${dpRegionsCard(true)}`:`${dpCashCard()}${dpPriceCard()}${dpRegionPriceCard()}${dpLoansCard()}`;
+ body.innerHTML=dpTab==='build'?`${dpSpeedWanted()?dpSpeedCard():''}${dpHoodList()}${dpRegionTile()}`:dpTab==='crew'?`${dpTeamCard()}${dpRegionsCard(true)}`:`${dpCashCard()}${dpPriceCard()}${dpRegionPriceCard()}${dpLoansCard()}`;
 }
 // Opens a tab (from a tap, an arrow key or an old room link) and keeps focus on its button.
 function dpjShowTab(id,focus=false){if(!dpjTabList.some(t=>t[0]===id))return;const changed=dpTab!==id;dpTab=id;dpjRender();if(changed)ntEvent('depot_room',{kind:id});if(focus)rvRoot.querySelector(`[data-dp-tab="${id}"]`)?.focus({preventScroll:true});}
 // Arrow keys move between the tabs (the usual tab pattern).
 function dpjTabKey(e){const t=e.target.closest('[data-dp-tab]');if(!t||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const ids=dpjTabList.map(x=>x[0]),i=ids.indexOf(t.dataset.dpTab),n=e.key==='Home'?0:e.key==='End'?ids.length-1:(i+(e.key==='ArrowRight'?1:-1)+ids.length)%ids.length;dpjShowTab(ids[n],true);}
-// The classic road's territory bid (on the Journey it comes as a stop).
-function dpBidTile(){const b=dpBid();return `<h3 class="dp-h">Grow</h3><button type="button" class="dp-tile${b.ok?'':' off'}" data-dp-fn="bid"><span>${b.done?'🏁':'🎯'}</span><strong>Bid for new neighborhoods</strong><small>${escapeHtml(b.sub)}</small></button>`;}
 // A tile to open the next region when it is ready (both roads).
 function dpRegionTile(){const p=regionReady(game);if(!p)return '';const cost=regionOpenCost(game);return `<h3 class="dp-h">New place</h3><button type="button" class="dp-tile" data-dp-fn="region"><span>${p.icon}</span><strong>Open ${escapeHtml(p.name)}</strong><small>Road over the hill + 4 neighborhoods · ${money(cost)}</small></button>`;}
 function dpSpeedWanted(){return speedWishDistricts(game).some(d=>d.status==='active'&&['meh','sad'].includes(speedMood(d)));}
@@ -80,7 +78,7 @@ html.dark-mode #route-view .dpj-tabs{background:#1b2a32}html.dark-mode #route-vi
 html.dark-mode #route-view .jn{background:#15232b;color:#eef4f5}html.dark-mode #route-view .jn-head{border-color:#2c3f49}html.dark-mode #route-view .jn-x{background:#24363f;border-color:#3a515c;color:#eef4f5}`;document.head.append(st);})();
 // Wrench uses on the Journey besides speeding up a build: half of a repair bill or half of a Tune-Up.
 function jnWrenchActs(d,id){
- if(!jdOn||!((game.shop?.wrenches??0)>0)||game.bankrupt)return [];const out=[],w=game.shop.wrenches,name=byId(id)?.name??'This neighborhood';
+ if(!((game.shop?.wrenches??0)>0)||game.bankrupt)return [];const out=[],w=game.shop.wrenches,name=byId(id)?.name??'This neighborhood';
  if(d.deferredRepair){let c=null;try{c=wrenchRepairCost(game,id);}catch{}if(c!==null)out.push({key:'wfix',label:`🔧 Fix it with a wrench · ${money(c)} (${w} left)`,disabled:game.cash<c,run:()=>{try{game=wrenchRepair(game,id);save();render();rvRibbon(`🔧 ${name} is fixed! A wrench paid half.`);rvRenderTray();if(ntScreen==='depot')dpRender();}catch(e){toast(e.message);}}});}
  const mood=d.status==='active'?speedMood(d):null;if(mood&&mood!=='happy'){let c=null;try{c=Math.round(tuneUpCost(game,id)/2);}catch{}if(c!==null)out.push({key:'wtune',label:`🔧 Tune-Up with a wrench · ${money(c)} (${w} left)`,disabled:!canFundPurchase(c),run:()=>doTuneUp(id,false,true)});}
  return out;

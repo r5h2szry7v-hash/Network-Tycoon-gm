@@ -117,7 +117,7 @@ setTimeout(()=>{if(window.__routeView)window.__routeView.art={vehicles:artVehicl
 // ----- Garage (Company room and the Tycoon Shop): pick which vehicle drives the road ----------------
 function artVehicleName(id){return artVehicles.find(v=>v.id===id)?.name??'Bucket Truck';}
 function showGarage(){
- if(!game)return;const own=game.shop.vehicles??['bucket'],cur=game.shop.vehicle??'bucket',cust=totalCustomers(game),gift=jdOn&&game.experience==='story'&&!game.storyCampaign?.complete;
+ if(!game)return;const own=game.shop.vehicles??['bucket'],cur=game.shop.vehicle??'bucket',cust=totalCustomers(game),gift=game.experience==='story'&&!game.storyCampaign?.complete;
  // Story on the Journey: vehicles are gifts at the end of each act (Gary, Phase 4); free build buys them here.
  const giftAct=id=>JD_ACTS.find(a=>a.reward.includes(id))?.n;
  const cards=artVehicles.map(v=>{const cat=vehicleCatalog.find(x=>x.id===v.id),has=own.includes(v.id),locked=!has&&!gift&&cust<cat.customers;
