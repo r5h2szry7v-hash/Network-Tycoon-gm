@@ -202,9 +202,9 @@ The old chapters stay in their current order, so old saves map straight across:
 | Act | Old chapters kept underneath | Cast | Ends with |
 | --- | --- | --- | --- |
 | 1. First Connections | 1–4 (first connection, 250 customers, four and six neighborhoods) | Rosa (first customer), Lena and Theo (newcomers), Mei (bakery) | first night drive with the town lit; act-end fork; Old Faithful pickup |
-| 2. The Rival | 5–9 (trust 75, second region, two Fast Fiber, ten neighborhoods, 2,000 customers) | the rival gets a name and a face (from `rivalReturnRival`), Hank (storm radar), the Okafors | the rival's first campaign, beaten or survived; Fiber Van |
-| 3. Faster, Farther | 10–14 (third region, six good months, sixteen neighborhoods, 5,000 customers, fourth region) | Dev (streamer), a Speed Wave told through him; first new-region cast | a "fiber moment" party on the road; Cable Rig |
-| 4. The Long Haul | 15–18 (eight Fast Fiber, a year in the black, twenty-four neighborhoods, $5M) | second new-region cast | the finale night drive; Spark EV and Mobile HQ |
+| 2. The Rival | 5–9 (trust 75, second region, one Fast Fiber, ten neighborhoods, 1,500 customers) | the rival gets a name and a face (from `rivalReturnRival`), Hank (storm radar), the Okafors | the rival's first campaign, beaten or survived; Fiber Van |
+| 3. Faster, Farther | 10–14 (third region, six good months, thirteen neighborhoods, 3,000 customers, sixteen neighborhoods) | Dev (streamer), a Speed Wave told through him; first new-region cast | a "fiber moment" party on the road; Cable Rig |
+| 4. The Long Haul | 15–18 (four Fast Fiber, nine good months, twenty neighborhoods, $3M) | second new-region cast | the finale night drive; Spark EV and Mobile HQ |
 
 - In Story mode the act starts the rival: when Act 2 begins, set `rivalReturn.nextMonth` to about 3 months ahead
   (herald first) instead of waiting for month 55. Free build keeps today's timing.
@@ -533,6 +533,38 @@ stop pacing as Story; Phase 5 ships as one PR.
   hands-off end customers 3,958 → 3,338 (they reach new regions later); Balanced hands-off bankruptcies 7 → 7.
 - Gary (2026-12-08): the Casual hands-off drop is acceptable for now; revisit after real play testing.
 
+**Phase 6, Gary decided** (2026-12-08): remove the Classic road, the tray list and Needs you in Phase 6 (no extra
+release first); ease the later Story goals so careful Casual finishes all four acts around month 80–90 and careful
+Balanced reaches Act 4 by about month 120.
+
+**Phase 6 done** (2026-12-08, branch `tune/tycoon-journey-release`):
+- Story goals from chapter 7 on are easier: one Fast Fiber (was 2), 1,500 customers (2,000), 13 neighborhoods (16),
+  3,000 customers (5,000), 16 neighborhoods instead of a fourth region (Mountain stays open to explore), four Fast
+  Fiber (8), nine good months (12), 20 neighborhoods (24), $3M (5M). Neighbors' words, guide steps and the scripted
+  player match. A region's first neighborhood can be built as soon as the region opens (`canBuild`), and the region
+  stop is optional, so saving up for it never blocks a story stop.
+- Story pace (scripted player, careful, 20 games, median month): Casual Act 4 114 (11 of 20 reach it by month 120)
+  → **88 (19 of 20)**; Balanced Act 3 never → **118.5**, Act 4 never → **121.5 (16 of 20 by month 140)**. Act 1 is
+  unchanged (Casual month 27, Balanced 51).
+- Recap: "Here's where you left off" lists the stops you handled and the ones Mack handled, then "Coming up" (the
+  next stop). Stop history keeps each stop's title and icon.
+- First minute (new Story game, `first-choice`): the network choice is on screen 4.2 s after "Start your town", and
+  the first Next stop 10 s in.
+- Analytics: new events `act_complete` (`kind` `act_1`…`act_4`), `region_open` (`kind` `seaside`/`mountain`),
+  `journal_open`, `stop_puzzle` (`kind` `storm`/`detour`, `how` `solved`/`cancel`/`mack`). `road_choice` keeps firing
+  until Gary confirms the GA4 reports have moved to `stop_choice`.
+- Removed: the "Classic road (old)" setting and `?journey=0`, the old tray list, Needs you (`dpComputeNeeds`), the
+  Story One screen, the classic pop-up chain at month end and on load (waiting offers and Speed Waves only come as
+  stops now), the town-mood pop-up and its insights dialog, the classic bid tile. Page 395.8 → 389.1 KB gzip.
+- Targets (interruptions harness, Journey, 100 games per line): never two stops in one week (spacing breaks 0), no
+  stuck stops, stops shown about 6–12 a year (one every 1–2 months), pop-ups about 1 a year (the year plan fork).
+  Balanced careful interruptions 21.6 → 21.7, Casual careful 23.8 → 23.7. Act 1 in real minutes is not measured by a
+  script; at 1× a month takes about 13 s of driving, so Casual's 27 months are about 6 minutes of driving plus stops
+  and Depot time.
+- Tests: the `QA_CLASSIC=1` tests run on the Journey (`cards`, `drive`, `tray`, `pressure`, `townsfolk`, `late-game`
+  now drive on past stops or answer them); `journey-switch` checks the Classic road can't come back; `story2`,
+  `rooms-classic` and `people-classic` are retired.
+
 ## Tag Manager and GA4 to do (Gary, once, after the last phase)
 
 Gary does all of these together when the Journey is finished. Each phase adds its rows here. The GTM file
@@ -547,6 +579,7 @@ every phase.
 | 3 | none (new values only: `stop_shown` kind `intro`, `road_action` kinds `act_1_done` … `act_4_done`, `story_done`, `story_free`, and story `stop_choice` choices) | none |
 | 4 | none (new values only: `depot_room` kinds `build`, `crew`, `money`; `road_action` kind `journal`; `stop_shown` kind `bid`; `stop_choice` choices `borrow`, `money`, `bid`) | none |
 | 5 | none (new values only: `stop_shown` kinds `region`, `sea`, `slide`, `packnews`; `stop_choice` choices `open`, `crews`, `sandbags`, `route`, `long`, `thanks`) | none |
+| 6 | new events `act_complete`, `region_open`, `journal_open`, `stop_puzzle` in the trigger (they reuse `kind` and `how`; no new variables or tag rows) | none |
 
 **Steps when it's time.**
 1. In Tag Manager, open container `GTM-TS2V39LR`. In Chrome, also tick "Inherited access" in the account filter, or

@@ -1,5 +1,5 @@
 """Late-game pressure on the road: The Rival Returns billboards and Speed Wave weather.
-- pressure save: billboards show on the road, the tray item opens the action card, answering takes the billboard
+- pressure save: billboards show on the road, the Next stop chip opens the billboard's stop, answering takes the billboard
   down (cash spent, analytics), the Depot sheet and Rivals card show the campaign; storm clouds over unhappy
   neighborhoods; Reduce Motion keeps the canvas still between week steps.
 - herald save: driving into the next month brings the rumor ribbon and then the campaign start.
@@ -44,13 +44,13 @@ async def main():
             await page.screenshot(path=f'{SHOTS}/pr-storm.png')
         storm = await page.evaluate("()=>{const s=JSON.parse(localStorage.getItem('network-tycoon-prototype-v2'));return s.districts.filter(d=>d.status==='active'&&d.speedWish>=34).length}")
         print('road: billboards', boards0, '| billboard on screen:', seen, '| tray', st['tray'], '| neighborhoods with clouds', storm)
-        ok &= bool(seen) and any('billboards' in t for t in st['tray'])
-        # tray item → action card → answer
+        ok &= bool(seen) and any('billboard' in t for t in st['tray'])
+        # the Next stop chip → the billboard's stop scene → answer it (Journey: stops, not action cards)
         st = await page.evaluate(ST); boards0 = st['rr']['active']['billboards']
-        await page.evaluate("()=>[...document.querySelectorAll('[data-rv-item]')].find(b=>/billboards/.test(b.textContent))?.click()"); await page.wait_for_timeout(300)
-        card = await page.evaluate("()=>({title:document.querySelector('.rv-card strong')?.textContent,acts:[...document.querySelectorAll('.rv-card [data-rv-act]')].map(b=>b.textContent+(b.disabled?' (off)':''))})")
+        await page.evaluate("()=>[...document.querySelectorAll('[data-rv-item]')].find(b=>/billboard/.test(b.textContent))?.click()"); await page.wait_for_timeout(400)
+        card = await page.evaluate("()=>({title:document.getElementById('jd-scene-title')?.textContent,acts:[...document.querySelectorAll('.jd-scene [data-jd-choice]')].map(b=>b.textContent+(b.disabled?' (off)':''))})")
         if shots: await page.screenshot(path=f'{SHOTS}/pr-card.png')
-        await page.evaluate("()=>document.querySelector('.rv-card [data-rv-act=\"0\"]')?.click()"); await page.wait_for_timeout(500)
+        await page.evaluate("()=>[...document.querySelectorAll('.jd-scene [data-jd-choice]')].find(b=>/deal|[Aa]nswer/.test(b.textContent)&&!b.disabled)?.click()"); await page.wait_for_timeout(600)
         st2 = await page.evaluate(ST)
         answered = st2['rr']['active']['answered']; spent = st['cash'] - st2['cash']
         print('answer: card', card, '| answered', answered, '| spent', spent, '| ribbon', st2['ribbon'])
@@ -73,7 +73,7 @@ async def main():
         for i in range(160):
             await page.wait_for_timeout(300); st = await page.evaluate(ST)
             if st['modal']: await page.evaluate("()=>{const c=document.querySelector('#modal-choices .decision-button:not([disabled])');if(c)c.click();else document.getElementById('modal-close').click()}")
-            await page.evaluate("()=>document.querySelector('[data-rv-road=growth]')?.click()")
+            await page.evaluate("()=>{document.querySelector('[data-rv-road=growth]')?.click();document.querySelector('[data-jd-drive]')?.click()}")
             if st['ribbon'] and st['ribbon'] not in seen and '🪧' in st['ribbon']: seen.append(st['ribbon'])
             if st['rr'] and st['rr'].get('active'): break
         if shots: await page.wait_for_timeout(600); await page.screenshot(path=f'{SHOTS}/pr-herald-start.png')

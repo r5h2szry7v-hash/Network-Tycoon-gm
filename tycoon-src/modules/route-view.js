@@ -14,18 +14,11 @@ const rvFindKinds=[
  {id:'cash',icon:'💵',name:'Lost Wallet Reward',grant:s=>{s.cash=Math.round((s.cash+1000)*100)/100;s.challengeProceedsPending=(s.challengeProceedsPending??0)+1000;},line:'You returned a lost wallet. The owner sent $1,000 as thanks.'},
 ];
 let rvCardOpener=null,rvStill=false,rvActive=false,rvRoot=null,rvCanvas=null,rvCtx=null,rvFrame=0,rvLast=0,rvDist=0,rvPaused=false,rvSpeed='relaxed',rvW=0,rvH=0,rvDpr=1;
-let rvLots=new Map(),rvSpot=[],rvFloaters=[],rvFork=null,rvTraySeen=new Map(),rvRibbonTimer=null,rvHintShown=false,rvLastGlintWy=-1e9,rvWeekAnchor=0;
+let rvLots=new Map(),rvSpot=[],rvFloaters=[],rvFork=null,rvRibbonTimer=null,rvHintShown=false,rvLastGlintWy=-1e9,rvWeekAnchor=0;
 try{const p=JSON.parse(localStorage.getItem(RV_PREF_KEY)||'{}');if(rvSpeeds[p.speed])rvSpeed=p.speed;rvHintShown=!!p.hintSeen;}catch{}
-// The Journey (docs/NETWORK-TYCOON-JOURNEY-PLAN.md) is the game since Phase 4. Settings → "Classic road (old)" or
-// ?journey=0 brings back the road from before it for one more release (?journey=1 returns). Kept in the road
-// preferences as `journey` (false = classic). <html data-nt-journey> tells the companion layer.
-let jdOn=true;
-try{const p=JSON.parse(localStorage.getItem(RV_PREF_KEY)||'{}')||{},q=new URLSearchParams(location.search).get('journey');if(q==='1'||q==='0'){p.journey=q==='1';localStorage.setItem(RV_PREF_KEY,JSON.stringify(p));}jdOn=p.journey!==false;}catch{}
-document.documentElement.dataset.ntJourney=jdOn?'1':'0';
-// Turns the Journey on or off from Settings and remembers it.
-function jdSetSwitch(on){jdOn=Boolean(on);document.documentElement.dataset.ntJourney=jdOn?'1':'0';try{const p=JSON.parse(localStorage.getItem(RV_PREF_KEY)||'{}')||{};p.journey=jdOn;localStorage.setItem(RV_PREF_KEY,JSON.stringify(p));}catch{}ntEvent('road_action',{kind:jdOn?'journey_on':'journey_off'});}
-// The Settings row (Game flow section): "Classic road (old)" is the Journey switch turned around.
-function jdSwitchRow(){return `<label class="settings-toggle"><input role="switch" type="checkbox" data-journey-pref ${jdOn?'':'checked'}><span class="settings-toggle-copy"><strong>Classic road (old)</strong><small>The road from before the Journey. It goes away in a later update.</small></span><span class="switch-track" aria-hidden="true"></span></label>`;}
+// The Journey (docs/NETWORK-TYCOON-JOURNEY-PLAN.md) is the game. The Classic road setting went away in Phase 6;
+// a road preference with journey:false from before is ignored. <html data-nt-journey> tells the companion layer.
+document.documentElement.dataset.ntJourney='1';
 // Analytics: road and Depot events go through the game's sendProgress (adds scenario, mode, stage, month).
 function ntEvent(name,extra={}){try{if(game)sendProgress(name,game,extra);}catch{}}
 let dpEnteredAt=0;
@@ -185,7 +178,7 @@ html.dark-mode .rv-bottom{background:#1d2b33;border-color:#2c3f49}html.dark-mode
 function rvBuild(){
  if(rvRoot)return;rvStyle();
  rvRoot=document.createElement('div');rvRoot.id='route-view';rvRoot.className='hidden';rvRoot.setAttribute('aria-label','Route view');
- rvRoot.innerHTML=`<div class="rv-frame" data-screen="road"><header class="rv-top"><button type="button" class="rv-depot" data-rv-depot>🏠 Depot</button><button type="button" class="rv-depot dp-home" data-dp-home aria-haspopup="menu">⌂ Home</button><div class="rv-date"><span data-rv-date>Month 1</span><small data-rv-beat>On the road</small></div><div class="rv-stats"><span data-rv-cash>$0</span><small data-rv-subs>0 customers</small></div></header><div class="dp-home-menu hidden" data-dp-home-menu role="menu"><button type="button" role="menuitem" data-dp-go="tycoon">Tycoon home</button><a role="menuitem" href="/">All games</a><button type="button" role="menuitem" data-dp-go="recap">↺ Recap the last months</button><button type="button" role="menuitem" data-dp-go="settings">⚙ Settings</button></div><div class="rv-scene" data-rv-scene><canvas role="img" aria-label="Your service truck driving past your neighborhoods"></canvas><div class="rv-alt" data-rv-alt role="group" aria-label="On the road now"></div><div class="rv-ribbon hide" data-rv-ribbon role="status"></div></div><main class="dp-screen" data-dp-screen aria-label="Depot"></main><footer class="rv-bottom"><div class="rv-tray" data-rv-tray aria-label="Waiting choices"></div><div class="rv-controls rv-road-only"><button type="button" data-rv-play aria-label="Pause">❚❚</button><button type="button" data-rv-speed>1×</button><span class="rv-chest" data-rv-chest>🧰 0 found</span><button type="button" class="rv-chest rv-journal" data-rv-journal hidden>📔 Journal</button></div><div class="dp-plan dp-only" data-dp-plan aria-live="polite"></div><button type="button" class="dp-drive dp-only" data-dp-drive>🚚 Back on the road</button></footer></div>`;
+ rvRoot.innerHTML=`<div class="rv-frame" data-screen="road"><header class="rv-top"><button type="button" class="rv-depot" data-rv-depot>🏠 Depot</button><button type="button" class="rv-depot dp-home" data-dp-home aria-haspopup="menu">⌂ Home</button><div class="rv-date"><span data-rv-date>Month 1</span><small data-rv-beat>On the road</small></div><div class="rv-stats"><span data-rv-cash>$0</span><small data-rv-subs>0 customers</small></div></header><div class="dp-home-menu hidden" data-dp-home-menu role="menu"><button type="button" role="menuitem" data-dp-go="tycoon">Tycoon home</button><a role="menuitem" href="/">All games</a><button type="button" role="menuitem" data-dp-go="recap">↺ Recap the last months</button><button type="button" role="menuitem" data-dp-go="settings">⚙ Settings</button></div><div class="rv-scene" data-rv-scene><canvas role="img" aria-label="Your service truck driving past your neighborhoods"></canvas><div class="rv-alt" data-rv-alt role="group" aria-label="On the road now"></div><div class="rv-ribbon hide" data-rv-ribbon role="status"></div></div><main class="dp-screen" data-dp-screen aria-label="Depot"></main><footer class="rv-bottom"><div class="rv-tray" data-rv-tray aria-label="Waiting choices"></div><div class="rv-controls rv-road-only"><button type="button" data-rv-play aria-label="Pause">❚❚</button><button type="button" data-rv-speed>1×</button><button type="button" class="rv-chest rv-journal" data-rv-journal>📔 Journal</button></div><div class="dp-plan dp-only" data-dp-plan aria-live="polite"></div><button type="button" class="dp-drive dp-only" data-dp-drive>🚚 Back on the road</button></footer></div>`;
  document.body.append(rvRoot);rvCanvas=rvRoot.querySelector('canvas');rvCtx=rvCanvas.getContext('2d');
  rvRoot.querySelector('[data-rv-depot]').addEventListener('click',()=>ntShow('depot'));
  rvRoot.querySelector('[data-dp-drive]').addEventListener('click',()=>ntShow('road'));
@@ -232,7 +225,7 @@ function rvShowHint(){
  card.querySelector('button').addEventListener('click',()=>{card.remove();rvHintShown=true;rvSavePref();rvPaused=false;rvRenderControls();ntCoachCheck();});
  scene.append(card);card.querySelector('button').focus({preventScroll:true});
 }
-function rvRenderControls(){if(!rvRoot)return;const play=rvRoot.querySelector('[data-rv-play]');play.textContent=rvPaused?'▶':'❚❚';play.setAttribute('aria-label',rvPaused?'Drive':'Pause');rvRoot.querySelector('[data-rv-speed]').textContent=rvSpeeds[rvSpeed].label;rvRoot.querySelector('[data-rv-speed]').setAttribute('aria-label',`Driving speed ${rvSpeeds[rvSpeed].label}. Tap to change.`);const found=game?.routeFinds?.count??0;rvRoot.querySelector('[data-rv-chest]').textContent=`🧰 ${found} found`;rvRoot.querySelector('[data-rv-chest]').hidden=jdOn;rvRoot.querySelector('[data-rv-journal]').hidden=!jdOn;}
+function rvRenderControls(){if(!rvRoot)return;const play=rvRoot.querySelector('[data-rv-play]');play.textContent=rvPaused?'▶':'❚❚';play.setAttribute('aria-label',rvPaused?'Drive':'Pause');rvRoot.querySelector('[data-rv-speed]').textContent=rvSpeeds[rvSpeed].label;rvRoot.querySelector('[data-rv-speed]').setAttribute('aria-label',`Driving speed ${rvSpeeds[rvSpeed].label}. Tap to change.`);}
 function rvWeekNumbers(){const subs0=game.districts.reduce((t,d)=>t+d.subscribers,0),p=weekIndex>0?previewMonth():null;if(!p)return {cash:game.cash,subs:subs0,adds:0};const f=weekIndex/WEEKS_PER_MONTH;return {cash:game.cash+(p.cash-game.cash)*f,subs:Math.round(subs0+(p.subscribers-subs0)*f),adds:[...p.adds.values()].reduce((n,a)=>n+weekShare(a,weekIndex),0)};}
 function rvBeat(){if(game.bankrupt)return 'The company is in trouble';{const t=jdTeaserLine();if(t&&!game.pendingDecision)return t;}if(game.pendingDecision)return 'A choice is waiting for you';const n=rvWeekNumbers(),builds=game.districts.filter(d=>d.status==='building'||d.status==='upgrading').length;if(!weekIndex)return ntScreen==='depot'?`Planning at the depot in ${game.cityName}`:rvCruising()?'⏩ Cruising to opening day':`Driving through ${game.cityName}`;return n.adds>0?`Week ${weekIndex}: +${n.adds.toLocaleString()} neighbor${n.adds===1?'':'s'} joined`:builds?(rvCruising()?`Week ${weekIndex}: ⏩ cruising to opening day`:`Week ${weekIndex}: crews at work in ${builds} neighborhood${builds===1?'':'s'}`):`Week ${weekIndex} in ${game.cityName}`;}
 function rvRenderHud(){
@@ -248,7 +241,6 @@ function ntLeanRender(){
  document.body.classList.remove(...appearanceOptions.palette.map(p=>`palette-${p}`));document.body.classList.add(`palette-${game.uiPalette??'harbor'}`);
  $('game').classList.remove('theme-classic','theme-tropical','theme-mountain');$('game').classList.add(`theme-${game.shop.theme}`);
  renderStoryCampaign();drawMap();dpBadgeHits();
- if(game.pendingPeopleMoodNotices?.length&&!jdOn){clearTimeout(townMoodPopupTimer);townMoodPopupTimer=setTimeout(()=>{townMoodPopupTimer=null;presentPeopleMoodNotice();},0);}
  ntRefreshSoon();
 }
 
@@ -256,7 +248,6 @@ let rvRibbonQueue=[];
 function rvRibbon(text,id=null){if(!rvRoot)return;if(rvRibbonQueue.at(-1)?.text!==text)rvRibbonQueue.push({text,id});if(rvRibbonQueue.length>4)rvRibbonQueue.splice(1,rvRibbonQueue.length-4);if(!rvRibbonTimer)rvNextRibbon();}
 function rvNextRibbon(){const el=rvRoot?.querySelector('[data-rv-ribbon]');if(!el)return;const item=rvRibbonQueue.shift();if(!item){el.classList.add('hide');rvRibbonTimer=null;el.dataset.id='';return;}el.textContent=item.text+(item.id?' ›':'');el.dataset.id=item.id??'';el.classList.toggle('tappable',Boolean(item.id));el.classList.remove('hide');rvRibbonTimer=setTimeout(()=>{el.classList.add('hide');rvRibbonTimer=setTimeout(rvNextRibbon,380);},3200);}
 // ----- Tray: small choices that never stop the truck --------------------------------------
-const rvDecisionLabels={storm:['⚡','Storm damage'],failure:['⚡','Outage'],competitor:['⚔️','Rival moving in'],opportunity:['🤝','Partnership offer'],housing:['🏘️','New homes bid'],contract:['📝','Contract offer'],labor:['👷','Crew shortage'],downturn:['📉','Slow economy'],grant:['🏛️','Grant chance'],crisis:['🚨','Big incident']};
 // ----- The Rival Returns: billboards on the road -----------------------------------------------
 function rrActive(){return game?.rivalReturn?.active??null;}
 function rrBoards(){return rrActive()?.billboards??[];}
@@ -268,72 +259,23 @@ function rrAnswer(id){
   rvRenderTray();rvRenderHud();if(ntScreen==='depot'){dpRender();}}catch(err){toast(err.message);}
 }
 function rrNotice(){
- const n=game?.rivalReturnNotice;if(!n||n.month!==game.month)return null;const rival=(game.rivals??[]).find(r=>r.id===n.rivalId),name=jdOn?jdRivalName(n.rivalId):rival?.name??'A rival';
+ const n=game?.rivalReturnNotice;if(!n||n.month!==game.month)return null;const rival=(game.rivals??[]).find(r=>r.id===n.rivalId),name=jdRivalName(n.rivalId);
  ntEvent('rival_campaign',n.type==='end'?{kind:'end',how:n.standing?'left':'beaten'}:{kind:n.type});
- if(n.type==='herald')return {t:jdOn&&n.count===1?`🪧 Rumor: ${name} is coming to town with cheap flyers. Happy neighborhoods keep rivals out!`:`🪧 Rumor: ${name} is planning a comeback. Happy neighborhoods keep rivals out!`};
- if(n.type==='start')return {t:jdOn&&n.count===1?`🪧 ${name} is here! Billboards are going up. Tap one to answer it.`:`🪧 ${name} is back! Billboards are going up. Tap one to answer it.`,id:n.districtId};
+ if(n.type==='herald')return {t:n.count===1?`🪧 Rumor: ${name} is coming to town with cheap flyers. Happy neighborhoods keep rivals out!`:`🪧 Rumor: ${name} is planning a comeback. Happy neighborhoods keep rivals out!`};
+ if(n.type==='start')return {t:n.count===1?`🪧 ${name} is here! Billboards are going up. Tap one to answer it.`:`🪧 ${name} is back! Billboards are going up. Tap one to answer it.`,id:n.districtId};
  if(n.type==='spread')return {t:`🪧 ${name} billboards spread to ${byId(n.districtId)?.name}.`,id:n.districtId};
- if(n.type==='end')return {t:n.standing?`🪧 ${name} packed up ${jdOn?(n.rivalId==='value'?'her':'his'):'its'} billboards.`:`🎉 You answered every billboard. ${name} gave up!`};
+ if(n.type==='end')return {t:n.standing?`🪧 ${name} packed up ${n.rivalId==='value'?'her':'his'} billboards.`:`🎉 You answered every billboard. ${name} gave up!`};
  return null;
 }
-function rvTrayItems(){
- if(!game)return [];if(jdOn)return jdTrayItems();const items=[],e=game.pendingDecision;
- if(e){const [icon,label]=rvDecisionLabels[e.type]??['❗','Decision'],place=e.districtId?byId(e.districtId)?.name:'';items.push({key:`decision-${e.type}-${e.districtId??''}-${e.id??''}`,kind:'decision',icon,label:place?`${label} · ${place}`:label,deadline:e.type!=='crisis'});}
- if(game.pendingRecruitmentOffer)items.push({key:'recruit',kind:'recruit',icon:'🧑‍💼',label:'Hiring offer',deadline:true});
- if(game.pendingInfrastructureUpgradeOffer)items.push({key:'infra',kind:'infra',icon:'🛠️',label:'Upgrade idea',deadline:true});
- if(game.pendingSpeedWave)items.push({key:`speed-${game.pendingSpeedWave.count}`,kind:'speed',icon:'📶',label:'Speed Wave',deadline:true});
- {const n=tfUnread();if(n.length)items.push({key:`letters-${n.map(l=>l.id).join('-')}`,kind:'letter',icon:'✉️',label:n.length===1?`Letter from ${tfPerson(n[0].who).name}`:`${n.length} letters from neighbors`,deadline:false});}
- if(rrBoards().length)items.push({key:`billboards-${game.rivalReturn.count}`,kind:'billboard',icon:'🪧',label:`${rrRival()?.name??'Rival'} billboards · ${rrBoards().length}`,deadline:false});
- if(game.pendingRecoveryNotices?.length)items.push({key:'recovery',kind:'recovery',icon:'✅',label:'Service restored',deadline:false});
- if(game.pendingAcquisitionReveal)items.push({key:'acq',kind:'acq',icon:'🏢',label:'Company for sale',deadline:false});
- if(game.facilityNotices?.length)items.push({key:'facility',kind:'facility',icon:'🏗️',label:'New place to visit',deadline:false});
- if(document.querySelector('#story-campaign-card [data-story-continue],#story-campaign-card [data-story-next]'))items.push({key:`story-${game.storyCampaign?.chapter??0}`,kind:'story',icon:'📖',label:'Chapter goal reached!',deadline:false});
- if(game.cash<15000&&!game.bankrupt)items.push({key:'cash',kind:'cash',icon:'💵',label:'Cash is low',deadline:false});
- for(const it of items){if(!rvTraySeen.has(it.key))rvTraySeen.set(it.key,{month:game.month,fresh:true});}
- return items;
-}
-function rvWeeksLeft(it){const seen=rvTraySeen.get(it.key);if(!seen)return WEEKS_PER_MONTH;return Math.max(0,(seen.month+1)*WEEKS_PER_MONTH-(game.month*WEEKS_PER_MONTH+weekIndex));}
+function rvTrayItems(){return game?jdTrayItems():[];}
 function rvRenderTray(){
  if(!rvRoot)return;const tray=rvRoot.querySelector('[data-rv-tray]'),items=rvTrayItems();
  if(!items.length){tray.innerHTML=`<span class="rv-tray-empty">${ntScreen==='depot'?'Nothing waiting. Plan away.':'Nothing waiting. Enjoy the drive.'}</span>`;return;}
- tray.innerHTML=items.map(it=>{const seen=rvTraySeen.get(it.key),left=rvWeeksLeft(it),note=it.stop?jdNote(it.stop):it.kind==='story'?(ntScreen==='depot'?'Next chapter is at the top':'Start the next chapter at the depot'):it.kind==='cash'?(ntScreen==='depot'?'Open Money':'Tap to visit the depot'):it.kind==='billboard'?'Neighbors are being tempted away':it.kind==='letter'?'Tap to read':it.deadline?(left>1?`Mack decides in ${left} weeks`:left===1?'Mack decides this week':'Mack decides now'):it.kind==='decision'?'Needs you this month':'Tap when ready';return `<button type="button" class="rv-chip${seen?.fresh?' new':''}" data-rv-item="${escapeHtml(it.key)}"><span aria-hidden="true">${it.icon}</span><strong>${escapeHtml(it.label)}</strong><small>${escapeHtml(note)}</small></button>`;}).join('');
- for(const it of items){const s=rvTraySeen.get(it.key);if(s)s.fresh=false;}
+ tray.innerHTML=items.map(it=>{const note=jdNote(it.stop);return `<button type="button" class="rv-chip" data-rv-item="${escapeHtml(it.key)}"><span aria-hidden="true">${it.icon}</span><strong>${escapeHtml(it.label)}</strong><small>${escapeHtml(note)}</small></button>`;}).join('');
 }
-function rvOpenItem(key){
- if(key.startsWith('jd:')){jdOpen(key);return;}
- const it=rvTrayItems().find(x=>x.key===key);if(!it)return;
- if(it.kind!=='story'&&it.kind!=='cash')ntEvent('road_choice',{kind:it.kind==='decision'?(game.pendingDecision?.type??'decision'):it.kind,how:'player'});
- if(it.kind==='decision')showDecision();
- else if(it.kind==='recruit')presentPendingRecruitmentOffer();
- else if(it.kind==='infra')presentPendingInfrastructureUpgradeOffer();
- else if(it.kind==='speed')presentSpeedWave();
- else if(it.kind==='recovery')showNextRecoveryNotice();
- else if(it.kind==='acq')presentPendingAcquisitionNotice();
- else if(it.kind==='facility')presentNextFacilityNotice();
- else if(it.kind==='letter'){tfShowLetter(tfUnread()[0]);}
- else if(it.kind==='billboard'){const id=rrBoards()[0];if(!id)return;if(ntScreen==='depot')dpOpenDistrict(id);else rvActionCard(id,'billboard');}
- else if(it.kind==='cash'){ntShow('depot');dpOpenRoom('money');}
- else if(it.kind==='story'){ntShow('depot');rvRoot.querySelector('.dp-main').scrollTop=0;}
-}
-// Safe defaults: the cheapest choice that keeps the network running.
-function rvApplyDefaults(){
- if(!game)return [];if(jdOn)return jdApplyDefaults();const notes=[],due=key=>{const s=rvTraySeen.get(key);return !s||s.month<game.month||weekIndex>=WEEKS_PER_MONTH-1;};
- const e=game.pendingDecision;
- if(e&&e.type!=='crisis'&&due(rvTrayItems().find(x=>x.kind==='decision')?.key)){ntEvent('road_choice',{kind:'id' in e?'offer':e.type,how:'mack'});
-  const place=e.districtId?byId(e.districtId)?.name??'town':'town';
-  if('id' in e){game.pendingDecision=null;notes.push('📋 Mack left that offer on your desk at the depot.');}
-  else try{
-   if(e.type==='storm'||e.type==='failure'){try{game=resolveDecision(game,'temporary');notes.push(`🩹 Mack set up a temporary fix in ${place}.`);}catch{game=resolveDecision(game,'ignore');notes.push(`⚠️ Mack put off the repair in ${place}. Service is spotty there.`);}}
-   else if(e.type==='competitor'||e.type==='opportunity'){game=resolveStrategicDecision(game,'hold');notes.push(e.type==='competitor'?`⚔️ Mack held steady against the rival in ${place}.`:`🤝 Mack passed on the partnership in ${place}.`);}
-   else{const act={housing:'pass',contract:'pass',grant:'pass',labor:'delay',downturn:'steady'}[e.type];if(act){const r=resolveWorldEvent(game,act);game=r.state;notes.push(`🐾 Mack took the safe choice on the ${(rvDecisionLabels[e.type]?.[1]??'event').toLowerCase()}.`);}}
-  }catch(err){console.warn('Route default failed',err);}
-  if(game.pendingDecision===e)game.pendingDecision=null;
- }
- if(game.pendingRecruitmentOffer&&due('recruit')){ntEvent('road_choice',{kind:'recruit',how:'mack'});try{const r=resolveRecruitmentOffer(game,false);game=r.state;notes.push('🧑‍💼 Mack said “maybe later” to the hiring offer.');}catch{game.pendingRecruitmentOffer=null;}}
- if(game.pendingInfrastructureUpgradeOffer&&due('infra')){ntEvent('road_choice',{kind:'infra',how:'mack'});try{const r=resolveInfrastructureUpgradeOffer(game,null);game=r.state;notes.push('🛠️ Mack saved the upgrade idea for another day.');}catch{game.pendingInfrastructureUpgradeOffer=null;}}
- if(game.pendingSpeedWave&&due(`speed-${game.pendingSpeedWave.count}`)){ntEvent('road_choice',{kind:'speed',how:'mack'});game.pendingSpeedWave=null;notes.push('📶 Mack waited out the Speed Wave. Some neighbors are grumbling.');}
- return notes;
-}
+function rvOpenItem(key){if(key.startsWith('jd:'))jdOpen(key);}
+// Safe defaults: Mack takes the safe choice on stops left waiting (director.js).
+function rvApplyDefaults(){return game?jdApplyDefaults():[];}
 // ----- Month end hook, called from stepMonth instead of the pop-up chain ------------------
 function rvAfterMonth({completed,highlights,metricNotice}){
  dvOnMonth(Boolean(completed.length||highlights.length||metricNotice));
@@ -343,11 +285,11 @@ function rvAfterMonth({completed,highlights,metricNotice}){
  if(game.pendingDecision?.districtId)rvSpot.push({id:game.pendingDecision.districtId,fx:'alert'});
  const rr=rrNotice();if(rr){msgs.unshift(rr);if(rr.id)rvSpot.push({id:rr.id,fx:'alert'});}
  const tf=tfMonth();if(tf)msgs.push(tf);
- if(jdOn)msgs.splice(0,msgs.length,...jdMonthMessages(game,jdEnv(),{online:completed.map(c=>c.district.id),highlights,rival:rr}));
+ msgs.splice(0,msgs.length,...jdMonthMessages(game,jdEnv(),{online:completed.map(c=>c.district.id),highlights,rival:rr}));
  // The milestone is announced once (it used to come back every month on the road: nothing marked it seen).
  if(metricNotice){game=acknowledgeMetricMilestone(game);save();}
  if(yearReviewDue())rvMakeFork();
- if(jdOn)jdQueueCallbacks(Math.min(2,msgs.length));
+ jdQueueCallbacks(Math.min(2,msgs.length));
  for(const m of msgs.slice(0,2))rvRibbon(m.t,m.id??null);
  rvRenderTray();rvRenderHud();
 }
@@ -366,7 +308,7 @@ function rvLotAt(k){
  let spot=null;const wy=k*RV_LOT_GAP;if(wy>rvDist+rvH*0.4&&rvSpot.length)spot=rvSpot.shift();
  let id=spot?.id;if(!id&&rrBoards().length&&((k%3)+3)%3===0){const near=new Set([1,2,3,4,5].map(j=>rvLots.get(k-j)?.id).filter(Boolean));id=rrBoards().find(b=>!near.has(b));}
  if(!id){const r=rvRegionAt(k),pool=r>=0?ds.slice(r*regionSize,(r+1)*regionSize):ds,near=new Set([1,2,3].map(j=>rvLots.get(k-j)?.id).filter(Boolean));for(let j=0;j<pool.length;j++){const cand=pool[(((k+j)%pool.length)+pool.length)%pool.length].id;if(!near.has(cand)){id=cand;break;}}id??=pool[((k%pool.length)+pool.length)%pool.length].id;}
- let glint=null;const r=rvHash(k*7919+(game.seed??1));if(!spot&&r<0.2&&wy-rvLastGlintWy>RV_SEG*3&&wy>rvDist){glint={kind:jdOn?rvFindKinds[0]:rvFindKinds[Math.floor(rvHash(k*31+5)*rvFindKinds.length)],taken:false,dx:rvHash(k*13)*40-20};rvLastGlintWy=wy;}
+ let glint=null;const r=rvHash(k*7919+(game.seed??1));if(!spot&&r<0.2&&wy-rvLastGlintWy>RV_SEG*3&&wy>rvDist){glint={kind:rvFindKinds[0],taken:false,dx:rvHash(k*13)*40-20};rvLastGlintWy=wy;}
  const lot={k,id,wy,side:k%2?1:-1,fx:spot?.fx??null,glint,born:performance.now()};rvLots.set(k,lot);return lot;
 }
 // ----- Road action cards: tap a neighborhood, badge, rival van or pop-up to act on it ---------
@@ -375,7 +317,7 @@ function rvCardActions(id,focus){
  const d=game.districts.find(x=>x.id===id),tp=byId(id);if(!d||!tp)return null;const acts=[],served=d.status==='active'||d.status==='upgrading';
  const goDepot=()=>{ntShow('depot');dpOpenDistrict(id);};
  if(rrBoards().includes(id)){const cost=billboardAnswerCost(game,id);acts.push({key:'billboard',label:`🪧 Answer the billboard · ${money(cost)}`,primary:true,disabled:!canFundPurchase(cost),run:()=>rrAnswer(id)});}
- if(game.pendingDecision?.districtId===id)acts.push({key:'decide',label:'❗ Decide now',primary:!acts.length,run:()=>jdOn?jdTapStop():showDecision()});
+ if(game.pendingDecision?.districtId===id)acts.push({key:'decide',label:'❗ Decide now',primary:!acts.length,run:()=>jdTapStop()});
  if(d.deferredRepair)acts.push({key:'fix',label:'🛠 Fix it',primary:!acts.length,run:()=>showRepairOptions(id)});
  const rush=rvRushCost(id);if(rush!==null)acts.push({key:'rush',label:`⚡ Rush the repair · ${money(rush)}`,primary:!acts.length,disabled:game.bankrupt||game.cash<rush,run:()=>rvRushOutage(id)});
  const mood=served?speedMood(d):null;if(mood&&mood!=='happy'){let cost=null;try{cost=tuneUpCost(game,id);}catch{}if(cost!==null)acts.push({key:'tuneup',label:`📶 Tune-Up · ${money(cost)}`,primary:!acts.length,disabled:!canFundPurchase(cost),run:()=>doTuneUp(id)});}
@@ -410,17 +352,12 @@ function ntTips(){
  const chapterReady=Boolean(document.querySelector('#story-campaign-card [data-story-continue],#story-campaign-card [data-story-next]'));
  const sheet=dpSheet?.kind==='district'?ds.find(d=>d.id===dpSheet.id):null;
  return [
-  {id:`chapter-road-${game.storyCampaign?.chapter??0}`,when:()=>ntScreen==='road'&&chapterReady&&!jdOn,pup:'Pooch',line:'Chapter goal reached! Stop at the depot to start the next chapter.',target:'[data-rv-depot]'},
   {id:`chapter-depot-${game.storyCampaign?.chapter??0}`,when:()=>ntScreen==='depot'&&chapterReady&&!dpSheet,pup:'Pooch',line:'Here’s your story card. Tap Continue on it to begin the next chapter.',target:'.dp-story'},
   {id:'road-welcome',when:()=>ntScreen==='road'&&!built,pup:'Mack',line:`Welcome to ${game.cityName}! Every month is a drive through town. Let’s stop at the depot and plan our first neighborhood.`,target:'[data-rv-depot]'},
   {id:'depot-map',when:()=>ntScreen==='depot'&&!built&&!dpSheet,pup:'Pooch',line:'This is our town map. Tap a neighborhood to see what it takes to connect it.',target:'.dp-map',top:true},
   {id:'sheet-tech',when:()=>ntScreen==='depot'&&sheet&&sheet.status==='unserved'&&!built,pup:'Mack',line:'Pick a network, then tap Plan. Wide Wireless builds fastest; Coax and Fiber give homes more room.',target:'.dp-techs',top:true},
   {id:'after-build',when:()=>ntScreen==='depot'&&building&&!dpSheet,pup:'Pooch',line:'Crews are on it! Head back on the road and watch them work. Time only moves while you drive.',target:'[data-dp-drive]',top:true},
-  {id:'road-tap',when:()=>!jdOn&&ntScreen==='road'&&built,pup:'Mack',line:'Tap any neighborhood, badge or rival van to act on it right here on the road.',target:'[data-rv-scene]',top:true},
-  {id:'road-tray',when:()=>!jdOn&&ntScreen==='road'&&rvTrayItems().some(x=>x.kind!=='story'&&x.kind!=='cash'),pup:'Pooch',line:jdOn?'Your next stop waits down here. Tap it when you’re ready, or drive past and Mack picks the safe choice.':'Choices wait down here. Skip one and Mack picks the safe option at the end of the month.',target:'[data-rv-tray]',top:true},
-  {id:'road-letter',when:()=>!jdOn&&ntScreen==='road'&&tfUnread().length>0,pup:'Pooch',line:'A neighbor wrote to you! Letters show how people’s lives change with your network. Tap the letter to read it.',target:'[data-rv-tray]',top:true},
-  {id:'road-wave',when:()=>!jdOn&&ntScreen==='road'&&speedWishDistricts(game).some(d=>d.status==='active'),pup:'Mack',line:'A Speed Wave! Clouds mean neighbors want more speed. Tap a cloudy neighborhood for a quick Tune-Up, or switch it to Fast Fiber.',target:'[data-rv-scene]',top:true},   {id:'road-rival',when:()=>!jdOn&&ntScreen==='road'&&(game.rivalReturn?.active?.billboards?.length??0)>0,pup:'Pooch',line:'A rival put up billboards! Tap one to answer it with a neighbor deal. Happy neighborhoods keep billboards out.',target:'[data-rv-scene]',top:true},   {id:'road-online',when:()=>ntScreen==='road'&&online,pup:'Mack',line:'Our first neighbors are online! Watch the windows light up as more homes join each week.',target:null,top:true},
-  {id:'depot-needs',when:()=>ntScreen==='depot'&&!dpSheet&&dpNeeds.length>0&&built,pup:'Pooch',line:jdOn?'“Next stop” shows what’s waiting for you. Tap it when you’re ready.':'“Needs you” shows the most useful things to do right now. Start there when you’re not sure.',target:'.dp-needs',top:true},
+  {id:'depot-needs',when:()=>ntScreen==='depot'&&!dpSheet&&dpNeeds.length>0&&built,pup:'Pooch',line:'“Next stop” shows what’s waiting for you. Tap it when you’re ready.',target:'.dp-needs',top:true},
   {id:'depot-rooms',when:()=>ntScreen==='depot'&&!dpSheet&&online,pup:'Mack',line:'Three tabs hold everything: Build, Crew and Money. The Journal keeps your story. Time stays paused while you look around.',target:'.dpj-tabs',top:true},
  ];
 }
@@ -446,7 +383,7 @@ function rvWeekStep(){
  rcTouch();
  const preview=previewMonth();
  if(weekIndex>=WEEKS_PER_MONTH-1){
-  const notes=rvApplyDefaults();rvTraySeen=new Map([...rvTraySeen].filter(([k])=>rvTrayItems().some(x=>x.key===k)));
+  const notes=rvApplyDefaults();
   if(notes.length){save();rvRibbon(notes[0]);if(notes.length>1)setTimeout(()=>toast(notes.slice(1).join(' ')),900);}
   const before=game.month;stepMonth(false);
   if(game.month===before&&$('modal').classList.contains('hidden')&&!game.bankrupt&&!jdSceneStop){rvPaused=true;rvRibbon('⚠️ This month couldn’t close. The drive is paused so it won’t repeat. Try the depot, then drive again.');}
@@ -469,7 +406,7 @@ function rvLoop(now){
   const target=(game.month*WEEKS_PER_MONTH+weekIndex+1)*RV_SEG,reduce=shouldReduceMotion(),weekMs=rvWeekMs(),rate=RV_SEG/weekMs;
   let move=dt*rate*(reduce?0:1);if(reduce){rvWeekAnchor+=dt;if(rvWeekAnchor>=weekMs){rvWeekAnchor=0;move=target-rvDist;}}
   // The Journey: slow down for the Next stop's signpost and pull over beside it (stops.js).
-  if(jdOn){move=jdRoadStep(move);jdPassCallbacks();}
+  move=jdRoadStep(move);jdPassCallbacks();
   rvDist=Math.min(target,rvDist+move);
   if(rvDist>=target-0.01){rvDist=target;rvWeekStep();}
  }
@@ -480,7 +417,7 @@ function rvLoop(now){
 function rvCollect(lot){const g=lot.glint;if(!g||g.taken)return;g.taken=true;const kind=g.kind;try{kind.grant(game);}catch{}game.routeFinds??={count:0,byKind:{}};game.routeFinds.count++;game.routeFinds.byKind[kind.id]=(game.routeFinds.byKind[kind.id]??0)+1;save();ntEvent('road_find',{kind:kind.id});dvOnFind(lot);rvFloaters.push({x:g.sx,y:g.sy-10,text:`${kind.icon} Found!`,t0:performance.now(),bg:'#fff7c2',col:'#854f0b'});rvRibbon(`${kind.icon} ${kind.name}! ${kind.line}`);rvRenderControls();rvRenderHud();}
 function rvAltSync(){
  const host=rvRoot?.querySelector('[data-rv-alt]');if(!host)return;
- const items=[],next=jdOn?jdNow:null;if(next)items.push({key:`jd:${next.key}`,label:`Next stop: ${next.title}. Open it`,run:()=>jdTapStop()});
+ const items=[],next=jdNow;if(next)items.push({key:`jd:${next.key}`,label:`Next stop: ${next.title}. Open it`,run:()=>jdTapStop()});
  for(const lot of [...rvLots.values()].sort((a,b)=>b.wy-a.wy)){if(!lot.hit||lot.hit.y<0||lot.hit.y+lot.hit.h>rvH)continue;const d=game.districts.find(x=>x.id===lot.id),tp=byId(lot.id);if(!d||!tp)continue;
   const st=dpStatusWord(d),extra=game.pendingDecision?.districtId===lot.id?', a choice is waiting':d.deferredRepair?', needs a repair':'';
   const who=tfPeople.find(p=>p.home===lot.id);items.push({key:`d:${lot.id}`,label:`${tp.name}: ${st}${d.subscribers?`, ${d.subscribers.toLocaleString()} customers`:''}${extra}${who?`, home of ${who.name}`:''}`,run:()=>rvActionCard(lot.id)});
@@ -497,7 +434,7 @@ function rvTap(e){
  if(!rvActive||rcActive)return;const r=rvCanvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
  for(const lot of rvLots.values()){const g=lot.glint;if(!g||g.taken||g.sx===undefined)continue;if(Math.hypot(g.sx-x,g.sy-y)<30){rvCollect(lot);return;}}
  const inside=(r)=>r&&x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
- if(jdOn)for(const lot of rvLots.values())if(inside(lot.signHit)){jdTapStop();return;}
+ for(const lot of rvLots.values())if(inside(lot.signHit)){jdTapStop();return;}
  for(const lot of [...rvLots.values()].sort((a,b)=>a.wy-b.wy))if(inside(lot.board)){rvActionCard(lot.id,'billboard');return;}
  for(const lot of [...rvLots.values()].sort((a,b)=>a.wy-b.wy))if(inside(lot.van)){rvActionCard(lot.id,'rival');return;}
  const now=performance.now();for(const f of rvFloaters){const a=(now-f.t0)/1600,fy=f.y-(rvStill?0:a*30);if(f.lot&&Math.abs(x-f.x)<34&&Math.abs(y-fy)<18){rvActionCard(f.lot.id);return;}}
@@ -556,27 +493,10 @@ function dpRegionsCard(noPrice=false){
   ${noPrice?'':`<div class="dp-seg dp-seg-sm" role="group" aria-label="Region ${r+1} prices">${['value','standard','premium'].map(t=>`<button type="button" data-dp-rprice="${r}:${t}" class="${price===t?'on':''}" aria-pressed="${price===t}">${dpPriceNames[t]}</button>`).join('')}</div>`}
   <div class="dp-toggles"><button type="button" class="dp-toggle${mgr?' on':''}" data-dp-mgr="${r}" aria-pressed="${mgr}">🧑‍💼 Manager ${mgr?'on':'off'}<small>${mgr?`${money(regionManagerSalary)}/mo`:`${money(regionManagerOnboarding)} to appoint`}</small></button>${crews?`<button type="button" class="dp-toggle${crew?' on':''}" data-dp-crew="${r}" aria-pressed="${crew}">🛠️ Service crew ${crew?'on':'off'}<small>${money(regionalMaintenanceCrewMonthlyQuote(game,r))}/mo</small></button>`:`<span class="dp-toggle dp-locked">🔒 Service crews<small>At 3 regions</small></span>`}</div></div>`;}).join('')}</section>`;
 }
-const dpAlertIcons={competitor:'⚔️',opportunity:'🤝',housing:'🏘️',contract:'📝',labor:'👷',downturn:'📉',grant:'🏛️',storm:'⚡',failure:'⚡'};
-// ----- Needs you: the top things worth doing right now ----------------------------------------
-function dpComputeNeeds(){
- if(jdOn)return jdNeeds();
- const out=[],push=x=>out.push(x),ds=game.districts;
- const tray=rvTrayItems().filter(x=>x.kind!=='cash'&&x.kind!=='letter');
- for(const it of tray)push({icon:it.icon,title:it.label,tone:it.kind==='story'?'good':it.kind==='billboard'?'bad':'gold',detail:it.kind==='story'?'Start the next chapter':it.kind==='billboard'?'Answer them with a neighbor deal':'Waiting for your choice',go:()=>it.kind==='story'?rvRoot.querySelector('.dp-main').scrollTo({top:0,behavior:'smooth'}):rvOpenItem(it.key)});
- const broken=ds.find(d=>d.deferredRepair||((d.outageMonths??0)>0&&d.status==='active'));if(broken)push({tone:'bad',icon:'🔧',title:`Fix ${byId(broken.id)?.name}`,detail:'Service is spotty and neighbors are leaving',go:()=>dpOpenDistrict(broken.id)});
- if(game.cash<15000&&!game.bankrupt)push({tone:'bad',icon:'💵',title:'Cash is low',detail:`${money(game.cash)} left · check prices or borrow`,go:()=>dpOpenRoom('money')});
- const need=staffNeeded(game);if((game.staff??0)<need)push({icon:'👷',title:`Hire ${need-game.staff} engineer${need-game.staff===1?'':'s'}`,detail:'Your team is stretched thin',go:()=>dpOpenRoom('people')});
- const sad=speedWishDistricts(game).filter(d=>d.status==='active'&&speedMood(d)==='sad');if(sad.length)push({tone:'bad',icon:'📶',title:`${sad.length} neighborhood${sad.length===1?' wants':'s want'} more speed`,detail:'They’re losing customers · a Tune-Up fixes it',go:()=>showSpeedDesk()});
- const urgent=(game.boardAlerts??[]).find(a=>game.month-(a.createdMonth??game.month)>=5);if(urgent)push({icon:dpAlertIcons[urgent.type]??'⚑',title:urgent.title,detail:'Last month to decide',go:()=>openBoardAlert(urgent.id)});
- const full=ds.find(d=>d.status==='active'&&d.capacity>0&&d.subscribers/d.capacity>=.88&&d.capacity<(byId(d.id)?.premises??0));if(full)push({icon:'📦',title:`${byId(full.id)?.name} is almost full`,detail:'Add room so more neighbors can join',go:()=>dpOpenDistrict(full.id)});
- const busy=ds.some(d=>d.status==='building');if(!busy){const cands=ds.filter(d=>d.status==='unserved').map(d=>({d,cost:projectCost(game,d.id,'wireless')})).filter(x=>x.cost<=game.cash*.8).sort((a,b)=>a.cost-b.cost);if(cands.length){const pick=cands[0].d;push({tone:'good',icon:'🏗️',title:`Ready to build: ${byId(pick.id)?.name}`,detail:`From ${money(cands[0].cost)} · no crews are busy right now`,go:()=>dpOpenDistrict(pick.id)});}}
- const story=(game.communityStories??[]).find(x=>x.status==='pending');if(story)push({tone:'good',icon:'🏘️',title:'Town Hall invitation',detail:`${story.resident??'A neighbor'} would like a word`,go:()=>showCommunityStories()});
- if(out.length<3&&tfUnread().length){const n=tfUnread();out.push({tone:'good',icon:'✉️',title:n.length===1?`Letter from ${tfPerson(n[0].who).name}`:`${n.length} letters from neighbors`,detail:'From the people you serve',go:()=>tfShowLetter(n[0])});}
- return out.slice(0,3);
-}
+// ----- Next stop: the Depot shows the one stop waiting (it was Needs you before the Journey) -----
 function dpRenderNeeds(){
- dpNeeds=dpComputeNeeds();const host=rvRoot.querySelector('[data-dp-needs]');
- host.innerHTML=dpNeeds.length?`<h2 class="dp-sec">${jdOn?'Next stop':'Needs you'}</h2>${dpNeeds.map((n,i)=>`<button type="button" class="dp-need tone-${n.tone??'gold'}" data-dp-need="${i}"><span aria-hidden="true">${n.icon}</span><span><strong>${escapeHtml(n.title)}</strong><small>${escapeHtml(n.detail)}</small></span><b>›</b></button>`).join('')}`:`<p class="dp-allclear">😊 Nothing needs you right now. Plan ahead or hit the road.</p>`;
+ dpNeeds=jdNeeds();const host=rvRoot.querySelector('[data-dp-needs]');
+ host.innerHTML=dpNeeds.length?`<h2 class="dp-sec">Next stop</h2>${dpNeeds.map((n,i)=>`<button type="button" class="dp-need tone-${n.tone??'gold'}" data-dp-need="${i}"><span aria-hidden="true">${n.icon}</span><span><strong>${escapeHtml(n.title)}</strong><small>${escapeHtml(n.detail)}</small></span><b>›</b></button>`).join('')}`:`<p class="dp-allclear">😊 Nothing needs you right now. Plan ahead or hit the road.</p>`;
 }
 // ----- Map bar: views and regions under the map -----------------------------------------------
 function dpRenderMapBar(){
@@ -704,4 +624,4 @@ function dpClick(e){
  if(modalEl)new MutationObserver(()=>{if(modalEl.classList.contains('hidden')){if(ntScreen==='depot'){dpRender();rvRenderHud();rvRenderTray();}setTimeout(ntCoachCheck,50);}else ntCoachHide();}).observe(modalEl,{attributes:true,attributeFilter:['class']});
  if(game&&!gameEl.classList.contains('hidden'))setTimeout(ntOpen,0);
 })();
-window.__routeView={journey:()=>jdOn,callbackLot:()=>{const l=[...rvLots.values()].find(x=>x.cb&&!x.cb.shown);return l?{id:l.id,ahead:Math.round(l.wy-rvDist),line:l.cb.line,ribbon:l.cb.ribbon}:null},scene:()=>jdSceneStop?{kind:jdSceneStop.kind,lane:jdSceneStop.lane,key:jdSceneStop.key,choices:jdSceneStop.info.choices.map(c=>({label:c.label,cost:c.cost,mack:Boolean(c.mack),disabled:Boolean(c.disabled)})),mackDrive:jdSceneStop.info.mackDrive}:null,stopLot:()=>{const l=[...rvLots.values()].find(x=>x.stopKey);return l?{key:l.stopKey,ahead:Math.round(l.wy-rvDist),sign:l.signHit?{x:Math.round(l.signHit.x),y:Math.round(l.signHit.y),w:Math.round(l.signHit.w),h:Math.round(l.signHit.h)}:null,scene:Boolean(jdSceneStop)}:null},stops:()=>game?.journey?JSON.parse(JSON.stringify(game.journey)):null,card:(id,f)=>rvActionCard(id,f),lots:()=>[...rvLots.values()].filter(l=>l.hit&&l.hit.y>0&&l.hit.y+l.hit.h<rvH).map(l=>({id:l.id,x:l.hit.x+l.hit.w/2,y:l.hit.y+l.hit.h/2,van:l.van?{x:l.van.x+l.van.w/2,y:l.van.y+l.van.h/2}:null})),glints:()=>[...rvLots.values()].filter(l=>l.glint&&!l.glint.taken&&l.glint.sx!==undefined&&l.glint.sy>40&&l.glint.sy<rvH-20).map(l=>({x:l.glint.sx,y:l.glint.sy,kind:l.glint.kind.id}))};
+window.__routeView={journey:()=>true,callbackLot:()=>{const l=[...rvLots.values()].find(x=>x.cb&&!x.cb.shown);return l?{id:l.id,ahead:Math.round(l.wy-rvDist),line:l.cb.line,ribbon:l.cb.ribbon}:null},scene:()=>jdSceneStop?{kind:jdSceneStop.kind,lane:jdSceneStop.lane,key:jdSceneStop.key,choices:jdSceneStop.info.choices.map(c=>({label:c.label,cost:c.cost,mack:Boolean(c.mack),disabled:Boolean(c.disabled)})),mackDrive:jdSceneStop.info.mackDrive}:null,stopLot:()=>{const l=[...rvLots.values()].find(x=>x.stopKey);return l?{key:l.stopKey,ahead:Math.round(l.wy-rvDist),sign:l.signHit?{x:Math.round(l.signHit.x),y:Math.round(l.signHit.y),w:Math.round(l.signHit.w),h:Math.round(l.signHit.h)}:null,scene:Boolean(jdSceneStop)}:null},stops:()=>game?.journey?JSON.parse(JSON.stringify(game.journey)):null,card:(id,f)=>rvActionCard(id,f),lots:()=>[...rvLots.values()].filter(l=>l.hit&&l.hit.y>0&&l.hit.y+l.hit.h<rvH).map(l=>({id:l.id,x:l.hit.x+l.hit.w/2,y:l.hit.y+l.hit.h/2,van:l.van?{x:l.van.x+l.van.w/2,y:l.van.y+l.van.h/2}:null})),glints:()=>[...rvLots.values()].filter(l=>l.glint&&!l.glint.taken&&l.glint.sx!==undefined&&l.glint.sy>40&&l.glint.sy<rvH-20).map(l=>({x:l.glint.sx,y:l.glint.sy,kind:l.glint.kind.id}))};

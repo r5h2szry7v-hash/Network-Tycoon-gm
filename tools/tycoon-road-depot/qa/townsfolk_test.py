@@ -1,7 +1,7 @@
 """Townsfolk: named neighbors, their letters and life stages.
-1. New Story game: build the first neighborhood; when it comes online Rosa's thank-you letter lands in the tray.
-2. Mid-game town ('tf'): a trouble letter with a Fix-it button arrives; the card reads aloud as a dialog,
-   Escape closes it; Thanks marks it read; the Neighbors card in People lists who you've met.
+1. New Story game: build the first neighborhood; when it comes online Rosa's thanks comes as a stop on the road.
+2. Mid-game town ('tf'): a trouble letter comes as a stop with a Fix-it choice; focus is in the scene, Escape closes
+   it; the Neighbors card in the Journal lists who you've met. (Journey Phase 6: letters are stops, not tray items.)
 3. A save from before townsfolk ('tfold') stays quiet for the first months after load.
 usage: python3 townsfolk_test.py [--shots]"""
 import asyncio, sys, json
@@ -11,10 +11,17 @@ KEY = 'network-tycoon-prototype-v2'
 ST = "()=>{const s=JSON.parse(localStorage.getItem('network-tycoon-prototype-v2')||'null');const r=document.getElementById('route-view');return {month:s?.month,tf:s?.townsfolk?{letters:s.townsfolk.letters,quiet:s.townsfolk.quietUntil,stages:Object.fromEntries(Object.entries(s.townsfolk.people).map(([k,v])=>[k,v.stage]))}:null,tray:r?[...r.querySelectorAll('.rv-chip strong')].map(e=>e.textContent):[],letter:document.querySelector('.rv-letter')?{from:document.querySelector('.rv-letter strong').textContent,text:document.querySelector('.rv-letter-text').textContent,acts:[...document.querySelectorAll('.rv-letter .rv-card-acts button')].map(b=>b.textContent)}:null,modal:document.getElementById('modal').classList.contains('hidden')?null:document.getElementById('modal-title').textContent,coach:document.querySelector('.nt-coach p')?.textContent}}"
 CLOSE = "()=>{for(let i=0;i<4;i++){if(document.getElementById('modal').classList.contains('hidden'))break;document.getElementById('modal-close').click()}}"
 
-async def drive_until(page, cond, limit=120):
+# The open stop scene (Journey): its title, words and choices.
+SCENE = "()=>{const e=document.querySelector('.jd-scene');return e?{title:document.getElementById('jd-scene-title')?.textContent,text:e.innerText,choices:[...e.querySelectorAll('[data-jd-choice]')].map(b=>b.textContent),focus:e.contains(document.activeElement)}:null}"
+DRIVE_ON = "()=>document.querySelector('[data-jd-drive]')?.click()"
+
+# Drives until cond(state) holds; a stop scene that pull_over(scene) does not want is driven past.
+async def drive_until(page, cond, limit=120, pull_over=None):
     st = None
     for i in range(limit):
-        await page.wait_for_timeout(300); st = await page.evaluate(ST)
+        await page.wait_for_timeout(300); st = await page.evaluate(ST); st['scene'] = await page.evaluate(SCENE)
+        if st['scene'] and pull_over and pull_over(st['scene']): return st
+        if st['scene']: await page.evaluate(DRIVE_ON); continue
         if st['modal']: await page.evaluate("()=>{const c=document.querySelector('#modal-choices .decision-button:not([disabled])');if(c)c.click();else document.getElementById('modal-close').click()}")
         await page.evaluate("()=>{document.querySelector('[data-rv-road=growth]')?.click()}")
         if st['coach'] and 'neighbor wrote' not in (st['coach'] or ''): await page.evaluate("()=>document.querySelector('.nt-coach button')?.click()")
@@ -43,40 +50,30 @@ async def main():
             await page.wait_for_timeout(500)
         await page.evaluate("()=>{document.querySelector('[data-dp-close]')?.click();document.querySelector('.nt-coach button')?.click()}")
         await page.evaluate("()=>document.querySelector('[data-dp-drive]').click()")
-        st = await drive_until(page, lambda s: any('Letter' in t for t in s['tray']))
-        coach = st['coach']
-        if shots: await page.screenshot(path=f'{SHOTS}/tf-first-letter-tray.png')
-        await page.evaluate("()=>document.querySelector('.nt-coach button')?.click()")
-        await page.evaluate("()=>[...document.querySelectorAll('[data-rv-item]')].find(b=>/Letter/.test(b.textContent))?.click()"); await page.wait_for_timeout(300)
-        st2 = await page.evaluate(ST)
+        rosa = lambda sc: 'Rosa' in sc['text'] and 'It worked' in sc['text']
+        st = await drive_until(page, lambda s: False, 200, rosa)
         if shots: await page.screenshot(path=f'{SHOTS}/tf-first-letter.png')
-        print('new game: month', st['month'], '| tray', st['tray'], '| letter', st2['letter'], '| guide', coach)
-        ok &= bool(st2['letter']) and 'Rosa' in st2['letter']['from'] and st2['letter']['text'].startswith('It worked')
-        await page.evaluate("()=>document.querySelector('[data-tf-thanks]').click()"); await page.wait_for_timeout(300)
-        st3 = await page.evaluate(ST); print('  after thanks: tray', st3['tray'], '| letter open', bool(st3['letter']), '| console', logs or 'clean')
-        ok &= not st3['letter'] and not any('Letter' in t for t in st3['tray']) and not logs
+        letter = next((l for l in (st['tf'] or {}).get('letters', []) if l['who'] == 'rosa'), None)
+        print('new game: month', st['month'], '| scene', st['scene'] and st['scene']['title'], '| letter', letter and letter['kind'])
+        ok &= bool(st['scene']) and rosa(st['scene']) and bool(letter)
+        await page.evaluate("()=>document.querySelector('[data-jd-choice]:not([disabled])')?.click()"); await page.wait_for_timeout(600)
+        st3 = await page.evaluate(ST); print('  after the choice: scene open', bool(await page.evaluate(SCENE)), '| console', logs or 'clean')
+        ok &= not await page.evaluate(SCENE) and not logs
         await page.close()
         # 2. mid-game town
         page = await ctx.new_page(); logs = []; watch(page, logs)
         await page.add_init_script("if(!sessionStorage.getItem('q')){sessionStorage.setItem('q',1);localStorage.setItem(%s,%s);localStorage.setItem('network-tycoon-route-view-v1',JSON.stringify({speed:'quick',hintSeen:true}))}" % (json.dumps(KEY), json.dumps(saves['tf'])))
         await page.goto(BASE + '/tycoon/', wait_until='load'); await page.wait_for_timeout(1500)
         await page.evaluate("()=>document.getElementById('resume-game').click()"); await page.wait_for_timeout(1200); await page.evaluate(CLOSE)
-        st = await drive_until(page, lambda s: bool(s['tf'] and s['tf']['letters']))
-        await page.evaluate("()=>document.querySelector('[data-rv-play]').click()")
-        await page.evaluate("()=>[...document.querySelectorAll('[data-rv-item]')].find(b=>/[Ll]etter/.test(b.textContent))?.click()"); await page.wait_for_timeout(300)
-        st2 = await page.evaluate(ST); focus = await page.evaluate("()=>!!document.activeElement?.closest('.rv-letter')")
+        fixit = lambda sc: any('Fix it' in c for c in sc['choices'])
+        st = await drive_until(page, lambda s: False, 200, fixit)
         if shots: await page.screenshot(path=f'{SHOTS}/tf-trouble-letter.png')
-        print('mid-game: first letter', st['tf']['letters'], '| card', st2['letter'], '| focus in card', focus)
-        ok &= bool(st2['letter']) and any('Fix it' in a for a in st2['letter']['acts']) and focus
-        await page.keyboard.press('Escape'); await page.wait_for_timeout(200)
-        esc = await page.evaluate("()=>!document.querySelector('.rv-letter')")
-        await page.evaluate("()=>[...document.querySelectorAll('[data-rv-item]')].find(b=>/[Ll]etter/.test(b.textContent))?.click()"); await page.wait_for_timeout(200)
-        await page.evaluate("()=>document.querySelector('[data-tf-act]')?.click()"); await page.wait_for_timeout(500)
-        fix = await page.evaluate("()=>document.getElementById('modal').classList.contains('hidden')?null:document.getElementById('modal-title').textContent")
-        await page.evaluate(CLOSE)
-        print('  Escape closes', esc, '| Fix it opens', fix)
-        ok &= esc and bool(fix)
-        await page.evaluate("()=>document.querySelector('[data-rv-play]').click()")
+        print('mid-game: letters', st['tf'] and st['tf']['letters'], '| stop', st['scene'] and st['scene']['title'], '| choices', st['scene'] and st['scene']['choices'], '| focus in scene', st['scene'] and st['scene']['focus'])
+        ok &= bool(st['scene']) and fixit(st['scene']) and st['scene']['focus']
+        await page.keyboard.press('Escape'); await page.wait_for_timeout(300)
+        esc = not await page.evaluate(SCENE)
+        print('  Escape closes', esc)
+        ok &= esc
         st = await drive_until(page, lambda s: len(s['tf']['letters']) >= 2, 160)
         await page.evaluate("()=>document.querySelector('[data-rv-depot]').click()"); await page.wait_for_timeout(500)
         await page.evaluate("()=>document.querySelector('[data-dp-journal]').click()"); await page.wait_for_timeout(300)

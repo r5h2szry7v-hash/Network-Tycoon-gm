@@ -89,7 +89,7 @@ function jdSceneInfo(s){
 }
 // Opens the stop scene for the active stop (pulled over, or tapped on the tray, sign or screen-reader list).
 function jdShowScene(s){
- if(!s||ntScreen!=='road')return;jdCloseScene(false);jdPz=null;rvCloseCard();tfCloseLetter();
+ if(!s||ntScreen!=='road')return;jdCloseScene(false);jdPuzzleCancel();rvCloseCard();tfCloseLetter();
  const info=jdSceneInfo(s),j=jdState(game),tip=jdTip(s,{letter:'letter',speed:'speed',rival:'rival',intro:'intro'}[s.kind],info.mackDrive||s.lane==='urgent');j.opened=s.key;jdSceneStop={...s,info};
  jdSceneOpener=document.activeElement&&document.activeElement!==document.body?document.activeElement:null;
  const el=document.createElement('div');el.className='jd-scene';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','jd-scene-title');el.tabIndex=-1;
@@ -98,7 +98,7 @@ function jdShowScene(s){
  ${info.line?`<p class="jd-line">${escapeHtml(info.line)}</p>`:''}${info.goal?`<div class="jd-goal"><span><b>🎯 ${escapeHtml(info.goal.text)}</b><small>${info.goal.value.toLocaleString('en-US')} of ${info.goal.target.toLocaleString('en-US')}</small></span><i role="progressbar" aria-label="Goal progress" aria-valuemin="0" aria-valuemax="${info.goal.target}" aria-valuenow="${info.goal.value}"><b style="width:${Math.round(info.goal.value/info.goal.target*100)}%"></b></i></div>`:''}${tip?`<p class="jd-tip"><img src="${ntPups.Mack}" alt="" width="22" height="22"><span><b>Mack’s tip:</b> ${escapeHtml(tip)}</span></p>`:''}${info.heading?`<p class="jd-ask">${escapeHtml(info.heading)}</p>`:''}${info.quotes.map(q=>`<p class="jd-quote">${q.who?tfFace(q.who,22):''}<span>${escapeHtml(q.t)}</span></p>`).join('')}
  <div class="jd-choices">${info.choices.map((c,i)=>`<button type="button" data-jd-choice="${i}"${c.disabled?' disabled':''}><span><strong>${escapeHtml(c.label)}</strong>${c.effect?`<small>${escapeHtml(c.effect)}</small>`:''}</span>${cost(c)}${c.mack?'<em>🐾 Mack’s pick</em>':''}</button>`).join('')}</div>
  <button type="button" class="jd-drive" data-jd-drive>${escapeHtml(info.driveLabel)}${info.mackDrive?'<em>🐾 Mack’s pick</em>':''}</button>`;
- el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();if(jdPz){jdPz=null;jdShowScene(s);}else jdDriveOn();}else if(e.key==='Tab'){const f=[...el.querySelectorAll('button:not([disabled])')];if(!f.length)return;const a=f.indexOf(document.activeElement);if(e.shiftKey&&a<=0){e.preventDefault();f.at(-1).focus();}else if(!e.shiftKey&&a===f.length-1){e.preventDefault();f[0].focus();}}});
+ el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();if(jdPz){jdPuzzleCancel();jdShowScene(s);}else jdDriveOn();}else if(e.key==='Tab'){const f=[...el.querySelectorAll('button:not([disabled])')];if(!f.length)return;const a=f.indexOf(document.activeElement);if(e.shiftKey&&a<=0){e.preventDefault();f.at(-1).focus();}else if(!e.shiftKey&&a===f.length-1){e.preventDefault();f[0].focus();}}});
  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.hasAttribute('data-jd-drive')){jdDriveOn();return;}if(b.closest('.jd-puzzle')){jdPuzzleTap(el,s,b);return;}const c=info.choices[Number(b.dataset.jdChoice)];if(c?.puzzle){jdPuzzleOpen(el,s,c);return;}if(c)jdChoose(s,c);});
  rvRoot.querySelector('.rv-frame').append(el);(el.querySelector('.jd-choices button:not([disabled])')??el.querySelector('[data-jd-drive]')).focus({preventScroll:true});
 }
@@ -122,15 +122,17 @@ function jdPuzzleDraw(el,keep,say=''){
 // A tap inside a puzzle: pick or unpick a place, add a cable piece (tapping the last one takes it back), Undo, Back, or go.
 function jdPuzzleTap(el,s,b){
  const z=jdPz,ds=b.dataset;if(!z)return;
- if(ds.jdPz==='back'){jdPz=null;jdShowScene(s);return;}
+ if(ds.jdPz==='back'){jdPuzzleCancel();jdShowScene(s);return;}
  if(ds.jdPz==='undo'){z.picks.pop();jdPuzzleDraw(el,null);(el.querySelector('[data-jd-pz="undo"]:not([disabled])')??el.querySelector('[data-jd-pz="back"]'))?.focus({preventScroll:true});return;}
- if(ds.jdPz==='go'){const picks=[...z.picks],c=z.c;jdPz=null;jdChoose(s,{...c,run:z.kind==='storm'?()=>{game=shelterStorm(game,picks);save();render();rvRibbon(`👥 Your crews are ready at ${picks.map(id=>byId(id)?.name).join(' and ')}.`);}:()=>{game=fixSlide(game,picks);save();render();rvRibbon(`🔌 ${byId(s.districtId)?.name??'They'} ${byId(s.districtId)?'is':'are'} back online!`);}});return;}
+ if(ds.jdPz==='go'){const picks=[...z.picks],c=z.c;jdPz=null;ntEvent('stop_puzzle',{kind:z.kind,how:'solved'});jdChoose(s,{...c,run:z.kind==='storm'?()=>{game=shelterStorm(game,picks);save();render();rvRibbon(`👥 Your crews are ready at ${picks.map(id=>byId(id)?.name).join(' and ')}.`);}:()=>{game=fixSlide(game,picks);save();render();rvRibbon(`🔌 ${byId(s.districtId)?.name??'They'} ${byId(s.districtId)?'is':'are'} back online!`);}});return;}
  if(ds.jdStorm){const id=ds.jdStorm,i=z.picks.indexOf(id);let say='';if(i>=0)z.picks.splice(i,1);else if(z.picks.length<2)z.picks.push(id);else say='Both crews are busy. Tap a place again to call its crew back.';jdPuzzleDraw(el,`[data-jd-storm="${id}"]`,say);return;}
  if(ds.jdCell!==undefined){const g=detourGrid(game.slide.seed),c=Number(ds.jdCell),at=z.picks.at(-1)??g.start;let say='';
   if(c===at&&z.picks.length)z.picks.pop();else if(z.picks.includes(c))say='The cable already goes there. Tap its end to take a piece back.';else if(at===g.end)say='The cable is home! Lay it, or Undo to try another way.';
   else if(c-at===g.w||at-c===g.w||(Math.abs(c-at)===1&&Math.floor(c/g.w)===Math.floor(at/g.w)))z.picks.push(c);else say='Pick a square right next to the end of the cable.';
   jdPuzzleDraw(el,`[data-jd-cell="${c}"]`,say);}
 }
+// The player backed out of a puzzle (Back, Escape, or the sheet closed under it): report it once.
+function jdPuzzleCancel(){if(jdPz)ntEvent('stop_puzzle',{kind:jdPz.kind,how:'cancel'});jdPz=null;}
 // Closes the sheet; focus goes back to where it was (the tray chip, the sign's list item, or the play button).
 function jdCloseScene(restore=true){const el=rvRoot?.querySelector('.jd-scene');if(!el)return;const had=el.contains(document.activeElement);el.remove();jdSceneStop=null;if(restore&&had&&ntScreen==='road')(jdSceneOpener?.isConnected?jdSceneOpener:rvRoot.querySelector('[data-rv-play]'))?.focus({preventScroll:true});jdSceneOpener=null;}
 // A choice: remember it (for the callback and stop_choice), close the sheet, run today's code for it.
@@ -156,7 +158,7 @@ function jdClaimLot(s){
 // Called every frame from rvLoop with the distance the truck would move. Returns the distance it may move, slowing
 // down for the stop's lot, and opens the scene once pulled over. Crises pull over right away.
 function jdRoadStep(move){
- if(!jdOn||!game||game.bankrupt||jdSceneStop||ntScreen!=='road')return move;
+ if(!game||game.bankrupt||jdSceneStop||ntScreen!=='road')return move;
  // The director is asked a few times a second, not every frame; drive.js draws the sign from jdNow.
  const t=performance.now();if(t-jdNowAt>250||!jdNow){jdNow=jdCurrent();jdNowAt=t;}const s=jdNow;for(const lot of rvLots.values())if(lot.stopKey&&lot.stopKey!==s?.key)lot.stopKey=null;
  if(!s)return move;const j=jdState(game);if(j.passed?.[s.key]!==undefined)return move;
@@ -186,7 +188,7 @@ function jdCallbackLine(c){
  return ch?`Remember your choice in ${place}? Neighbors noticed.`:`Things are looking up in ${place}.`;
 }
 // Month's end: due callbacks get a lot up the road; passing it shows the ribbon (jdPassCallbacks).
-function jdQueueCallbacks(busy=0){if(!jdOn||!game)return;for(const c of jdDueCallbacks(game,busy)){const at=c.districtId?[...rvLots.values()].filter(l=>l.wy>rvDist+RV_SEG*.9&&l.wy<rvDist+RV_SEG*2.6&&!l.stopKey&&!l.cb).sort((a,b)=>a.wy-b.wy)[0]:null;
+function jdQueueCallbacks(busy=0){if(!game)return;for(const c of jdDueCallbacks(game,busy)){const at=c.districtId?[...rvLots.values()].filter(l=>l.wy>rvDist+RV_SEG*.9&&l.wy<rvDist+RV_SEG*2.6&&!l.stopKey&&!l.cb).sort((a,b)=>a.wy-b.wy)[0]:null;
  const line=jdCallbackLine(c);if(!at){if(c.ribbon)rvRibbon(`💭 ${line}`,c.districtId??null);jdJournal(game,line);continue;}if(at.id!==c.districtId){at.id=c.districtId;at.born=performance.now();}at.cb={line,ribbon:c.ribbon,kind:c.kind,decision:c.decision,fx:c.kind==='rival'?'gone':c.decision==='storm'||c.decision==='failure'?'lights':'party'};}save();}
 // The truck passes a callback lot: ribbon and a line in the Journal.
 function jdPassCallbacks(){for(const lot of rvLots.values())if(lot.cb&&!lot.cb.shown&&lot.wy<rvDist+JD_PULL){lot.cb.shown=true;if(lot.cb.ribbon)rvRibbon(`💭 ${lot.cb.line}`,lot.id);jdJournal(game,lot.cb.line);save();}}

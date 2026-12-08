@@ -14,7 +14,7 @@ MODE = sys.argv[1] if len(sys.argv) > 1 else 'dark'; SHOTS_ON = '--shots' in sys
 ONLY = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
 CONTRAST = re.search(r'CONTRAST = r"""(.*?)"""', open('contrast_sweep.py').read(), re.S).group(1).replace('←→·•✓]', '←→·•✓\\u{FE0F}\\u{200D}]')  # emoji with variation selectors are pictures, not text
 
-FUNCS = ('showTownspeopleInsights showTerritoryOpportunities showNetworkCareDesk '
+FUNCS = ('showTerritoryOpportunities showNetworkCareDesk '
          'showInventory openTerritorySupplyShop prepareTerritoryItemUse useTerritorySupplyItem showMapFinds showBankruptcy '
          'showActionSplash showMetricMilestone showBuildCelebration chooseCrisisTiming showCrisisEvent showDecision '
          'confirmPurchaseFunding showWorldEvent showStrategicEvent showRepairOptions showMapArcadeHub '
@@ -42,7 +42,6 @@ const out=[];for(const e of document.querySelectorAll('#modal-content *, #modal-
 return [...new Set(out)]}"""
 NO_TAP = {'new company', 'finale new game', 'bankruptcy', 'grand finale', 'settings', 'funding'}  # tapping these would end or reset the test game
 CARDS = [
-    ('townspeople', 'big', 'P.showTownspeopleInsights()'),
     ('opportunities', 'big', 'P.showTerritoryOpportunities()'), ('network care', 'big', 'P.showNetworkCareDesk()'),
     ('inventory', 'big', 'P.showInventory()'), ('supply shop', 'big', 'P.openTerritorySupplyShop()'),
     ('map finds', 'big', "P.showMapFinds(act,P.byId(act).name)"),

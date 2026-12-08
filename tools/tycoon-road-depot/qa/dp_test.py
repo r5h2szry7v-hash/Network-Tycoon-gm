@@ -1,22 +1,21 @@
 """The Depot (Journey plan, Phase 4): the Next stop card, the three tabs (Build, Crew, Money) and the Journal, on the
 Journey (default) and the Classic road. A map tile and a Build row open the neighborhood sheet; picking a network and
 planning a build opens the planner; prices change from Money; the Journal's Garage and Settings open; Back on the road.
-usage: python3 dp_test.py [classic]"""
+usage: python3 dp_test.py"""
 import asyncio,sys,json
 from common import *
 saves=json.load(open('saves.json'))
 KEY='network-tycoon-prototype-v2'
-CLASSIC='classic' in sys.argv
-async def open_save(ctx,name,classic=CLASSIC):
+async def open_save(ctx,name):
     page=await ctx.new_page();logs=[];watch(page,logs)
-    rv=json.dumps({'speed':'quick','hintSeen':True,**({'journey':False} if classic else {})})
+    rv=json.dumps({'speed':'quick','hintSeen':True})
     await page.add_init_script("if(!sessionStorage.getItem('q')){sessionStorage.setItem('q',1);localStorage.setItem(%s,%s);localStorage.setItem('network-tycoon-route-view-v1',%s)}"%(json.dumps(KEY),json.dumps(saves[name]),json.dumps(rv)))
     await page.goto(BASE+'/tycoon/',wait_until='load');await page.wait_for_timeout(1500)
     await page.evaluate("()=>document.getElementById('resume-game').click()");await page.wait_for_timeout(1500)
     await page.evaluate("()=>{document.querySelector('[data-jd-drive]')?.click();document.querySelector('.nt-coach button')?.click()}")
     return page,logs
 SCR="()=>({screen:document.querySelector('.rv-frame')?.dataset.screen,shell:document.body.classList.contains('nt-shell-on'),modal:document.getElementById('modal').classList.contains('hidden')?null:document.getElementById('modal-title').textContent,sheet:document.querySelector('[data-dp-sheet]')?.className,sheetTitle:document.querySelector('.dp-sheet-head h2')?.textContent,tab:document.querySelector('[data-dp-tab][aria-selected=true]')?.dataset.dpTab,journal:Boolean(document.querySelector('.jn'))})"
-async def shot(page,name): await page.wait_for_timeout(450);await page.screenshot(path=f'{SHOTS}/dp-{name}{"-classic" if CLASSIC else ""}.png')
+async def shot(page,name): await page.wait_for_timeout(450);await page.screenshot(path=f'{SHOTS}/dp-{name}.png')
 async def closemodal(page): await page.evaluate("()=>{for(let i=0;i<3;i++){if(document.getElementById('modal').classList.contains('hidden'))break;document.getElementById('modal-close').click()}}");await page.wait_for_timeout(400)
 async def tab(page,t): await page.evaluate("t=>document.querySelector(`[data-dp-tab=${t}]`).click()",t);await page.wait_for_timeout(250)
 async def main():
@@ -64,9 +63,8 @@ async def main():
         esc=await page.evaluate("()=>({open:Boolean(document.querySelector('.jn')),focus:document.activeElement?.dataset?.dpJournal!==undefined})");print('journal escape',esc)
         if esc['open'] or not esc['focus']: problems.append(f'journal escape {esc}')
         await page.tap('[data-dp-drive]');await page.wait_for_timeout(1500);st=await page.evaluate(SCR);print('back',st);await shot(page,'road-again')
-        if not CLASSIC:
-            await page.tap('[data-rv-journal]');await page.wait_for_timeout(300);jr=await page.evaluate(SCR);print('journal from the road',jr['journal']);await page.keyboard.press('Escape')
-            if not jr['journal']: problems.append('journal from road')
+        await page.tap('[data-rv-journal]');await page.wait_for_timeout(300);jr=await page.evaluate(SCR);print('journal from the road',jr['journal']);await page.keyboard.press('Escape')
+        if not jr['journal']: problems.append('journal from road')
         print('console',logs or 'clean');await b.close()
     print('FAIL: '+'; '.join(problems) if problems else 'PASS depot tabs and journal')
 asyncio.run(main())

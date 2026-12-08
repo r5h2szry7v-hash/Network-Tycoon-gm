@@ -13,7 +13,7 @@ KIND = sys.argv[1] if len(sys.argv) > 1 else 'story'
 LIMIT = float(sys.argv[2]) if len(sys.argv) > 2 else 120
 ST = """()=>{const r=document.getElementById('route-view');return {tray:r?[...r.querySelectorAll('.rv-chip strong')].map(e=>e.textContent):[],
 coach:!!document.querySelector('.nt-coach'),modal:document.getElementById('modal').classList.contains('hidden')?null:document.getElementById('modal-title').textContent,
-fork:!!document.querySelector('.rv-fork'),screen:r?.querySelector('.rv-frame')?.dataset.screen,techs:!!document.querySelector('[data-dp-tech]')}}"""
+fork:!!document.querySelector('.rv-fork'),scene:document.getElementById('jd-scene-title')?.textContent??null,screen:r?.querySelector('.rv-frame')?.dataset.screen,techs:!!document.querySelector('[data-dp-tech]')}}"""
 
 async def main():
     async with async_playwright() as p:
@@ -51,12 +51,12 @@ async def main():
             if not (st['coach'] or st['modal'] or st['fork'] or st['screen'] != 'road'): drive += now - last
             last = now
             asks = [t for t in st['tray'] if t not in ('Cash is low', 'Chapter goal reached!')]
-            if asks or st['modal'] or st['fork']: first = (asks[:1] or [st['modal'] or 'yearly fork'])[0]; beat('first question'); break
+            if st['scene'] or asks or st['modal'] or st['fork']: first = st['scene'] or (asks[:1] or [st['modal'] or 'yearly fork'])[0]; beat('first question'); break
             if st['coach']: await clear_tips()
             if st['screen'] != 'road': await page.evaluate("()=>document.querySelector('[data-dp-drive]')?.click()")
         print(f'first choice {KIND}: network choice after {beats.get("network choice")} s · first build on the road after {beats.get("first build")} s · '
               f'first question after {beats.get("first question", "none within %d s of driving" % LIMIT)} s ({round(drive)} s of that driving: {first}) · {taps} taps, {tips} tips dismissed')
         print('  console', logs or 'clean')
-        if beats.get('network choice') is None or logs: print('FAIL first choice')
+        if beats.get('network choice') is None or beats['network choice'] > 60 or logs: print('FAIL first choice')
         await b.close()
 asyncio.run(main())

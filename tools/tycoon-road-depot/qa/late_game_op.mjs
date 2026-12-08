@@ -37,9 +37,9 @@ let M = { player: [], mack: [] };
 const player = k => M.player.push(k);
 
 const CHAPTERS = [
-  ['connected', 1], ['customers', 250], ['connected', 4], ['connected', 6], ['reputation', 75], ['regions', 2], ['fiber', 2],
-  ['connected', 10], ['customers', 2000], ['regions', 3], ['profitStreak', 6], ['connected', 16], ['customers', 5000],
-  ['regions', 4], ['fiber', 8], ['profitStreak', 12], ['connected', 24], ['lifetimeRevenue', 5_000_000],
+  ['connected', 1], ['customers', 250], ['connected', 4], ['connected', 6], ['reputation', 75], ['regions', 2], ['fiber', 1],
+  ['connected', 10], ['customers', 1500], ['regions', 3], ['profitStreak', 6], ['connected', 13], ['customers', 3000],
+  ['connected', 16], ['fiber', 4], ['profitStreak', 9], ['connected', 20], ['lifetimeRevenue', 3_000_000],
 ];
 
 let rngState = 1;
@@ -192,6 +192,11 @@ function manageBuild(s) {
     const value = t ? t.premises * t.baseAdoption * (1 - (t.competitorShare ?? 0)) : 1;
     return { id: d.id, quotes, value, score: value / quotes[1].cost };
   }).sort((a, b) => b.score - a.score);
+  // A story player works on the current chapter: for "Serve N regions", a neighborhood in a region with none online
+  // comes first (the game's stop and goal card point there).
+  const goal = s.scenario === 'chapters' ? CHAPTERS[s._chapter ?? 0] : null, regionOf = id => Math.floor(s.districts.findIndex(d => d.id === id) / G.regionSize);
+  let saveFor = null;
+  if (goal?.[0] === 'regions' && G.activeRegionCount(s) < goal[1]) { const lit = new Set(s.districts.filter(isOn).map(d => regionOf(d.id))); options.sort((a, b) => lit.has(regionOf(a.id)) - lit.has(regionOf(b.id))); if (options[0] && !lit.has(regionOf(options[0].id)) && !s.districts.some(d => d.status === 'building' && !lit.has(regionOf(d.id)))) saveFor = options[0].id; }
   let started = building;
   for (const o of options) {
     if (started >= maxBuilds || s.pendingDecision) break;
@@ -201,7 +206,7 @@ function manageBuild(s) {
     const runway = tech => activeCount(s) ? 0 : (style === 'eager' ? 0 : fixedCost(s) * months(tech));
     const fits = q => s.cash >= q.cost + R + runway(q.tech);
     const choice = o.quotes.find(q => q.tech === 'fiber' && fits(q) && s.cash >= q.cost + R + 120_000) ?? o.quotes.find(q => q.tech === 'coax' && fits(q)) ?? o.quotes.find(q => q.tech === 'wireless' && fits(q));
-    if (!choice) continue;
+    if (!choice) { if (o.id === saveFor) break; continue; } // saving up for the new region's first neighborhood
     const n = tryDo(s, x => G.build(x, o.id, choice.tech)); if (n) { s = n; started++; }
   }
   // Growth loan: a profitable company borrows (through the real lender odds) to fund the next good build.
@@ -210,10 +215,11 @@ function manageBuild(s) {
     const need = options[0].quotes[1].cost + reserve(s) - s.cash, amount = G.loanAmounts(s).find(a => a >= need);
     if (need > 0 && amount && (style === 'eager' || (last.operatingCashFlow ?? 0) - debtService(s) >= 1.3 * payment(amount))) { const r = tryDo(s, x => G.applyFinancingOutcome(x, rand(), amount)); if (r) s = r; }
   }
-  // Fiber conversions once comfortable
+  // Fiber conversions once comfortable (a story player whose chapter asks for fiber converts as soon as it can pay)
+  const storyFiber = s.scenario === 'chapters' && CHAPTERS[s._chapter ?? 0]?.[0] === 'fiber';
   for (const d of s.districts.filter(d => d.status === 'active' && d.technology !== 'fiber')) {
     let q; try { q = G.quoteConstruction(s, d.id, 'fiber', true); } catch (_) { continue; }
-    if (s.cash >= q.cost + reserve(s) + 150_000) s = tryDo(s, x => G.upgradeTechnology(x, d.id)) ?? s;
+    if (s.cash >= q.cost + reserve(s) + (storyFiber ? 0 : 150_000)) s = tryDo(s, x => G.upgradeTechnology(x, d.id)) ?? s;
   }
   // Phase 5: a region pack opens like a bid; without the Journey (no stops) the careful player also shelters storms and
   // lays the shortest detour here. The lazy player leaves storms and slides to Mack (Journey) or lets them land.
