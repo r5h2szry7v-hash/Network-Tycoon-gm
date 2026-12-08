@@ -3,7 +3,7 @@
 // Depot look: the depot yard scene at the top of the Depot (same sky and time of day as the road,
 // the truck parked at the garage, Mack and Pooch dozing in the back) and the Depot's card styles,
 // following docs/NETWORK-TYCOON-ART-DIRECTION.md. Uses the 2.5D drawing helpers in drive.js.
-let dyCanvas=null,dyCtx=null,dyFrame=0,dyW=0,dyH=0,dyWake=0,dyZ=[];
+let dyCanvas=null,dyCtx=null,dyFrame=0,dyW=0,dyH=0,dyWake=0,dyZ=[],dyLast=0;
 function dyStyle(){
  if($('depot-look-style'))return;const st=document.createElement('style');st.id='depot-look-style';st.textContent=`
 #route-view .rv-frame[data-screen="depot"]{background:linear-gradient(180deg,#e9f2f0 0,#f4f2eb 420px)}
@@ -65,13 +65,13 @@ function dyDraw(t){
  if(!game||!dyResize())return;
  const saved={ctx:rvCtx,w:rvW,h:rvH,dpr:rvDpr,hy:dvHY,s:dvS,bg:dvBgTheme,blend:dvBgBlend,still:rvStill,now:dvNow,cz:dvCZ},dpr=Math.min(2,window.devicePixelRatio||1);
  rvCtx=dyCtx;rvW=dyW;rvH=dyH;rvDpr=dpr;rvStill=shouldReduceMotion();dvNow=t/1000;dvBgTheme='hills';dvBgBlend=1;
- try{dyScene(t);}finally{rvCtx=saved.ctx;rvW=saved.w;rvH=saved.h;rvDpr=saved.dpr;dvHY=saved.hy;dvS=saved.s;dvBgTheme=saved.bg;dvBgBlend=saved.blend;rvStill=saved.still;dvNow=saved.now;dvCZ=saved.cz;}
+ try{dyScene(t);if(!dvFxAsked)dvLoadFx();}finally{rvCtx=saved.ctx;rvW=saved.w;rvH=saved.h;rvDpr=saved.dpr;dvHY=saved.hy;dvS=saved.s;dvBgTheme=saved.bg;dvBgBlend=saved.blend;rvStill=saved.still;dvNow=saved.now;dvCZ=saved.cz;}
 }
 function dyScene(t){
  const c=rvCtx,W=rvW,H=rvH;c.setTransform(rvDpr,0,0,rvDpr,0,0);dvHY=Math.round(H*.52);dvS=H;dvInitBG();
  const look=dvLook(),ph=artDayPhase(),tod=dvTod(ph.u);dvSky=dvSkyAt(tod);const e=Math.sin((tod-.25)*6.2832),dayF=dvEase(dvClamp((e+.1)/.38,0,1));dvNight=1-dayF;const warm=Math.exp(-Math.pow(e/.22,2))*.75,tint=dvMixA([.42,.46,.66],[1,1,1],dayF);
  dvTint=[tint[0],tint[1]*dvLerp(1,.86,warm),tint[2]*dvLerp(1,.72,warm)];dvFogC=dvMixA(dvSky[1],dvSky[0],.12);
- dvDrawSky(tod,{due:false,on:false});dvDrawBG(look);
+ const dt=dvClamp((t-dyLast)/1000,0,.1);dyLast=t;dvDrawSky(tod,{due:false,on:false});if(dvFx){dvFx.frame(dt);dvFx.sky(tod,{on:false},look);}dvDrawBG(look);
  // ground and the paved yard
  dvFog=.08;const g=dvGround[look.season]??dvGround.summer,gy=dvHY+6;const gg=c.createLinearGradient(0,gy,0,H);gg.addColorStop(0,dvCol(g[1]));gg.addColorStop(1,dvCol(dvDk(g[0],.92)));c.fillStyle=gg;c.fillRect(0,gy,W,H-gy);
  dvFog=0;c.fillStyle=dvCol([118,122,132]);dvPoly(W*.06,H,W*.94,H,W*.8,gy+16,W*.16,gy+16);c.fillStyle=dvCol([238,238,232],.7);for(let i=0;i<4;i++){const x0=W*(.26+i*.15);dvPoly(x0,H,x0+3,H,x0+W*.05+2,gy+18,x0+W*.05,gy+18);}
@@ -81,6 +81,7 @@ function dyScene(t){
  dvPole(W*.9,gy+44,k*.95,'yard',false);dvLast={};
  // cable reels by the wall
  for(const[x,y,r]of[[W*.07,gy+40,13],[W*.13,gy+44,10]]){c.fillStyle=dvCol([150,112,72]);dvCirc(x,y-r,r);c.fillStyle=dvCol([240,138,36]);dvCirc(x,y-r,r*.78);c.strokeStyle=dvCol([180,90,20],.6);c.lineWidth=1;for(const q of[.6,.42]){c.beginPath();c.arc(x,y-r,r*q,0,6.28);c.stroke();}c.fillStyle=dvCol([120,90,60]);dvCirc(x,y-r,r*.2);}
+ dvFx?.yard(W,H,gy,look);
  // the truck, parked in front of the open door, with the dogs dozing
  const awake=performance.now()<dyWake,u=Math.min(W*.0023,H*.0058),vx=W*.72,vy=H-16;
  c.fillStyle='rgba(0,0,0,.18)';dvEll(vx,vy+2,62*u,8*u);
@@ -90,7 +91,7 @@ function dyScene(t){
  if(!awake&&!rvStill){const now=t/1000;if(!dyZ.length||now-dyZ.at(-1).t0>1.1)dyZ.push({t0:now,x:vx+(dyZ.length%2?16:-16)*u,y:vy-128*u});dyZ=dyZ.filter(z=>now-z.t0<3);
   c.font='800 12px system-ui,-apple-system,sans-serif';c.textAlign='center';for(const z of dyZ){const a=(now-z.t0)/3;c.fillStyle=`rgba(255,255,255,${(1-a)*.9})`;c.strokeStyle=`rgba(23,49,67,${(1-a)*.5})`;c.lineWidth=2.5;const x=z.x+Math.sin(a*6)*5,y=z.y-a*30,s=12+a*8;c.font=`800 ${s}px system-ui,-apple-system,sans-serif`;c.strokeText('z',x,y);c.fillText('z',x,y);}}
  else if(rvStill&&!awake){c.font='800 13px system-ui,-apple-system,sans-serif';c.textAlign='center';c.fillStyle='rgba(255,255,255,.9)';c.fillText('z z',vx,vy-108*u);}
- dvDrawLights();
+ dvDrawLights();if(dvFx)dvFx.post(dt,look,{on:false});
  const vg=c.createRadialGradient(W/2,H*.5,H*.4,W/2,H*.5,W*.75);vg.addColorStop(0,'rgba(0,0,10,0)');vg.addColorStop(1,`rgba(0,0,20,${.16+dvNight*.28})`);c.fillStyle=vg;c.fillRect(0,0,W,H);
 }
 // The depot garage: two roll-up doors (one open and lit inside), a teal stripe and a rooftop sign.
@@ -109,6 +110,7 @@ function dyBuilding(x,y,k,look){
  // rooftop sign
  const sw=640*k,sh=150*k,sx=x-sw/2,sy=T-34*k-sh-30*k;c.fillStyle=dvCol([86,96,110]);c.fillRect(sx+60*k,sy+sh,14*k,30*k);c.fillRect(sx+sw-74*k,sy+sh,14*k,30*k);
  dvRR(sx,sy,sw,sh,22*k);c.fillStyle=dvCol([23,49,67]);c.fill();const fs=Math.max(8,96*k);c.font=`800 ${fs}px system-ui,-apple-system,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillStyle=lit?dvGlowC([255,236,180]):dvGlowC([255,255,255]);c.fillText(`${game.companyLogo??'⚡'} DEPOT`,x,sy+sh/2+2*k);c.textBaseline='alphabetic';if(lit)dvLight(x,sy+sh/2,sw*.7,[255,220,150],.35*dvNight,.4);
+ dvFx?.depot(x,y,k,{L,R,T,w,h,dw,dh,d1,d2,dy,sx,sy,sw,sh,lit,snow});
 }
 // ----- Neighborhood portrait: the same buildings you drive past, at the top of its sheet ----------
 function dyLight(){

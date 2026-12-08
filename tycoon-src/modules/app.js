@@ -1748,7 +1748,7 @@ function building(x,y,kind,status,index,id,impaired){
  return g;
 }
 function worldTree(x,y,theme,scale=1,season='summer'){
- const g=svg('g',{transform:`translate(${x} ${y}) scale(${scale})`});
+ const g=svg('g',{class:'world-tree',transform:`translate(${x} ${y}) scale(${scale})`});
  g.append(svg('ellipse',{cx:0,cy:3,rx:12,ry:5,fill:'#467a69',opacity:.2}),svg('path',{d:'M 0 1 V -17',stroke:'#846d4f','stroke-width':3}));
  if(theme==='tropical')g.append(svg('path',{d:'M 0 -19 Q -22 -28 -25 -12 Q -7 -24 0 -19 Q 19 -32 27 -17 Q 9 -23 0 -19 Q -5 -38 8 -40 Q 7 -25 0 -19',fill:season==='autumn'?'#80af6f':'#2c9d74'}));
  else if(theme==='mountain')g.append(svg('polygon',{points:'0,-43 -17,-11 17,-11 0,-32 -14,-3 14,-3',fill:season==='winter'?'#bcdad6':'#357c73'}));
@@ -1893,7 +1893,7 @@ function drawMap(){const root=$('city-map');root.innerHTML='';root.dataset.mapLa
     const tag=svg('g',{class:'map-activity-tag'});tag.append(svg('rect',{x:cx-48,y:cy-35,width:96,height:20,rx:10}),svg('text',{x:cx,y:cy-21,'text-anchor':'middle'}));tag.querySelector('text').textContent=activity.kind==='connected'?'NETWORK LIVE':activity.kind==='homes'?`+${activity.count} CONNECTED`:'BUILD PROGRESS';cue.append(tag);group.append(cue);
    }
    group.addEventListener('click',()=>{selected=t.id;if(game?.experience==='story'&&game.storyCampaign?.guideStep===7)setStoryGuideStep(8);if(mapPopoutOpen)closeMapPopout();render();if(mobileLayout())toggleMobileDistrict(true);});group.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();selected=t.id;if(game?.experience==='story'&&game.storyCampaign?.guideStep===7)setStoryGuideStep(8);if(mapPopoutOpen)closeMapPopout();render();if(mobileLayout())toggleMobileDistrict(true);}});tiles.append(group);
- });root.append(scene,road,tiles);
+ });root.append(scene,road,tiles);dvFx?.map(root);
 }
 function render(){if(!game)return;const mapFindsChanged=ensureMapFindAssignments(game);if(mapFindsChanged)save();renderCharacters();ntLeanRender();
 }

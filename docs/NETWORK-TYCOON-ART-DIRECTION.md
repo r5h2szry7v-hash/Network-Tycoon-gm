@@ -324,5 +324,14 @@ first visit stays the same size:
   lift: a turntable, a yellow lower boom with its hydraulic ram, an elbow, a white insulated upper boom and a
   fiberglass bucket that hangs level from its pivot and sways with the road. The rival's van gets the panel
   light and a glass reflection.
+- `art/depot.js` (imported by the pack) dresses the Depot. The yard's garage gets light across the wall, a
+  sheen on the closed door, a workbench and pegboard under a hanging lamp in the open bay, a flag and a dish with
+  a blinking light on the roof, a glossy sign and icicles in winter; out front sit the dogs' bed and water bowl and
+  a couple of cones. The yard loads the pack itself, so it gets the sky, birds and motes even before the road.
+- The isometric map (`drawMap` in `app.js`) is dressed after it draws: each tile sits on a little diorama of
+  soil with sunlight across its top, trees sway (`.world-tree`), water flows, cloud shadows drift over and now
+  and then a few birds cross. The added shapes ignore the pointer, and their CSS motion stops under reduced motion.
+- The Garage's top-down vehicles get light across their panels, a glint on the glass and, for the bucket truck,
+  a proper lift seen from above: turntable, folded booms with an elbow and an open bucket.
 - Everything moving stops under reduced motion. If frames run slower than about 26 ms for 2 seconds the pack
   switches to `lite` and drops the motes and extras.

@@ -287,8 +287,10 @@ function dvDrawPart(item,x,y,k,look){
 // the first visit downloads nothing extra; until then, or if it fails, the road draws as before.
 let dvFx=null,dvFxAsked=false,dvSun=null,dvLean=0,dvMoving=false;
 // Loads the art pack once and hands it a live view of the road (getters, so it always sees this frame).
-function dvLoadFx(){dvFxAsked=true;const go=()=>import('./art/pack.js').then(m=>{dvFx=m.install({get c(){return rvCtx},get W(){return rvW},get H(){return rvH},get HY(){return dvHY},get now(){return dvNow},get night(){return dvNight},get sky(){return dvSky},get fog(){return dvFog},get sun(){return dvSun},get still(){return rvStill},get lean(){return dvLean},get moving(){return dvMoving},get dogMode(){return dvDogMode},dogs:dvDogs,col:dvCol,raw:dvRaw,mix:dvMixA,dk:dvDk,circ:dvCirc,ell:dvEll,shadow:dvShadow,rr:dvRR,poly:dvPoly});}).catch(e=>console.warn('Network Tycoon art pack did not load',e));
+function dvLoadFx(){dvFxAsked=true;const go=()=>import('./art/pack.js').then(m=>{dvFx=m.install({get c(){return rvCtx},get W(){return rvW},get H(){return rvH},get HY(){return dvHY},get now(){return dvNow},get night(){return dvNight},get sky(){return dvSky},get fog(){return dvFog},get sun(){return dvSun},get still(){return rvStill},get lean(){return dvLean},get moving(){return dvMoving},get dogMode(){return dvDogMode},dogs:dvDogs,col:dvCol,raw:dvRaw,mix:dvMixA,dk:dvDk,circ:dvCirc,ell:dvEll,shadow:dvShadow,rr:dvRR,poly:dvPoly});dvFxReady();}).catch(e=>console.warn('Network Tycoon art pack did not load',e));
  if(window.requestIdleCallback)requestIdleCallback(go,{timeout:2500});else setTimeout(go,800);}
+// Once the pack is in, dress what is already on screen: the Depot map, and the yard if it is not animating.
+function dvFxReady(){const m=document.getElementById('city-map');if(m?.firstChild)dvFx.map(m);if(ntScreen==='depot'&&shouldReduceMotion())dyDraw(performance.now());}
 // ----- Mack and Pooch -----------------------------------------------------------------------------
 // Whole-image motion on /images/companions/{mack,pooch}-still.svg: breathing squish anchored at the paws,
 // reactions (hop, bounce, wiggle, tilt, look, duck), and blinks drawn with the -blink.svg frame.
