@@ -76,10 +76,11 @@ function artVehicle(c,id,t,o={}){
   R(-14,-40,28,22,7,'#ffffff');R(-11,-38,22,6,3,'#bfe3ec',1);R(-8,-30,16,3,1.5,'#f5a623',1);c.fillStyle='#2f2a27';c.fillRect(-17,-33,3,4);c.fillRect(14,-33,3,4);
   R(-15,-17,30,47,4,'#ffffff');c.fillStyle='#1d9e75';c.fillRect(-15,-15,3,43);c.fillRect(12,-15,3,43);
   R(-12,-14,7,24,1.5,'#e8ecef',1);R(5,-14,7,24,1.5,'#e8ecef',1);c.strokeStyle='rgba(75,58,47,.5)';c.lineWidth=.8;c.beginPath();for(const yy of[-6,2]){c.moveTo(-12,yy);c.lineTo(-5,yy);c.moveTo(5,yy);c.lineTo(12,yy);}c.stroke();
-  artBlob(c,0,-8,5,5,'#8a8f97',{lw:1});R(-3,-44,6,38,3,'#f2c94c',1);R(-6.5,-52,13,10,2.5,'#f08a24',1.1);c.fillStyle='#ffffff';c.fillRect(-4.5,-50,9,1.6);
+  if(dvFx)dvFx.topBoom(c);else{artBlob(c,0,-8,5,5,'#8a8f97',{lw:1});R(-3,-44,6,38,3,'#f2c94c',1);R(-6.5,-52,13,10,2.5,'#f08a24',1.1);c.fillStyle='#ffffff';c.fillRect(-4.5,-50,9,1.6);}
   R(-12,12,24,14,2,'#d7dde2',1);artDogPair(c,0,8,12.5);R(-15,27,30,4,2,'#9aa1a8');
   c.font='8px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillText(logo,-8.5,-24);lights={head:[[-9,-40],[9,-40]],tail:[[-13,30],[13,30]]};
  }
+ dvFx?.top(c,id);
  return lights;
 }
 // A small picture of a vehicle for the shop.
