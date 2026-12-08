@@ -97,7 +97,7 @@ function jdStops(g,env){
 function jdNext(g,env,week,onShow){
  const j=jdState(g),m=g.month,stops=jdStops(g,env).filter(s=>!(s.key in j.done));
  for(const s of stops)if(!(s.key in j.seen))j.seen[s.key]=m;
- if(j.active&&!stops.some(s=>s.key===j.active)){jdCloseLetters(j,j.active,m);const pick=j.pick?.key===j.active?j.pick:null,last=j.stops?.[j.active];j.history.push({key:j.active,month:m,how:j.opened===j.active?'player':'gone',...(pick?{choice:pick.choice}:{})});if(pick?.acted&&last)jdAddCallback(g,{key:j.active,kind:last.kind,decision:last.decision??null,districtId:last.districtId,who:last.who,choice:pick.choice});j.pick=null;if(j.history.length>jdRules.keep)j.history.splice(0,j.history.length-jdRules.keep);j.done[j.active]=m;j.active=null;j.lastStopWeek=week;}
+ if(j.active&&!stops.some(s=>s.key===j.active)){jdCloseLetters(j,j.active,m);const pick=j.pick?.key===j.active?j.pick:null,last=j.stops?.[j.active];j.history.push({key:j.active,month:m,how:j.opened===j.active?'player':'gone',...(last?.title?{title:last.title,icon:last.icon}:{}),...(pick?{choice:pick.choice}:{})});if(pick?.acted&&last)jdAddCallback(g,{key:j.active,kind:last.kind,decision:last.decision??null,districtId:last.districtId,who:last.who,choice:pick.choice});j.pick=null;if(j.history.length>jdRules.keep)j.history.splice(0,j.history.length-jdRules.keep);j.done[j.active]=m;j.active=null;j.lastStopWeek=week;}
  const rank=s=>s.lane==='story'&&m-j.seen[s.key]>=jdRules.storyStepAside?3:jdLaneRank[s.lane];
  stops.sort((a,b)=>rank(a)-rank(b)||j.seen[a.key]-j.seen[b.key]);
  let cur=stops.find(s=>s.key===j.active)??null;const top=stops[0];
@@ -106,7 +106,7 @@ function jdNext(g,env,week,onShow){
  if(cur&&cur.key!==j.active){j.active=cur.key;j.opened=null;onShow?.(cur);}
  j.with=cur?.letters?.length?{[cur.key]:cur.letters.map(l=>l.id)}:{};
  // A small copy of the active stop, so its callback knows where and what it was once the source is gone.
- j.stops=cur?{[cur.key]:{kind:cur.kind,decision:cur.decision??null,districtId:cur.districtId,who:cur.who}}:{};
+ j.stops=cur?{[cur.key]:{kind:cur.kind,decision:cur.decision??null,districtId:cur.districtId,who:cur.who,title:cur.title,icon:cur.icon}}:{};
  return cur;
 }
 // Callbacks: a choice the player made comes back 2 or 3 months later as a visible result on the road (Phase 2).
@@ -128,7 +128,7 @@ function jdMonthEnd(g,env,week){
   if(!due)continue;
   const r=jdMack(g,s);g=r.g;if(r.note)notes.push(r.note.replace('{place}',env.name(s.districtId)??'town'));kinds.push(s.kind==='decision'?s.decision:s.kind);
   jdState(g).done[s.key]=m;jdCloseLetters(jdState(g),s.key,m,s.letters);if(jdState(g).active===s.key){jdState(g).active=null;jdState(g).lastStopWeek=week;}
-  jdState(g).history.push({key:s.key,month:m,how:'mack',choice:s.mackPick});
+  jdState(g).history.push({key:s.key,month:m,how:'mack',choice:s.mackPick,title:s.title,icon:s.icon});
  }
  const jj=jdState(g);if(jj.history.length>jdRules.keep)jj.history.splice(0,jj.history.length-jdRules.keep);
  for(const k of Object.keys(jj.done))if(m-jj.done[k]>24)delete jj.done[k];

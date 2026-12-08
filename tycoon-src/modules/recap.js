@@ -34,8 +34,9 @@ function rcPlan(){
 }
 function rcSummaryHtml(){
  const subs=game.districts.reduce((t,d)=>t+d.subscribers,0),online=game.districts.filter(d=>d.status==='active'||d.status==='upgrading').length;
- const waiting=rvTrayItems().filter(x=>x.kind!=='story').map(x=>`${x.icon} ${x.label}`).slice(0,3),next=(()=>{try{return dpComputeNeeds()[0];}catch{return null;}})();
- return `<div class="rc-sum"><strong>Here’s where you left off</strong><p>${subs.toLocaleString()} customers · ${online} neighborhood${online===1?'':'s'} online · ${escapeHtml(money(game.cash))}</p>${waiting.length?`<p class="rc-wait"><b>Waiting for you:</b> ${waiting.map(escapeHtml).join(' · ')}</p>`:'<p class="rc-wait">Nothing waiting. Enjoy the drive!</p>'}${next?`<p class="rc-next"><b>Good next step:</b> ${escapeHtml(next.icon)} ${escapeHtml(next.title)}</p>`:''}</div>`;
+ const from=(rc?.plan?.[0]?.month??game.month)-1,hist=(game.journey?.history??[]).filter(h=>h.month>=from&&h.title),list=how=>[...new Set(hist.filter(h=>h.how===how).map(h=>`${h.icon??'📍'} ${h.title}`))].slice(-3).map(escapeHtml).join(' · ');
+ const mine=list('player'),mack=list('mack'),next=(()=>{try{return jdCurrent();}catch{return null;}})();
+ return `<div class="rc-sum"><strong>Here’s where you left off</strong><p>${subs.toLocaleString()} customers · ${online} neighborhood${online===1?'':'s'} online · ${escapeHtml(money(game.cash))}</p>${mine?`<p class="rc-wait"><b>You handled:</b> ${mine}</p>`:''}${mack?`<p class="rc-wait"><b>🐾 Mack handled:</b> ${mack}</p>`:''}<p class="rc-next"><b>Coming up:</b> ${next?`${escapeHtml(next.icon??'📍')} ${escapeHtml(next.title)}`:'Open road. Enjoy the drive!'}</p></div>`;
 }
 function rcRender(){
  if(!rc)return;const el=rc.el,list=el.querySelector('[data-rc-months]');
