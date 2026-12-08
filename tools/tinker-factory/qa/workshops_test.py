@@ -76,7 +76,7 @@ async def main():
         page = await open_with(ctx, save, logs)
         await page.click('#run-button'); await page.wait_for_timeout(4500)
         s = await page.evaluate(SAVE); wl = await page.text_content('#win-workshop'); shown = await page.is_visible('#win-workshop')
-        check('finishing workshop 3 pays 15 bolts and 1 hint on top of the usual', shown and 'Workshop 3 · Signal Room complete' in wl and s['bolts'] == 30 and s['hintCredits'] == 2 and s['workshopRewardsClaimed'] == [1, 2, 3], f"{wl} | bolts {s['bolts']} hints {s['hintCredits']}")
+        check('finishing workshop 3 pays 15 bolts and 1 hint on top of the usual', shown and 'Workshop complete' in wl and 'Workshop 3 · Signal Room' in wl and s['bolts'] == 30 and s['hintCredits'] == 2 and s['workshopRewardsClaimed'] == [1, 2, 3], f"{wl} | bolts {s['bolts']} hints {s['hintCredits']}")
         await page.screenshot(path=f'{SHOTS}/tinker-p2-win-light.png')
         await page.click('#win-next'); await page.wait_for_timeout(800)
         line = await page.text_content('#workshop-line'); check('next puzzle opens workshop 4', line == 'Workshop 4 · Spring Loft · 1 of 10', line)
