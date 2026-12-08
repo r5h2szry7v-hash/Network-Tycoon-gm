@@ -537,6 +537,34 @@ stop pacing as Story; Phase 5 ships as one PR.
 release first); ease the later Story goals so careful Casual finishes all four acts around month 80–90 and careful
 Balanced reaches Act 4 by about month 120.
 
+**Phase 6 done** (2026-12-08, branch `tune/tycoon-journey-release`):
+- Story goals from chapter 7 on are easier: one Fast Fiber (was 2), 1,500 customers (2,000), 13 neighborhoods (16),
+  3,000 customers (5,000), 16 neighborhoods instead of a fourth region (Mountain stays open to explore), four Fast
+  Fiber (8), nine good months (12), 20 neighborhoods (24), $3M (5M). Neighbors' words, guide steps and the scripted
+  player match. A region's first neighborhood can be built as soon as the region opens (`canBuild`), and the region
+  stop is optional, so saving up for it never blocks a story stop.
+- Story pace (scripted player, careful, 20 games, median month): Casual Act 4 114 (11 of 20 reach it by month 120)
+  → **88 (19 of 20)**; Balanced Act 3 never → **118.5**, Act 4 never → **121.5 (16 of 20 by month 140)**. Act 1 is
+  unchanged (Casual month 27, Balanced 51).
+- Recap: "Here's where you left off" lists the stops you handled and the ones Mack handled, then "Coming up" (the
+  next stop). Stop history keeps each stop's title and icon.
+- First minute (new Story game, `first-choice`): the network choice is on screen 4.2 s after "Start your town", and
+  the first Next stop 10 s in.
+- Analytics: new events `act_complete` (`kind` `act_1`…`act_4`), `region_open` (`kind` `seaside`/`mountain`),
+  `journal_open`, `stop_puzzle` (`kind` `storm`/`detour`, `how` `solved`/`cancel`/`mack`). `road_choice` keeps firing
+  until Gary confirms the GA4 reports have moved to `stop_choice`.
+- Removed: the "Classic road (old)" setting and `?journey=0`, the old tray list, Needs you (`dpComputeNeeds`), the
+  Story One screen, the classic pop-up chain at month end and on load (waiting offers and Speed Waves only come as
+  stops now), the town-mood pop-up and its insights dialog, the classic bid tile. Page 395.8 → 389.1 KB gzip.
+- Targets (interruptions harness, Journey, 100 games per line): never two stops in one week (spacing breaks 0), no
+  stuck stops, stops shown about 6–12 a year (one every 1–2 months), pop-ups about 1 a year (the year plan fork).
+  Balanced careful interruptions 21.6 → 21.7, Casual careful 23.8 → 23.7. Act 1 in real minutes is not measured by a
+  script; at 1× a month takes about 13 s of driving, so Casual's 27 months are about 6 minutes of driving plus stops
+  and Depot time.
+- Tests: the `QA_CLASSIC=1` tests run on the Journey (`cards`, `drive`, `tray`, `pressure`, `townsfolk`, `late-game`
+  now drive on past stops or answer them); `journey-switch` checks the Classic road can't come back; `story2`,
+  `rooms-classic` and `people-classic` are retired.
+
 ## Tag Manager and GA4 to do (Gary, once, after the last phase)
 
 Gary does all of these together when the Journey is finished. Each phase adds its rows here. The GTM file
