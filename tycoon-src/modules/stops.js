@@ -78,14 +78,18 @@ function jdSceneInfo(s){
  else if((s.kind==='story'||s.kind==='intro')&&jdStoryNow()){const x=jdStoryScene(s);return {place,line:x.line,quotes,choices:x.choices,driveLabel:x.driveLabel,mackDrive:false,eyebrow:x.eyebrow,goal:x.goal,heading:x.heading};}
  else if(s.kind==='story')choices=[{label:'📖 Start the next chapter',effect:'At the depot',cost:null,acted:false,pick:'story',run:()=>{ntShow('depot');rvRoot.querySelector('.dp-main').scrollTop=0;}}];
  else if(s.kind==='cash')choices=[{label:'🏦 Borrow a little',effect:'A loan you pay back each month',cost:null,disabled:activeLoanCount(game)>=3,acted:true,pick:'borrow',run:()=>showFinancing()},{label:'🏷️ Look at prices',effect:'In the Depot’s Money tab',cost:null,acted:false,pick:'money',run:()=>{ntShow('depot');dpOpenRoom('money');}}];
- else if(s.kind==='bid'){const b=s.bid??dpBid();choices=[{label:'🎯 Play the bid game',effect:'Win 2 to 6 new neighborhoods',cost:`${money(b.min)}–${money(b.max)}`,acted:true,pick:'bid',run:()=>startGreenfieldBid()}];}
+ else if(s.kind==='bid'){const b=s.bid??dpBid();choices=[{label:'🎯 Play the bid game',effect:`Win ${(b.top??6)>2?`2 to ${b.top??6}`:b.top} new neighborhoods`,cost:`${money(b.min)}–${money(b.max)}`,acted:true,pick:'bid',run:()=>startGreenfieldBid()}];}
+ else if(s.kind==='region'){const p=regionReady(game);if(p){const c=regionOpenCost(game);line=`${line} ${p.icon} ${p.rule}`;choices=[{label:`${p.icon} Open the road to ${p.name}`,effect:'Four new neighborhoods and a new rule',cost:money(c),disabled:!canFundPurchase(c),acted:true,pick:'open',run:()=>showRegionOpen()}];}}
+ else if(s.kind==='packnews')choices=[{label:'🗺️ Can’t wait!',effect:'Mack will tell you when the road can open',cost:null,plain:true,acted:false,pick:'thanks',run:()=>{jdState(game).done.packnews=game.month;}}];
+ else if(s.kind==='sea'&&game.seaStorm){const c=sandbagCost(game),n=game.seaStorm.hits.length;choices=[{label:'🚚 Send your 2 crews',effect:'Pick the 2 places that need help most',cost:null,acted:true,pick:'crews',puzzle:'storm'},{label:'🧱 Sandbags everywhere',effect:`Keeps all ${n} storm place${n===1?'':'s'} safe`,cost:money(c),disabled:game.cash<c,acted:true,mack:true,pick:'sandbags',run:()=>{game=sandbagStorm(game);save();render();rvRibbon('🧱 Sandbags are down. Every storm place is safe!');}}];}
+ else if(s.kind==='slide'&&game.slide){const g=detourGrid(game.slide.seed),step=detourStep(game),long=step*(g.best.length+4);choices=[{label:'🗺️ Find a way around',effect:'Lay the cable yourself. A short way costs less!',cost:`${money(step)} a piece`,acted:true,pick:'route',puzzle:'detour'},{label:'🐾 Mack’s long way',effect:`${g.best.length+4} pieces, no puzzle`,cost:money(long),disabled:game.cash<long,acted:true,mack:true,pick:'long',run:()=>{game=fixSlide(game,null);save();render();rvRibbon(`⛰️ ${byId(s.districtId)?.name??'They'} ${byId(s.districtId)?'is':'are'} back online!`);}}];}
  const mackDrive=!choices.some(c=>c.mack)&&!['crisis','story','letter','cash'].includes(s.kind);
  const driveLabel=s.kind==='crisis'?'🚚 Drive on (decide before the month ends)':s.lane==='urgent'?'🚚 Drive on (Mack decides at month’s end)':'🚚 Drive on (decide later)';
  return {place,line,quotes,choices:choices.slice(0,4),driveLabel,mackDrive};
 }
 // Opens the stop scene for the active stop (pulled over, or tapped on the tray, sign or screen-reader list).
 function jdShowScene(s){
- if(!s||ntScreen!=='road')return;jdCloseScene(false);rvCloseCard();tfCloseLetter();
+ if(!s||ntScreen!=='road')return;jdCloseScene(false);jdPz=null;rvCloseCard();tfCloseLetter();
  const info=jdSceneInfo(s),j=jdState(game),tip=jdTip(s,{letter:'letter',speed:'speed',rival:'rival',intro:'intro'}[s.kind],info.mackDrive||s.lane==='urgent');j.opened=s.key;jdSceneStop={...s,info};
  jdSceneOpener=document.activeElement&&document.activeElement!==document.body?document.activeElement:null;
  const el=document.createElement('div');el.className='jd-scene';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','jd-scene-title');el.tabIndex=-1;
@@ -94,9 +98,38 @@ function jdShowScene(s){
  ${info.line?`<p class="jd-line">${escapeHtml(info.line)}</p>`:''}${info.goal?`<div class="jd-goal"><span><b>🎯 ${escapeHtml(info.goal.text)}</b><small>${info.goal.value.toLocaleString('en-US')} of ${info.goal.target.toLocaleString('en-US')}</small></span><i role="progressbar" aria-label="Goal progress" aria-valuemin="0" aria-valuemax="${info.goal.target}" aria-valuenow="${info.goal.value}"><b style="width:${Math.round(info.goal.value/info.goal.target*100)}%"></b></i></div>`:''}${tip?`<p class="jd-tip"><img src="${ntPups.Mack}" alt="" width="22" height="22"><span><b>Mack’s tip:</b> ${escapeHtml(tip)}</span></p>`:''}${info.heading?`<p class="jd-ask">${escapeHtml(info.heading)}</p>`:''}${info.quotes.map(q=>`<p class="jd-quote">${q.who?tfFace(q.who,22):''}<span>${escapeHtml(q.t)}</span></p>`).join('')}
  <div class="jd-choices">${info.choices.map((c,i)=>`<button type="button" data-jd-choice="${i}"${c.disabled?' disabled':''}><span><strong>${escapeHtml(c.label)}</strong>${c.effect?`<small>${escapeHtml(c.effect)}</small>`:''}</span>${cost(c)}${c.mack?'<em>🐾 Mack’s pick</em>':''}</button>`).join('')}</div>
  <button type="button" class="jd-drive" data-jd-drive>${escapeHtml(info.driveLabel)}${info.mackDrive?'<em>🐾 Mack’s pick</em>':''}</button>`;
- el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();jdDriveOn();}else if(e.key==='Tab'){const f=[...el.querySelectorAll('button:not([disabled])')];if(!f.length)return;const a=f.indexOf(document.activeElement);if(e.shiftKey&&a<=0){e.preventDefault();f.at(-1).focus();}else if(!e.shiftKey&&a===f.length-1){e.preventDefault();f[0].focus();}}});
- el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.hasAttribute('data-jd-drive')){jdDriveOn();return;}const c=info.choices[Number(b.dataset.jdChoice)];if(c)jdChoose(s,c);});
+ el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();if(jdPz){jdPz=null;jdShowScene(s);}else jdDriveOn();}else if(e.key==='Tab'){const f=[...el.querySelectorAll('button:not([disabled])')];if(!f.length)return;const a=f.indexOf(document.activeElement);if(e.shiftKey&&a<=0){e.preventDefault();f.at(-1).focus();}else if(!e.shiftKey&&a===f.length-1){e.preventDefault();f[0].focus();}}});
+ el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.hasAttribute('data-jd-drive')){jdDriveOn();return;}if(b.closest('.jd-puzzle')){jdPuzzleTap(el,s,b);return;}const c=info.choices[Number(b.dataset.jdChoice)];if(c?.puzzle){jdPuzzleOpen(el,s,c);return;}if(c)jdChoose(s,c);});
  rvRoot.querySelector('.rv-frame').append(el);(el.querySelector('.jd-choices button:not([disabled])')??el.querySelector('[data-jd-drive]')).focus({preventScroll:true});
+}
+// ----- Phase 5 stop puzzles: Storm Shelf (pick two places for your crews) and The Detour (lay a cable around the rocks).
+// Both live inside the stop sheet, are tap-only with Back and Undo, and say what changed in a polite live region.
+let jdPz=null;
+// Swaps the sheet's choices for the puzzle.
+function jdPuzzleOpen(el,s,c){jdPz={kind:c.puzzle,c,picks:[]};el.querySelector('.jd-choices').outerHTML='<div class="jd-puzzle"></div>';el.querySelector('.jd-drive').hidden=true;jdPuzzleDraw(el,null);el.querySelector('.jd-puzzle button:not([disabled])')?.focus({preventScroll:true})}
+// Draws the puzzle; keep: the cell or place to keep focus on after a tap.
+function jdPuzzleDraw(el,keep,say=''){
+ const box=el.querySelector('.jd-puzzle'),z=jdPz;if(!box||!z)return;let body,note,ready,go;
+ if(z.kind==='storm'){const st=game.seaStorm;if(!st)return;const need=Math.min(2,st.hits.length);ready=z.picks.length>0;go='👥 Send the crews';note=say||`${z.picks.length} of ${need} crews sent`;
+  body=`<p class="jd-ask">Tap ${need===1?'the place':'2 places'} for your crews. ⛈ big storms always hit. 🌧 small ones hit half the time.</p><div class="jd-choices jd-storm">${st.hits.map(h=>{const d=game.districts.find(x=>x.id===h.id),on=z.picks.includes(h.id);return `<button type="button" data-jd-storm="${h.id}" aria-pressed="${on}"><span class="jd-storm-sky" aria-hidden="true">${h.big?'⛈':'🌧'}</span><span><strong>${escapeHtml(byId(h.id)?.name??'')}</strong><small>${h.big?'Big storm':'Small storm'} · ${(d?.subscribers??0).toLocaleString('en-US')} homes</small></span><b aria-hidden="true">${on?'👥':''}</b></button>`;}).join('')}</div>`;}
+ else{const sl=game.slide;if(!sl)return;const g=detourGrid(sl.seed),step=detourStep(game),at=z.picks.at(-1)??g.start,bad=new Set([...g.rock,...g.closed]);ready=at===g.end;go=`🔌 Lay the cable · ${money(z.picks.length*step)}`;
+  const near=c=>c-at===g.w||at-c===g.w||(Math.abs(c-at)===1&&Math.floor(c/g.w)===Math.floor(at/g.w));
+  note=say||(ready?(z.picks.length===g.best.length?`🏅 Shortest way! ${z.picks.length} pieces`:`${z.picks.length} pieces. A shorter way costs less.`):`${z.picks.length} piece${z.picks.length===1?'':'s'} · ${money(z.picks.length*step)}`);
+  body=`<p class="jd-ask">Tap squares next to the cable to lay it from ⚡ to 🏠. Go around ⛰ rocks and 🚧 closed roads.</p><div class="jd-detour" style="--w:${g.w}">${Array.from({length:g.w*g.h},(_,i)=>{const r=Math.floor(i/g.w)+1,col=i%g.w+1,on=z.picks.includes(i),what=i===g.start?['⚡','start']:i===g.end?['🏠',`${byId(sl.id)?.name??'home'}`]:g.rock.includes(i)?['⛰','rock']:g.closed.includes(i)?['🚧','closed']:on?['🔌','cable']:['',near(i)&&!ready?'open, next to the cable':'open'];return `<button type="button" data-jd-cell="${i}" class="${on?'on':''}${near(i)&&!ready&&!bad.has(i)&&!on?' next':''}"${bad.has(i)||i===g.start?' disabled':''} aria-label="Row ${r}, column ${col}: ${what[1]}">${what[0]}</button>`;}).join('')}</div>`;}
+ box.innerHTML=`${body}<p class="jd-pz-note" aria-live="polite">${escapeHtml(note)}</p><div class="jd-choices jd-pz-row"><button type="button" data-jd-pz="back">← Back</button>${z.kind==='detour'?`<button type="button" data-jd-pz="undo"${z.picks.length?'':' disabled'}>↩ Undo</button>`:''}<button type="button" data-jd-pz="go" class="go"${ready?'':' disabled'}>${go}</button></div>`;
+ if(keep)box.querySelector(keep)?.focus({preventScroll:true});
+}
+// A tap inside a puzzle: pick or unpick a place, add a cable piece (tapping the last one takes it back), Undo, Back, or go.
+function jdPuzzleTap(el,s,b){
+ const z=jdPz,ds=b.dataset;if(!z)return;
+ if(ds.jdPz==='back'){jdPz=null;jdShowScene(s);return;}
+ if(ds.jdPz==='undo'){z.picks.pop();jdPuzzleDraw(el,null);(el.querySelector('[data-jd-pz="undo"]:not([disabled])')??el.querySelector('[data-jd-pz="back"]'))?.focus({preventScroll:true});return;}
+ if(ds.jdPz==='go'){const picks=[...z.picks],c=z.c;jdPz=null;jdChoose(s,{...c,run:z.kind==='storm'?()=>{game=shelterStorm(game,picks);save();render();rvRibbon(`👥 Your crews are ready at ${picks.map(id=>byId(id)?.name).join(' and ')}.`);}:()=>{game=fixSlide(game,picks);save();render();rvRibbon(`🔌 ${byId(s.districtId)?.name??'They'} ${byId(s.districtId)?'is':'are'} back online!`);}});return;}
+ if(ds.jdStorm){const id=ds.jdStorm,i=z.picks.indexOf(id);let say='';if(i>=0)z.picks.splice(i,1);else if(z.picks.length<2)z.picks.push(id);else say='Both crews are busy. Tap a place again to call its crew back.';jdPuzzleDraw(el,`[data-jd-storm="${id}"]`,say);return;}
+ if(ds.jdCell!==undefined){const g=detourGrid(game.slide.seed),c=Number(ds.jdCell),at=z.picks.at(-1)??g.start;let say='';
+  if(c===at&&z.picks.length)z.picks.pop();else if(z.picks.includes(c))say='The cable already goes there. Tap its end to take a piece back.';else if(at===g.end)say='The cable is home! Lay it, or Undo to try another way.';
+  else if(c-at===g.w||at-c===g.w||(Math.abs(c-at)===1&&Math.floor(c/g.w)===Math.floor(at/g.w)))z.picks.push(c);else say='Pick a square right next to the end of the cable.';
+  jdPuzzleDraw(el,`[data-jd-cell="${c}"]`,say);}
 }
 // Closes the sheet; focus goes back to where it was (the tray chip, the sign's list item, or the play button).
 function jdCloseScene(restore=true){const el=rvRoot?.querySelector('.jd-scene');if(!el)return;const had=el.contains(document.activeElement);el.remove();jdSceneStop=null;if(restore&&had&&ntScreen==='road')(jdSceneOpener?.isConnected?jdSceneOpener:rvRoot.querySelector('[data-rv-play]'))?.focus({preventScroll:true});jdSceneOpener=null;}
@@ -199,4 +232,16 @@ html.dark-mode .jd-cost.free{background:#16453a;color:#bdf0dd}
 html.dark-mode .jd-scene em{background:#eef4f5;color:#173143}
 html.dark-mode .jd-drive{background:#33433f;border-color:#4a625d;color:#eef4f5}
 html.dark-mode .jd-face img,html.dark-mode .jd-face svg{background:#3a4a44}
+.jd-puzzle .jd-ask{margin:4px 0 8px}
+.jd-storm-sky{font-size:24px}.jd-storm b{min-width:28px;font-size:22px;text-align:center}
+.jd-storm button[aria-pressed="true"]{border-color:#0f6b50;background:#e2f3ec;box-shadow:inset 0 0 0 1.5px #0f6b50}
+.jd-detour{display:grid;grid-template-columns:repeat(var(--w),1fr);gap:5px}
+.jd-detour button{min-height:48px;border:1.5px solid #d8cfb5;border-radius:10px;background:#f6f1e4;color:#173143;font:22px/1 system-ui;cursor:pointer}
+.jd-detour .next{border:1.5px dashed #2a6fe0;background:#fff}.jd-detour .on{background:#ffe7a3;border-color:#c98a06}.jd-detour :disabled{cursor:default;background:#e6dfcc}
+.jd-pz-note{min-height:20px;margin:8px 2px;font:700 13px/1.35 system-ui}
+.jd-pz-row{display:flex;flex-wrap:wrap}.jd-pz-row button{justify-content:center;flex:1 1 auto;width:auto}.jd-pz-row .go{flex-basis:100%;background:#173143;color:#fff}
+.jd-puzzle button:focus-visible{outline:3px solid #2a6fe0;outline-offset:2px}
+html.dark-mode .jd-storm button[aria-pressed="true"]{background:#16453a;border-color:#7fd8b6;box-shadow:inset 0 0 0 1.5px #7fd8b6}
+html.dark-mode .jd-detour button{background:#2b3d3a;border-color:#4a625d;color:#eef4f5}html.dark-mode .jd-detour .next{background:#22312f;border-color:#8bb4ff}
+html.dark-mode .jd-detour .on{background:#5a4512;border-color:#e0b04a}html.dark-mode .jd-detour :disabled{background:#1b2725}html.dark-mode .jd-pz-row .go{background:#eef4f5;color:#173143}
 `;document.head.append(st);})();

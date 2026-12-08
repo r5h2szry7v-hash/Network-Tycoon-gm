@@ -19,6 +19,8 @@ const jdMackWords={storm:'🩹 Mack set up a temporary fix in {place}.',failure:
 // old saves carry over (chapter N is chapter N). reward: vehicles given at the act end (Story mode).
 const JD_ACTS=[{n:1,title:'First Connections',icon:'🏡',first:1,last:4,reward:['pickup']},{n:2,title:'The Rival',icon:'🪧',first:5,last:9,reward:['van']},{n:3,title:'Faster, Farther',icon:'⚡',first:10,last:14,reward:['rig']},{n:4,title:'The Long Haul',icon:'🌙',first:15,last:18,reward:['ev','bus']}];
 // The act a chapter belongs to.
+// Phase 5: the neighbor who asks you over the hill to each new region.
+const JD_PACKS={seaside:{who:'kai',ask:'Kai says: “Surf’s up past the hill! Dune Point and Gull Pier have no internet at all. Open the coast road and come build?”'},mountain:{who:'ben',ask:'Ben says: “Ski patrol here! Up in the mountains we still use radios. Open the road up and bring us online?”'}};
 function jdActOf(ch){return JD_ACTS.find(a=>ch>=a.first&&ch<=a.last)??JD_ACTS[0];}
 // Each chapter is told by one neighbor (who: a townsfolk id, 'penny' or 'baron' for the rivals, null for Mack, 'pooch').
 // ask: their request at the chapter's start; goal: the plain goal; done: what they say when it is reached.
@@ -79,6 +81,12 @@ function jdStops(g,env){
  for(const st of (g.communityStories??[]).filter(x=>x.status==='pending'))add({key:`townhall-${st.id}`,kind:'townhall',lane:'optional',districtId:st.districtId??null,icon:'🏘️',title:`Town Hall: ${env.voice?.(st)?.short??st.resident??'a neighbor'} would like a word`,line:'',storyId:st.id,mackPick:'leave'});
  // Phase 4: a territory bid (the old Depot's bid card) is an optional stop, about once a year while one is open.
  const bid=env.bid?.();if(bid)add({key:`bid-${g.expansion??0}-${Math.floor(g.month/12)}`,kind:'bid',lane:'optional',icon:'🎯',title:'New neighborhoods up for grabs',line:'Town Hall is giving out land past the edge of town. Win the bid game to get 2 to 6 new neighborhoods.',bid,mackPick:'pass'});
+ // Phase 5: the road over the hill to a new region, a sea storm on its way (Storm Shelf), a rockslide (The Detour), and
+ // for saves that already grew past the first twelve neighborhoods, one note that new places wait past the hills.
+ const pk=regionReady(g),pf=JD_PACKS[pk?.id];if(pk&&pf)add({key:`region-${pk.id}-${Math.floor(g.month/6)}`,kind:'region',lane:[6,10,14].includes(st?.chapter)?'story':'optional',icon:pk.icon,who:pf.who,title:`Over the hill: ${pk.name}!`,line:pf.ask,mackPick:'wait'});
+ if(g.seaStorm&&!g.seaStorm.how)add({key:`sea-${g.seaStorm.month}`,kind:'sea',lane:'urgent',icon:'🌊',who:'nell',title:'A storm is coming from the sea!',line:'It lands at the end of the month. Send your two crews where they help most, or sandbag every place.',mackPick:'sandbags'});
+ if(g.slide)add({key:`slide-${g.slide.month}`,kind:'slide',lane:'urgent',districtId:g.slide.id,icon:'⛰️',who:'ollie',title:`Rockslide near ${name(g.slide.id)}`,line:'Rocks cut the cable, so neighbors there are offline. Lay a new cable around the rocks.',mackPick:'long'});
+ const jj=jdState(g);jj.packAt??=g.month;if(!g.packs&&g.districts.length>12&&g.month>=jj.packAt+3)add({key:'packnews',kind:'packnews',lane:'optional',icon:'🗺️',title:'News from past the hills',line:'Mack heard about a seaside town and mountain villages past the hills! When your map fills up, you can open the road to them.',mackPick:'file'});
  if(g.pendingAcquisitionReveal&&g.acquisitionOffer)add({key:`acq-${g.acquisitionOffer.createdMonth??g.month}`,kind:'acq',lane:'optional',icon:'🏢',title:'Company for sale',line:'',mackPick:'pass'});
  return out;
 }
@@ -102,7 +110,7 @@ function jdNext(g,env,week,onShow){
  return cur;
 }
 // Callbacks: a choice the player made comes back 2 or 3 months later as a visible result on the road (Phase 2).
-function jdAddCallback(g,c){if(['recruit','infra','acq','story','cash','bid'].includes(c.kind))return;const j=jdState(g);j.callbacks=Array.isArray(j.callbacks)?j.callbacks:[];const due=g.month+2+(((c.key??'').length+g.month)%2);j.callbacks.push({...c,month:g.month,due});if(j.callbacks.length>12)j.callbacks.splice(0,j.callbacks.length-12);}
+function jdAddCallback(g,c){if(['recruit','infra','acq','story','cash','bid','region','sea','slide','packnews'].includes(c.kind))return;const j=jdState(g);j.callbacks=Array.isArray(j.callbacks)?j.callbacks:[];const due=g.month+2+(((c.key??'').length+g.month)%2);j.callbacks.push({...c,month:g.month,due});if(j.callbacks.length>12)j.callbacks.splice(0,j.callbacks.length-12);}
 // Callbacks whose month has come (removed from the save).
 // At most one every 4 months gets a ribbon (c.ribbon), and only when the month's end has room (busy = ribbons
 // already shown, under 2); the rest show on the road (balloons) and in the Journal only.
@@ -140,6 +148,8 @@ function jdMack(g,s){
   if(s.kind==='infra'){g=resolveInfrastructureUpgradeOffer(g,null).state;return {g,note:jdMackWords.infra};}
   if(s.kind==='speed'){g.pendingSpeedWave=null;return {g,note:jdMackWords.speed};}
   if(s.kind==='acq'){g.pendingAcquisitionReveal=false;return {g,note:null};}
+  if(s.kind==='sea'){try{g=sandbagStorm(g);return {g,note:'🧱 Mack sandbagged every storm place.'};}catch{return {g,note:'🌊 Mack couldn’t pay for sandbags. The storm lands soon.'};}}
+  if(s.kind==='slide'){try{g=fixSlide(g,null);return {g,note:'⛰️ Mack laid the long way around the rocks.'};}catch{return {g,note:null};}}
  }catch(err){console.warn('Journey default failed',err);if(s.kind==='decision')g.pendingDecision=null;if(s.kind==='recruit')g.pendingRecruitmentOffer=null;if(s.kind==='infra')g.pendingInfrastructureUpgradeOffer=null;}
  return {g,note:null};
 }
@@ -155,12 +165,12 @@ function jdMonthMessages(g,env,info){
  for(const h of info.highlights.slice(0,1))note(`🏆 ${h}`);
  const moods=g.pendingPeopleMoodNotices??[];if(moods.length){const to=moods.at(-1).to;g.pendingPeopleMoodNotices=[];const t=to==='happy'?'😊 Neighbors are delighted with your network!':to==='unhappy'?'😟 Neighbors are getting grumpy. Look for cones, clouds and full neighborhoods.':'🙂 The town mood is back to calm.';msgs.push({t});note(t);}
  if(g.pendingRecoveryNotices?.length){const n=g.pendingRecoveryNotices.reduce((a,x)=>a+(x.affectedDistricts??0),0);g.pendingRecoveryNotices=[];const t=`✅ Service is back${n?` in ${n} neighborhood${n===1?'':'s'}`:''}. Nice work, crews!`;msgs.push({t});note(t);}
- if(g.facilityNotices?.length){const f=g.facilityNotices;g.facilityNotices=[];const t=f.some(x=>x.startsWith('unlock'))?'🏗️ Something new opened at the depot. Find it in the Company room.':'🔬 A Discovery Center project is done!';msgs.push({t});note(t);}
+ if(g.facilityNotices?.length){const f=g.facilityNotices;g.facilityNotices=[];const t=f.some(x=>x.startsWith('unlock'))?'🏗️ Something new opened at the depot. Take a look!':'🔬 A Discovery Center project is done!';msgs.push({t});note(t);}
  if(!msgs.length&&info.highlights.length&&!(g.month%12))msgs.push({t:`🏆 ${info.highlights[0]}`});
  return msgs.slice(0,2);
 }
 // ----- Page side (only with the switch on) -----------------------------------------------------------------
-function jdEnv(){return {letters:()=>tfUnread(),person:id=>tfPerson(id),storyReady:()=>Boolean(document.querySelector('#story-campaign-card [data-story-continue],#story-campaign-card [data-story-next]')),name:id=>id?byId(id)?.name:null,rival:()=>rrRival()?jdRivalName(rrRival().id):null,story:jdStoryNow,voice:st=>jdTownHallVoice(st),bid:()=>{const b=dpBid();return b.ok?{min:b.min,max:b.max}:null;}};}
+function jdEnv(){return {letters:()=>tfUnread(),person:id=>tfPerson(id),storyReady:()=>Boolean(document.querySelector('#story-campaign-card [data-story-continue],#story-campaign-card [data-story-next]')),name:id=>id?byId(id)?.name:null,rival:()=>rrRival()?jdRivalName(rrRival().id):null,story:jdStoryNow,voice:st=>jdTownHallVoice(st),bid:()=>{const b=dpBid();return b.ok?{min:b.min,max:b.max,top:b.top}:null;}};}
 function jdWeek(){return (game?.month??0)*WEEKS_PER_MONTH+weekIndex;}
 // The single stop for the tray, Needs you and the road; analytics stop_shown when a new one appears.
 function jdCurrent(){if(!game||game.bankrupt)return null;const s=jdNext(game,jdEnv(),jdWeek(),x=>ntEvent('stop_shown',{kind:x.kind,lane:x.lane}));jdReportAnswered();return s;}

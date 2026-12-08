@@ -107,6 +107,12 @@ function answerStop(s, st) {
   if (k === 'letter') { st.letter.read = true; return s; }
   if (k === 'townhall') { const story = (s.communityStories ?? []).find(x => x.id === st.storyId); return story ? answerTownHall(s, story) : null; }
   if (k === 'rival') { let cost; try { cost = G.billboardAnswerCost(s, st.districtId); } catch (_) { return null; } if (s.cash < cost + reserve(s)) return null; const n = tryDo(s, x => G.answerBillboard(x, st.districtId)); if (n) { player('billboard'); n._answers = (n._answers ?? 0) + 1; n._answerSpend = (n._answerSpend ?? 0) + cost; } return n; }
+  // Phase 5: open the region when there is money for it, crews to the two places a storm would hurt most (big storms
+  // always hit, small ones half the time), and the shortest detour around a rockslide (Mack's long way if cash is short).
+  if (k === 'region') { if (s.cash < G.regionOpenCost(s) + reserve(s)) return null; player('region'); return tryDo(s, x => G.openRegion(x)); }
+  if (k === 'packnews') { ROAD.jd.jdState(s).done.packnews = s.month; return s; }
+  if (k === 'sea' && s.seaStorm) { player('storm'); const loss = h => (h.big ? 1 : .5) * (s.districts.find(d => d.id === h.id)?.subscribers ?? 0); return tryDo(s, x => G.shelterStorm(x, [...x.seaStorm.hits].sort((a, b) => loss(b) - loss(a)).slice(0, 2).map(h => h.id))); }
+  if (k === 'slide' && s.slide) { player('slide'); return tryDo(s, x => G.fixSlide(x, G.detourGrid(x.slide.seed).best)) ?? tryDo(s, x => G.fixSlide(x, null)); }
   if (k === 'acq') { player('acq'); const n = tryDo(s, x => G.resolveAcquisition(x, 'pass')) ?? s; n.pendingAcquisitionReveal = false; return n; }
   return null;
 }
@@ -209,11 +215,15 @@ function manageBuild(s) {
     let q; try { q = G.quoteConstruction(s, d.id, 'fiber', true); } catch (_) { continue; }
     if (s.cash >= q.cost + reserve(s) + 150_000) s = tryDo(s, x => G.upgradeTechnology(x, d.id)) ?? s;
   }
+  // Phase 5: a region pack opens like a bid; without the Journey (no stops) the careful player also shelters storms and
+  // lays the shortest detour here. The lazy player leaves storms and slides to Mack (Journey) or lets them land.
+  if (!JOURNEY && !LAZY) { if (s.seaStorm && !s.seaStorm.how) s = answerStop(s, { kind: 'sea' }) ?? s; if (s.slide) s = answerStop(s, { kind: 'slide' }) ?? s; }
   // Greenfield regions once the reachable map is built out
   // ...or, with a healthy surplus, at most once a year while the current map is still being built.
   const surplus = s.cash >= reserve(s) + 250_000 && s.month - (s._lastBid ?? -99) >= 12;
   // A story player whose current chapter asks for another region bids as soon as it can afford one.
   const storyNeedsRegion = s.scenario === 'chapters' && CHAPTERS[s._chapter ?? 0]?.[0] === 'regions' && s.month - (s._lastBid ?? -99) >= 1;
+  if (G.regionReady?.(s) && (!JOURNEY || LAZY) && ((!options.length && !building) || surplus || storyNeedsRegion) && s.cash >= G.regionOpenCost(s) + reserve(s) + (storyNeedsRegion ? 0 : 100_000)) { const n = tryDo(s, x => G.openRegion(x)); if (n) { s = n; s._lastBid = s.month; player('region'); } }
   if (((!options.length && !building) || surplus || storyNeedsRegion) && s.expansion < 20 && !s.bankrupt) {
     for (const count of storyNeedsRegion ? [6, 4, 2] : [4, 2]) {
       let cost; try { cost = G.greenfieldBidCost(s.expansion, count); } catch (_) { continue; }
