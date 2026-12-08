@@ -3,7 +3,7 @@
 | File | What it is |
 | --- | --- |
 | `source-trace.svg` | Both dogs, flat colour trace, no layers. Input to `tools/companion-art/build.py`, which writes the six runtime files in `public/images/companions/`. |
-| `mack-rigged.svg`, `pooch-rigged.svg` | Layered, animation-ready versions of each dog (Dec 2026). Not used by the site yet. |
+| `mack-rigged.svg`, `pooch-rigged.svg` | Layered, animation-ready versions of each dog (Dec 2026). Used on the Network Tycoon road through `public/images/companions/*-rig.svg`. |
 | `mack-rig-test.html`, `pooch-rig-test.html` | Open in a browser to see each part move, with a button for each motion and an option to show the pivots. |
 
 ## The rigged files
@@ -34,9 +34,9 @@ Safe ranges (tested at the extremes):
 
 Neither dog has a separate lower jaw, so the mouth can't open or close.
 
-## Using them on the site later
+## Where they are used
 
-The runtime swap contract in `docs/COMPANION-ASSET-PIPELINE.md` expects `eye-l`/`eye-r` with an inner
-`<g class="in">` and a `tongue` group, plus the paws on the bottom edge at a 480 px intrinsic width. The rigged
-files use the same part IDs but blink with lids instead of `.in`, so wiring them in needs the small second
-input path described there, plus a blink rule that closes the lids.
+`tools/companion-art/build.py` copies each file, minified, to `public/images/companions/mack-rig.svg` and
+`pooch-rig.svg`. Network Tycoon's art pack (`tycoon-src/modules/art/rig.js`) draws them on the road and poses
+the parts listed above. After editing a rigged file, run `python3 tools/companion-art/build.py`. The other
+pages still use the still SVGs and the swap contract in `docs/COMPANION-ASSET-PIPELINE.md`.

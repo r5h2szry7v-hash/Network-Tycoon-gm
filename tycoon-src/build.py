@@ -9,7 +9,8 @@ Split (what the site serves at /tycoon/, written by scripts/build_site.py throug
 modules become real files under /tycoon/js/, preloaded together from the end of the page, and the code
 and main stylesheet are minified with esbuild when available. The page itself is then about 80 KB
 compressed instead of 350 KB, so it paints sooner, and the browser can cache compiled code between
-visits, which blob modules never get. The stylesheet stays inline: as a separate file it competed with
+visits, which blob modules never get. Modules listed under "lazy" in modules.json (the art pack) are written
+too but not preloaded: the game imports them after its first frame. The stylesheet stays inline: as a separate file it competed with
 the code for a slow connection and delayed the first paint by about 0.8 s.
 
 app.js in both is modules/app.js followed by the other app_parts in modules.json (they share one module
@@ -31,11 +32,17 @@ MAIN_STYLE = re.compile(r'<style>(.*?)</style>', re.S)  # the page's first <styl
 
 
 def modules():
-    """The page's modules by path: app.js (all app_parts joined) and game/*.js."""
+    """The page's modules by path: app.js (all app_parts joined), game/*.js, then the lazy modules (art/*.js)."""
     spec = json.loads((SRC / 'modules.json').read_text(encoding='utf-8'))
     read = lambda name: (SRC / 'modules' / name).read_text(encoding='utf-8')
     return {name: ''.join(read(part) for part in spec['app_parts']) if name == 'app.js' else read(name)
-            for name in spec['embed_order']}
+            for name in spec['embed_order'] + spec.get('lazy', [])}
+
+
+def lazy():
+    """Modules the game loads later with import() (the art pack): written as files, never preloaded, so the
+    first visit does not wait for them."""
+    return set(json.loads((SRC / 'modules.json').read_text(encoding='utf-8')).get('lazy', []))
 
 
 def build():
@@ -81,7 +88,8 @@ def build_split(out, require_minify=False):
     page = page[:style.start()] + '<style>' + (minify(css, 'css') if squeeze else css) + '</style>' + page[style.end():]
     # Preload every module so they download together, not one import level at a time. They go at the end
     # of the page so the page's own styles, fonts and scripts are asked for first.
-    preload = ''.join(f'<link rel="modulepreload" href="{URL}js/{name}">' for name in code)
+    later = lazy()
+    preload = ''.join(f'<link rel="modulepreload" href="{URL}js/{name}">' for name in code if name not in later)
     start = ("<script type=\"module\">import('" + URL + "js/app.js').catch(error=>{console.error('Network Tycoon could not "
              "start:',error);document.body.insertAdjacentHTML('afterbegin','<p style=\"margin:1rem;padding:1rem;"
              "background:#fff;color:#922\">The game could not start. Reload the page and try again.</p>');});</script>")
