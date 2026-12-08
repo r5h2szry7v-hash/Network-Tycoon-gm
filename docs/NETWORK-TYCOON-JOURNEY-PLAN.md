@@ -202,9 +202,9 @@ The old chapters stay in their current order, so old saves map straight across:
 | Act | Old chapters kept underneath | Cast | Ends with |
 | --- | --- | --- | --- |
 | 1. First Connections | 1–4 (first connection, 250 customers, four and six neighborhoods) | Rosa (first customer), Lena and Theo (newcomers), Mei (bakery) | first night drive with the town lit; act-end fork; Old Faithful pickup |
-| 2. The Rival | 5–9 (trust 75, second region, two Fast Fiber, ten neighborhoods, 2,000 customers) | the rival gets a name and a face (from `rivalReturnRival`), Hank (storm radar), the Okafors | the rival's first campaign, beaten or survived; Fiber Van |
+| 2. The Rival | 5–9 (trust 75, second region, one Fast Fiber, ten neighborhoods, 1,500 customers) | the rival gets a name and a face (from `rivalReturnRival`), Hank (storm radar), the Okafors | the rival's first campaign, beaten or survived; Fiber Van |
 | 3. Faster, Farther | 10–14 (third region, six good months, thirteen neighborhoods, 3,000 customers, sixteen neighborhoods) | Dev (streamer), a Speed Wave told through him; first new-region cast | a "fiber moment" party on the road; Cable Rig |
-| 4. The Long Haul | 15–18 (eight Fast Fiber, a year in the black, twenty-four neighborhoods, $5M) | second new-region cast | the finale night drive; Spark EV and Mobile HQ |
+| 4. The Long Haul | 15–18 (four Fast Fiber, nine good months, twenty neighborhoods, $3M) | second new-region cast | the finale night drive; Spark EV and Mobile HQ |
 
 - In Story mode the act starts the rival: when Act 2 begins, set `rivalReturn.nextMonth` to about 3 months ahead
   (herald first) instead of waiting for month 55. Free build keeps today's timing.
