@@ -50,6 +50,10 @@ To use it, export an SVG with those IDs from Illustrator, Figma or Affinity (one
 named with the ID). The build then needs only a small second input path: skip the warp and part-gathering
 steps (they exist because the trace has no layers) and write the same three variants from the layered file.
 
+Layered versions of both dogs now exist as source art: `design/companions/mack-rigged.svg` and
+`pooch-rigged.svg`, with test pages beside them. They are not wired into the site yet; see
+`design/companions/README.md` for their part IDs, pivots and safe motion ranges.
+
 ## Mack and Pooch on the road (Network Tycoon)
 
 On the 2.5D road (`tycoon-src/modules/drive.js`) the still SVGs ride at the back of the player's vehicle with their paws on the sill. They breathe (a squish anchored at the paws: Mack 1.9 s, Pooch 1.35 s) and react to road events with whole-image motion: hop, bounce, wiggle, tilt, look and duck. They blink every few seconds by drawing the blink frame for about 0.14 s, with an occasional double blink. All motion stops under reduced motion. The reaction table and the rules for future layered art are in `docs/NETWORK-TYCOON-ART-DIRECTION.md` (section 7).

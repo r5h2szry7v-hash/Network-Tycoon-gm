@@ -21,6 +21,10 @@ async def phone(p, reduced=False):
         if any(x in r.request.url for x in EXTERNAL): await r.abort()
         else: await r.continue_()
     await ctx.route('**/*',route)
+    # QA_CLASSIC=1: tests written for the road before the Journey run on "Classic road (old)" (Journey plan, Phase 4).
+    # A road preference without a `journey` setting reads as journey:false; tests that set it keep their choice.
+    if os.environ.get('QA_CLASSIC')=='1':
+        await ctx.add_init_script("(()=>{const g=Storage.prototype.getItem;Storage.prototype.getItem=function(k){const v=g.call(this,k);if(k!=='network-tycoon-route-view-v1')return v;try{const p=JSON.parse(v||'{}')||{};if(!('journey' in p))p.journey=false;return JSON.stringify(p);}catch{return v;}};})()")
     return b,ctx
 def watch(page,logs):
     def con(m):
