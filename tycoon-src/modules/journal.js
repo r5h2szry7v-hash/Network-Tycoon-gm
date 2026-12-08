@@ -52,7 +52,7 @@ function jnBody(){
 }
 // Opens the Journal over the road or the Depot. The drive waits while it is open; Escape or × closes it.
 function jnShow(){
- if(!rvRoot||!game)return;jnClose(false);jnOpener=document.activeElement!==document.body?document.activeElement:null;
+ if(!rvRoot||!game)return;jnClose(false);ntEvent('journal_open');jnOpener=document.activeElement!==document.body?document.activeElement:null;
  const el=document.createElement('div');el.className='jn';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','jn-title');el.tabIndex=-1;
  el.innerHTML=`<header class="jn-head"><h2 id="jn-title" tabindex="-1">📔 Journal</h2><button type="button" class="jn-x" data-jn-close aria-label="Close the Journal">×</button></header><div class="jn-scroll">${jnBody()}</div>`;
  el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();jnClose();}else if(e.key==='Tab'){const f=[...el.querySelectorAll('button:not([disabled])')];const a=f.indexOf(document.activeElement);if(e.shiftKey&&a<=0){e.preventDefault();f.at(-1).focus();}else if(!e.shiftKey&&a===f.length-1){e.preventDefault();f[0].focus();}}});

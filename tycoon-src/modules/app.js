@@ -1373,7 +1373,7 @@ function showRegionOpen(){
 }
 // Pays for the region, adds its first four neighborhoods and shows where they are.
 function acceptRegionOpen(borrowed=0){
- try{const p=nextPack(game),cost=regionOpenCost(game),prior=game.districts.length;game=openRegion(game,borrowed);pendingMapFindHighlight=assignExpansionMapFind(game,game.districts.slice(prior).map(d=>d.id));selected=game.districts[prior].id;save();render();openModal(`${p.icon} ${p.name} is open!`,`<div class="greenfield-outcome"><span class="greenfield-outcome-icon">${p.icon}</span><span class="eyebrow">NEW REGION</span><p>Four new neighborhoods wait past the hill. Cash ${money(-(cost-borrowed))}${borrowed?` · loan ${money(borrowed)}`:''}.</p><p class="region-open-rule"><strong>Remember:</strong> ${escapeHtml(p.rule)}</p></div>`);}
+ try{const p=nextPack(game),cost=regionOpenCost(game),prior=game.districts.length;game=openRegion(game,borrowed);ntEvent('region_open',{kind:p.id});pendingMapFindHighlight=assignExpansionMapFind(game,game.districts.slice(prior).map(d=>d.id));selected=game.districts[prior].id;save();render();openModal(`${p.icon} ${p.name} is open!`,`<div class="greenfield-outcome"><span class="greenfield-outcome-icon">${p.icon}</span><span class="eyebrow">NEW REGION</span><p>Four new neighborhoods wait past the hill. Cash ${money(-(cost-borrowed))}${borrowed?` · loan ${money(borrowed)}`:''}.</p><p class="region-open-rule"><strong>Remember:</strong> ${escapeHtml(p.rule)}</p></div>`);}
  catch(error){toast(error.message||'Could not open the new region.');}
 }
 function playGreenfieldRound(){

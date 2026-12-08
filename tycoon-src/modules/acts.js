@@ -44,7 +44,7 @@ function jdAdvanceChapter(opts={}){
  if(ch===3||(st.firstStoryComplete&&!st.storyTwoStarted)){st.firstStoryComplete=true;st.storyTwoStarted=true;st.profitStreakMonths=0;st.chapter=4;}
  else if(ch>=storyChapters.length)st.complete=true;
  else st.chapter=ch+1;
- if(end)jdActEnd(act,opts);
+ if(end){jdActEnd(act,opts);ntEvent('act_complete',{kind:`act_${act.n}`});}
  if(opts.free||st.complete){game.experience='open';ntEvent('road_action',{kind:st.complete?'story_done':'story_free'});}
  else{const na=jdActOf(st.chapter);if(na.n>act.n)jdActStart(game,na.n);}
  save();render();rvRenderTray();rvRenderHud();

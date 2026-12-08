@@ -200,7 +200,7 @@ function jdOpen(key){
 // Month's end with the switch on: Mack's choices (ribbon words as today) and analytics for each.
 function jdApplyDefaults(){
  const before=jdState(game).history.length,r=jdMonthEnd(game,jdEnv(),jdWeek());game=r.g;
- for(const h of jdState(game).history.slice(before))if(h.how==='mack'){const kind=h.key.split('-')[0];ntEvent('stop_choice',{kind,how:'mack',choice:h.choice??'none'});if(['decision','recruit','infra','speed','offer'].includes(kind))ntEvent('road_choice',{kind:kind==='decision'?(r.kinds[0]??'decision'):kind,how:'mack'});}
+ for(const h of jdState(game).history.slice(before))if(h.how==='mack'){const kind=h.key.split('-')[0];ntEvent('stop_choice',{kind,how:'mack',choice:h.choice??'none'});if(kind==='sea'||kind==='slide')ntEvent('stop_puzzle',{kind:kind==='sea'?'storm':'detour',how:'mack'});if(['decision','recruit','infra','speed','offer'].includes(kind))ntEvent('road_choice',{kind:kind==='decision'?(r.kinds[0]??'decision'):kind,how:'mack'});}
  return r.notes;
 }
 // A stop the player opened and then answered (its source is gone) reports stop_choice once.

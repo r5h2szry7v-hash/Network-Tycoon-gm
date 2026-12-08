@@ -48,7 +48,7 @@
   const OPT_OUT_KEY = "nt-analytics-off";
   const EVENTS = ["game_start", "level_start", "level_complete", "level_fail", "session_end", "return_visit", "share", "month_reached", "career_stage", "goal_reached", "bankruptcy", "year_plan",
     "depot_visit", "depot_room", "road_choice", "road_action", "road_find", "story_tip", "rival_campaign", "garage", "speed_wave",
-    "hint_used", "daily_played", "outfit_bought", "js_error", "web_vital", "daily_pack", "stop_shown", "stop_choice"];
+    "hint_used", "daily_played", "outfit_bought", "js_error", "web_vital", "daily_pack", "stop_shown", "stop_choice", "act_complete", "region_open", "journal_open", "stop_puzzle"];
   const PARAMS = ["game", "level", "moves", "seconds", "session_seconds", "days_since_first", "days_since_last", "method", "month", "stage", "goal", "scenario", "mode", "year", "plan", "kind", "how", "changes",
     "metric_value", "message", "source", "paws", "par", "streak", "attempts", "lane", "choice"];
   // Games that call ntTrack("game_start") themselves at the real start of play.

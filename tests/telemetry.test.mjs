@@ -128,6 +128,20 @@ test("Tycoon's stop_shown and stop_choice reach the data layer with lane and cho
   } finally { await context.close(); }
 });
 
+// The Journey's Phase 6 events: act_complete, region_open and stop_puzzle carry kind (and how); journal_open is bare.
+test("Tycoon's Phase 6 events reach the data layer", async () => {
+  const {context, page} = await open("/tycoon/");
+  try {
+    await page.evaluate(() => { window.ntTrack("act_complete", {kind: "act_1"}); window.ntTrack("region_open", {kind: "seaside"}); window.ntTrack("journal_open", {}); window.ntTrack("stop_puzzle", {kind: "detour", how: "solved"}); });
+    const [act] = await events(page, "act_complete"), [region] = await events(page, "region_open"), [journal] = await events(page, "journal_open"), [puzzle] = await events(page, "stop_puzzle");
+    assert.equal(act?.nt_kind, "act_1");
+    assert.equal(region?.nt_kind, "seaside");
+    assert.ok(journal);
+    assert.equal(puzzle?.nt_kind, "detour");
+    assert.equal(puzzle?.nt_how, "solved");
+  } finally { await context.close(); }
+});
+
 test("Paws' level_fail reaches the data layer", async () => {
   const {context, page} = await open("/paws/");
   try {
