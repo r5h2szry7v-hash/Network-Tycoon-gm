@@ -7,13 +7,15 @@
 export function homeArt(A,fx){
  let cv=null,raf=0,opt=null,last=0,props=null;
  const clockTod=()=>{const d=new Date();return(d.getHours()+d.getMinutes()/60)/24;};
- const stop=()=>{cancelAnimationFrame(raf);raf=0;};
+ const stop=()=>{cancelAnimationFrame(raf);clearTimeout(raf);raf=0;};
  // Trees, houses and poles along both sides, z = distance (1 is the bottom of the picture).
  const seed=()=>{props=[];let r=7;const rnd=()=>(r=(r*16807)%2147483647)/2147483647;for(let i=0;i<14;i++){const side=i%2?1:-1,kind=i%5===1||i%5===4?'house':i%7===3?'pole':'tree';props.push({z:1.4+i*.62,side,kind,s:rnd(),off:kind==='house'?.42+rnd()*.2:.12+rnd()*.4});}};
  // Starts (or stops, with no box) the scene in the hero box. o: season, vehicle, theme, logo from the save.
  fx.home=(box,o)=>{if(!box||!o){stop();cv?.classList.remove('on');return;}opt=o;if(!props)seed();
   if(!cv||!box.contains(cv)){cv=document.createElement('canvas');cv.className='nh-live';cv.setAttribute('aria-hidden','true');cv.addEventListener('click',()=>{A.react('pooch','hop',{amp:1.1});A.react('mack','tilt',{delay:.25,dir:1});if(A.reduce())draw(performance.now());});box.append(cv);}
-  stop();last=performance.now();const loop=t=>{if(!cv.isConnected||document.getElementById('home')?.classList.contains('hidden')){raf=0;return;}draw(t);if(!A.reduce())raf=requestAnimationFrame(loop);else raf=0;};raf=requestAnimationFrame(loop);};
+  stop();last=performance.now();let drew=false;
+  // Draws while home shows (one still frame under reduced motion, then a slow check), and takes the canvas away once home hides.
+  const loop=t=>{if(!cv?.isConnected||document.getElementById('home')?.classList.contains('hidden')){raf=0;cv?.remove();cv=null;return;}if(!A.reduce()){draw(t);drew=true;raf=requestAnimationFrame(loop);}else{if(!drew){draw(t);drew=true;}raf=setTimeout(()=>loop(performance.now()),1000);}};raf=requestAnimationFrame(loop);};
  const draw=t=>{const still=A.reduce(),dt=Math.min(.1,Math.max(0,(t-last)/1000));last=t;
   const ok=A.paint(cv,()=>{const c=A.c,W=A.W,H=A.H,HY=Math.round(H*.5);A.set({hy:HY,s:H,bg:'hills',now:t/1000,moving:!still,cz:9000});A.initBG();
    const look={season:opt.season,theme:opt.theme,tree:opt.theme==='tropical'?'palm':opt.theme==='mountain'?'pine':'round'};

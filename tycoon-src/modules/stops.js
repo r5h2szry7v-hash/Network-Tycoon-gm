@@ -202,7 +202,7 @@ function jdJournal(g,t){const j=jdState(g);j.notes.push({month:g.month,t});if(j.
 html[data-portfolio-motion=reduce] .jd-scene{animation:none}
 .jd-scene:focus{outline:none}
 .jd-scene-head{display:flex;align-items:center;gap:12px}
-.jd-pic{position:relative;height:88px;margin:-14px -14px 0;border-radius:18px 18px 0 0;overflow:hidden}.jd-pic canvas{position:absolute;inset:0;width:100%;height:100%}.jd-pic::after{content:'';position:absolute;inset:auto 0 0;height:34px;background:linear-gradient(transparent,#fffaf0)}.jd-pic+.jd-scene-head{position:relative;margin-top:-30px}.jd-pic+.jd-scene-head .jd-face img,.jd-pic+.jd-scene-head .jd-face svg{box-shadow:0 4px 10px rgba(23,49,67,.25)}
+.jd-pic{position:relative;height:88px;margin:-14px -14px 0;border-radius:18px 18px 0 0;overflow:hidden}.jd-pic canvas{position:absolute;inset:0;width:100%;height:100%}.jd-pic::after{content:'';position:absolute;inset:auto 0 0;height:58px;background:linear-gradient(transparent,#fffaf0 45%)}.jd-pic+.jd-scene-head{position:relative;margin-top:-30px}.jd-pic+.jd-scene-head .jd-face img,.jd-pic+.jd-scene-head .jd-face svg{box-shadow:0 4px 10px rgba(23,49,67,.25)}
 .jd-scene-head small{display:block;font:800 12px system-ui;color:#6b5a3a;letter-spacing:.02em}
 .jd-scene-head strong{display:block;font:800 17px/1.25 system-ui;color:#173143}
 .jd-face{flex:0 0 56px;width:56px;height:56px;display:grid;place-items:center}
@@ -224,7 +224,7 @@ html[data-portfolio-motion=reduce] .jd-scene{animation:none}
 .jd-drive{justify-content:center;margin-top:10px;background:#f1ece0;border-color:#e0d6bd;font:800 14px system-ui;color:#173143}
 .jd-choices button:focus-visible,.jd-drive:focus-visible{outline:3px solid #2a6fe0;outline-offset:2px}
 html.dark-mode .jd-scene{background:#22312f;border-color:#3d5450;color:#eef4f5}
-html.dark-mode .jd-pic::after{background:linear-gradient(transparent,#22312f)}
+html.dark-mode .jd-pic::after{background:linear-gradient(transparent,#22312f 45%)}
 html.dark-mode .jd-scene-head small{color:#e2cfa4}
 html.dark-mode .jd-scene-head strong{color:#f3f7f6}
 html.dark-mode .jd-line{color:#c9d6da}html.dark-mode .jd-goal{background:#3a3424;color:#f3e6c4}html.dark-mode .jd-goal small{color:#e2cfa4}html.dark-mode .jd-goal i{background:#4d4530}html.dark-mode .jd-tip{background:#2b403c;color:#d9ece7}html.dark-mode .jd-ask{color:#e2cfa4}
