@@ -172,7 +172,10 @@ the "Story One complete" screen and the classic-only pop-up chain at month end a
 ignored. The recap ends with the stops you and Mack handled and "Coming up" (`game.journey.history` now keeps each
 stop's `title` and `icon`). New events: `act_complete`, `region_open`, `journal_open`, `stop_puzzle`. Story goals after
 chapter 6 are easier (see the plan's Phase 6 log). The `QA_CLASSIC=1` switch in `common.py` is gone; the tests that
-used it run on the Journey.
+used it run on the Journey (`cards`, `drive`, `tray`, `pressure`, `townsfolk` and `late-game` now drive on past stops or
+answer them; `journey-switch` checks the Classic road can't come back). `story2` (the Story One screen),
+`rooms-classic` and `people-classic` are retired. Loading a save no longer pops up waiting offers, waves or notices:
+they come as stops.
 
 Save compatibility: new optional fields `routeFinds` and `storyCampaign.roadTips`. Road preferences live in `localStorage['network-tycoon-route-view-v1']`. Old saves load; a gap in a stuck month is booked once as prize money.
 

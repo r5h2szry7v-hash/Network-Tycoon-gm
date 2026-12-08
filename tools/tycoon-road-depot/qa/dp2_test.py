@@ -1,6 +1,6 @@
 """The Depot on a bigger town (Journey plan, Phase 4): the Next stop card, map views and regions, the Crew tab's +/−
 rows (engineers, specialists, region managers and service crews), region prices in Money, and a build from the Build
-tab that shows in this month's plan and on the road. usage: python3 dp2_test.py <save> [classic]"""
+tab that shows in this month's plan and on the road. usage: python3 dp2_test.py <save>"""
 import asyncio,sys,json
 from common import *
 exec(open('dp_test.py').read().split('async def main')[0].split('from common import *')[1])
@@ -11,7 +11,7 @@ async def main(name):
         b,ctx=await phone(p);page,logs=await open_save(ctx,name)
         await page.tap('[data-rv-depot]');await shot(page,f'v2-{name}-depot')
         needs=await page.evaluate("()=>[document.querySelector('.dp-needs .dp-sec')?.textContent,...[...document.querySelectorAll('.dp-need strong')].map(e=>e.textContent)]");print('needs',needs)
-        if not CLASSIC and len(needs)>2: problems.append('more than one Next stop')
+        if len(needs)>2: problems.append('more than one Next stop')
         print('plan:',await page.evaluate("()=>document.querySelector('[data-dp-plan]').textContent"))
         print('bar:',await page.evaluate("()=>document.querySelector('[data-dp-mapbar]').textContent"))
         await page.evaluate("()=>document.querySelector('[data-dp-mapbar]').scrollIntoView({block:'center'})");await shot(page,f'v2-{name}-mapbar')

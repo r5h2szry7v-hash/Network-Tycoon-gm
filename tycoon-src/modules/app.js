@@ -142,18 +142,6 @@ function businessMood(s){const flow=s.history.at(-1)?.operatingCashFlow??0;retur
 function peopleMood(s){const active=s.districts.filter(d=>d.status==='active'||d.status==='upgrading');if(!active.length)return 'okay';const total=active.reduce((n,d)=>n+d.subscribers,0);const average=total?active.reduce((n,d)=>n+d.satisfaction*d.subscribers,0)/total:active.reduce((n,d)=>n+d.satisfaction,0)/active.length;return average<55?'unhappy':average>=82?'happy':'okay';}
 function renderCharacters(){if(!game)return;const prefs=normalizeAppearance(game.appearance??appearance),ceo=businessMood(game),people=peopleMood(game);queuePeopleMoodTransition(people);}
 
-function showTownspeopleInsights(){
- if(!game)return;
- const active=game.districts.filter(d=>d.status==='active'||d.status==='upgrading'),subs=active.reduce((sum,d)=>sum+d.subscribers,0),total=active.reduce((sum,d)=>sum+d.satisfaction*(subs?d.subscribers:1),0),divisor=subs||active.length,average=divisor?total/divisor:null;
- const outages=active.filter(d=>d.outageMonths>0||d.deferredRepair).length,congested=active.filter(d=>d.capacity&&d.subscribers/d.capacity>.9).length,contested=active.filter(d=>d.competitorBonus>.08||rivalsInDistrict(game,d.id).length).length,understaffed=game.staff<staffNeeded(game),premium=active.filter(d=>effectivePrice(game,d.id)==='premium').length,community=active.filter(d=>(d.communityProjects??0)>0).length;
- const weakest=[...active].sort((a,b)=>a.satisfaction-b.satisfaction).slice(0,4);
- const districts=weakest.length?weakest.map(d=>`<button type="button" class="insight-district" data-insight-district="${d.id}"><span>${escapeHtml(byId(d.id)?.name??d.id)}</span><strong class="${d.satisfaction<60?'negative':''}">${Math.round(d.satisfaction)}/100 ↗</strong></button>`).join(''):'<p>Connect your first district to begin measuring local customer satisfaction.</p>';
- const drivers=[['🔧 Service disruptions',outages,'districts need attention'],['📡 Network congestion',congested,'districts above 90% capacity'],['⚔ Competitive pressure',contested,'districts facing strong rivals'],['🏷 Premium pricing',premium,'districts with a satisfaction tradeoff'],['🌳 Community investment',community,'districts with funded improvements'],['👷 Staff coverage',game.staff,`${understaffed?'below':'meeting'} ${staffNeeded(game)} recommended engineers`]];
- openModal('🏘 Townspeople Satisfaction',`<div class="insight-lead"><strong>${average===null?'No customers yet':`${Math.round(average)}/100 · ${{happy:'Delighted',okay:'Content',unhappy:'Concerned'}[peopleMood(game)]}`}</strong><p>${average===null?'No active districts to survey yet.':'Overall score is weighted by subscribers, so larger districts influence the town mood more.'}</p></div><div class="insight-tiles"><div><small>Customers represented</small><strong>${subs.toLocaleString()}</strong></div><div><small>Active districts</small><strong>${active.length}</strong></div><div><small>Company reputation</small><strong>${game.reputation}/100</strong></div><div><small>Districts below 55 satisfaction</small><strong>${active.filter(d=>d.satisfaction<55).length}</strong></div></div><h3 class="insight-heading">What influences satisfaction?</h3><div class="insight-drivers">${drivers.map(([label,count,detail])=>`<div><strong>${label}</strong><span>${count} · ${detail}</span></div>`).join('')}</div><p class="insight-note">Pricing, network utilization, outages, staffing, local management strategies, and community decisions affect district satisfaction over time. Positive service and investment can help it recover.</p><h3 class="insight-heading">Neighborhoods needing attention</h3>${districts}<button id="insight-open-regions" class="secondary-button full" type="button">Open Regional Management ↗</button>`);
- $('insight-open-regions').addEventListener('click',showRegionalManagement);
- $('modal-content').querySelectorAll('[data-insight-district]').forEach(b=>b.addEventListener('click',()=>{selected=b.dataset.insightDistrict;$('modal').classList.add('hidden');render();if(mobileLayout()){setMobileView('map');toggleMobileDistrict(true);}else $('district-panel').scrollIntoView({behavior:'smooth',block:'center'});}));
-}
-const townMoodNames={happy:'Delighted',okay:'Content',unhappy:'Concerned'};
 function queuePeopleMoodTransition(current){
  const previous=game.peopleMoodState;
  if(!previous){game.peopleMoodState=current;save();return;}
@@ -165,49 +153,6 @@ function queuePeopleMoodTransition(current){
  else queue.push({from:previous,to:current,month:game.month});
  game.pendingPeopleMoodNotices=queue.slice(-3);
  save();
-}
-function townMoodRecommendations(mood){
- const active=game.districts.filter(d=>d.status==='active'||d.status==='upgrading'),actions=[],used=new Set();
- const add=(type,label,detail,districtId)=>{if(actions.length>=3||districtId&&used.has(districtId))return;if(districtId)used.add(districtId);actions.push({type,label,detail,districtId});};
- const repair=active.find(d=>d.deferredRepair||d.outageMonths>0);
- if(repair)add('repair',`Restore service · ${byId(repair.id)?.name??'District'}`,repair.deferredRepair?'Open repair choices for this neighborhood.':'Review the active service disruption.',repair.id);
- const congested=active.filter(d=>d.capacity&&d.subscribers/d.capacity>.9).sort((a,b)=>b.subscribers/b.capacity-a.subscribers/a.capacity)[0];
- if(congested)add('district',`Review network capacity · ${byId(congested.id)?.name??'District'}`,'Inspect upgrade options before congestion worsens.',congested.id);
- if(game.staff<staffNeeded(game))add('staffing','Review network staffing','Check recommended field-engineer coverage and payroll.');
- const contested=active.find(d=>d.competitorBonus>.08||rivalsInDistrict(game,d.id).length);
- if(contested)add('competition','Respond to local competition',`${byId(contested.id)?.name??'A district'} is facing rival pressure.`);
- const weak=active.filter(d=>d.satisfaction<65).sort((a,b)=>a.satisfaction-b.satisfaction).find(d=>!used.has(d.id));
- if(weak)add('district',`Review neighborhood · ${byId(weak.id)?.name??'District'}`,`Satisfaction is ${Math.round(weak.satisfaction)}/100. Review service, price, and capacity.`,weak.id);
- if(!actions.length&&active.some(d=>effectivePrice(game,d.id)==='premium'))add('regions','Review regional pricing','Premium pricing can trade satisfaction for stronger revenue.');
- if(!actions.length)add('regions',mood==='happy'?'Plan a sustainable next step':'Explore local improvement options','Review district performance and choose where to invest next.');
- return actions;
-}
-function presentPeopleMoodNotice(){
- if(!game||$('game').classList.contains('hidden')||!$('modal').classList.contains('hidden')||game.pendingDecision)return false;
- if(!preferences.alerts.community){if(game.pendingPeopleMoodNotices?.length){game.pendingPeopleMoodNotices=[];save();}return false;}
- const queue=game.pendingPeopleMoodNotices??[],notice=queue.shift();
- if(!notice)return false;
- game.pendingPeopleMoodNotices=queue;save();
- const mood=notice.to,actions=townMoodRecommendations(mood),copy=mood==='unhappy'?'Customer satisfaction has slipped, and some neighborhoods may need attention. Start with a service or staffing issue below.':mood==='happy'?'Customers are broadly satisfied. Protect that trust as the network grows.':'The town mood has stabilized. Continue easing local pressures to build satisfaction.';
- const buttons=actions.map(action=>`<button type="button" class="town-mood-action" data-town-mood-action="${action.type}" ${action.districtId?`data-district-id="${action.districtId}"`:''}><strong>${escapeHtml(action.label)} ↗</strong><small>${escapeHtml(action.detail)}</small></button>`).join('');
- showActionSplash(`🏘 Town mood: ${townMoodNames[mood]}`,`<div class="town-mood-change"><span class="town-mood-avatar">${characterSvg('town',mood,normalizeAppearance(game.appearance??appearance))}</span><div><strong>${townMoodNames[notice.from]} → ${townMoodNames[mood]}</strong><small>Community outlook · Month ${notice.month}</small></div></div><p>${copy}</p><h3 class="town-mood-heading">Suggested next steps</h3><div class="town-mood-actions">${buttons}<button type="button" class="town-mood-action secondary" data-town-mood-action="insights"><strong>Review satisfaction drivers ↗</strong><small>See district scores and what is influencing them.</small></button></div>`,{icon:mood==='happy'?'😊':mood==='unhappy'?'😟':'🙂',kicker:'COMMUNITY UPDATE'});
- $('modal-content').querySelectorAll('[data-town-mood-action]').forEach(button=>button.addEventListener('click',event=>{event.stopPropagation();const type=button.dataset.townMoodAction,id=button.dataset.districtId;$('modal').classList.add('hidden');jumpToTownMoodAction(type,id);}));
- return true;
-}
-function jumpToTownMoodAction(type,id){
- if(type==='insights'){showTownspeopleInsights();return;}
- if(type==='staffing'){setMobileView('company');showCrewCosts();return;}
- if(type==='competition'){showRivalPressure();return;}
- if(type==='regions'){showRegionalManagement();return;}
- if(type==='opportunities'){showOpportunityDesk();return;}
- if(type==='repair'||type==='district'){
-  if(id)selected=id;
-  render();
-  if(mobileLayout()){setMobileView('map');toggleMobileDistrict(true);}
-  else document.querySelector('.map-card').scrollIntoView({behavior:'smooth',block:'start'});
-  if(type==='repair'&&id)showRepairOptions(id);
-  else {const focus=type==='district'?$('upgrade-btn'):$('district-name');focus?.focus({preventScroll:true});}
- }
 }
 let storyPauseCue=null;let storyActiveSince=Date.now(),storyTimingPersistAt=Date.now(),storyTimingEnabled=false;let game=null,selected='north',tech='wireless',mode='casual',scenario='chapters',first='Cedar',second='Bay',companyFirst='Beacon',companySecond='Broadband',companyLogo='⚡',toastTimeout,celebrationOpen=false,actionQueueReturnContext=null,opportunityDeskReturnFilter=null,recapMove=null,greenfieldRun=null,greenfieldTimer=null,greenfieldPendingAward=null,crisisResponseRun=null,crisisResponseTimer=null,crisisResponseStageTimers=[],regionalManagementReturnScroll=null;
 let mapArcadeRun=null,mapArcadeTimer=null;
@@ -1741,7 +1686,7 @@ function commitDecisionReveal(state,{outcome,heading,message}){
  game=state;game.pendingDecisionReveal={transactionId:globalThis.crypto?.randomUUID?.()??`decision-${Date.now()}-${Math.random().toString(36).slice(2)}`,outcome,heading,message,submittedAt:Date.now()};
  render();save();presentPendingDecisionReveal();
 }
-function showGame(){stopTime();if(game.arcadeActive){game.arcadeActive=undefined;toast('Unfinished arcade attempt forfeited.');}game=configureVictoryPreview(game,TEMP_VICTORY_PREVIEW);game.appearance=normalizeAppearance(game.appearance??{...appearance,palette:game.uiPalette??appearance.palette});game.uiPalette=game.appearance.palette;appearance={...game.appearance};saveAppearance();$('home').classList.add('hidden');$('setup').classList.add('hidden');$('game').classList.remove('hidden');setMobileView(mobileLayout()?'map':game.experience==='story'&&game.storyCampaign?.guideStep?'map':'board',{scroll:false});save();window.scrollTo(0,0);render();if(game.pendingDecisionReveal)presentPendingDecisionReveal();else if(game.bankrupt)showBankruptcy();else if(victoryFinalePending(game))showGrandFinale();else if(!showNextRecoveryNotice()&&!presentPendingAcquisitionNotice()&&!presentPeopleMoodNotice()&&!presentNextFacilityNotice()){if(!presentPendingRecruitmentOffer()&&!presentPendingInfrastructureUpgradeOffer()&&!presentSpeedWave())presentYearReview();}announceClockUpdate();}
+function showGame(){stopTime();if(game.arcadeActive){game.arcadeActive=undefined;toast('Unfinished arcade attempt forfeited.');}game=configureVictoryPreview(game,TEMP_VICTORY_PREVIEW);game.appearance=normalizeAppearance(game.appearance??{...appearance,palette:game.uiPalette??appearance.palette});game.uiPalette=game.appearance.palette;appearance={...game.appearance};saveAppearance();$('home').classList.add('hidden');$('setup').classList.add('hidden');$('game').classList.remove('hidden');setMobileView(mobileLayout()?'map':game.experience==='story'&&game.storyCampaign?.guideStep?'map':'board',{scroll:false});save();window.scrollTo(0,0);render();if(game.pendingDecisionReveal)presentPendingDecisionReveal();else if(game.bankrupt)showBankruptcy();else if(victoryFinalePending(game))showGrandFinale();announceClockUpdate();}
 
 function updateWorldHeartbeat(){
  const current=game.month,season=seasonForMonth(current),monthAdvanced=worldHeartbeatMonth!==null&&current>worldHeartbeatMonth,seasonChanged=worldHeartbeatSeason!==null&&season.id!==worldHeartbeatSeason&&current>worldHeartbeatMonth;

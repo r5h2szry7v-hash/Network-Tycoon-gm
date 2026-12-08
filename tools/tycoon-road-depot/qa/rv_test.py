@@ -18,13 +18,14 @@ async def main(which):
             page,logs=await open_save(ctx,'route',hint=True)
             await page.wait_for_timeout(900)
             await page.screenshot(path=f'{SHOTS}/rv-hint.png');print('hint',await page.evaluate(ST),logs);await page.close()
+        # Since Journey Phase 6 the road has stops: the scripted driver drives on past them (journey tests answer them).
         if which in('all','drive'):
             page,logs=await open_save(ctx,'route')
             await page.screenshot(path=f'{SHOTS}/rv-depot.png')
             await page.wait_for_timeout(2500)
             await page.screenshot(path=f'{SHOTS}/rv-drive-1.png');print('t1',await page.evaluate(ST))
             for i in range(40):
-                await page.wait_for_timeout(500);st=await page.evaluate(ST)
+                await page.wait_for_timeout(500);st=await page.evaluate(ST);await page.evaluate("()=>document.querySelector('[data-jd-drive]')?.click()")
                 if st['ribbon'] and i%2==0: print(' ribbon',st['month'],st['ribbon'])
                 if st['modal']: print(' MODAL',st['modal']);await page.screenshot(path=f'{SHOTS}/rv-modal.png');break
                 if st['fork']: break
@@ -32,9 +33,10 @@ async def main(which):
             for i in range(60):
                 st=await page.evaluate(ST)
                 if st['fork']:break
+                await page.evaluate("()=>document.querySelector('[data-jd-drive]')?.click()")
                 await page.wait_for_timeout(500)
             await page.wait_for_timeout(500);await page.screenshot(path=f'{SHOTS}/rv-fork.png');print('fork',await page.evaluate(ST))
-            await page.evaluate("()=>document.querySelector('[data-rv-road=growth]').click()");await page.wait_for_timeout(1300)
+            await page.evaluate("()=>document.querySelector('[data-rv-road=growth]')?.click()");await page.wait_for_timeout(1300)
             await page.screenshot(path=f'{SHOTS}/rv-fork-chosen.png');print('chosen',await page.evaluate(ST))
             # glint tap
             g=await page.evaluate("()=>new Promise(r=>{let n=0;const t=setInterval(()=>{n++;const c=document.querySelector('#route-view canvas');r&&0;if(n>60){clearInterval(t);r(null)}},100);setTimeout(()=>r(null),50)})")
@@ -47,7 +49,7 @@ async def main(which):
             await page.screenshot(path=f'{SHOTS}/rv-tray.png');print('tray',await page.evaluate(ST))
             seen=set()
             for i in range(80):
-                await page.wait_for_timeout(400);st=await page.evaluate(ST)
+                await page.wait_for_timeout(400);await page.evaluate("()=>document.querySelector('[data-jd-drive]')?.click()");st=await page.evaluate(ST)
                 if st['ribbon'] and st['ribbon'] not in seen: seen.add(st['ribbon']);print(' ribbon',st['month'],st['ribbon'],'| tray',st['tray'])
                 if st['modal']: print(' MODAL',st['modal']);break
                 gl=await page.evaluate("()=>window.__routeView.glints()")

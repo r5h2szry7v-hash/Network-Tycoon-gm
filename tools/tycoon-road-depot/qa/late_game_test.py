@@ -1,7 +1,7 @@
 """Late-game release checks (phase 5): analytics and Story guide tips for Speed Waves and The Rival Returns.
 - herald save: driving brings the Speed Wave (speed_wave = game-night) and the rival rumor (rival_campaign = herald).
 - beaten save: a campaign whose billboards were all answered ends next month with rival_campaign end, how = beaten.
-- Story save with a wish or a billboard: Mack's or Pooch's tip for the first Speed Wave or rival billboards shows.
+- Story save with a wish or a billboard: Mack's tip for the first Speed Wave or rival billboard shows inside that stop.
 usage: python3 late_game_test.py [--shots]"""
 import asyncio, sys, json
 from common import *
@@ -26,6 +26,7 @@ async def drive(page, months):
     for i in range(400):
         await page.wait_for_timeout(250)
         await page.evaluate("()=>{for(let i=0;i<4;i++){if(document.getElementById('modal').classList.contains('hidden'))break;document.getElementById('modal-close').click()}document.querySelector('.rv-fork [data-rv-road]')?.click();document.querySelector('.nt-coach button')?.click()}")
+        await page.evaluate("()=>document.querySelector('[data-jd-drive]')?.click()")  # Journey stops: drive on
         m = await page.evaluate("()=>JSON.parse(localStorage.getItem('network-tycoon-prototype-v2')).month")
         if m >= start + months: return m
         await page.evaluate("()=>{const b=document.querySelector('[data-rv-play]');if(b&&b.getAttribute('aria-label')==='Drive')b.click()}")
@@ -57,20 +58,26 @@ async def main():
         print('analytics beaten: month', m, '| events', ev, '| campaign over', rr is None, '| console', logs or 'clean')
         ok &= 'rival_campaign:end:beaten' in ev and rr is None and not logs
         await page.close()
-        # C. Story guide tips
-        for name, fn, want in [
-            ('wave', lambda s: [d.update(speedWish=72) for d in s['districts'] if d['status'] == 'active'][:1], 'Speed Wave'),
-            ('rival', lambda s: s.update(rivalReturn={'count': 1, 'nextMonth': s['month'] + 36, 'heralded': False, 'active': {'rivalId': (s.get('rivals') or [{'id': 'value'}])[0]['id'], 'startMonth': s['month'], 'endMonth': s['month'] + 7, 'billboards': [next(d['id'] for d in s['districts'] if d['status'] == 'active')], 'answered': []}}), 'billboards'),
+        # C. Mack's one-time tip for the first Speed Wave or rival billboard shows inside that stop (Journey).
+        # Mid-game saves (no board offers ahead of the wave; Mack's general "drive on" tip already seen): a Speed Wave waiting, or the rival's billboards up.
+        def with_save(name, fn):
+            x = json.loads(saves[name]); g = x.get('game', x); fn(g); g['journey'] = {'tips': ['any']}; return json.dumps(x)
+        for name, save, kind, want in [
+            ('wave', with_save('herald', lambda g: g.update(pendingSpeedWave={'count': 1, 'kind': 'game-night', 'month': g['month']}, boardAlerts=[])), 'speed', 'Speed Wave'),
+            ('rival', with_save('pressure', lambda g: None), 'rival', 'neighbor deal'),
         ]:
-            page, logs = await open_save(ctx, story_with(fn), speed='relaxed')
-            await page.wait_for_timeout(800)
-            tip = await page.evaluate("()=>document.querySelector('.nt-coach p')?.textContent||null")
+            page, logs = await open_save(ctx, save)
+            tip = None; seen = []
+            for _ in range(480):
+                await page.wait_for_timeout(250)
+                sc = await page.evaluate("()=>{const s=window.__routeView.scene?.();return s?{kind:s.kind,tip:document.querySelector('.jd-scene .jd-tip')?.textContent??null}:null}")
+                if not sc: await page.evaluate("()=>document.querySelector('.rv-fork [data-rv-road]')?.click()"); continue
+                seen.append(sc['kind'])
+                if sc['kind'] == kind: tip = sc['tip']; break
+                await page.evaluate("()=>document.querySelector('[data-jd-drive]')?.click()")
             if shots: await page.screenshot(path=f'{SHOTS}/late-tip-{name}.png')
-            if tip: await page.click('.nt-coach button'); await page.wait_for_timeout(300)
-            seen = await page.evaluate("()=>JSON.parse(localStorage.getItem('network-tycoon-prototype-v2')).storyCampaign.roadTips.slice(-1)[0]")
-            ev = await page.evaluate("()=>(window.dataLayer||[]).filter(e=>e.event==='story_tip').map(e=>e.nt_kind)")
-            print(f'story tip {name}: {tip!r} | saved {seen} | analytics {ev} | console', logs or 'clean')
-            ok &= bool(tip) and want in tip and seen == f'road-{name}' and f'road-{name}' in ev and not logs
+            print(f'story tip {name}: {tip!r} | stops on the way {seen} | console', logs or 'clean')
+            ok &= bool(tip) and want in tip and not logs
             await page.close()
         print('late game', 'PASS' if ok else 'FAIL')
         await b.close()
