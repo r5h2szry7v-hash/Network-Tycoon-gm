@@ -481,6 +481,9 @@ _(Each phase adds a short entry: branch, what changed, before/after numbers, ope
   on, median month each act ends): Casual 27, 61, 103, 106 (same goals on today's road: 28, 64, 108); Balanced 51 and
   102, Acts 3 and 4 not reached in 120 months (as today). Balanced story pace is a Phase 6 tuning question.
 
+**Phase 4, Gary decided** (2026-12-08): vehicles are act rewards in Story mode and bought in the Garage in free build;
+"Classic road (old)" stays in Settings for one release and goes in Phase 6; Phase 4 ships as one PR.
+
 ## Tag Manager and GA4 to do (Gary, once, after the last phase)
 
 Gary does all of these together when the Journey is finished. Each phase adds its rows here. The GTM file
