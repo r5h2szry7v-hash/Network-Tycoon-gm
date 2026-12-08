@@ -13,4 +13,4 @@ s.seaStorm=null;s.month+=26;tidy(s);s.cash=900000;s=G.openRegion(s);act(s);tidy(
 for(let i=0;i<3&&!s.slide;i++){s=G.advanceMonth(s);tidy(s);}s.seaStorm=null;saves.rgslide=G.serialize(s);
 const old=G.deserialize(saves.big),names=old.districts.map(d=>G.districtTemplates?.find?.(t=>t.id===d.id)?.name??d.id).join();
 fs.writeFileSync('saves.json',JSON.stringify(saves));
-console.log('regions saves: storm',s&&JSON.parse(saves.rgstorm).seaStorm?.hits?.length,'hits · slide at',JSON.parse(saves.rgslide).slide?.id,'· old save',old.districts.length,'places, packs',JSON.stringify(old.packs??null),'room',G.frontierRoom(old),names.length>0?'':'WRONG no names');
+console.log('regions saves: storm',s&&JSON.parse(saves.rgstorm).seaStorm?.hits?.length,'hits · slide at',JSON.parse(saves.rgslide).slide?.id,'· big save',old.districts.length,'places, packs',JSON.stringify(old.packs??null),'room',G.frontierRoom(old),names.length>0?'':'WRONG no names');

@@ -1080,7 +1080,7 @@ export function sandbagStorm(s){if(!s.seaStorm)throw Error('No storm on the way'
 export function detourGrid(seed){
  let x=seed>>>0||1;const r=()=>(x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296,w=5,h=4,start=Math.floor(r()*h)*w,end=Math.floor(r()*h)*w+w-1,cells=[...Array(w*h).keys()].filter(i=>i!==start&&i!==end);
  for(let i=cells.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]];}
- const gate=start+1+Math.floor(r()*3),rest=cells.filter(c=>c!==gate),closed=[gate,rest[0]],rock=rest.slice(1,7);for(;;){const best=detourPath(w,h,start,end,new Set([...rock,...closed]));if(best)return {w,h,start,end,rock,closed,best};if(rock.length)rock.pop();else closed.pop();}
+ const gate=start+1+Math.floor(r()*3),by=(a,b)=>Math.abs(a%w-b%w)+Math.abs(Math.floor(a/w)-Math.floor(b/w))<2,rest=cells.filter(c=>c!==gate&&!by(c,start)&&!by(c,end)),closed=[gate,rest[0]],rock=rest.slice(1,7);for(;;){const best=detourPath(w,h,start,end,new Set([...rock,...closed]));if(best)return {w,h,start,end,rock,closed,best};if(rock.length)rock.pop();else closed.pop();}
 }
 function detourPath(w,h,start,end,blocked){const prev=new Map([[start,-1]]),q=[start];for(const c of q){if(c===end){const p=[];for(let k=c;k!==start;k=prev.get(k))p.unshift(k);return p;}for(const v of [c-w,c+w,c%w?c-1:-1,c%w<w-1?c+1:-1])if(v>=0&&v<w*h&&!blocked.has(v)&&!prev.has(v)){prev.set(v,c);q.push(v);}}return null;}
 // Lays the detour: path is the cells after the start, ending on the end cell (each piece costs detourStep). null takes

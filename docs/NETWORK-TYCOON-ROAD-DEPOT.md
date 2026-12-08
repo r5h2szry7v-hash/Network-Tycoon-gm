@@ -36,6 +36,7 @@ Further work goes on new branches with a preview link; merge only when Gary says
   - Money: Last month cash card with a 6-month bar chart, prices, full cash flow, borrowing
   - People: Team card (+/− engineers and specialists), Offers & challenges, Rivals card, Regions card (price, manager, service crew), plus the full desks
   - Company: Career and big goals card, tool chest, shops, road finds, achievements, reputation, HQ and legacy, challenges, CEO insights, settings, new company
+- **Regions (Journey Phase 5)**: every 12 neighborhoods are a region. Past the first, each new region is a pack with its own names, look, three neighbors and one rule: 🌊 Seaside (sea storms, warned a month ahead: send 2 crews or sandbag) and ⛰️ Mountain (rock makes coax and fiber cost half again; rockslides cut a place off until a detour cable goes in). Bids stop at a region's edge; the next region opens from the Build tab's "Open …" tile or its "Over the hill" stop (Seaside $90k, Mountain $240k; Casual ×1.25). Free build: 12 online for the first, then about 24 months apart; Story: whenever a region chapter needs it. On the classic road storms just land and slides clear after a month.
 - **This month's plan**: changes since arriving at the Depot. Announced on the road as "📋 Plan locked in" when leaving.
 
 **Pre-merge pass (done 2026-12-02)**

@@ -524,6 +524,7 @@ every phase.
 | 2 | none (`stop_choice` gains choice value `drive_on`; same event and param) | none |
 | 3 | none (new values only: `stop_shown` kind `intro`, `road_action` kinds `act_1_done` … `act_4_done`, `story_done`, `story_free`, and story `stop_choice` choices) | none |
 | 4 | none (new values only: `depot_room` kinds `build`, `crew`, `money`; `road_action` kind `journal`; `stop_shown` kind `bid`; `stop_choice` choices `borrow`, `money`, `bid`) | none |
+| 5 | none (new values only: `stop_shown` kinds `region`, `sea`, `slide`, `packnews`; `stop_choice` choices `open`, `crews`, `sandbags`, `route`, `long`, `thanks`) | none |
 
 **Steps when it's time.**
 1. In Tag Manager, open container `GTM-TS2V39LR`. In Chrome, also tick "Inherited access" in the account filter, or

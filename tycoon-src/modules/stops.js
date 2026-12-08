@@ -233,7 +233,7 @@ html.dark-mode .jd-scene em{background:#eef4f5;color:#173143}
 html.dark-mode .jd-drive{background:#33433f;border-color:#4a625d;color:#eef4f5}
 html.dark-mode .jd-face img,html.dark-mode .jd-face svg{background:#3a4a44}
 .jd-puzzle .jd-ask{margin:4px 0 8px}
-.jd-storm-sky{font-size:24px}.jd-storm b{min-width:28px;font-size:22px;text-align:center}
+.jd-storm-sky{flex:0 0 auto!important;font-size:24px}.jd-drive[hidden]{display:none}.jd-storm b{min-width:28px;font-size:22px;text-align:center}
 .jd-storm button[aria-pressed="true"]{border-color:#0f6b50;background:#e2f3ec;box-shadow:inset 0 0 0 1.5px #0f6b50}
 .jd-detour{display:grid;grid-template-columns:repeat(var(--w),1fr);gap:5px}
 .jd-detour button{min-height:48px;border:1.5px solid #d8cfb5;border-radius:10px;background:#f6f1e4;color:#173143;font:22px/1 system-ui;cursor:pointer}
