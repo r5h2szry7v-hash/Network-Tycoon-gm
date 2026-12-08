@@ -165,6 +165,7 @@ python3 scripts/build_site.py                     # the site in dist/, as deploy
 bash tools/tycoon-road-depot/qa/run_all.sh        # every road + Depot test, about 20 minutes; exits 1 on a failure
 QA_ONLY=rooms,dark bash tools/tycoon-road-depot/qa/run_all.sh   # just those tests
 OLD=1 bash tools/tycoon-road-depot/qa/run_all.sh  # adds the older-save test (about 8 more minutes)
+bash tools/tycoon-road-depot/qa/interruptions.sh  # Journey plan: pop-ups, tray items, ribbons and Needs you per 12 months (scripted player, about a minute)
 ```
 
 Edit `tycoon-src/` directly, rebuild, run the tests, and commit `index.html` with the sources. Each test's full output goes to `.qa-work/logs/` and screenshots to `.qa-work/shots/`. The "Network Tycoon QA" workflow runs the same suite on pull requests that change Network Tycoon or its tests, every night, and on demand, and keeps the logs and screenshots as the run's `tycoon-qa` artifact.

@@ -1,6 +1,6 @@
 # Network Tycoon: The Journey (phased plan)
 
-Status as of 2026-12-07: **plan only, nothing built yet.** This plan builds on the live Road + Depot game
+Status as of 2026-12-07: **Phase 0 done (baseline and switch); Phase 1 in progress.** This plan builds on the live Road + Depot game
 (`docs/NETWORK-TYCOON-ROAD-DEPOT.md`) and its art rules (`docs/NETWORK-TYCOON-ART-DIRECTION.md`). Read both first.
 
 ## Why
@@ -313,8 +313,74 @@ Branch: `tune/tycoon-journey-release`
 
 ## Baseline
 
-_(Phase 0 fills this in.)_
+Recorded 2026-12-07 on `feat/tycoon-journey-0-baseline` (the live road, switch off). Re-run with
+`bash tools/tycoon-road-depot/qa/interruptions.sh` (about a minute, no browser).
+
+**How it's counted.** The scripted player (`qa/late_game_op.mjs`) plays the real engine: 5 scenarios × 20 seeds ×
+120 months for each line. `qa/road_model.mjs` mirrors what the road would put in front of the player each month,
+reading the same game state as `route-view.js` (townsfolk letters run the real `townsfolk.js`):
+- **Pop-ups that stop the drive:** a big incident left unanswered at month's end, the yearly fork, the town mood
+  pop-up, and in Story Chapters the "Chapter goal reached!" tip.
+- **Tray items:** each new chip (`rvTrayItems`), each new letter counted once.
+- **Ribbons:** the month-end ribbons (`rvAfterMonth`, at most 2) and Mack's month-end note.
+- **Needs you:** items shown at one Depot visit a month (0–3).
+- **Careful** player: answers everything sensibly (the existing "competent" player, which now also answers board
+  offers in their last month, when Needs you lists them). **Lazy** player: builds, hires,
+  adds room and pays for repairs, but drives past every choice. Mack takes the safe default, and nobody reads letters,
+  answers billboards, does Tune-Ups or picks a year plan. Big incidents still pop up and get the cheapest answer.
+
+Per 12 months, averaged over every month played. **Interruptions** = pop-ups + tray items + ribbons + Needs you items
+(the four counters above; Phase 1's "50% fewer" target is measured on this total):
+
+| Mode, player | **Interruptions** | Pop-ups | Tray items | Ribbons | Needs you | Player decisions | Mack decisions | Months with no player decision | Bankrupt (of 100) | Customers / cash at month 120 (median) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Balanced, careful | **41.3** | 1.5 | 5.6 | 17.1 | 17.1 | 11.2 | 0 | 6.0 | 0 | 2,541 / $266k |
+| Balanced, lazy | **61.6** | 1.5 | 8.7 | 20.5 | 30.9 | 2.4 | 1.5 | 9.7 | 1 | 731 / $81k |
+| Casual, careful | **46.3** | 1.6 | 7.4 | 18.7 | 18.6 | 11.8 | 0 | 5.7 | 0 | 4,792 / $1.93M |
+| Casual, lazy | **64.9** | 1.4 | 9.1 | 21.5 | 32.9 | 2.4 | 1.5 | 9.8 | 0 | 4,274 / $2.29M |
+
+Years 3–10 only (the plan's "after year 2"), Balanced careful: pop-ups 1.4, tray 5.8, ribbons 17.8, Needs you 18.1
+(interruptions 43.1), player decisions 12.5, months with no player decision 5.5. At most 3 pop-ups in one month.
+
+What stands out:
+- **A ribbon that never goes away.** "🏆 Company metric milestone reached" is about 11 of the ~17 ribbons a year. On the
+  road nothing marks the milestone as seen (only the old pop-up's close button did), so the same ribbon comes back
+  every month after the first milestone. Checked in the browser: it repeats month after month. Without it the
+  Balanced careful total would be about **30.6**. Phase 1 fixes it; its comparison shows both numbers.
+- **Board offers are worth a lot and are easy to miss.** Rival moves, partnerships, housing bids, contracts, crew
+  shortages, slow economy and grants wait on a board for 6 months. Today the road only mentions them in Needs you in
+  their last month. Answering them there takes a careful Balanced player from 1,579 to 2,541 customers at month 120
+  (cash $185k → $266k). Phase 1 brings them to the road as stops.
+- **Letters are the biggest tray source** (3 a year careful, about 7 lazy, since unread letters pile up), then repairs.
+- **Needs you is nearly always full** for a lazy player (3 items most visits): "service restored" notices, Town Hall,
+  unhappy speed, board offers.
+- **A hands-off player survives but stays small.** The lazy player (Mack's safe choices only) almost never goes
+  bankrupt (1 in 100 Balanced), but ends Balanced with 731 customers against the careful player's 2,541. Waiting out
+  Speed Waves and leaving billboards standing are the big costs.
+
+**First real choice** (`qa/first_choice_test.py`, a new player who follows the guide at once, default speed):
+
+| | Network choice on screen | First build, back on the road | First question while driving |
+| --- | --- | --- | --- |
+| Story (Casual) | 4.3 s, 5 tips dismissed on the way | 10.0 s | 26 s (15 s of driving): a letter from Rosa |
+| Free build (Balanced) | 4.1 s | 9.8 s | 25 s (15 s of driving): a letter from Rosa |
+
+So the first real choice already comes well inside 60 s for a quick tapper. The Story guide puts five tips in front of it.
+A first-time reader will take longer; the target to watch is that the tips don't grow.
 
 ## Progress log
 
 _(Each phase adds a short entry: branch, what changed, before/after numbers, open items.)_
+
+**Phase 0, baseline and switch** (`feat/tycoon-journey-0-baseline`, 2026-12-07)
+- Journey switch: Settings → Game flow → "Try the Journey (new)", or `?journey=1` (`?journey=0` turns it off). Kept in
+  `localStorage['network-tycoon-route-view-v1'].journey`. Nothing reads it yet. Turning it on or off sends
+  `road_action` with `kind` = `journey_on` / `journey_off` (no new event).
+- Interruption counter: `qa/road_model.mjs` (what the road shows each month), a "lazy" player style and board-offer
+  answers for the careful player in `qa/late_game_op.mjs`, `qa/interruptions_summary.mjs`, and `qa/interruptions.sh`
+  to run it all. Numbers in "Baseline" above.
+- New tests in `run_all.sh`: `journey-switch` (switch on, kept after reload, off from Settings and `?journey=0`, same
+  road either way, Settings row contrast and size in light and dark), `first-choice` (seconds to the first real choice),
+  and `interruptions`.
+- Also fixed: the small grey hint text under every Settings toggle was 3.8:1 in light mode; now 5.7:1.
+- Found, for Phase 1: the repeating milestone ribbon, and board offers that are only mentioned in their last month.

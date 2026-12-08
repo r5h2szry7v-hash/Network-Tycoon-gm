@@ -16,6 +16,15 @@ const rvFindKinds=[
 let rvCardOpener=null,rvStill=false,rvActive=false,rvRoot=null,rvCanvas=null,rvCtx=null,rvFrame=0,rvLast=0,rvDist=0,rvPaused=false,rvSpeed='relaxed',rvW=0,rvH=0,rvDpr=1;
 let rvLots=new Map(),rvSpot=[],rvFloaters=[],rvFork=null,rvTraySeen=new Map(),rvRibbonTimer=null,rvHintShown=false,rvLastGlintWy=-1e9,rvWeekAnchor=0;
 try{const p=JSON.parse(localStorage.getItem(RV_PREF_KEY)||'{}');if(rvSpeeds[p.speed])rvSpeed=p.speed;rvHintShown=!!p.hintSeen;}catch{}
+// The Journey switch (docs/NETWORK-TYCOON-JOURNEY-PLAN.md): Settings → "Try the Journey (new)", or ?journey=1 in the
+// address (?journey=0 turns it off). Kept in the road preferences as `journey`. Off by default; until Phase 4 the
+// current road stays the game, and the Journey's pieces only run when jdOn is true.
+let jdOn=false;
+try{const p=JSON.parse(localStorage.getItem(RV_PREF_KEY)||'{}')||{},q=new URLSearchParams(location.search).get('journey');if(q==='1'||q==='0'){p.journey=q==='1';localStorage.setItem(RV_PREF_KEY,JSON.stringify(p));}jdOn=p.journey===true;}catch{}
+// Turns the Journey on or off from Settings and remembers it.
+function jdSetSwitch(on){jdOn=Boolean(on);try{const p=JSON.parse(localStorage.getItem(RV_PREF_KEY)||'{}')||{};p.journey=jdOn;localStorage.setItem(RV_PREF_KEY,JSON.stringify(p));}catch{}ntEvent('road_action',{kind:jdOn?'journey_on':'journey_off'});}
+// The Settings row for the switch (Game flow section).
+function jdSwitchRow(){return `<label class="settings-toggle"><input role="switch" type="checkbox" data-journey-pref ${jdOn?'checked':''}><span class="settings-toggle-copy"><strong>Try the Journey (new)</strong><small>One stop at a time on the road. We’re still building it, so not much changes yet.</small></span><span class="switch-track" aria-hidden="true"></span></label>`;}
 // Analytics: road and Depot events go through the game's sendProgress (adds scenario, mode, stage, month).
 function ntEvent(name,extra={}){try{if(game)sendProgress(name,game,extra);}catch{}}
 let dpEnteredAt=0;
@@ -755,4 +764,4 @@ function dpClick(e){
  if(modalEl)new MutationObserver(()=>{if(modalEl.classList.contains('hidden')){if(ntScreen==='depot'){dpRender();rvRenderHud();rvRenderTray();}setTimeout(ntCoachCheck,50);}else ntCoachHide();}).observe(modalEl,{attributes:true,attributeFilter:['class']});
  if(game&&!gameEl.classList.contains('hidden'))setTimeout(ntOpen,0);
 })();
-window.__routeView={card:(id,f)=>rvActionCard(id,f),lots:()=>[...rvLots.values()].filter(l=>l.hit&&l.hit.y>0&&l.hit.y+l.hit.h<rvH).map(l=>({id:l.id,x:l.hit.x+l.hit.w/2,y:l.hit.y+l.hit.h/2,van:l.van?{x:l.van.x+l.van.w/2,y:l.van.y+l.van.h/2}:null})),glints:()=>[...rvLots.values()].filter(l=>l.glint&&!l.glint.taken&&l.glint.sx!==undefined&&l.glint.sy>40&&l.glint.sy<rvH-20).map(l=>({x:l.glint.sx,y:l.glint.sy,kind:l.glint.kind.id}))};
+window.__routeView={journey:()=>jdOn,card:(id,f)=>rvActionCard(id,f),lots:()=>[...rvLots.values()].filter(l=>l.hit&&l.hit.y>0&&l.hit.y+l.hit.h<rvH).map(l=>({id:l.id,x:l.hit.x+l.hit.w/2,y:l.hit.y+l.hit.h/2,van:l.van?{x:l.van.x+l.van.w/2,y:l.van.y+l.van.h/2}:null})),glints:()=>[...rvLots.values()].filter(l=>l.glint&&!l.glint.taken&&l.glint.sx!==undefined&&l.glint.sy>40&&l.glint.sy<rvH-20).map(l=>({x:l.glint.sx,y:l.glint.sy,kind:l.glint.kind.id}))};

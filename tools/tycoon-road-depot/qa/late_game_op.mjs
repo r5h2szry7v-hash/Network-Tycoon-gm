@@ -10,6 +10,11 @@
 // converts to fiber when rich, bids for greenfield regions once the map is built out, answers every event with
 // the sensible option, borrows through the real lender odds when cash runs low.
 // style "eager": same, but builds whenever it can pay (small reserve) — a keen new player.
+// style "lazy": builds, hires and adds room like "competent", but drives past every choice: Mack takes the safe
+// default at month's end (the road's rvApplyDefaults), nobody reads letters, answers billboards, tunes up or picks a
+// year plan. Big incidents still stop the drive and get the cheapest answer.
+// Every run also logs what reached the player each month (road_model.mjs): pop-ups that stop the drive, new tray
+// items, ribbons, Needs you items and who decided what. Summarize with interruptions_summary.mjs.
 import fs from 'fs';
 import path from 'path';
 import { pathToFileURL } from 'url';
@@ -17,11 +22,17 @@ import { pathToFileURL } from 'url';
 const SRC = path.resolve(process.env.SRC || './src');
 const G = await import(pathToFileURL(path.join(SRC, 'game/engine.js')).href);
 const { districtTemplates: DT } = await import(pathToFileURL(path.join(SRC, 'game/data.js')).href);
+const { roadModel } = await import(pathToFileURL(path.resolve(path.dirname(new URL(import.meta.url).pathname), 'road_model.mjs')).href);
+const ROAD = roadModel(SRC, G, DT);
 
 const [out = 'tycoon-op.json', seedsArg = '20', monthsArg = '120', mode = 'balanced', style = 'competent'] = process.argv.slice(2);
 const SEEDS = Array.from({ length: +seedsArg }, (_, i) => 1009 + i * 7919);
 const MONTHS = +monthsArg;
-const SCENARIOS = Object.keys(G.campaignScenarios);
+const SCENARIOS = process.env.SCENARIOS ? process.env.SCENARIOS.split(',') : Object.keys(G.campaignScenarios);
+const LAZY = style === 'lazy';
+// This month's tally of who decided what (filled by manage, planYear and play).
+let M = { player: [], mack: [] };
+const player = k => M.player.push(k);
 
 const CHAPTERS = [
   ['connected', 1], ['customers', 250], ['connected', 4], ['connected', 6], ['reputation', 75], ['regions', 2], ['fiber', 2],
@@ -76,32 +87,54 @@ function answerDecision(s) {
   }
 }
 
+// Answers one board item the way the page does (openBoardAlert, then the decision, then it leaves the board).
+function answerAlert(s, a) {
+  const t = structuredClone(s); t.pendingDecision = { ...a };
+  const n = answerDecision(t); if (!n) return null;
+  n.pendingDecision = null; n.boardAlerts = (n.boardAlerts ?? []).filter(x => x.id !== a.id); player(a.type); return n;
+}
+
 function manage(s) {
   // Offers and stories
+  if (LAZY) return manageBuild(s);
+  if (s._wave) { player('speed'); s._wave = null; }
+  if (s.pendingRecruitmentOffer) player('recruit');
+  if (s.pendingInfrastructureUpgradeOffer) player('infra');
+  if (s.acquisitionOffer && !s.pendingDecision) player('acq');
+  s.pendingRecoveryNotices = []; s.facilityNotices = []; s.pendingAcquisitionReveal = false; ROAD.readLetters(s);
   if (s.pendingRecruitmentOffer) s = tryDo(s, x => G.resolveRecruitmentOffer(x, x.cash > reserve(x) + 10_000, Math.max(1, G.staffNeeded(x) - x.staff)), x => G.resolveRecruitmentOffer(x, false, 0)) ?? s;
   if (s.pendingInfrastructureUpgradeOffer) s = tryDo(s, x => G.resolveInfrastructureUpgradeOffer(x, [])) ?? s;
   if (s.acquisitionOffer && !s.pendingDecision) s = tryDo(s, x => G.resolveAcquisition(x, 'pass')) ?? s;
+  // Board items (rival moves, partnerships, housing bids, contracts, crew shortages, slow economy, grants) wait 6
+  // months on the board; Needs you lists them in their last month, where the careful player answers them.
+  for (const a of (s.boardAlerts ?? []).filter(a => s.month - (a.createdMonth ?? s.month) >= 5)) s = answerAlert(s, a) ?? s;
   for (const st of (s.communityStories ?? []).filter(x => x.status === 'pending')) {
     const cost = (() => { try { return G.communitySupportCost(s, st.districtId); } catch (_) { return 1e9; } })();
-    s = tryDo(s, ...(s.cash >= cost + reserve(s) ? ['support', 'listen', 'decline'] : ['listen', 'decline']).map(c => x => G.resolveCommunityStory(x, st.id, c))) ?? s;
+    s = tryDo(s, ...(s.cash >= cost + reserve(s) ? ['support', 'listen', 'decline'] : ['listen', 'decline']).map(c => x => G.resolveCommunityStory(x, st.id, c))) ?? s; player('townhall');
   }
   // Speed Waves (builds that have them): tune up a neighborhood once its wish shows (😐 or 😟) if cash allows.
   // WAVES=ignore plays a player who never answers.
   if (G.tuneUp && process.env.WAVES !== 'ignore') for (const d of s.districts.filter(d => d.status === 'active' && d.speedWish >= 34).sort((a, b) => b.subscribers - a.subscribers)) {
     let cost; try { cost = G.tuneUpCost(s, d.id); } catch (_) { continue; }
-    if (s.cash >= cost + reserve(s)) { const n = tryDo(s, x => G.tuneUp(x, d.id)); if (n) { s = n; s._tuneUps = (s._tuneUps ?? 0) + 1; } }
+    if (s.cash >= cost + reserve(s)) { const n = tryDo(s, x => G.tuneUp(x, d.id)); if (n) { s = n; s._tuneUps = (s._tuneUps ?? 0) + 1; player('tuneup'); } }
   }
   // The Rival Returns: answer standing billboards, biggest neighborhood first, if cash allows. RIVAL=ignore never does.
   if (G.answerBillboard && process.env.RIVAL !== 'ignore') for (const id of [...(s.rivalReturn?.active?.billboards ?? [])].sort((a, b) => (s.districts.find(d => d.id === b)?.subscribers ?? 0) - (s.districts.find(d => d.id === a)?.subscribers ?? 0))) {
     let cost; try { cost = G.billboardAnswerCost(s, id); } catch (_) { continue; }
-    if (s.cash >= cost + reserve(s)) { const n = tryDo(s, x => G.answerBillboard(x, id)); if (n) { s = n; s._answers = (s._answers ?? 0) + 1; s._answerSpend = (s._answerSpend ?? 0) + cost; } }
+    if (s.cash >= cost + reserve(s)) { const n = tryDo(s, x => G.answerBillboard(x, id)); if (n) { s = n; player('billboard'); s._answers = (s._answers ?? 0) + 1; s._answerSpend = (s._answerSpend ?? 0) + cost; } }
   }
+  return manageBuild(s);
+}
+
+// Crews, repairs, building, room, loans and regions: what both careful and lazy players do at the Depot.
+// REPAIRS=skip plays a lazy player who never pays for a real repair either (Mack's temporary fixes only).
+function manageBuild(s) {
   // Crews
   for (let g = 0; g < 6 && G.staffNeeded(s) > s.staff && s.cash > 8000; g++) { const n = tryDo(s, x => G.hire(x)); if (!n) break; s = n; }
   // Deferred repairs
-  for (const d of s.districts.filter(d => d.deferredRepair)) {
+  if (!(LAZY && process.env.REPAIRS === 'skip')) for (const d of s.districts.filter(d => d.deferredRepair)) {
     const cost = G.repairRecoveryCost(s, d.deferredRepair.cost);
-    if (s.cash >= cost + reserve(s)) s = tryDo(s, x => G.completeDeferredRepair(x, d.id)) ?? s;
+    if (s.cash >= cost + reserve(s)) { const n = tryDo(s, x => G.completeDeferredRepair(x, d.id)); if (n) { s = n; player('repair'); } }
   }
   // Capacity where the network is nearly full
   for (const d of s.districts.filter(d => d.status === 'active' && d.capacity > 0 && d.subscribers / d.capacity >= 0.85)) {
@@ -164,7 +197,9 @@ function manage(s) {
 // Careful: save money when cash is thin, keep neighbors happy when satisfaction sags, otherwise grow. Bold: always grow.
 // PLANS=off skips the choice (a player who closes the card).
 function planYear(s) {
-  if (!G.chooseYearPlan || process.env.PLANS === 'off' || s.month === 0 || s.month % 12 || (s.yearReviewsDone ?? 0) >= s.month / 12) return s;
+  if (!G.chooseYearPlan || s.month === 0 || s.month % 12 || (s.yearReviewsDone ?? 0) >= s.month / 12) return s;
+  // The fork stops the truck either way; "keep driving with no plan" is still a tap.
+  player('fork'); if (LAZY || process.env.PLANS === 'off') return s;
   const on = s.districts.filter(isOn), sat = on.length ? on.reduce((a, d) => a + d.satisfaction, 0) / on.length : 75;
   const focus = process.env.PLANFORCE || (style === 'eager' ? 'growth' : s.cash < reserve(s) + 60_000 ? 'savings' : sat < 68 ? 'neighbors' : 'growth');
   s = tryDo(s, x => G.chooseYearPlan(x, focus)) ?? s; (s._plans ??= []).push(focus); return s;
@@ -173,26 +208,40 @@ function planYear(s) {
 function play(scenario, seed) {
   rngState = seed;
   let s = G.createGame(mode, 'Cedar Bay', seed, 'Beacon Broadband', '⚡', scenario);
+  ROAD.reset(); const story = scenario === 'chapters'; let chapterReady = false, pending = { pop: [], ribbons: [], tray: [] };
   const log = [], chapterMonth = [], stageMonth = { 0: 0 };
   let profitStreak = 0, chapter = 0, minCash = s.cash, distress = 0, errors = 0;
   for (let m = 1; m <= MONTHS; m++) {
     const before = { d: !!s.pendingDecision, rec: !!s.pendingRecruitmentOffer, inf: !!s.pendingInfrastructureUpgradeOffer, acq: !!s.acquisitionOffer, story: (s.communityStories ?? []).some(x => x.status === 'pending'), wave: !!s.speedWaveNotice && s.speedWaveNotice.type !== 'herald', wish: s.districts.some(d => d.status === 'active' && d.speedWish >= 34), rival: !!s.rivalReturnNotice && s.rivalReturnNotice.type !== 'herald' && s.rivalReturnNotice.type !== 'end', board: (s.rivalReturn?.active?.billboards.length ?? 0) > 0, year: s.month > 0 && s.month % 12 === 0, board_alert: (s.boardAlertSeq ?? 0) > (s._seenAlerts ?? 0) };
     s._seenAlerts = s.boardAlertSeq ?? 0;
     const decided = Object.entries(before).filter(([, v]) => v).map(([k]) => k);
-    for (let g = 0; g < 8 && s.pendingDecision; g++) { const n = answerDecision(s); if (!n) break; s = n; }
+    M = { player: [], mack: [] }; const road = { ...pending, needs: ROAD.needs(s, { chapterReady, chapter }) };
+    if (chapterReady) { player('story'); chapterReady = false; }
+    const decide = () => { for (let g = 0; g < 8 && s.pendingDecision && !(LAZY && s.pendingDecision.type !== 'crisis'); g++) { const t = s.pendingDecision.type, n = answerDecision(s); if (!n) break; s = n; player(t); } };
+    if (!LAZY) decide();
     s = manage(s);
     s = planYear(s);
-    for (let g = 0; g < 8 && s.pendingDecision; g++) { const n = answerDecision(s); if (!n) break; s = n; }
+    if (LAZY) {
+      // Month's end: Mack's safe defaults, then an unanswered big incident pops up and must be answered.
+      const r = ROAD.mackDefaults(s, tryDo); s = r.s; M.mack.push(...r.kinds); if (r.kinds.length) road.ribbons.push('mack');
+      if (s.pendingDecision?.type === 'crisis') road.pop.push('crisis');
+    }
+    decide();
     if (s.pendingDecision) { errors++; break; }
+    ROAD.settle(s, { chapterReady, chapter });
+    const prior = new Map(s.districts.map(d => [d.id, d.status])), chapterBefore = chapter;
     try { s = G.advanceMonth(s); } catch (e) { errors++; log.push({ month: m, error: String(e).slice(0, 100) }); break; }
     const l = s.history.at(-1);
     profitStreak = (l.operatingCashFlow ?? 0) > 0 ? profitStreak + 1 : 0;
     const stats = { connected: activeCount(s), customers: subs(s), regions: G.activeRegionCount(s), fiber: s.districts.filter(d => isOn(d) && d.technology === 'fiber').length, reputation: s.reputation, profitStreak, lifetimeRevenue: s.history.reduce((a, h) => a + (h.revenue ?? 0), 0) };
     while (chapter < CHAPTERS.length && stats[CHAPTERS[chapter][0]] >= CHAPTERS[chapter][1]) { chapterMonth.push(s.month); chapter++; }
     s._chapter = chapter;
+    if (s.speedWaveNotice?.type === 'wave' && s.speedWaveNotice.month === s.month) s._wave = { count: s.speedWaveNotice.count };
+    chapterReady = story && chapter > chapterBefore;
+    pending = ROAD.monthEnd(s, prior, { chapterReady, chapter, story });
     const stage = s.career?.stage ?? 0; if (stageMonth[stage] === undefined) for (let k = 0; k <= stage; k++) stageMonth[k] ??= s.month;
     minCash = Math.min(minCash, s.cash); if (s.cash < 15_000 || s.bankrupt) distress++;
-    log.push({ month: s.month, waves: s.speedWaves?.count ?? 0, wish: s.districts.filter(d => d.speedWish > 0).length, sad: s.districts.filter(d => d.speedWish >= 67 && d.status === 'active').length, cash: Math.round(s.cash), ocf: Math.round(l.operatingCashFlow ?? 0), revenue: Math.round(l.revenue ?? 0), subs: stats.customers, active: stats.connected, regions: stats.regions, stage, chapter, rep: s.reputation, districts: s.districts.length, expansion: s.expansion, loans: G.activeLoanCount(s), bankrupt: !!s.bankrupt, decided, boards: s.rivalReturn?.active?.billboards.length ?? 0, campaigns: s.rivalReturn?.count ?? 0, achieved: Object.keys(s.victory?.achieved ?? {}).length });
+    log.push({ month: s.month, waves: s.speedWaves?.count ?? 0, wish: s.districts.filter(d => d.speedWish > 0).length, sad: s.districts.filter(d => d.speedWish >= 67 && d.status === 'active').length, cash: Math.round(s.cash), ocf: Math.round(l.operatingCashFlow ?? 0), revenue: Math.round(l.revenue ?? 0), subs: stats.customers, active: stats.connected, regions: stats.regions, stage, chapter, rep: s.reputation, districts: s.districts.length, expansion: s.expansion, loans: G.activeLoanCount(s), bankrupt: !!s.bankrupt, decided, road: { ...road, player: M.player, mack: M.mack }, boards: s.rivalReturn?.active?.billboards.length ?? 0, campaigns: s.rivalReturn?.count ?? 0, achieved: Object.keys(s.victory?.achieved ?? {}).length });
     if (s.bankrupt) break;
   }
   return { scenario, seed, mode, style, plans: s._plans ?? [], tuneUps: s._tuneUps ?? 0, answers: s._answers ?? 0, answerSpend: s._answerSpend ?? 0, bankruptMonth: s.bankrupt ? s.month : null, minCash: Math.round(minCash), distressMonths: distress, chapterMonth, stageMonth, victory: s.victory?.achieved ?? {}, errors, log };
