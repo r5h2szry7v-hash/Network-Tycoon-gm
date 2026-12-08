@@ -14,6 +14,8 @@ For each dog the build:
        <id>.svg        animated (blink + tongue), for <img> when motion is allowed
        <id>-still.svg  same art, no animation (reduced motion, canvas drawing)
        <id>-blink.svg  eyes-closed frame (canvas drawing on the Network Tycoon road)
+It also copies the layered, rigged art (design/companions/<id>-rigged.svg) to <id>-rig.svg, minus comments and
+spacing, for Network Tycoon's art pack, which poses each part.
 
 When layered art arrives, give it the same part IDs and write the three variants from it directly; the
 warp and part-gathering steps exist only because the trace has no layers.
@@ -330,6 +332,21 @@ def blush(cfg, W):
     return ''.join(out)
 
 
+RIGGED = {'mack': ROOT / 'design' / 'companions' / 'mack-rigged.svg', 'pooch': ROOT / 'design' / 'companions' / 'pooch-rigged.svg'}
+
+
+def rig_copy(source):
+    """The rigged source art (layered, with pivots) as the site serves it: the same markup without comments,
+    the XML prolog or the whitespace between tags. Network Tycoon's art pack (tycoon-src/modules/art/rig.js)
+    fetches it and poses each part."""
+    import re
+    text = source.read_text()
+    text = re.sub(r'<\?xml[^>]*\?>', '', text)
+    text = re.sub(r'<!--.*?-->', '', text, flags=re.S)
+    text = re.sub(r'>\s+<', '><', text).strip()
+    return re.sub(r'\s{2,}', ' ', text) + '\n'
+
+
 def main():
     paths = read_paths()
     OUT.mkdir(parents=True, exist_ok=True)
@@ -345,6 +362,13 @@ def main():
                     stale.append(target.name)
             else:
                 target.write_text(text)
+    for dog, source in RIGGED.items():
+        text, target = rig_copy(source), OUT / f'{dog}-rig.svg'
+        if check:
+            if not target.exists() or target.read_text() != text:
+                stale.append(target.name)
+        else:
+            target.write_text(text)
     if check and stale:
         sys.exit('Out of date: ' + ', '.join(stale) + ' (run python3 tools/companion-art/build.py)')
 

@@ -25,5 +25,9 @@
   "acts.js",
   "journal.js",
   "recap.js"
+ ],
+ "lazy": [
+  "art/rig.js",
+  "art/pack.js"
  ]
 }

@@ -4,7 +4,8 @@ are not counted: they load as the page needs them and are cached for a day.
 
 Each page also reports its first visit: only what its tags load straight away (see first_visit_weight).
 
-Limits live in scripts/size-budgets.json (KB). scripts/build_site.py runs this after staging and fails
+Limits live in scripts/size-budgets.json (KB): a number limits everything the page can reach; an object
+{"total": N, "first": M} also limits its first visit, for pages that load extra code after the first frame. scripts/build_site.py runs this after staging and fails
 the build when a page goes over; raise a limit there, deliberately, when a page grows for a reason.
 
     python3 scripts/check_size.py dist          report, and fail on a page over its limit
@@ -63,13 +64,17 @@ def check(root, enforce=True):
     site = Site(root)
     budgets = json.loads(BUDGETS.read_text())
     over = []
-    for page, limit_kb in budgets.items():
+    for page, limit in budgets.items():
+        limit_kb, first_kb = (limit["total"], limit.get("first")) if isinstance(limit, dict) else (limit, None)
         weight, files = page_weight(site, page)
         kb = weight / 1024
         first = first_visit_weight(site, page) / 1024
-        print(f"  {page:24} {kb:7.1f} KB of {limit_kb} KB  ({len(files)} files; first visit {first:.1f} KB)")
+        cap = f" of {first_kb} KB" if first_kb else ""
+        print(f"  {page:24} {kb:7.1f} KB of {limit_kb} KB  ({len(files)} files; first visit {first:.1f} KB{cap})")
         if kb > limit_kb:
             over.append(f"{page} is {kb:.1f} KB, over its {limit_kb} KB limit")
+        if first_kb and first > first_kb:
+            over.append(f"{page} first visit is {first:.1f} KB, over its {first_kb} KB limit")
     if over and enforce:
         sys.exit("Page size limits (scripts/size-budgets.json):\n  " + "\n  ".join(over))
 

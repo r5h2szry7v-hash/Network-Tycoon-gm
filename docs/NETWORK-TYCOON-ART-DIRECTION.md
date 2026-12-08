@@ -299,4 +299,24 @@ unreadable.
 - Road-scene font: the road uses the game's system font stack today. The prototype used Fredoka; switching
   the whole game is a separate decision.
 - Landmarks (parks, plazas) from the Depot map are not yet drawn on the 2.5D road.
-- Layered Mack and Pooch art (blink, ears, tongue) when Gary supplies it.
+- Depot, stop scenes, cards, Journal, recap and home get the art pack next (section 15).
+
+## 15. The art pack (Dec 2026)
+
+The richer "storybook" layer lives in `tycoon-src/modules/art/` and loads **after the first frame**, so the
+first visit stays the same size:
+
+- `drive.js` imports `./art/pack.js` from an idle callback once the road has drawn, then calls
+  `install(api)` with live getters for the canvas, time, sky and helpers. Until it arrives, and if it ever
+  fails, the core road draws exactly as before.
+- `modules.json` lists these files under `lazy`: they are hashed and precached like the rest, but get no
+  `modulepreload`. `scripts/size-budgets.json` gives Tycoon a first-visit limit (`first`) as well as the total.
+- `art/rig.js` draws the rigged Mack and Pooch (`public/images/companions/*-rig.svg`, copied and minified from
+  `design/companions/*-rigged.svg` by `tools/companion-art/build.py`). It splits each SVG into layers by part,
+  rasterizes them once per size, and poses each part every frame: lids blink, ears twitch and trail in the wind,
+  pupils wander and turn toward events, the tongue pants and Pooch's tag swings on a spring.
+- `art/pack.js` adds the look: soft shaded clouds, lit tree crowns with leafy highlights, a gentle breeze,
+  chimney smoke, sunlit roof edges and window glints, sun rays and a horizon bloom at the golden hours, birds,
+  a far balloon in summer, shooting stars at night, and seasonal motes (petals, seeds, leaves, snow).
+- Everything moving stops under reduced motion. If frames run slower than about 26 ms for 2 seconds the pack
+  switches to `lite` and drops the motes and extras.
