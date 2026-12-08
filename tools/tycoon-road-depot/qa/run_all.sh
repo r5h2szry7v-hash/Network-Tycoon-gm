@@ -45,7 +45,7 @@ run(){
   [ -n "${QA_ONLY:-}" ] && [[ ",$QA_ONLY," != *",$name,"* ]] && return
   echo "== $name"
   timeout 320 "$@" > "logs/$name.log" 2>&1; local status=$?
-  grep -E "console|Error|Timeout|district now|after ->|after tune|^later|^end|after \{|continued|S1 after|S3 after|^analytics|^a11y|^road list|^card:|issues:|reduce:|^pacing|beats|^PASS|^FAIL|^oldsaves|^[1-4] |^desks|new company|^add room|^contrast|^   [0-9]|^pressure|^road:|^answer:|^herald|^reduce motion|^townsfolk|^new game:|^mid-game:|^older save:|^recap|^away|^home menu|^skip:|^new town|^card|^repair card|^after rush|^depot|^day/night|^portrait|^old save shop|^company tile|^garage|^after buy|^drive bucket|^analytics garage|^frames|^art:|^popup contrast|^live pop-up contrast|^   glare|^late game|^analytics herald|^analytics beaten|^story tip|^home|^  cards from home|^  keep driving|^reduce motion: running|^wheels|^journey|^settings (light|dark)|^journey [a-z]|^stop (light|dark)|^scene (light|dark)|^a11y:|^dark:|^reduce:|^first choice|^oldsaves|^act end|^   after|^   next|^   per 12 months|WRONG" "logs/$name.log"
+  grep -E "console|Error|Timeout|district now|after ->|after tune|^later|^end|after \{|continued|S1 after|S3 after|^analytics|^a11y|^road list|^card:|issues:|reduce:|^pacing|beats|^PASS|^FAIL|^oldsaves|^[1-4] |^desks|new company|^add room|^contrast|^   [0-9]|^pressure|^road:|^answer:|^herald|^reduce motion|^townsfolk|^new game:|^mid-game:|^older save:|^recap|^away|^home menu|^skip:|^new town|^card|^repair card|^after rush|^depot|^day/night|^portrait|^old save shop|^company tile|^garage|^after buy|^drive bucket|^analytics garage|^frames|^art:|^popup contrast|^live pop-up contrast|^   glare|^late game|^analytics herald|^analytics beaten|^story tip|^home|^  cards from home|^  keep driving|^reduce motion: running|^wheels|^journey|^settings (light|dark)|^journey [a-z]|^stop (light|dark)|^scene (light|dark)|^a11y:|^dark:|^reduce:|^first choice|^start: |^chapter [12]|^pop-ups on the way|^oldsaves|^act end|^   after|^   next|^   per 12 months|WRONG" "logs/$name.log"
   if [ $status -ne 0 ] || grep -qE "$FAILURE" "logs/$name.log"; then
     [ $status -eq 124 ] && echo "   timed out" || { [ $status -ne 0 ] && echo "   exit $status"; }
     grep -E "$FAILURE" "logs/$name.log" | head -5 | sed 's/^/   /'
@@ -102,6 +102,7 @@ run journey-director-5 python3 journey_director_test.py recap outage
 run journey-stop python3 journey_director_test.py stops
 run journey-a11y python3 journey_a11y_test.py
 run journey-acts python3 journey_acts_test.py
+run journey-act1 python3 journey_act1_test.py
 # Interruptions per 12 months (scripted player, no browser, about a minute): see interruptions.sh
 run interruptions bash interruptions.sh "$WORK/interruptions"
 

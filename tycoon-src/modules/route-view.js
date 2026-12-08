@@ -268,8 +268,8 @@ function rrAnswer(id){
 function rrNotice(){
  const n=game?.rivalReturnNotice;if(!n||n.month!==game.month)return null;const rival=(game.rivals??[]).find(r=>r.id===n.rivalId),name=jdOn?jdRivalName(n.rivalId):rival?.name??'A rival';
  ntEvent('rival_campaign',n.type==='end'?{kind:'end',how:n.standing?'left':'beaten'}:{kind:n.type});
- if(n.type==='herald')return {t:`🪧 Rumor: ${name} is planning a comeback. Happy neighborhoods keep rivals out!`};
- if(n.type==='start')return {t:`🪧 ${name} is back! Billboards are going up. Tap one to answer it.`,id:n.districtId};
+ if(n.type==='herald')return {t:jdOn&&n.count===1?`🪧 Rumor: ${name} is coming to town with cheap flyers. Happy neighborhoods keep rivals out!`:`🪧 Rumor: ${name} is planning a comeback. Happy neighborhoods keep rivals out!`};
+ if(n.type==='start')return {t:jdOn&&n.count===1?`🪧 ${name} is here! Billboards are going up. Tap one to answer it.`:`🪧 ${name} is back! Billboards are going up. Tap one to answer it.`,id:n.districtId};
  if(n.type==='spread')return {t:`🪧 ${name} billboards spread to ${byId(n.districtId)?.name}.`,id:n.districtId};
  if(n.type==='end')return {t:n.standing?`🪧 ${name} packed up ${jdOn?(n.rivalId==='value'?'her':'his'):'its'} billboards.`:`🎉 You answered every billboard. ${name} gave up!`};
  return null;

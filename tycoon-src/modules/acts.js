@@ -52,7 +52,7 @@ function jdAdvanceChapter(opts={}){
 // An act's end: a night drive for the next week of road, a postcard in the Journal, the year plan (when the year-end
 // fork is near) and, in Story mode, the act's vehicle in the garage.
 function jdActEnd(act,opts){
- jdNight={from:rvDist,to:rvDist+RV_SEG*WEEKS_PER_MONTH*.25};
+ jdNight={from:rvDist,to:rvDist+RV_SEG*WEEKS_PER_MONTH};
  jdJournal(game,`📮 Postcard: Act ${act.n}, ${act.title}. ${JD_POSTCARDS[act.n]}`);
  if(opts.plan){if(game.yearReviewPending)finishYearReview(opts.plan,true);else jdState(game).planAhead={year:Math.floor(game.month/12)+1,focus:opts.plan};}
  const owned=game.shop.vehicles??['bucket'],gifts=act.reward.filter(id=>!owned.includes(id)),names=gifts.map(id=>artVehicles.find(v=>v.id===id)?.name).filter(Boolean);
@@ -62,8 +62,8 @@ function jdActEnd(act,opts){
 }
 // A year plan picked at an act end is used when that year ends, so the year-end fork doesn't ask again.
 function jdUsePlanAhead(){const j=game?.journey,p=j?.planAhead;if(!jdOn||!p||!game.yearReviewPending)return false;if(p.year!==game.yearReviewPending){delete j.planAhead;return false;}delete j.planAhead;finishYearReview(p.focus,true);rvRibbon(`🗓️ Next year’s plan: ${yearPlans[p.focus]?.name??''} (you picked it at the act end)`);return true;}
-// The night drive after an act ends: the sky turns to night and eases back once the week is over.
-function jdNightPhase(x){if(!jdNight)return x;const t=(rvDist-jdNight.from)/(jdNight.to-jdNight.from);if(t>=1.3||t<0){jdNight=null;return x;}const k=rvStill?(t<1?1:0):Math.min(1,t/.15,(1.3-t)/.3);return x+(.93-x)*Math.max(0,k);}
+// The night drive after an act ends: the sky turns to night for a month of road, then eases back to the hour of day.
+function jdNightPhase(x){if(!jdNight)return x;const t=(rvDist-jdNight.from)/(jdNight.to-jdNight.from);if(t>=1||t<0){jdNight=null;return x;}const k=rvStill?1:Math.min(1,t/.06,(1-t)/.15);return x+(.93-x)*Math.max(0,k);}
 // Town Hall in the Journey is told by the nearest neighbor we know (same neighborhood, next door, or anyone online).
 function jdTownHallVoice(st){const ids=[st.districtId,...(byId(st.districtId)?.adjacent??[])];return tfPeople.find(p=>p.home===st.districtId)??tfPeople.find(p=>ids.includes(p.home))??tfPeople.find(p=>{const d=game.districts.find(x=>x.id===p.home);return d&&(d.status==='active'||d.status==='upgrading');})??null;}
 // Mack's first-time tip for a stop kind (once per save), or null. mack: Mack decides this stop if you drive past, so
