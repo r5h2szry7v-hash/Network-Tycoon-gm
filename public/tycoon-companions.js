@@ -14,7 +14,9 @@ let prefs=readPrefs(),catTimer=0,catGroup=null,catRemaining=0,catLastTick=Date.n
 function readPrefs(){try{return{...DEFAULT_PREFS,...JSON.parse(localStorage.getItem(PREFS_KEY)||'{}')}}catch{return{...DEFAULT_PREFS}}}
 function savePrefs(){try{localStorage.setItem(PREFS_KEY,JSON.stringify(prefs))}catch{}}
 function enabled(){return window.PortfolioCompanionAssets?.areCompanionsEnabled?.()!==false}
-function announce(target,pup,line,mood='idle'){return window.PortfolioCompanions?.announce(target,{pup,line,mood})||null}
+// On the Journey (Network Tycoon sets data-nt-journey on <html>) Mack and Pooch speak only inside its stops: no cards here.
+function journey(){return document.documentElement.dataset.ntJourney==='1'}
+function announce(target,pup,line,mood='idle'){return journey()?null:window.PortfolioCompanions?.announce(target,{pup,line,mood})||null}
 function randomBetween(min,max){return min+Math.random()*(max-min)}
 function applyAnimationPace(){document.documentElement.classList.toggle('nt-companions-gentle',prefs.animationPace==='gentle')}
 
@@ -224,7 +226,7 @@ function hints(){
 }
 function helper(){
  const card=$('.map-card'),game=$('#game'),story=$('#story-campaign-card');if(!card||!game)return;
- let dock=card.querySelector('.nt-map-companion-helper'),shouldShow=enabled()&&!game.classList.contains('hidden')&&(!story||story.classList.contains('hidden'));
+ let dock=card.querySelector('.nt-map-companion-helper'),shouldShow=enabled()&&!journey()&&!game.classList.contains('hidden')&&(!story||story.classList.contains('hidden'));
  if(!shouldShow){dock?.remove();return}if(dock)return;
  dock=document.createElement('div');dock.className='nt-map-companion-helper';dock.setAttribute('aria-label','Optional hints from Mack and Pooch');
  dock.innerHTML='<button class="nt-helper-button" type="button" aria-expanded="false"><span class="nt-helper-mark" aria-hidden="true">✦</span><span>Ask Mack &amp; Pooch for a hint</span></button><div class="nt-helper-message" hidden><div class="nt-helper-message-content"></div><span class="nt-helper-actions"><button type="button" data-next aria-label="Another hint">↻</button><button type="button" data-close aria-label="Close hints">×</button></span></div>';

@@ -54,13 +54,15 @@ run(){
 }
 run rooms   python3 dp_test.py
 run people  python3 dp2_test.py big
-run cards   python3 card2_test.py
-run native  python3 cards_test.py
-run drive   python3 rv_test.py drive
-run tray    python3 rv_test.py tray
-run stuck   python3 stuck_test.py
-run story   python3 story_test.py
-run analytics python3 analytics_test.py
+run rooms-classic python3 dp_test.py classic
+run people-classic python3 dp2_test.py big classic
+run cards   env QA_CLASSIC=1 python3 card2_test.py
+run native  env QA_CLASSIC=1 python3 cards_test.py
+run drive   env QA_CLASSIC=1 python3 rv_test.py drive
+run tray    env QA_CLASSIC=1 python3 rv_test.py tray
+run stuck   env QA_CLASSIC=1 python3 stuck_test.py
+run story   env QA_CLASSIC=1 python3 story_test.py
+run analytics env QA_CLASSIC=1 python3 analytics_test.py
 [ -f story_save.json ] && python3 - <<'PY'
 import json
 s=json.loads(open('story_save.json').read())
@@ -68,15 +70,15 @@ def v(**kw):
     t=json.loads(json.dumps(s));t['storyCampaign'].update(kw);return json.dumps(t)
 json.dump({'s1':v(chapter=3,firstStoryComplete=True,storyTwoStarted=False),'s2':v(chapter=9,firstStoryComplete=True,storyTwoStarted=True),'s3':v(chapter=18,firstStoryComplete=True,storyTwoStarted=True,complete=True)},open('story_variants.json','w'))
 PY
-run story2  python3 story2_test.py
+run story2  env QA_CLASSIC=1 python3 story2_test.py
 run a11y    python3 a11y_test.py
 run dark    python3 theme_shots.py dark
 run reduce  python3 theme_shots.py reduce
 run motion-override python3 motion_override_test.py
 run desks   python3 desks_test.py
-run pacing  python3 pacing_test.py story coax relaxed 45
+run pacing  env QA_CLASSIC=1 python3 pacing_test.py story coax relaxed 45
 # Older saves (about 8 minutes): OLD=1 bash run_all.sh
-[ "${OLD:-0}" = 1 ] && run oldsaves python3 oldsave_test.py
+[ "${OLD:-0}" = 1 ] && run oldsaves env QA_CLASSIC=1 python3 oldsave_test.py
 run contrast-dark  python3 contrast_sweep.py dark
 run contrast-light python3 contrast_sweep.py light
 run popups-dark python3 popup_sweep.py dark
@@ -84,16 +86,16 @@ run live-dark python3 live_popup_sweep.py dark --months 1 --only route,big,press
 # Every desk in both modes (about 8 minutes): FULL=1 bash run_all.sh
 [ "${FULL:-0}" = 1 ] && run contrast-desks-dark python3 contrast_sweep.py dark --desks
 [ "${FULL:-0}" = 1 ] && run contrast-desks-light python3 contrast_sweep.py light --desks
-run pressure python3 pressure_test.py
-run townsfolk python3 townsfolk_test.py
-run recap python3 recap_test.py
-run outage python3 outage_test.py
-run late-game python3 late_game_test.py
+run pressure env QA_CLASSIC=1 python3 pressure_test.py
+run townsfolk env QA_CLASSIC=1 python3 townsfolk_test.py
+run recap env QA_CLASSIC=1 python3 recap_test.py
+run outage env QA_CLASSIC=1 python3 outage_test.py
+run late-game env QA_CLASSIC=1 python3 late_game_test.py
 run home python3 home_test.py
-run wheels python3 wheel_test.py
+run wheels env QA_CLASSIC=1 python3 wheel_test.py
 run art python3 art_test.py
 run journey-switch python3 journey_switch_test.py
-run first-choice python3 first_choice_test.py story
+run first-choice env QA_CLASSIC=1 python3 first_choice_test.py story
 run journey-director python3 journey_director_test.py route tray stuck
 run journey-director-2 python3 journey_director_test.py wallet big card
 run journey-director-3 python3 journey_director_test.py upg pressure herald

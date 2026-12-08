@@ -27,9 +27,9 @@ async def main():
         # garage
         print('old save shop ->',{k:v for k,v in (await page.evaluate(SAVED)).items() if k in('vehicle','vehicles')})
         await page.evaluate("()=>document.querySelector('[data-rv-depot]').click()");await page.wait_for_timeout(500)
-        await page.evaluate("()=>document.querySelector('[data-dp-room=company]').click()");await page.wait_for_timeout(400)
-        tile=await page.evaluate("()=>[...document.querySelectorAll('[data-dp-tile]')].map(b=>b.textContent).find(t=>t.includes('Garage'))");print('company tile:',tile)
-        await page.evaluate("()=>[...document.querySelectorAll('[data-dp-tile]')].find(b=>b.textContent.includes('Garage')).click()");await page.wait_for_timeout(500)
+        await page.evaluate("()=>document.querySelector('[data-dp-journal]').click()");await page.wait_for_timeout(400)
+        tile=await page.evaluate("()=>[...document.querySelectorAll('.jn-sec')].map(b=>b.innerText).find(t=>t.includes('Garage'))");print('company tile:',(tile or '').replace(chr(10),' / '))
+        await page.evaluate("()=>document.querySelector('[data-jn=garage]').click()");await page.wait_for_timeout(500)
         cards=await page.evaluate("()=>[...document.querySelectorAll('.garage-car')].map(a=>a.querySelector('strong').textContent+' | '+a.querySelector('button').textContent+(a.querySelector('button').disabled?' (off)':''))")
         print('garage:',cards);await page.screenshot(path=f'{SHOTS}/art-garage.png')
         ok&=len(cards)==6 and 'Driving now' in cards[0] and 'Buy' in cards[1] and '🔒' in cards[3]

@@ -33,7 +33,9 @@ export function roadModel(SRC, G, DT, { journey = false } = {}) {
     journey, jd,
     // What the director is handed in the page (jdEnv), here from the game state and the harness's chapter flag.
     // story: Phase 3's story() for Story mode with the Journey on ({chapter, ready}), or null.
-    env(s, { chapterReady = false, story = null } = {}) { ctx.game = s; return { ...(story ? { story } : {}), letters: () => (ctx.game = s, tf.tfUnread()), person: id => tf.tfPerson(id), storyReady: () => chapterReady, name: id => id ? tpl(s, id)?.name ?? null : null, rival: () => (s.rivals ?? []).find(r => r.id === s.rivalReturn?.active?.rivalId)?.name ?? null }; },
+    env(s, { chapterReady = false, story = null } = {}) { ctx.game = s; return { ...(story ? { story } : {}), letters: () => (ctx.game = s, tf.tfUnread()), person: id => tf.tfPerson(id), storyReady: () => chapterReady, name: id => id ? tpl(s, id)?.name ?? null : null, rival: () => (s.rivals ?? []).find(r => r.id === s.rivalReturn?.active?.rivalId)?.name ?? null,
+      // Phase 4: the territory bid stop (the game's dpBid: open, not cooling down, and the biggest bid affordable).
+      bid: () => { if ((s.expansion ?? 0) >= 20 || s.bankrupt || (s.greenfieldRetryMonth ?? 0) > s.month) return null; const max = G.greenfieldBidCost(s.expansion ?? 0, 6); return s.cash >= max ? { min: G.greenfieldBidCost(s.expansion ?? 0, 2), max } : null; } }; },
     // Keys of what the tray shows (rvTrayItems), with one key per unread letter.
     trayKeys(s, extra = {}) {
       ctx.game = s; const k = [], e = s.pendingDecision;

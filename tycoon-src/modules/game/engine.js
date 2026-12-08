@@ -10,12 +10,12 @@ import { districtTemplates, firstWords, modes, prices, secondWords, technologies
 
 
 export const specialistRoles={
- marketing:{name:'Marketing',title:'Growth marketers',icon:'📣',hireCost:7500,monthlySalary:1800,max:3,effect:'Each marketer adds 5% subscriber acquisition'},
- construction:{name:'Construction',title:'Build coordinators',icon:'🦺',hireCost:8000,monthlySalary:2400,max:3,effect:'Each coordinator removes 1 month from project time'},
- technicians:{name:'Service technicians',title:'Repair specialists',icon:'🧰',hireCost:6500,monthlySalary:2100,max:3,effect:'Each technician cuts repair bills by 8%'},
- customerSuccess:{name:'Customer care',title:'Customer success',icon:'💚',hireCost:6000,monthlySalary:1800,max:3,effect:'Each specialist gradually improves satisfaction across active districts'},
- recruiter:{name:'Recruiter',title:'Network recruiter',icon:'🧑‍💼',hireCost:9000,monthlySalary:2300,max:1,effect:'Proposes network engineer hires when staffing falls below recommended coverage; each hire needs your approval'},
- infrastructureEngineer:{name:'Infrastructure engineer',title:'Infrastructure engineer',icon:'🛠️',hireCost:12000,monthlySalary:3200,max:1,effect:'Recommends affordable batches of aging network refreshes; every upgrade needs your approval'},
+ marketing:{name:'Marketing',title:'Growth marketers',icon:'📣',hireCost:7500,monthlySalary:1800,max:3,effect:'Each one helps 5% more neighbors sign up'},
+ construction:{name:'Construction',title:'Build coordinators',icon:'🦺',hireCost:8000,monthlySalary:2400,max:3,effect:'Each one finishes builds a month sooner'},
+ technicians:{name:'Service technicians',title:'Repair specialists',icon:'🧰',hireCost:6500,monthlySalary:2100,max:3,effect:'Each one makes repairs 8% cheaper'},
+ customerSuccess:{name:'Customer care',title:'Customer success',icon:'💚',hireCost:6000,monthlySalary:1800,max:3,effect:'Each one makes neighbors a little happier over time'},
+ recruiter:{name:'Recruiter',title:'Network recruiter',icon:'🧑‍💼',hireCost:9000,monthlySalary:2300,max:1,effect:'Suggests new engineers when your team is short. You say yes or no.'},
+ infrastructureEngineer:{name:'Infrastructure engineer',title:'Infrastructure engineer',icon:'🛠️',hireCost:12000,monthlySalary:3200,max:1,effect:'Suggests old gear worth fixing up. You say yes or no.'},
 }         ;
 
 
@@ -432,10 +432,10 @@ export function speedWaveTechs(count){return count>speedWaveKinds.length?['wirel
 export function speedMood(d){const w=d?.speedWish;return !(w>0)?null:w>=67?'sad':w>=34?'meh':'happy';}
 export function speedWishDistricts(s){return s.districts.filter(d=>(d.status==='active'||d.status==='upgrading')&&d.speedWish>0);}
 export function tuneUpCost(s,id){const d=district(s,id);if(!d.technology)throw Error('No network to tune up');return money(projectCost(s,id,d.technology)*speedWaveRules.tuneUpShare);}
-export function tuneUp(s,id){
- const old=district(s,id);if(s.bankrupt)throw Error('Game over');if(old.status!=='active'||!(old.speedWish>0))throw Error('This neighborhood is happy with its speed');
- const cost=tuneUpCost(s,id);if(s.cash<cost)throw Error('Not enough cash for a Tune-Up');
- const n=cloneGame(s),d=district(n,id);n.cash=money(n.cash-cost);d.speedWish=0;d.speedShield=Math.max(d.speedShield??0,n.speedWaves?.count??0);d.satisfaction=clamp(d.satisfaction+2,0,100);
+export function tuneUp(s,id,wrench=false){
+ const old=district(s,id);if(s.bankrupt)throw Error('Game over');if(old.status!=='active'||!(old.speedWish>0))throw Error('This neighborhood is happy with its speed');if(wrench&&!(s.shop.wrenches>0))throw Error('No wrenches available');
+ const cost=wrench?Math.round(tuneUpCost(s,id)/2):tuneUpCost(s,id);if(s.cash<cost)throw Error('Not enough cash for a Tune-Up');
+ const n=cloneGame(s),d=district(n,id);if(wrench)n.shop.wrenches--;n.cash=money(n.cash-cost);d.speedWish=0;d.speedShield=Math.max(d.speedShield??0,n.speedWaves?.count??0);d.satisfaction=clamp(d.satisfaction+2,0,100);
  n.alerts.push(`📶 Tuned up ${template(id).name} for $${cost.toLocaleString('en-US')}. Neighbors are happy until the next wave.`);return n;
 }
 // The Rival Returns: a few years in, a rival comes back with a billboard campaign. It is announced
@@ -623,6 +623,9 @@ export function driveVehicle(s,id){if(!(s.shop.vehicles??['bucket']).includes(id
 export function selectTheme(s          ,theme          )           {if(!s.shop.unlockedThemes.includes(theme))throw Error('Theme not unlocked');const n=cloneGame(s);n.shop.theme=theme;return n;}
 export function useWrench(s          ,id       )           {const old=district(s,id);if(s.shop.wrenches<=0||s.bankrupt)throw Error('No wrenches available');if(!['building','upgrading'].includes(old.status)||old.monthsRemaining<=1)throw Error('No eligible project to accelerate');if((old.wrenchesUsed??0)>=2)throw Error('Maximum two wrenches per project');const n=cloneGame(s),d=district(n,id);n.shop.wrenches--;d.monthsRemaining--;d.wrenchesUsed=(d.wrenchesUsed??0)+1;n.alerts.push(`🔧 Used a wrench in ${template(id).name}: construction accelerated by 1 month`);return n;}
 export function useRepairKit(s          ,id       )           {const old=district(s,id);if(s.bankrupt||!old.deferredRepair||s.shop.repairKits<=0)throw Error('Repair kit not available');const cost=repairRecoveryCost(s,Math.round(old.deferredRepair.cost*.5/100)*100);if(s.cash<cost)throw Error('Not enough cash for kit-assisted repair');const n=cloneGame(s),d=district(n,id);n.shop.repairKits--;n.cash=money(n.cash-cost);d.deferredRepair=null;d.outageMonths=0;d.satisfaction=clamp(d.satisfaction+12,0,100);n.reputation=clamp(n.reputation+4,0,100);n.alerts.push(`⚙ Rapid Response Kit restored ${template(id).name}: −$${cost.toLocaleString('en-US')}`);return n;}
+// Journey (Phase 4): a wrench pays half of a repair bill, like a repair kit.
+export function wrenchRepairCost(s,id){const d=district(s,id);if(!d.deferredRepair)throw Error('Nothing to repair');return repairRecoveryCost(s,Math.round(d.deferredRepair.cost*.5/100)*100);}
+export function wrenchRepair(s,id){if(!(s.shop.wrenches>0))throw Error('No wrenches available');const n=useRepairKit({...s,shop:{...s.shop,repairKits:1}},id);n.shop.repairKits=s.shop.repairKits;n.shop.wrenches=s.shop.wrenches-1;n.alerts[n.alerts.length-1]=`🔧 A wrench halved the repair in ${template(id).name}`;return n;}
 export const regionSize=12;
 
 

@@ -32,8 +32,8 @@ async def main():
             await page.wait_for_timeout(250)
         # 2. Depot, a room, back to the road
         await page.click('[data-rv-depot]'); await page.wait_for_timeout(1200)
-        await page.click('[data-dp-room=money]'); await page.wait_for_timeout(400)
-        await page.click('[data-dp-close]'); await page.wait_for_timeout(300)
+        await page.click('[data-dp-tab=money]'); await page.wait_for_timeout(400)
+        await page.click('[data-dp-tab=build]'); await page.wait_for_timeout(300)
         await page.click('[data-dp-drive]'); await page.wait_for_timeout(900)
         # 3. tap a neighborhood and use "More options at the depot", then drive again
         lots = await page.evaluate("()=>window.__routeView.lots()")

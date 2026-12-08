@@ -36,13 +36,16 @@ async def main():
             await page.focus('[data-rv-alt] button'); await page.screenshot(path=f'{SHOTS}/a11y-road-focus.png')
         await page.click('[data-rv-depot]'); await page.wait_for_timeout(700); await audit('depot')
         await page.evaluate("()=>document.querySelector('.dp-main').scrollTop=9999"); await audit('depot-bottom')
-        for room in ['build', 'money', 'people', 'company']:
-            await page.click(f'[data-dp-room={room}]'); await page.wait_for_timeout(250)
-            focus = await page.evaluate("()=>document.activeElement?.className||document.activeElement?.tagName")
-            await audit(f'room-{room}')
-            if room == 'build': print('room opens with focus on:', focus)
-            await page.click('[data-dp-close]'); await page.wait_for_timeout(200)
-        await page.click('[data-dp-room=build]'); d = await page.evaluate("()=>document.querySelector('[data-dp-district]').dataset.dpDistrict")
+        # Phase 4: the three tabs and the Journal
+        for t in ['build', 'crew', 'money']:
+            await page.click(f'[data-dp-tab={t}]'); await page.wait_for_timeout(250)
+            focus = await page.evaluate("()=>document.activeElement?.dataset?.dpTab||document.activeElement?.tagName")
+            await audit(f'tab-{t}')
+            if t == 'crew': print('tab keeps focus on its button:', focus)
+        await page.click('[data-dp-journal]'); await page.wait_for_timeout(250)
+        jf = await page.evaluate("()=>document.activeElement?.id"); await audit('journal'); print('journal opens with focus on:', jf)
+        await page.keyboard.press('Escape'); await page.wait_for_timeout(200)
+        await page.click('[data-dp-tab=build]'); d = await page.evaluate("()=>document.querySelector('[data-dp-district]').dataset.dpDistrict")
         await page.click(f'[data-dp-district="{d}"]'); await audit('district')
         print('a11y', json.dumps(report, indent=1, ensure_ascii=False) if report else 'no small targets or unnamed controls', '| console', logs or 'clean')
         await b.close()

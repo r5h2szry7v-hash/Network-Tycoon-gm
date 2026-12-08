@@ -77,7 +77,8 @@ function jdSceneInfo(s){
  else if(s.kind==='acq')choices=[{label:'🏢 Look at the offer',effect:'See the price and what you’d get',cost:null,acted:false,pick:'look',run:()=>presentPendingAcquisitionNotice()}];
  else if((s.kind==='story'||s.kind==='intro')&&jdStoryNow()){const x=jdStoryScene(s);return {place,line:x.line,quotes,choices:x.choices,driveLabel:x.driveLabel,mackDrive:false,eyebrow:x.eyebrow,goal:x.goal,heading:x.heading};}
  else if(s.kind==='story')choices=[{label:'📖 Start the next chapter',effect:'At the depot',cost:null,acted:false,pick:'story',run:()=>{ntShow('depot');rvRoot.querySelector('.dp-main').scrollTop=0;}}];
- else if(s.kind==='cash')choices=[{label:'🏦 Visit the money room',effect:'Change prices or borrow a little',cost:null,acted:false,pick:'money',run:()=>{ntShow('depot');dpOpenRoom('money');}}];
+ else if(s.kind==='cash')choices=[{label:'🏦 Borrow a little',effect:'A loan you pay back each month',cost:null,disabled:activeLoanCount(game)>=3,acted:true,pick:'borrow',run:()=>showFinancing()},{label:'🏷️ Look at prices',effect:'In the Depot’s Money tab',cost:null,acted:false,pick:'money',run:()=>{ntShow('depot');dpOpenRoom('money');}}];
+ else if(s.kind==='bid'){const b=s.bid??dpBid();choices=[{label:'🎯 Play the bid game',effect:'Win 2 to 6 new neighborhoods',cost:`${money(b.min)}–${money(b.max)}`,acted:true,pick:'bid',run:()=>startGreenfieldBid()}];}
  const mackDrive=!choices.some(c=>c.mack)&&!['crisis','story','letter','cash'].includes(s.kind);
  const driveLabel=s.kind==='crisis'?'🚚 Drive on (decide before the month ends)':s.lane==='urgent'?'🚚 Drive on (Mack decides at month’s end)':'🚚 Drive on (decide later)';
  return {place,line,quotes,choices:choices.slice(0,4),driveLabel,mackDrive};

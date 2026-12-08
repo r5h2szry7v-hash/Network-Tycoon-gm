@@ -19,7 +19,7 @@ const bgs=e=>{const layers=[];for(let n=e;n;n=n.parentElement){const s=getComput
  return base};
 const out=[],root=document.querySelector(scope)||document.body,vh=innerHeight;
 for(const e of root.querySelectorAll('*')){
- if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim().replace(/[\p{Extended_Pictographic}\s›‹×←→·•✓]/gu,'')))continue;
+ if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim().replace(/[\p{Extended_Pictographic}\s›‹×←→·•✓\u{FE0F}\u200D]/gu,'')))continue;
  const r=e.getBoundingClientRect(),s=getComputedStyle(e);if(!r.width||r.bottom<0||r.top>vh||s.visibility==='hidden'||+s.opacity<.3||e.closest('[hidden],.hidden,[aria-hidden=true]'))continue;
  if(e.disabled||e.closest('[disabled],button:disabled'))continue;
  const fg=parse(s.color);if(!fg)continue;const B=bgs(e);
@@ -64,30 +64,26 @@ async def main():
                 await page.evaluate("()=>document.querySelector('[data-tf-close]')?.click()")
             await page.evaluate("()=>document.querySelector('[data-rv-depot]').click()"); await page.wait_for_timeout(600)
             await sweep('depot', '.dp-main', '#route-view')
-            for room in ['build', 'money', 'people', 'company']:
-                await page.evaluate("r=>document.querySelector(`[data-dp-room=${r}]`).click()", room); await page.wait_for_timeout(300)
-                await sweep(f'room {room}', '[data-dp-sheet]', '[data-dp-sheet]')
-                await page.evaluate("()=>document.querySelector('[data-dp-close]')?.click()"); await page.wait_for_timeout(150)
-            await page.evaluate("()=>document.querySelector('[data-dp-room=build]').click()")
+            # Phase 4: the three tabs, the Journal and its dialogs, and neighborhood sheets
+            for t in ['build', 'crew', 'money']:
+                await page.evaluate("t=>document.querySelector(`[data-dp-tab=${t}]`).click()", t); await page.wait_for_timeout(300)
+                await sweep(f'tab {t}', '.dp-main', f'#dpj-panel-{t}')
+            await page.evaluate("()=>document.querySelector('[data-dp-journal]').click()"); await page.wait_for_timeout(300)
+            await sweep('journal', '.jn-scroll', '.jn')
+            await page.evaluate("()=>document.querySelector('[data-jn-close]')?.click()")
+            await page.evaluate("()=>document.querySelector('[data-dp-tab=build]').click()")
             ids = await page.evaluate("()=>[...document.querySelectorAll('[data-dp-district]')].map(b=>b.dataset.dpDistrict)")
             for d in ids[:6]:
                 await page.evaluate("d=>document.querySelector(`[data-dp-district=\"${d}\"]`)?.click()", d); await page.wait_for_timeout(250)
                 await sweep(f'neighborhood {d}', '[data-dp-sheet]', '[data-dp-sheet]')
                 await page.evaluate("()=>document.querySelector('[data-dp-close]')?.click()"); await page.wait_for_timeout(150)
-                await page.evaluate("()=>document.querySelector('[data-dp-room=build]')?.click()"); await page.wait_for_timeout(150)
-            await page.evaluate("()=>document.querySelector('[data-dp-close]')?.click()")
             if DESKS:
-                for room in ['build', 'money', 'people', 'company']:
-                    await page.evaluate("r=>document.querySelector(`[data-dp-room=${r}]`).click()", room); await page.wait_for_timeout(250)
-                    tiles = await page.evaluate("()=>[...document.querySelectorAll('[data-dp-tile]')].map(t=>({i:t.dataset.dpTile,t:t.querySelector('strong')?.textContent.trim()||t.textContent.trim().slice(0,20)}))")
-                    for t in tiles:
-                        if not await page.evaluate("()=>!document.querySelector('[data-dp-sheet]').classList.contains('hidden')"):
-                            await page.evaluate("r=>document.querySelector(`[data-dp-room=${r}]`).click()", room); await page.wait_for_timeout(200)
-                        await page.evaluate("i=>document.querySelector(`[data-dp-tile=\"${i}\"]`)?.click()", t['i']); await page.wait_for_timeout(350)
-                        if await page.evaluate("()=>!document.getElementById('modal').classList.contains('hidden')"):
-                            await sweep(f'desk {t["t"]}', '#modal .modal-scroll, #modal-scroll, #modal .modal', '#modal')
-                        await page.evaluate(CLOSE)
-                    await page.evaluate("()=>document.querySelector('[data-dp-close]')?.click()")
+                for go in ['garage', 'settings']:
+                    await page.evaluate("()=>document.querySelector('[data-dp-journal]').click()"); await page.wait_for_timeout(250)
+                    await page.evaluate("g=>document.querySelector(`[data-jn=${g}]`)?.click()", go); await page.wait_for_timeout(350)
+                    if await page.evaluate("()=>!document.getElementById('modal').classList.contains('hidden')"):
+                        await sweep(f'desk {go}', '#modal .modal-scroll, #modal-scroll, #modal .modal', '#modal')
+                    await page.evaluate(CLOSE)
             for k, v in (await page.evaluate("()=>window.__bgOwners")).items(): owners[k] = owners.get(k, 0) + v
             fixes.update(await page.evaluate("()=>window.__fix"))
             await page.close()

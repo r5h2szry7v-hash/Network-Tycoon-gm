@@ -197,8 +197,7 @@ function dvPole(x,y,k,key,amp){
   if(amp){const mx=(x+prev.x)/2,my=(me.b+prev.b)/2+sg*.6;c.fillStyle=dvCol([170,176,186]);dvRR(mx-22*k,my-8*k,44*k,26*k,4*k);c.fill();}}
  dvLast[key]=me;
 }
-function dvFence(x,y,k,key,col){const c=rvCtx,prev=dvLast[key];if(k*120>1){c.fillStyle=dvCol(col);c.fillRect(x-Math.max(.5,10*k),y-120*k,Math.max(1,20*k),120*k);}
- if(prev&&prev.n-dvCN<4){c.strokeStyle=dvCol(col);c.lineWidth=Math.max(.7,9*k);c.beginPath();c.moveTo(x,y-95*k);c.lineTo(prev.x,prev.y-95*prev.k);c.moveTo(x,y-52*k);c.lineTo(prev.x,prev.y-52*prev.k);c.stroke();}dvLast[key]={x,y,k,n:dvCN};}
+
 function dvCone(x,y,k){if(k*120<2)return;const c=rvCtx;c.fillStyle=dvCol([240,138,36]);dvPoly(x-40*k,y,x+40*k,y,x,y-120*k);c.fillStyle=dvCol([255,255,255]);dvPoly(x-24*k,y-50*k,x+24*k,y-50*k,x+16*k,y-74*k,x-16*k,y-74*k);}
 function dvCrane(x,y,k,side){const c=rvCtx,h=1700*k;if(h<6)return;c.strokeStyle=dvCol([224,163,43]);c.lineWidth=Math.max(1,30*k);c.beginPath();c.moveTo(x,y);c.lineTo(x,y-h);c.moveTo(x-side*700*k,y-h);c.lineTo(x+side*300*k,y-h);c.stroke();c.lineWidth=Math.max(.6,6*k);c.strokeStyle=dvCol([75,58,47]);c.beginPath();c.moveTo(x-side*560*k,y-h);c.lineTo(x-side*560*k,y-h+500*k);c.stroke();c.fillStyle=dvCol([138,122,102]);c.fillRect(x-side*560*k-40*k,y-h+500*k,80*k,60*k);}
 function dvPostSign(x,y,k){if(k*400<2)return;rvCtx.fillStyle=dvCol([128,100,72]);rvCtx.fillRect(x-Math.max(.6,10*k),y-420*k,Math.max(1.2,20*k),420*k);}
@@ -354,7 +353,7 @@ function dvRear(id,lean){
 function dvBurst(x,y,col,n){if(rvStill)return;for(let i=0;i<n;i++){const a=Math.random()*6.28,v=80+Math.random()*200;dvParts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-80,g:300,life:0,max:.6+Math.random()*.4,r:2+Math.random()*2.5,c:col,t:Math.random()<.5?'star':'dot'});}dvParts.push({x,y,life:0,max:.5,r:10,c:col,t:'ring'});}
 function dvFly(x,y,sel,kind){const el=rvRoot?.querySelector(sel);if(!el||rvStill)return;const r=el.getBoundingClientRect(),cv=rvCanvas.getBoundingClientRect();dvFlyers.push({x0:x,y0:y,x1:r.left-cv.left+18,y1:r.top-cv.top+r.height/2,t:0,dur:.75,kind,el});}
 // Called by route-view.js.
-function dvOnFind(lot){const g=lot.glint;if(g?.sx!==undefined){dvBurst(g.sx,g.sy,[255,214,90],16);dvFly(g.sx,g.sy,'[data-rv-chest]','star');}dvDogReact('pooch','hop',{amp:1.2});dvDogReact('mack','hop',{delay:.14,amp:.8});}
+function dvOnFind(lot){const g=lot.glint;if(g?.sx!==undefined){dvBurst(g.sx,g.sy,[255,214,90],16);dvFly(g.sx,g.sy,jdOn?'[data-rv-journal]':'[data-rv-chest]','star');}dvDogReact('pooch','hop',{amp:1.2});dvDogReact('mack','hop',{delay:.14,amp:.8});}
 function dvOnAdds(lot){lot.pulse=performance.now();if(lot._bx!==undefined)dvFly(lot._bx,lot._by,'[data-rv-cash]','coin');dvDogReact('pooch','hop',{soft:true,amp:.7});}
 function dvOnFork(){dvDogReact('mack','tilt',{dir:-1});dvDogReact('pooch','tilt',{dir:1,delay:.25});}
 function dvOnForkChosen(){dvDogReact('both','bounce');}
