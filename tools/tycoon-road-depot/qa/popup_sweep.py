@@ -14,12 +14,12 @@ MODE = sys.argv[1] if len(sys.argv) > 1 else 'dark'; SHOTS_ON = '--shots' in sys
 ONLY = sys.argv[sys.argv.index('--only') + 1].split(',') if '--only' in sys.argv else None
 CONTRAST = re.search(r'CONTRAST = r"""(.*?)"""', open('contrast_sweep.py').read(), re.S).group(1).replace('←→·•✓]', '←→·•✓\\u{FE0F}\\u{200D}]')  # emoji with variation selectors are pictures, not text
 
-FUNCS = ('showCEOInsights showTownspeopleInsights showTerritoryOpportunities showNetworkCareDesk showCashFlowDesk '
-         'showReputationDesk showInventory openTerritorySupplyShop prepareTerritoryItemUse useTerritorySupplyItem showMapFinds showBankruptcy '
+FUNCS = ('showTownspeopleInsights showTerritoryOpportunities showNetworkCareDesk '
+         'showInventory openTerritorySupplyShop prepareTerritoryItemUse useTerritorySupplyItem showMapFinds showBankruptcy '
          'showActionSplash showMetricMilestone showBuildCelebration chooseCrisisTiming showCrisisEvent showDecision '
-         'confirmPurchaseFunding showWorldEvent showStrategicEvent showRepairOptions showArcadeHub showMapArcadeHub '
+         'confirmPurchaseFunding showWorldEvent showStrategicEvent showRepairOptions showMapArcadeHub '
          'showAcquisitionDesk showRegionalManagement showDiscoveryCenter showReadyCrewCenter showCrewCosts arcadeEnd '
-         'showGreenfieldFunding showSettings showRivalPressure showAchievementCabinet showLegacyCollection showCareer '
+         'showGreenfieldFunding showSettings showRivalPressure showLegacyCollection showCareer '
          'showVictoryFramework showLegacyReport showGrandFinale showFinaleNewGameConfirmation showConstructionPlanner '
          'showOpportunityDesk showShop showFinancing showWorldOverview showCommunityStories presentYearReview '
          'presentSpeedWave showSpeedDesk launchRivalRelay byId localDistrict').split()
@@ -42,9 +42,8 @@ const out=[];for(const e of document.querySelectorAll('#modal-content *, #modal-
 return [...new Set(out)]}"""
 NO_TAP = {'new company', 'finale new game', 'bankruptcy', 'grand finale', 'settings', 'funding'}  # tapping these would end or reset the test game
 CARDS = [
-    ('ceo', 'big', 'P.showCEOInsights()'), ('townspeople', 'big', 'P.showTownspeopleInsights()'),
+    ('townspeople', 'big', 'P.showTownspeopleInsights()'),
     ('opportunities', 'big', 'P.showTerritoryOpportunities()'), ('network care', 'big', 'P.showNetworkCareDesk()'),
-    ('cash flow', 'big', 'P.showCashFlowDesk()'), ('reputation', 'big', 'P.showReputationDesk()'),
     ('inventory', 'big', 'P.showInventory()'), ('supply shop', 'big', 'P.openTerritorySupplyShop()'),
     ('map finds', 'big', "P.showMapFinds(act,P.byId(act).name)"),
     ('bankruptcy', 'big', 'P.showBankruptcy()'),
@@ -59,13 +58,12 @@ CARDS = [
     ('crisis backbone', 'big', CR('backbone')), ('crisis equipment', 'big', CR('equipment')),
     ('funding', 'big', "P.confirmPurchaseFunding('Test purchase',900000,()=>{})"),
     ('repairs', 'outage', "P.setGame(g=>{const d=g.districts.find(d=>d.id===act);d.deferredRepair=d.deferredRepair||{cost:12000,title:'Storm damage',monthsDeferred:1}});P.showRepairOptions(act)"),
-    ('arcade', 'big', 'P.showArcadeHub()'), ('map arcade', 'big', 'P.showMapArcadeHub()'),
-    ('arcade end', 'big', "P.run(\"game=startArcadeAttempt(game,'circuit');arcadeEnd('circuit',true,'You did it.',500)\")"),
+    ('map arcade', 'big', 'P.showMapArcadeHub()'),
     ('acquisitions', 'big', 'P.showAcquisitionDesk()'), ('regions', 'big', 'P.showRegionalManagement()'),
     ('discovery', 'big', 'P.grow(9);P.showDiscoveryCenter()'), ('ready crew', 'big', 'P.showReadyCrewCenter()'),
     ('crew costs', 'big', 'P.showCrewCosts()'), ('greenfield', 'big', "P.setAward({stars:2,districts:4,cost:250000,kind:'match3'});P.showGreenfieldFunding()"),
     ('settings', 'big', 'P.showSettings()'), ('rival pressure', 'pressure', 'P.showRivalPressure()'),
-    ('cabinet', 'big', 'P.showAchievementCabinet()'), ('legacy', 'big', 'P.showLegacyCollection()'),
+    ('legacy', 'big', 'P.showLegacyCollection()'),
     ('career', 'big', 'P.showCareer()'), ('victory', 'big', 'P.showVictoryFramework()'),
     ('grand finale', 'big', "P.setGame(g=>{g.victory=g.victory||{};g.victory.finale={completedMonth:g.month,disposition:'pending',legacy:{companyName:g.companyName||'Beacon Broadband',cityName:g.cityName,month:g.month,cash:g.cash,monthlyRevenue:9000,subscribers:1350,districts:11,regions:3,satisfaction:74,reputation:g.reputation||60,acquisitions:0}}});P.showGrandFinale()"),
     ('legacy report', 'big', "P.setGame(g=>{g.victory=g.victory||{};g.victory.finale={completedMonth:g.month,disposition:'pending',legacy:{companyName:g.companyName||'Beacon Broadband',cityName:g.cityName,month:g.month,cash:g.cash,monthlyRevenue:9000,subscribers:1350,districts:11,regions:3,satisfaction:74,reputation:g.reputation||60,acquisitions:0}}});P.showLegacyReport()"),
@@ -84,7 +82,7 @@ CARDS = [
     ('hire celebration', 'big', "P.run(\"showHireCelebration('Sam Rivera','🧑‍🔧','Joins your field crew')\")", '.hire-celebration'),
     ('map find splash', 'big', "P.run(\"showMapFindCollectionSplash({kind:'cash',amount:5000,icon:'💰',name:'Lost wallet'},ACT,byId(ACT).name,{cash:game.cash})\".replace(/ACT/g,JSON.stringify(act)))"),
 ] + [(f'map game {k}', 'big', f"P.run(\"game.cash+=1e6;launchMapArcade('{k}')\")") for k in ('word', 'code', 'spot', 'domino', 'sudoku')] + \
-    [(f'arcade {k}', 'big', f"P.run(\"game.challengeLastPlayed={{}};game.arcadeActive=null;launchArcade('{k}')\")") for k in ('circuit', 'strategy', 'chance')] + [
+    [
     ('territory bid', 'big', "P.run(\"game.cash+=5e6;game.greenfieldRetryMonth=0;startGreenfieldBid()\")"),
 ]
 

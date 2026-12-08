@@ -25,7 +25,7 @@ document.documentElement.dataset.ntJourney=jdOn?'1':'0';
 // Turns the Journey on or off from Settings and remembers it.
 function jdSetSwitch(on){jdOn=Boolean(on);document.documentElement.dataset.ntJourney=jdOn?'1':'0';try{const p=JSON.parse(localStorage.getItem(RV_PREF_KEY)||'{}')||{};p.journey=jdOn;localStorage.setItem(RV_PREF_KEY,JSON.stringify(p));}catch{}ntEvent('road_action',{kind:jdOn?'journey_on':'journey_off'});}
 // The Settings row (Game flow section): "Classic road (old)" is the Journey switch turned around.
-function jdSwitchRow(){return `<label class="settings-toggle"><input role="switch" type="checkbox" data-journey-pref ${jdOn?'':'checked'}><span class="settings-toggle-copy"><strong>Classic road (old)</strong><small>The road and Depot rooms from before the Journey. It goes away in a later update.</small></span><span class="switch-track" aria-hidden="true"></span></label>`;}
+function jdSwitchRow(){return `<label class="settings-toggle"><input role="switch" type="checkbox" data-journey-pref ${jdOn?'':'checked'}><span class="settings-toggle-copy"><strong>Classic road (old)</strong><small>The road from before the Journey. It goes away in a later update.</small></span><span class="switch-track" aria-hidden="true"></span></label>`;}
 // Analytics: road and Depot events go through the game's sendProgress (adds scenario, mode, stage, month).
 function ntEvent(name,extra={}){try{if(game)sendProgress(name,game,extra);}catch{}}
 let dpEnteredAt=0;
@@ -151,7 +151,8 @@ body.nt-shell-on .cashflow-readout small{font-size:.62rem;color:#4b6461}html:not
 .dp-offer span:first-child{font-size:20px}.dp-offer strong{display:block;font:800 12.5px system-ui}.dp-offer small{display:block;font:600 11px system-ui;color:#5f5e5a}.dp-offer b{font:800 12px system-ui;color:#13805e;white-space:nowrap}
 .dp-plan{margin:0 0 2px;padding:8px 10px;border-radius:12px;background:#f1ece0;font:600 12px/1.4 system-ui;color:#3d4a52}.dp-plan strong{display:block;font:800 11px system-ui;letter-spacing:.04em;text-transform:uppercase;color:#5f5e5a}
 .dp-room{min-height:84px}
-html.dark-mode .dp-card,html.dark-mode .dp-toggle,html.dark-mode .dp-step button,html.dark-mode .dp-pager button{background:#1f3039;color:#eef4f5;border-color:#34505c}html.dark-mode .dp-need{background:#33291a;color:#f5eedd}html.dark-mode .dp-plan{background:#263a44;color:#d6e2e6}html.dark-mode .dp-line small,html.dark-mode .dp-fine,html.dark-mode .dp-offer small,html.dark-mode .dp-need small,html.dark-mode .dp-sec{color:#b9c9cf}html.dark-mode .dp-offer,html.dark-mode .dp-pager span{color:#eef4f5}
+html.dark-mode .dp-card,html.dark-mode .dp-toggle,html.dark-mode .dp-step button,html.dark-mode .dp-pager button{background:#1f3039;color:#eef4f5;border-color:#34505c}html.dark-mode .dp-need{background:#33291a;color:#f5eedd}html.dark-mode .dp-plan{background:#263a44;color:#d6e2e6}html.dark-mode .dp-line small,html.dark-mode .dp-fine,html.dark-mode .dp-offer small,html.dark-mode .dp-need small,html.dark-mode .dp-sec{color:#b9c9cf}
+html.dark-mode .dp-line{border-top-color:rgba(255,255,255,.12)}html.dark-mode .dp-offer,html.dark-mode .dp-pager span{color:#eef4f5}
 .rv-ribbon.tappable{pointer-events:auto;cursor:pointer}
 .rv-card{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;padding:12px;border-radius:16px;background:#fffdf6;box-shadow:0 12px 30px #12322b50;color:#173143;animation:dp-in .2s ease-out both}
 .rv-card-head{display:flex;align-items:center;gap:8px}.rv-card-head strong{font:800 16px system-ui}.rv-card-head b{padding:2px 8px;border-radius:8px;background:#f1ece0;font:800 11px system-ui;color:#5f5e5a}

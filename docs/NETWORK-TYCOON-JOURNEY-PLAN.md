@@ -484,6 +484,30 @@ _(Each phase adds a short entry: branch, what changed, before/after numbers, ope
 **Phase 4, Gary decided** (2026-12-08): vehicles are act rewards in Story mode and bought in the Garage in free build;
 "Classic road (old)" stays in Settings for one release and goes in Phase 6; Phase 4 ships as one PR.
 
+**Phase 4, the Depot and the Journal** (`feat/tycoon-journey-4-depot`, 2026-12-08)
+- The Journey is now on by default. Settings has "Classic road (old)" for one release; `?journey=0` still works.
+- The Depot is three tabs, Build (map, neighborhoods, speed), Crew (team, regions) and Money (last month, prices,
+  loans), under "Next stop". Arrow keys move between tabs. Classic shares the new Depot: the old rooms are gone in
+  both modes.
+- New 📔 Journal (on the road and in the Depot): the act, postcards, neighbors, notes from the road, wrenches and
+  sparkles, the Garage, milestones, Settings and "Start a new company".
+- Removed: the room tiles, CEO insights, the cash-flow and reputation desks, the Challenges arcade, the Achievement
+  Cabinet, and the Tycoon Shop and Tool chest tiles (about 5 KB of code). Their useful parts live in the tabs, the
+  Journal and the stops.
+- Wrenches: besides speeding up a build, a wrench pays half of a repair or a Tune-Up. On the road, glints are wrenches
+  only. The bid game is now an optional stop ("New neighborhoods up for grabs"); a cash stop offers "Borrow a little"
+  and "Look at prices".
+- Garage: in Story mode, vehicles are act gifts; in free build they're bought. Mack and Pooch's floating bubble stays
+  quiet on the Journey (stops carry their lines).
+- Analytics: new values only (`depot_room` kinds `build`/`crew`/`money`, `road_action` kind `journal`, `stop_shown`
+  kind `bid`, `stop_choice` choices `borrow`/`money`/`bid`). No GTM change.
+- Tests: `dp`, `dp2` and `desks` rewritten for the tabs and the Journal; `rooms-classic` and `people-classic` run on the
+  old road; tests written for the old road run with `QA_CLASSIC=1`. Full `run_all.sh` passes. Page size 393.3 → 388.0
+  KB compressed (budget 395).
+- Numbers (scripted player, 100 games per line): interruptions per 12 months, Phase 0 → Phase 3 → Phase 4: Balanced
+  careful 41.3 → 21.4 → **21.8**; Casual careful 46.3 → 23.2 → **23.5**; Balanced hands-off 62.2 → 18.4 → **18.6**;
+  Casual hands-off 68.0 → 21.4 → **21.6** (the new bid stop). Customers, cash and bankruptcies as before.
+
 ## Tag Manager and GA4 to do (Gary, once, after the last phase)
 
 Gary does all of these together when the Journey is finished. Each phase adds its rows here. The GTM file
@@ -496,6 +520,7 @@ every phase.
 | 1 | new events `stop_shown`, `stop_choice` in the trigger; new variables `DLV - nt_lane`, `DLV - nt_choice` and tag rows `lane`, `choice` | `lane`, `choice` |
 | 2 | none (`stop_choice` gains choice value `drive_on`; same event and param) | none |
 | 3 | none (new values only: `stop_shown` kind `intro`, `road_action` kinds `act_1_done` … `act_4_done`, `story_done`, `story_free`, and story `stop_choice` choices) | none |
+| 4 | none (new values only: `depot_room` kinds `build`, `crew`, `money`; `road_action` kind `journal`; `stop_shown` kind `bid`; `stop_choice` choices `borrow`, `money`, `bid`) | none |
 
 **Steps when it's time.**
 1. In Tag Manager, open container `GTM-TS2V39LR`. In Chrome, also tick "Inherited access" in the account filter, or

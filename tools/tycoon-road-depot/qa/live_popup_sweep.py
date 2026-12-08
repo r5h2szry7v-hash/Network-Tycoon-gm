@@ -64,6 +64,8 @@ async def play(ctx, name, save):
         if t % 5 == 0: await check(page, f'{name} drive')
         await page.evaluate(CLOSE)
         await page.evaluate("()=>{document.querySelector('.rv-fork [data-rv-road]')?.click();document.querySelector('.nt-coach button')?.click()}")
+        if await page.evaluate("()=>!!document.querySelector('[data-jd-drive]')"):  # Journey stop: check it, then drive on
+            await check(page, f'{name} stop'); await page.evaluate("()=>document.querySelector('[data-jd-drive]')?.click()")
         m = await page.evaluate("()=>JSON.parse(localStorage.getItem('network-tycoon-prototype-v2')).month")
         if m >= start + MONTHS: break
         if t % 12 == 6:  # open the tray and each item, and letters

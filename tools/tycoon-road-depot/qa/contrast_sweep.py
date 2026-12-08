@@ -19,7 +19,7 @@ const bgs=e=>{const layers=[];for(let n=e;n;n=n.parentElement){const s=getComput
  return base};
 const out=[],root=document.querySelector(scope)||document.body,vh=innerHeight;
 for(const e of root.querySelectorAll('*')){
- if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim().replace(/[\p{Extended_Pictographic}\s›‹×←→·•✓]/gu,'')))continue;
+ if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim().replace(/[\p{Extended_Pictographic}\s›‹×←→·•✓\u{FE0F}\u200D]/gu,'')))continue;
  const r=e.getBoundingClientRect(),s=getComputedStyle(e);if(!r.width||r.bottom<0||r.top>vh||s.visibility==='hidden'||+s.opacity<.3||e.closest('[hidden],.hidden,[aria-hidden=true]'))continue;
  if(e.disabled||e.closest('[disabled],button:disabled'))continue;
  const fg=parse(s.color);if(!fg)continue;const B=bgs(e);
