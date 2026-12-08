@@ -241,6 +241,7 @@ function dvRivalVan(x,y,k,lot,fiber){
  c.fillStyle=dvCol([200,224,240]);dvRR(x-w*.4,y-h+30*k,w*.8,70*k,12*k);c.fill();
  const fs=Math.min(13,60*k);if(fs>=5){c.fillStyle='#fff';c.font=`800 ${fs}px system-ui,-apple-system,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('Rival',x,y-h*.4);c.textBaseline='alphabetic';}
  c.fillStyle=dvGlowC([255,50,60]);c.fillRect(x-w/2+4*k,y-h*.55,24*k,50*k);c.fillRect(x+w/2-28*k,y-h*.55,24*k,50*k);
+ dvFx?.rival(x,y,k,w,h);
  lot.van={x:x-w/2-10,y:y-h-10,w:w+20,h:h+20};
 }
 function dvGlint(x,y,k,lot){
@@ -286,7 +287,7 @@ function dvDrawPart(item,x,y,k,look){
 // the first visit downloads nothing extra; until then, or if it fails, the road draws as before.
 let dvFx=null,dvFxAsked=false,dvSun=null,dvLean=0,dvMoving=false;
 // Loads the art pack once and hands it a live view of the road (getters, so it always sees this frame).
-function dvLoadFx(){dvFxAsked=true;const go=()=>import('./art/pack.js').then(m=>{dvFx=m.install({get c(){return rvCtx},get W(){return rvW},get H(){return rvH},get HY(){return dvHY},get now(){return dvNow},get night(){return dvNight},get sky(){return dvSky},get fog(){return dvFog},get sun(){return dvSun},get still(){return rvStill},get lean(){return dvLean},get moving(){return dvMoving},get dogMode(){return dvDogMode},dogs:dvDogs,col:dvCol,raw:dvRaw,mix:dvMixA,dk:dvDk,circ:dvCirc,ell:dvEll,shadow:dvShadow});}).catch(e=>console.warn('Network Tycoon art pack did not load',e));
+function dvLoadFx(){dvFxAsked=true;const go=()=>import('./art/pack.js').then(m=>{dvFx=m.install({get c(){return rvCtx},get W(){return rvW},get H(){return rvH},get HY(){return dvHY},get now(){return dvNow},get night(){return dvNight},get sky(){return dvSky},get fog(){return dvFog},get sun(){return dvSun},get still(){return rvStill},get lean(){return dvLean},get moving(){return dvMoving},get dogMode(){return dvDogMode},dogs:dvDogs,col:dvCol,raw:dvRaw,mix:dvMixA,dk:dvDk,circ:dvCirc,ell:dvEll,shadow:dvShadow,rr:dvRR,poly:dvPoly});}).catch(e=>console.warn('Network Tycoon art pack did not load',e));
  if(window.requestIdleCallback)requestIdleCallback(go,{timeout:2500});else setTimeout(go,800);}
 // ----- Mack and Pooch -----------------------------------------------------------------------------
 // Whole-image motion on /images/companions/{mack,pooch}-still.svg: breathing squish anchored at the paws,
@@ -325,7 +326,7 @@ function dvDog(id,cx,sill,w,lean){
 function dvRear(id,lean){
  const c=rvCtx,R=(x,y,w,h,r,col)=>{dvRR(x,y,w,h,r);c.fillStyle=dvCol(col);c.fill();},G=(y0,y1,a,b)=>{const g=c.createLinearGradient(0,y0,0,y1);g.addColorStop(0,dvCol(a));g.addColorStop(1,dvCol(b));return g;};
  const logo=game?.companyLogo??'⚡',tail=(xs,y,h)=>{for(const x of xs){R(x,y,7,h,3,dvMixA([180,30,40],[255,70,80],dvNight));c.fillStyle=dvRaw([255,150,150],.6+.4*dvNight);c.fillRect(x+1.5,y+3,2,h*.3);}},
-  wheels=(xs,w=20)=>{for(const x of xs)R(x,-17,w,19,5,[28,30,36]);},bumper=(w=112)=>{R(-w/2,-21,w,10,4,[58,62,72]);},plate=()=>{R(-15,-33,30,11,2,[246,246,240]);c.fillStyle=dvCol([40,60,90]);c.font='700 7px system-ui,-apple-system,sans-serif';c.textAlign='center';c.textBaseline='alphabetic';c.fillText('NT',0,-24.8);},
+  wheels=(xs,w=20)=>{if(dvFx)return dvFx.wheels(xs,w);for(const x of xs)R(x,-17,w,19,5,[28,30,36]);},bumper=(w=112)=>{R(-w/2,-21,w,10,4,[58,62,72]);},plate=()=>{R(-15,-33,30,11,2,[246,246,240]);c.fillStyle=dvCol([40,60,90]);c.font='700 7px system-ui,-apple-system,sans-serif';c.textAlign='center';c.textBaseline='alphabetic';c.fillText('NT',0,-24.8);},
   badge=(x,y)=>{c.font='11px system-ui,-apple-system,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(logo,x,y);c.textBaseline='alphabetic';};
  let tl=[[-49,-70],[49,-70]];
  c.fillStyle=`rgba(0,0,0,${.38-dvNight*.1})`;dvEll(0,1,id==='rig'||id==='bus'?70:64,9);
@@ -353,12 +354,13 @@ function dvRear(id,lean){
   bumper(124);plate();badge(0,-44);tail([-60,53],-100,30);tl=[[-56,-85],[56,-85]];
  }else{
   // bucket truck: utility body with the boom above; Mack and Pooch ride in the open hatch at the top
-  wheels([-51,30]);c.strokeStyle=dvCol([242,201,76]);c.lineWidth=7;c.lineCap='round';c.beginPath();c.moveTo(18,-108);c.lineTo(30,-162);c.stroke();c.lineCap='butt';R(16,-186,32,26,5,[240,138,36]);R(16,-186,32,4,2,[255,255,255]);
+  wheels([-51,30]);if(dvFx)dvFx.boom(lean);else{c.strokeStyle=dvCol([242,201,76]);c.lineWidth=7;c.lineCap='round';c.beginPath();c.moveTo(18,-108);c.lineTo(30,-162);c.stroke();c.lineCap='butt';R(16,-186,32,26,5,[240,138,36]);R(16,-186,32,4,2,[255,255,255]);}
   c.fillStyle=G(-112,-14,[255,255,255],[206,212,220]);dvRR(-55,-112,110,98,10);c.fill();R(-55,-112,110,3,2,[255,255,255]);
   c.save();dvRR(-42,-104,84,40,7);c.fillStyle=G(-104,-64,[52,64,84],[22,28,40]);c.fill();c.beginPath();c.rect(-42,-104,84,46);c.clip();dvDog('mack',-19,-64,36,lean);dvDog('pooch',19,-64,34,lean);c.restore();
   R(-55,-58,110,8,0,[29,158,117]);R(-55,-48,110,2,0,[255,201,74]);for(const x of[-50,2])R(x,-44,48,22,3,[232,236,239]);R(-.6,-58,1.2,40,0,[176,182,192]);R(-10,-36,6,3,1.5,[150,156,168]);R(4,-36,6,3,1.5,[150,156,168]);
   bumper();plate();badge(-36,-33);tail([-55,48],-104,22);tl=[[-51,-93],[51,-93]];
  }
+ dvFx?.rear(id);
  return tl;
 }
 
@@ -521,4 +523,4 @@ function rvPlaceForkSigns(){
  signs.forEach((s,i)=>{s.b.style.boxSizing="border-box";s.b.style.left=`${left[i]}px`;s.b.style.top=`${Math.max(70,Math.min(rvH-170,s.y-60))}px`;s.b.style.width=`${cw}px`;});
 }
 // Test hook: make the dogs react on demand (screenshots and QA).
-setTimeout(()=>{if(window.__routeView){window.__routeView.dog=(who,kind)=>dvDogReact(who,kind);window.__routeView.art=()=>dvFx?{lite:dvFx.lite,rigs:dvFx.rigs()}:null;}},0);
+setTimeout(()=>{if(window.__routeView){window.__routeView.dog=(who,kind)=>dvDogReact(who,kind);window.__routeView.artPack=()=>dvFx?{lite:dvFx.lite,rigs:dvFx.rigs()}:null;}},0);

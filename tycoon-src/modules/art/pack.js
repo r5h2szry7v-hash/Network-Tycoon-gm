@@ -124,6 +124,73 @@ export function install(A){
   if(kk*700>18){const r=rng((s*1e6)|0);c.fillStyle=A.col(A.dk(g,1.42),.8);for(let i=0;i<9;i++){const b=B[i%B.length],a=-2.4+r()*1.6,d=b[2]*(.35+r()*.45);A.circ(x+b[0]*kk+lean(b)*1.15+Math.cos(a)*d*kk,y+b[1]*kk+Math.sin(a)*d*kk,(14+r()*16)*kk);}}
   if(snow){c.fillStyle=A.col([250,252,255]);A.ell(x+sw*1.2,y-640*kk,130*kk,42*kk);A.ell(x-130*kk+sw,y-500*kk,80*kk,26*kk);A.ell(x+130*kk+sw,y-505*kk,80*kk,26*kk);}
   return true;};
+ // ----- Vehicles ------------------------------------------------------------------------------------
+ // drive.js's dvRear draws each vehicle in a unit space 100 units wide, ground at y=0; these hooks add the
+ // storybook finish on top. Boxes are [x,y,w,h,r] in that space: body panels, glass, bumper width and y, and
+ // the tailpipe's x (none for the EV). The rig's cab sits behind its cable reel, so it gets no panel finish.
+ const VB={pickup:{body:[[-46,-118,92,40,12],[-54,-78,108,62,9]],glass:[[-38,-112,76,22,6]],bump:[112,-21],pipe:-36},
+  van:{body:[[-53,-104,106,90,13]],glass:[[-45,-93,41,34,7],[4,-93,41,34,7]],bump:[112,-21],pipe:-36},
+  rig:{body:[],glass:[],bump:[124,-30],pipe:-46},
+  ev:{body:[[-52,-100,104,86,26]],glass:[[-40,-92,80,38,16]],bump:[108,-21],pipe:null},
+  bus:{body:[[-60,-150,120,136,12]],glass:[[-44,-112,88,44,8]],bump:[124,-21],pipe:-44},
+  bucket:{body:[[-55,-112,110,98,10]],glass:[[-42,-104,84,40,7]],bump:[112,-21],pipe:-36}};
+ const puffs=[];let puffT=0,vehT=0;
+ // Which side the light comes from: the sun's side by day, the upper left otherwise. -1 left, 1 right.
+ const lightSide=()=>{const s=A.sun;return s&&A.night<.5?(s[0]<A.W/2?-1:1):-1;};
+ // Tires seen from behind: a rounded rubber block with tread grooves that roll while driving and a soft
+ // sidewall shine. Then the body settles a little on its springs (the wheels stay on the road).
+ fx.wheels=(xs,w)=>{const c=A.c,roll=A.moving&&!A.still?(A.now*46)%5:0;
+  for(const x of xs){const g=c.createLinearGradient(x,0,x+w,0);g.addColorStop(0,A.col([52,54,62]));g.addColorStop(.45,A.col([24,26,31]));g.addColorStop(1,A.col([44,46,54]));A.rr(x,-17,w,19,5);c.fillStyle=g;c.fill();
+   c.save();A.rr(x,-17,w,19,5);c.clip();c.fillStyle=A.col([10,11,14],.75);for(let y=-19+roll;y<3;y+=5)c.fillRect(x+3,y,w-6,1.6);c.fillStyle=A.raw([255,255,255],.08*(1-A.night*.6));c.fillRect(x+1.5,-17,2,19);c.fillStyle='rgba(0,0,0,.35)';c.fillRect(x,-17,w,4);c.restore();}
+  if(A.moving&&!A.still)c.translate(0,Math.sin(A.now*11.3)*.55+Math.sin(A.now*4.1)*.35);};
+ // The bucket truck's aerial lift, raised and folded: a turntable on the roof, a yellow lower boom with its
+ // hydraulic ram, an elbow, a white insulated upper boom and a fiberglass bucket that stays level on its
+ // pivot and sways a little with the road. Drawn before the body, which hides the boom's foot.
+ fx.boom=lean=>{const c=A.c,ls=lightSide(),t=A.now,mv=A.moving&&!A.still,
+  sw=A.still?0:clamp(-lean*2.2,-.12,.12)+(mv?Math.sin(t*2.3)*.035+Math.sin(t*5.1)*.015:Math.sin(t*.9)*.01),
+  arm=(x0,y0,x1,y1,w,a,b)=>{const dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy),nx=-dy/L*w/2,ny=dx/L*w/2,g=c.createLinearGradient(x0+nx,y0+ny,x0-nx,y0-ny);g.addColorStop(0,A.col(ls<0?b:a));g.addColorStop(.5,A.col(ls<0?a:a));g.addColorStop(1,A.col(ls<0?a:b));c.fillStyle=g;A.poly(x0+nx,y0+ny,x1+nx,y1+ny,x1-nx,y1-ny,x0-nx,y0-ny);};
+  const B=[28,-116],E=[42,-152],T=[-2,-186];
+  // turntable and pedestal
+  c.fillStyle=A.col([70,74,84]);A.ell(B[0],B[1]+2,15,4.5);c.fillStyle=A.col([232,186,60]);A.rr(B[0]-10,B[1]-9,20,10,3);c.fill();c.fillStyle=A.col([196,150,40]);c.fillRect(B[0]-10,B[1]-2,20,2);
+  // hydraulic ram beside the lower boom: a dark barrel and a bright rod
+  arm(B[0]-7,B[1]-4,B[0]+1,B[1]-24,4.2,[90,94,104],[50,54,62]);arm(B[0]+1,B[1]-24,E[0]-5,E[1]+8,2.2,[236,240,244],[150,156,168]);
+  // lower boom, elbow, upper boom with an orange insulating band and a hose along it
+  arm(B[0],B[1]-6,E[0],E[1],9,[250,214,92],[200,156,40]);c.fillStyle=A.col([186,146,40]);for(const f of[.35,.7]){const x=B[0]+(E[0]-B[0])*f,y=B[1]-6+(E[1]-B[1]+6)*f;c.fillRect(x-4.5,y,9,1.2);}
+  arm(E[0],E[1],T[0],T[1],7,[250,250,252],[196,202,212]);
+  {const f0=.38,f1=.5,ax=E[0]+(T[0]-E[0])*f0,ay=E[1]+(T[1]-E[1])*f0,bx=E[0]+(T[0]-E[0])*f1,by=E[1]+(T[1]-E[1])*f1;arm(ax,ay,bx,by,7.4,[240,140,44],[196,100,24]);}
+  c.strokeStyle=A.col([40,42,50],.8);c.lineWidth=1.1;c.beginPath();c.moveTo(B[0]+5,B[1]-8);c.quadraticCurveTo(E[0]+9,E[1]+10,E[0]+4,E[1]-2);c.quadraticCurveTo((E[0]+T[0])/2+6,(E[1]+T[1])/2,T[0]+4,T[1]+2);c.stroke();
+  const knuckle=(x,y,r)=>{c.fillStyle=A.col([88,92,102]);A.circ(x,y,r);c.fillStyle=A.col([150,156,168]);A.circ(x-ls*r*.25,y-r*.25,r*.55);c.fillStyle=A.col([60,64,72]);A.circ(x,y,r*.22);};knuckle(E[0],E[1],6.2);
+  // the bucket, hung from its pivot at the boom tip
+  const bw=30,bh=27;c.save();c.translate(T[0],T[1]);c.rotate(sw);c.fillStyle=A.col([88,92,102]);A.rr(-6,-3,9,12,2);c.fill();c.translate(-bw/2-3,1);
+  const g=c.createLinearGradient(-bw/2,0,bw/2,0);g.addColorStop(0,A.col(ls<0?[255,176,80]:[214,112,26]));g.addColorStop(.55,A.col([244,146,46]));g.addColorStop(1,A.col(ls<0?[206,104,22]:[255,170,74]));
+  c.fillStyle=g;c.beginPath();c.moveTo(-bw/2,0);c.lineTo(bw/2,0);c.lineTo(bw/2-2.5,bh-7);c.quadraticCurveTo(bw/2-3,bh,bw/2-9,bh);c.lineTo(-bw/2+9,bh);c.quadraticCurveTo(-bw/2+3,bh,-bw/2+2.5,bh-7);c.closePath();c.fill();
+  c.fillStyle=A.raw([255,255,255],.85*(1-A.night*.4));c.fillRect(-bw/2+1.8,bh*.5,bw-3.6,2.6);c.fillStyle=A.col([200,40,40],.9);for(let i=0;i<4;i++)c.fillRect(-bw/2+3+i*8,bh*.5,3.4,2.6);
+  c.fillStyle=A.raw([255,255,255],.22*(1-A.night*.7));c.fillRect(ls<0?-bw/2+3:bw/2-6,3,3,bh-10);
+  c.fillStyle=A.col([24,26,32]);A.rr(-bw/2-1.5,-3.5,bw+3,5,2.5);c.fill();c.fillStyle=A.col([66,70,80]);c.fillRect(-bw/2+1,-3,bw-2,1.2);
+  c.fillStyle=A.col([96,100,112]);A.rr(-bw/2+2,-10,8,7,1.5);c.fill();c.fillStyle=A.col([255,206,70]);A.circ(-bw/2+6,-7.5,1.6);c.fillStyle=A.col([60,200,120]);A.circ(-bw/2+3.6,-5,1);
+  c.restore();
+  knuckle(T[0],T[1],4.6);};
+ // The finish over a finished vehicle: light and shade across each body panel, a rim of light on top,
+ // reflections on the glass, chrome on the bumper and a small puff from the tailpipe (the EV's light bar
+ // sweeps instead).
+ fx.rear=id=>{const v=VB[id];if(!v)return;const c=A.c,ls=lightSide(),n=A.night,day=1-n*.75,t=A.now,dt=clamp(t-vehT,0,.1);vehT=t;
+  for(const[x,y,w,h,r]of v.body){c.save();A.rr(x,y,w,h,r);c.clip();
+   const g=c.createLinearGradient(x,0,x+w,0),lit=`rgba(255,250,235,${.22*day})`,sh=`rgba(20,28,48,${.16+n*.08})`;g.addColorStop(0,ls<0?lit:sh);g.addColorStop(.22,'rgba(0,0,0,0)');g.addColorStop(.78,'rgba(0,0,0,0)');g.addColorStop(1,ls<0?sh:lit);c.fillStyle=g;c.fillRect(x,y,w,h);
+   const b=c.createLinearGradient(0,y+h-14,0,y+h);b.addColorStop(0,'rgba(10,14,24,0)');b.addColorStop(1,'rgba(10,14,24,.22)');c.fillStyle=b;c.fillRect(x,y+h-14,w,14);
+   c.fillStyle=`rgba(255,255,255,${.42*day})`;c.fillRect(x+r*.6,y+.6,w-r*1.2,1.4);c.restore();}
+  for(const[x,y,w,h,r]of v.glass){c.save();A.rr(x,y,w,h,r);c.clip();const g=c.createLinearGradient(x,y,x+w*.6,y+h);g.addColorStop(0,`rgba(255,255,255,${.24*day})`);g.addColorStop(.32,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(x,y,w,h);
+   c.fillStyle=`rgba(255,255,255,${.12*day})`;A.poly(x+w*.68,y,x+w*.8,y,x+w*.6,y+h*.42,x+w*.48,y+h*.42);c.strokeStyle=`rgba(255,255,255,${.3*day})`;c.lineWidth=1;A.rr(x+.5,y+.5,w-1,h-1,r);c.stroke();c.restore();}
+  if(id==='rig'){c.save();c.beginPath();c.arc(0,-88,52,0,TAU);c.clip();const g=c.createRadialGradient(ls*22,-112,4,ls*10,-96,64);g.addColorStop(0,`rgba(255,248,230,${.34*day})`);g.addColorStop(1,'rgba(255,248,230,0)');c.fillStyle=g;c.fillRect(-52,-140,104,104);c.restore();
+   c.strokeStyle=`rgba(255,255,255,${.35*day})`;c.lineWidth=1.6;c.beginPath();c.arc(0,-88,50.5,ls<0?Math.PI*1.05:Math.PI*1.55,ls<0?Math.PI*1.45:Math.PI*1.95);c.stroke();}
+  const[bw,by]=v.bump;c.fillStyle=`rgba(255,255,255,${.4*day+.1})`;c.fillRect(-bw/2+4,by+1,bw-8,1.3);c.fillStyle='rgba(0,0,0,.18)';c.fillRect(-bw/2+4,by+7.5,bw-8,1.5);
+  if(v.pipe!==null){const px=v.pipe;c.fillStyle=A.col([70,72,80]);A.rr(px-3,by+8,7,3.4,1.6);c.fill();c.fillStyle=A.col([20,20,24]);A.ell(px+.5,by+9.7,2,1.2);
+   if(A.moving&&!A.still&&!fx.lite&&(puffT+=dt)>.16){puffT=0;puffs.push({x:px,y:by+10,vx:-4-Math.random()*5,vy:7+Math.random()*5,r:1.6,life:0,max:.9+Math.random()*.5});}
+   for(let i=puffs.length-1;i>=0;i--){const p=puffs[i];p.life+=dt;if(p.life>=p.max){puffs.splice(i,1);continue;}p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=dt*7;c.fillStyle=A.raw(A.mix([214,216,222],[120,126,140],n),.22*(1-p.life/p.max));A.circ(p.x,p.y,p.r);}}
+  else{const sweep=A.still?-1:((t*.45)%1.6)-.3;if(sweep>=0&&sweep<=1){const sx=-52+sweep*104,g=c.createLinearGradient(sx-14,0,sx+14,0);g.addColorStop(0,'rgba(180,255,235,0)');g.addColorStop(.5,`rgba(220,255,245,${.75+n*.2})`);g.addColorStop(1,'rgba(180,255,235,0)');c.fillStyle=g;c.fillRect(sx-14,-48,28,4);}}};
+ // The rival's van gets the same light: panel shade, a rim of light and a reflection on its glass.
+ fx.rival=(x,y,k,w,h)=>{if(w<8)return;const c=A.c,ls=lightSide(),day=1-A.night*.75;c.save();A.rr(x-w/2,y-h,w,h-30*k,26*k);c.clip();
+  const g=c.createLinearGradient(x-w/2,0,x+w/2,0);g.addColorStop(0,ls<0?`rgba(255,250,235,${.2*day})`:'rgba(20,28,48,.18)');g.addColorStop(.25,'rgba(0,0,0,0)');g.addColorStop(.75,'rgba(0,0,0,0)');g.addColorStop(1,ls<0?'rgba(20,28,48,.18)':`rgba(255,250,235,${.2*day})`);c.fillStyle=g;c.fillRect(x-w/2,y-h,w,h);
+  c.fillStyle=`rgba(255,255,255,${.26*day})`;A.poly(x+w*.05,y-h+30*k,x+w*.18,y-h+30*k,x+w*.02,y-h+100*k,x-w*.11,y-h+100*k);c.restore();};
  // Test hook: which rigged dogs are ready to draw.
  fx.rigs=()=>Object.keys(rigs);
 

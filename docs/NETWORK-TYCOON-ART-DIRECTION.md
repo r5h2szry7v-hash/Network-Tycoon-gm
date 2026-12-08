@@ -318,5 +318,11 @@ first visit stays the same size:
 - `art/pack.js` adds the look: soft shaded clouds, lit tree crowns with leafy highlights, a gentle breeze,
   chimney smoke, sunlit roof edges and window glints, sun rays and a horizon bloom at the golden hours, birds,
   a far balloon in summer, shooting stars at night, and seasonal motes (petals, seeds, leaves, snow).
+- The vehicles get the same finish through hooks in `dvRear`: light and shade across each body panel, a rim of
+  light, glass reflections, chrome on the bumper, tires whose tread rolls, a slight body bounce on the springs
+  and a small exhaust puff (the EV's light bar sweeps instead). The bucket truck's lift is drawn as a real aerial
+  lift: a turntable, a yellow lower boom with its hydraulic ram, an elbow, a white insulated upper boom and a
+  fiberglass bucket that hangs level from its pivot and sways with the road. The rival's van gets the panel
+  light and a glass reflection.
 - Everything moving stops under reduced motion. If frames run slower than about 26 ms for 2 seconds the pack
   switches to `lite` and drops the motes and extras.
