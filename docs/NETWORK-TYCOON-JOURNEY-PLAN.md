@@ -187,6 +187,10 @@ Branch: `feat/tycoon-journey-2-stops`
 
 Carried over from Phase 2: reword the short message shown after a choice in plain words for kids.
 
+Gary decided (2026-12-07): two named rivals, Penny Pinch (Budget Broadband, Act 2) and Baron Von Fiber (the fiber
+company, Act 4), friendly-smug and never mean; the act titles and cast as drafted below; the yearly fork merges into
+an act end when they fall within 2 months; keep the names "Next stop" and "Journal".
+
 Branch: `feat/tycoon-journey-3-acts`
 
 Replace the 18 number goals (`storyChapters` in `app.js`) with four acts. Each chapter is a short chain of story stops
@@ -456,6 +460,27 @@ _(Each phase adds a short entry: branch, what changed, before/after numbers, ope
   after a choice ("🛠 Emergency repair completed", "Development bid decision") in Phase 3; the cancelled-payment fix
   also went to Phase 1's branch.
 
+**Phase 3, story as acts** (`feat/tycoon-journey-3-acts`, 2026-12-08)
+- Story mode is four acts over the 18 chapters (the number goals stay underneath as the "done" check). Each chapter
+  starts with a neighbor's stop (face, words, goal bar) and ends with their thanks; the chapter moves on from the
+  road. The Depot's story card shows the act; no chapter-guide pop-ups with the switch on.
+- Act end: a month of night drive, a Journal postcard, the act's vehicle, and the year plan when the year-end fork is
+  within 2 months (it then doesn't ask again). Act 1 also offers free build.
+- Rivals: Penny Pinch (Act 2, about 3 months after it starts in Story mode) and Baron Von Fiber, with faces and lines.
+- Town Hall told by the nearest neighbor; Mack's tips inside stops (only the first-drive tip floats); short "done"
+  pop-ups after a choice became a ribbon, and bid results got plain titles; "Coming up: …" on the HUD and home card.
+- Old saves: chapter N stays chapter N; the old "Story One complete" screen goes straight to chapter 4; a finished
+  campaign goes to free build with Act 4 done; one "new look" ribbon. Story time is also kept per act (`actPlayMs`).
+- Analytics: new values only (`stop_shown` kind `intro`, `road_action` kinds `act_N_done`, `story_done`,
+  `story_free`). No GTM change.
+- Tests: `journey-acts` (old Story saves at chapters 1, 3, 4, 9, 18 and finished; the act end) and `journey-act1` (a
+  new Story game plays chapter 1 with stops only). Full `run_all.sh` passes.
+- Numbers (scripted player, 100 games per line): interruptions per 12 months, Phase 0 → Phase 2 → Phase 3: Balanced
+  careful 41.3 → 21.2 → **21.4**; Casual careful 46.3 → 22.7 → **23.2**; Balanced hands-off 62.2 → 18.4 → **18.4**;
+  Casual hands-off 68.0 → 21.4 → **21.4**. Customers, cash and bankruptcies as before. Story pace (Story mode, Journey
+  on, median month each act ends): Casual 27, 61, 103, 106 (same goals on today's road: 28, 64, 108); Balanced 51 and
+  102, Acts 3 and 4 not reached in 120 months (as today). Balanced story pace is a Phase 6 tuning question.
+
 ## Tag Manager and GA4 to do (Gary, once, after the last phase)
 
 Gary does all of these together when the Journey is finished. Each phase adds its rows here. The GTM file
@@ -467,6 +492,7 @@ every phase.
 | 0 | none (`road_action` kinds `journey_on` / `journey_off` reuse `kind`) | none |
 | 1 | new events `stop_shown`, `stop_choice` in the trigger; new variables `DLV - nt_lane`, `DLV - nt_choice` and tag rows `lane`, `choice` | `lane`, `choice` |
 | 2 | none (`stop_choice` gains choice value `drive_on`; same event and param) | none |
+| 3 | none (new values only: `stop_shown` kind `intro`, `road_action` kinds `act_1_done` … `act_4_done`, `story_done`, `story_free`, and story `stop_choice` choices) | none |
 
 **Steps when it's time.**
 1. In Tag Manager, open container `GTM-TS2V39LR`. In Chrome, also tick "Inherited access" in the account filter, or

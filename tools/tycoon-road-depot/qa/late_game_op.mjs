@@ -245,6 +245,11 @@ function play(scenario, seed) {
   rngState = seed;
   let s = G.createGame(mode, 'Cedar Bay', seed, 'Beacon Broadband', '⚡', scenario);
   ROAD.reset(); const story = scenario === 'chapters'; let chapterReady = false, pending = { pop: [], ribbons: [], tray: [] };
+  // Story mode with the Journey on (Phase 3): the chapter moves on only when its "chapter done" stop is taken on the road
+  // (storyCh), each chapter starts with a neighbor's stop, and Act 2 brings the first rival early. actMonth: month each act ended.
+  let storyCh = 1; const actMonth = [];
+  const statsOf = x => ({ connected: activeCount(x), customers: subs(x), regions: G.activeRegionCount(x), fiber: x.districts.filter(d => isOn(d) && d.technology === 'fiber').length, reputation: x.reputation, profitStreak, lifetimeRevenue: x.history.reduce((a, h) => a + (h.revenue ?? 0), 0) });
+  const storyNow = story && JOURNEY ? () => storyCh <= CHAPTERS.length ? { chapter: storyCh, ready: statsOf(s)[CHAPTERS[storyCh - 1][0]] >= CHAPTERS[storyCh - 1][1] } : null : null;
   const log = [], chapterMonth = [], stageMonth = { 0: 0 };
   let profitStreak = 0, chapter = 0, minCash = s.cash, distress = 0, errors = 0;
   for (let m = 1; m <= MONTHS; m++) {
@@ -261,12 +266,13 @@ function play(scenario, seed) {
       // Checks from the plan: an optional stop never comes less than a month after the last one (spacing), and no
       // stop waits past its last month without the player or Mack settling it (stuck).
       let wk = 0; road.spacing = 0; road.stuck = 0;
-      const env = () => ROAD.env(s, { chapterReady }), shown = x => { road.tray.push(x.kind); if (x.lane === 'optional' && wk - s.journey.lastStopWeek < 4) road.spacing++; };
+      const env = () => ROAD.env(s, { chapterReady, story: storyNow }), shown = x => { road.tray.push(x.kind); if (x.lane === 'optional' && wk - s.journey.lastStopWeek < 4) road.spacing++; };
       for (let w = 0; w < 4; w++) {
         wk = s.month * 4 + w;
         const st = ROAD.jd.jdNext(s, env(), s.month * 4 + w, shown);
         if (w === 0) road.needs = st ? [st.kind] : [];
-        if (st?.kind === 'story') { chapterReady = false; player('story'); }
+        if (st?.kind === 'story') { chapterReady = false; player('story'); if (storyNow) { const was = ROAD.jd.jdActOf(storyCh).n; storyCh++; const now = ROAD.jd.jdActOf(Math.min(storyCh, CHAPTERS.length)).n; if (storyCh > CHAPTERS.length || now > was) actMonth.push(s.month); if (now > was && storyCh <= CHAPTERS.length) ROAD.jd.jdActStart(s, now); } }
+        else if (st?.kind === 'intro') { ROAD.jd.jdState(s).done[st.key] = s.month; }
         else if (st && !LAZY) { const n = answerStop(s, st); if (n) { s = n; const j = ROAD.jd.jdState(s); j.opened = st.key; j.pick = { key: st.key, choice: 'answered', acted: true }; } }
         if (w === 0) { s = manage(s); s = planYear(s); }
       }
@@ -310,7 +316,7 @@ function play(scenario, seed) {
     log.push({ month: s.month, waves: s.speedWaves?.count ?? 0, wish: s.districts.filter(d => d.speedWish > 0).length, sad: s.districts.filter(d => d.speedWish >= 67 && d.status === 'active').length, cash: Math.round(s.cash), ocf: Math.round(l.operatingCashFlow ?? 0), revenue: Math.round(l.revenue ?? 0), subs: stats.customers, active: stats.connected, regions: stats.regions, stage, chapter, rep: s.reputation, districts: s.districts.length, expansion: s.expansion, loans: G.activeLoanCount(s), bankrupt: !!s.bankrupt, decided, road: { ...road, player: M.player, mack: M.mack }, boards: s.rivalReturn?.active?.billboards.length ?? 0, campaigns: s.rivalReturn?.count ?? 0, achieved: Object.keys(s.victory?.achieved ?? {}).length });
     if (s.bankrupt) break;
   }
-  return { scenario, seed, mode, style, plans: s._plans ?? [], tuneUps: s._tuneUps ?? 0, answers: s._answers ?? 0, answerSpend: s._answerSpend ?? 0, bankruptMonth: s.bankrupt ? s.month : null, minCash: Math.round(minCash), distressMonths: distress, chapterMonth, stageMonth, victory: s.victory?.achieved ?? {}, errors, log };
+  return { scenario, seed, mode, style, plans: s._plans ?? [], tuneUps: s._tuneUps ?? 0, answers: s._answers ?? 0, answerSpend: s._answerSpend ?? 0, bankruptMonth: s.bankrupt ? s.month : null, minCash: Math.round(minCash), distressMonths: distress, chapterMonth, actMonth, storyChapter: storyCh, stageMonth, victory: s.victory?.achieved ?? {}, errors, log };
 }
 
 const runs = [];

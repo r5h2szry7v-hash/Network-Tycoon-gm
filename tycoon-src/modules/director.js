@@ -9,28 +9,66 @@
 // it only touches the game object, engine functions and the small `env` it is handed.
 // Save: optional game.journey = {seen:{key:month}, done:{key:month}, active, lastStopWeek, history:[], notes:[]};
 // Phase 2 adds pick (the player's choice in a stop scene), passed:{key:week} (drove on) and callbacks:[] (results to
-// show on the road 2-3 months later).
+// show on the road 2-3 months later). Phase 3 adds act (last act begun, for the act start), actLook (the one-time
+// "new look" ribbon was shown) and planAhead ({year, focus}: a year plan picked at an act end, used when that year ends).
 const jdRules={optionalGap:1,storyGapWeeks:2,optionalWait:2,storyStepAside:2,keep:40};
 const jdLaneRank={urgent:0,story:1,optional:2};
 const jdBoardLabels={competitor:['⚔️','Rival deals','Mack holds steady'],opportunity:['🤝','Partnership offer','Mack passes'],housing:['🏘️','New homes bid','Mack passes'],contract:['📝','Contract offer','Mack passes'],labor:['👷','Crew shortage','Mack waits'],downturn:['📉','Slow economy','Mack holds steady'],grant:['🏛️','Grant chance','Mack passes'],storm:['⚡','Storm damage','Mack patches it'],failure:['⚡','Outage','Mack patches it'],crisis:['🚨','Big trouble','You decide']};
 const jdMackWords={storm:'🩹 Mack set up a temporary fix in {place}.',failure:'🩹 Mack set up a temporary fix in {place}.',competitor:'⚔️ Mack held steady against the rival in {place}.',opportunity:'🤝 Mack passed on the partnership in {place}.',recruit:'🧑‍💼 Mack said “maybe later” to the hiring offer.',infra:'🛠️ Mack saved the upgrade idea for another day.',speed:'📶 Mack waited out the Speed Wave. Some neighbors are grumbling.',offer:'📋 Mack left that offer on your desk at the depot.'};
+// Phase 3: the 18 story chapters become four acts. The number goals stay underneath as the "done" check, so balance and
+// old saves carry over (chapter N is chapter N). reward: vehicles given at the act end (Story mode).
+const JD_ACTS=[{n:1,title:'First Connections',icon:'🏡',first:1,last:4,reward:['pickup']},{n:2,title:'The Rival',icon:'🪧',first:5,last:9,reward:['van']},{n:3,title:'Faster, Farther',icon:'⚡',first:10,last:14,reward:['rig']},{n:4,title:'The Long Haul',icon:'🌙',first:15,last:18,reward:['ev','bus']}];
+// The act a chapter belongs to.
+function jdActOf(ch){return JD_ACTS.find(a=>ch>=a.first&&ch<=a.last)??JD_ACTS[0];}
+// Each chapter is told by one neighbor (who: a townsfolk id, 'penny' or 'baron' for the rivals, null for Mack, 'pooch').
+// ask: their request at the chapter's start; goal: the plain goal; done: what they say when it is reached.
+const JD_CH=[
+ {who:'rosa',icon:'📡',title:'Rosa wants to video-call her grandkids',ask:'Hello! I’m Rosa. My grandkids live far away, and I’d love to see their faces on video calls. Can you connect your first neighborhood?',goal:'Connect 1 neighborhood',done:'It worked! I saw my grandkids on a video call last night. Thank you!'},
+ {who:'novak',icon:'👋',title:'Lena & Theo want their whole street online',ask:'We just moved here, and we want everyone on our street online! Can you welcome 250 customers?',goal:'Welcome 250 customers',done:'Our block party video-called friends back home. 250 neighbors and counting!'},
+ {who:'mei',icon:'🥐',title:'Mei wants online bakery orders',ask:'My bakery wants to take orders online! With 4 neighborhoods connected, everyone can find us.',goal:'Connect 4 neighborhoods',done:'Online orders are rolling in! I baked you a thank-you loaf.'},
+ {who:'rosa',icon:'🛣️',title:'Rosa’s friends want in too',ask:'My friends across town keep asking how I video-call. Could you reach 6 neighborhoods?',goal:'Connect 6 neighborhoods',done:'Six neighborhoods! My whole knitting club is online now.'},
+ {who:'okafor',icon:'🤝',title:'The Okafors want a town that trusts you',ask:'Hi from the Okafors! Someone is handing out cheap flyers. Keep everyone happy so the town trusts you. Can you reach 75 trust?',goal:'Reach 75 trust',done:'The whole school says your internet is the best. Trust is at 75!'},
+ {who:'hank',icon:'🗺️',title:'Hank’s farm is past the county line',ask:'Howdy, Hank here. My farm is past the county line, and my storm radar needs internet. Can you reach a second region?',goal:'Reach a 2nd region',done:'My storm radar works! I saw the rain coming an hour early.'},
+ {who:'okafor',icon:'⚡',title:'The Okafors need more speed',ask:'Three kids doing homework at once is a lot! Can you switch 2 neighborhoods to Fast Fiber?',goal:'Switch 2 neighborhoods to Fast Fiber',done:'Fast Fiber! Homework, movies and a video call, all at once.'},
+ {who:'penny',icon:'🪧',title:'Penny Pinch wants your town',ask:'Penny Pinch here! Cheap, cheap, cheap! I bet I reach 10 neighborhoods before you do.',goal:'Connect 10 neighborhoods',done:'Ten already? Hmph. Don’t get too comfy!'},
+ {who:'hank',icon:'📣',title:'Hank’s market wants more shoppers',ask:'The farmers market wants to sell online. Can you welcome 2,000 customers?',goal:'Welcome 2,000 customers',done:'2,000 neighbors! The market sold out of pies in an hour.'},
+ {who:'dev',icon:'🌐',title:'Dev wants to stream to a new town',ask:'Hey, Dev here! My stream fans live in the next region over. Can you reach a third region?',goal:'Reach a 3rd region',done:'New town, new fans! Chat says hi.'},
+ {who:null,icon:'📈',title:'Mack wants six good months',ask:'Let’s earn more than we spend. Six good months in a row?',goal:'6 good months in a row',done:'Six good months! The piggy bank is happy.'},
+ {who:'dev',icon:'🧭',title:'Dev’s game night goes town-wide',ask:'I’m hosting a town-wide game night! Can you connect 16 neighborhoods?',goal:'Connect 16 neighborhoods',done:'Sixteen neighborhoods online. Best game night ever!'},
+ {who:'dev',icon:'🏡',title:'Dev’s big charity stream',ask:'Big dream: 5,000 neighbors watching my charity stream!',goal:'Welcome 5,000 customers',done:'We raised enough for a new playground. Thank you!'},
+ {who:'pooch',icon:'📍',title:'Pooch sniffs out a new region',ask:'Sniff, sniff! I smell a fourth region. Let’s go see it!',goal:'Reach a 4th region',done:'Four regions! I found a new favorite park.'},
+ {who:'baron',icon:'💡',title:'Baron Von Fiber wants the fastest town',ask:'Baron Von Fiber here. Fiber is MY thing. I bet you can’t switch 8 neighborhoods to Fast Fiber!',goal:'Switch 8 neighborhoods to Fast Fiber',done:'Eight fiber neighborhoods?! My monocle fell off.'},
+ {who:null,icon:'🛡️',title:'Mack wants a steady year',ask:'A whole year of good months in a row. Can we do it?',goal:'12 good months in a row',done:'A full year of good months. Steady as a lighthouse!'},
+ {who:'rosa',icon:'🏘️',title:'Rosa’s reading class goes everywhere',ask:'My reading class has kids from all over! Can you connect 24 neighborhoods?',goal:'Connect 24 neighborhoods',done:'Twenty-four neighborhoods. My class is the biggest in the state!'},
+ {who:'pooch',icon:'🏆',title:'The last big drive',ask:'One last goal: earn $5 million in all. Then we celebrate!',goal:'Earn $5 million in all',done:'We did it! The whole map is lit up.'},
+];
+// The two rivals' faces on the Journey (engine ids: value = Budget Broadband, fiber = the fiber company).
+const JD_RIVALS={value:{id:'penny',name:'Penny Pinch',company:'Budget Broadband',says:'“Switch to Budget Broadband! Half the price, and… well, it’s cheap!”'},fiber:{id:'baron',name:'Baron Von Fiber',company:'the fiber company',says:'“Fiber is for winners. Join the Baron, darlings!”'}};
+// Who tells a chapter, as a short name.
+function jdWhoName(who,env){return who==='penny'?'Penny Pinch':who==='baron'?'Baron Von Fiber':who==='pooch'?'Pooch':who?env.person(who)?.short??'A neighbor':'Mack';}
+// An act begins (Story mode). Act 2 brings the first rival about 3 months early, rumor first, instead of month 55.
+function jdActStart(g,n){const j=jdState(g);if((j.act??0)>=n)return;j.act=n;if(n===2){const r=g.rivalReturn??={count:0,nextMonth:g.month+4,heralded:false,active:null};if(!r.active&&r.count===0)r.nextMonth=Math.min(r.nextMonth,g.month+4);}}
 // The journey part of the save, created on first use. Old saves start with an empty one; nothing is applied backward.
 function jdState(g){
  if(!g.journey||typeof g.journey!=='object')g.journey={};
  const j=g.journey;j.seen??={};j.done??={};j.history=Array.isArray(j.history)?j.history:[];j.notes=Array.isArray(j.notes)?j.notes:[];j.active??=null;j.lastStopWeek??=-99;
  return j;
 }
-// Everything that could be a stop right now, derived from the game. env: {letters(), person(id), storyReady(), name(id), rival()}.
+// Everything that could be a stop right now, derived from the game. env: {letters(), person(id), storyReady(), name(id),
+// rival(), and optionally story() (Phase 3: {chapter, ready} in Story mode) and voice(townHallStory) (the neighbor who tells it)}.
 function jdStops(g,env){
  const out=[],name=id=>env.name(id)??'town',add=s=>out.push({districtId:null,who:null,choices:[],...s,createdMonth:g.month});
  const e=g.pendingDecision;
  if(e){const [icon,label,mack]=jdBoardLabels[e.type]??['❗','Decision','Mack decides'];const place=e.districtId?name(e.districtId):'';
   add({key:e.type==='crisis'?`crisis-${e.districtId??''}-${g.month}`:'id' in e?`offer-${e.id}`:`decision-${e.type}-${e.districtId??''}-${g.month}`,kind:e.type==='crisis'?'crisis':'id' in e?'offer':'decision',lane:'urgent',districtId:e.districtId??null,icon,title:place?`${label} in ${place}`:label,line:e.title??'',mackPick:e.type==='crisis'?null:{storm:'temporary',failure:'temporary'}[e.type]??'hold',mackLabel:mack,decision:e.type,...('id' in e?{alertId:e.id}:{})});}
  if(g.cash<15000&&!g.bankrupt)add({key:`cash-${Math.floor(g.month/3)}`,kind:'cash',lane:'urgent',icon:'💵',title:'Cash is low',line:'Check prices at the depot, or borrow a little.',mackPick:'wait'});
- if(env.storyReady())add({key:`story-${g.storyCampaign?.chapter??0}`,kind:'story',lane:'story',icon:'📖',title:'Chapter goal reached!',line:'Start the next chapter at the depot.',mackPick:null});
+ // Story (Phase 3): a chapter starts with its neighbor's request (intro) and ends with their thanks (story).
+ const st=env.story?.(),ch=st&&JD_CH[st.chapter-1];
+ if(ch){const who=jdWhoName(ch.who,env);if(st.ready)add({key:`story-${st.chapter}`,kind:'story',lane:'story',icon:'⭐',who:ch.who,chapter:st.chapter,title:`${who}: chapter done!`,line:ch.done,mackPick:null});else add({key:`intro-${st.chapter}`,kind:'intro',lane:'story',icon:ch.icon,who:ch.who,chapter:st.chapter,title:ch.title,line:ch.ask,mackPick:'go'});}
+ else if(env.storyReady())add({key:`story-${g.storyCampaign?.chapter??0}`,kind:'story',lane:'story',icon:'📖',title:'Chapter goal reached!',line:'Start the next chapter at the depot.',mackPick:null});
  const rr=g.rivalReturn?.active,rival=env.rival();
  const rk=`rival-${g.rivalReturn?.count}-`,firstRival=Object.keys(g.journey?.seen??{}).find(k=>k.startsWith(rk));
- if(rr)(rr.billboards??[]).forEach((id,i)=>add({key:`${rk}${id}`,kind:'rival',lane:(firstRival?firstRival===`${rk}${id}`:i===0)?'story':'optional',districtId:id,who:rr.rivalId,icon:'🪧',title:`${rival??'A rival'} billboard in ${name(id)}`,line:'Neighbors are being tempted away. A neighbor deal takes it down.',mackPick:'leave'}));
+ if(rr)(rr.billboards??[]).forEach((id,i)=>add({key:`${rk}${id}`,kind:'rival',lane:(firstRival?firstRival===`${rk}${id}`:i===0)?'story':'optional',districtId:id,who:rr.rivalId,icon:'🪧',title:`${rival??'A rival'}’s billboard in ${name(id)}`,line:'Neighbors are being tempted away. A neighbor deal takes it down.',mackPick:'leave'}));
  // A neighbor's worried letter about the same trouble joins that stop (told by them) instead of making its own.
  const host=(l,p)=>l.kind==='trouble'?out.find(s=>(s.kind==='decision'||s.kind==='crisis')&&s.districtId===p.home):l.kind==='billboard'?out.find(s=>s.kind==='rival'&&s.districtId===p.home):l.kind==='speed'?out.find(s=>s.kind==='speed'):null;
  if(g.pendingSpeedWave)add({key:`speed-${g.pendingSpeedWave.count}`,kind:'speed',lane:'optional',icon:'📶',title:'Speed Wave: neighbors want more speed',line:'',mackPick:'wait'});
@@ -38,7 +76,7 @@ function jdStops(g,env){
  for(const a of (g.boardAlerts??[]).filter(a=>!(e&&e.id===a.id))){const [icon,label,mack]=jdBoardLabels[a.type]??['📋','Offer','Mack passes'];add({key:`offer-${a.id}`,kind:'offer',lane:'optional',districtId:a.districtId??null,created:a.createdMonth??g.month,icon,title:a.districtId?`${label} in ${name(a.districtId)}`:label,line:a.title??'',alertId:a.id,mackPick:'leave',mackLabel:mack});}
  if(g.pendingRecruitmentOffer)add({key:`recruit-${g.pendingRecruitmentOffer.month??0}`,kind:'recruit',lane:'optional',icon:'🧑‍💼',title:'Hiring offer',line:'',mackPick:'decline'});
  if(g.pendingInfrastructureUpgradeOffer)add({key:`infra-${g.pendingInfrastructureUpgradeOffer.month??0}`,kind:'infra',lane:'optional',icon:'🛠️',title:'Upgrade idea',line:'',mackPick:'decline'});
- for(const st of (g.communityStories??[]).filter(x=>x.status==='pending'))add({key:`townhall-${st.id}`,kind:'townhall',lane:'optional',districtId:st.districtId??null,icon:'🏘️',title:`Town Hall: ${st.resident??'a neighbor'} would like a word`,line:'',storyId:st.id,mackPick:'leave'});
+ for(const st of (g.communityStories??[]).filter(x=>x.status==='pending'))add({key:`townhall-${st.id}`,kind:'townhall',lane:'optional',districtId:st.districtId??null,icon:'🏘️',title:`Town Hall: ${env.voice?.(st)?.short??st.resident??'a neighbor'} would like a word`,line:'',storyId:st.id,mackPick:'leave'});
  if(g.pendingAcquisitionReveal&&g.acquisitionOffer)add({key:`acq-${g.acquisitionOffer.createdMonth??g.month}`,kind:'acq',lane:'optional',icon:'🏢',title:'Company for sale',line:'',mackPick:'pass'});
  return out;
 }
@@ -76,7 +114,7 @@ function jdMonthEnd(g,env,week){
  const j=jdState(g),notes=[],kinds=[],m=g.month,stops=jdStops(g,env).filter(s=>!(s.key in j.done));
  for(const s of stops){
   // Board offers already wait 6 months on the board, so their stop waits until their last month (as Needs you did).
-  const waited=m-(j.seen[s.key]??m)+1,due=s.lane==='urgent'?s.kind!=='crisis':s.kind==='offer'?m-(s.created??m)>=5:s.lane==='optional'&&waited>=jdRules.optionalWait;
+  const waited=m-(j.seen[s.key]??m)+1,due=s.kind==='intro'?waited>=2:s.lane==='urgent'?s.kind!=='crisis':s.kind==='offer'?m-(s.created??m)>=5:s.lane==='optional'&&waited>=jdRules.optionalWait;
   if(!due)continue;
   const r=jdMack(g,s);g=r.g;if(r.note)notes.push(r.note.replace('{place}',env.name(s.districtId)??'town'));kinds.push(s.kind==='decision'?s.decision:s.kind);
   jdState(g).done[s.key]=m;jdCloseLetters(jdState(g),s.key,m,s.letters);if(jdState(g).active===s.key){jdState(g).active=null;jdState(g).lastStopWeek=week;}
@@ -120,12 +158,12 @@ function jdMonthMessages(g,env,info){
  return msgs.slice(0,2);
 }
 // ----- Page side (only with the switch on) -----------------------------------------------------------------
-function jdEnv(){return {letters:()=>tfUnread(),person:id=>tfPerson(id),storyReady:()=>Boolean(document.querySelector('#story-campaign-card [data-story-continue],#story-campaign-card [data-story-next]')),name:id=>id?byId(id)?.name:null,rival:()=>rrRival()?.name??null};}
+function jdEnv(){return {letters:()=>tfUnread(),person:id=>tfPerson(id),storyReady:()=>Boolean(document.querySelector('#story-campaign-card [data-story-continue],#story-campaign-card [data-story-next]')),name:id=>id?byId(id)?.name:null,rival:()=>rrRival()?jdRivalName(rrRival().id):null,story:jdStoryNow,voice:st=>jdTownHallVoice(st)};}
 function jdWeek(){return (game?.month??0)*WEEKS_PER_MONTH+weekIndex;}
 // The single stop for the tray, Needs you and the road; analytics stop_shown when a new one appears.
 function jdCurrent(){if(!game||game.bankrupt)return null;const s=jdNext(game,jdEnv(),jdWeek(),x=>ntEvent('stop_shown',{kind:x.kind,lane:x.lane}));jdReportAnswered();return s;}
 function jdTrayItems(){const s=jdCurrent();return s?[{key:`jd:${s.key}`,kind:s.kind==='decision'||s.kind==='crisis'?'decision':s.kind,icon:s.icon,label:`Next stop: ${s.title}`,deadline:s.lane!=='story'&&s.kind!=='crisis',stop:s}]:[];}
-function jdNote(s){if(!s)return '';if(s.kind==='crisis')return 'Needs you this month';if(s.kind==='story')return ntScreen==='depot'?'Next chapter is at the top':'Start the next chapter at the depot';if(s.kind==='cash')return ntScreen==='depot'?'Open Money':'Tap to visit the depot';if(s.lane==='urgent')return 'Drive past and Mack decides at month’s end';return s.mackPick&&s.lane==='optional'?'Tap when ready · Mack decides if you drive past':'Tap when ready';}
+function jdNote(s){if(!s)return '';if(s.kind==='crisis')return 'Needs you this month';if(s.kind==='story')return 'Tap to finish the chapter';if(s.kind==='intro')return 'A neighbor needs your help';if(s.kind==='cash')return ntScreen==='depot'?'Open Money':'Tap to visit the depot';if(s.lane==='urgent')return 'Drive past and Mack decides at month’s end';return s.mackPick&&s.lane==='optional'?'Tap when ready · Mack decides if you drive past':'Tap when ready';}
 // Opening a stop does what the tray item did before: the same pop-ups, cards and desks.
 function jdOpen(key){
  const s=jdStops(game,jdEnv()).find(x=>`jd:${x.key}`===key);if(!s)return;
@@ -143,7 +181,8 @@ function jdOpen(key){
  else if(s.kind==='townhall')showCommunityStories();
  else if(s.kind==='rival'){if(ntScreen==='depot')dpOpenDistrict(s.districtId);else rvActionCard(s.districtId,'billboard');}
  else if(s.kind==='cash'){ntShow('depot');dpOpenRoom('money');}
- else if(s.kind==='story'){ntShow('depot');rvRoot.querySelector('.dp-main').scrollTop=0;}
+ else if(s.kind==='story'){if(jdStoryNow())jdAdvanceChapter();else{ntShow('depot');rvRoot.querySelector('.dp-main').scrollTop=0;}}
+ else if(s.kind==='intro'){jdState(game).done[s.key]=game.month;save();rvRenderTray();}
 }
 // Month's end with the switch on: Mack's choices (ribbon words as today) and analytics for each.
 function jdApplyDefaults(){

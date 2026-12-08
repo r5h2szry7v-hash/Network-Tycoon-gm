@@ -22,6 +22,7 @@
   "townsfolk.js",
   "director.js",
   "stops.js",
+  "acts.js",
   "recap.js"
  ]
 }
