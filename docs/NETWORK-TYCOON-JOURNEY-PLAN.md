@@ -531,6 +531,7 @@ stop pacing as Story; Phase 5 ships as one PR.
   careful 0 bankruptcies, longest stretch with no decision after year 4 ≤ 7 months (Casual careful: 2 of 100 games reach
   9); interruptions per 12 months as before (Balanced careful 21.8 → 21.6, Casual careful 23.5 → 23.8). Casual
   hands-off end customers 3,958 → 3,338 (they reach new regions later); Balanced hands-off bankruptcies 7 → 7.
+- Gary (2026-12-08): the Casual hands-off drop is acceptable for now; revisit after real play testing.
 
 ## Tag Manager and GA4 to do (Gary, once, after the last phase)
 
