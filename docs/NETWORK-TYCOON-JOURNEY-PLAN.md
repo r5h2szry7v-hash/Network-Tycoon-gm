@@ -203,7 +203,7 @@ The old chapters stay in their current order, so old saves map straight across:
 | --- | --- | --- | --- |
 | 1. First Connections | 1–4 (first connection, 250 customers, four and six neighborhoods) | Rosa (first customer), Lena and Theo (newcomers), Mei (bakery) | first night drive with the town lit; act-end fork; Old Faithful pickup |
 | 2. The Rival | 5–9 (trust 75, second region, two Fast Fiber, ten neighborhoods, 2,000 customers) | the rival gets a name and a face (from `rivalReturnRival`), Hank (storm radar), the Okafors | the rival's first campaign, beaten or survived; Fiber Van |
-| 3. Faster, Farther | 10–14 (third region, six good months, sixteen neighborhoods, 5,000 customers, fourth region) | Dev (streamer), a Speed Wave told through him; first new-region cast | a "fiber moment" party on the road; Cable Rig |
+| 3. Faster, Farther | 10–14 (third region, six good months, thirteen neighborhoods, 3,000 customers, sixteen neighborhoods) | Dev (streamer), a Speed Wave told through him; first new-region cast | a "fiber moment" party on the road; Cable Rig |
 | 4. The Long Haul | 15–18 (eight Fast Fiber, a year in the black, twenty-four neighborhoods, $5M) | second new-region cast | the finale night drive; Spark EV and Mobile HQ |
 
 - In Story mode the act starts the rival: when Act 2 begins, set `rivalReturn.nextMonth` to about 3 months ahead
@@ -532,6 +532,10 @@ stop pacing as Story; Phase 5 ships as one PR.
   9); interruptions per 12 months as before (Balanced careful 21.8 → 21.6, Casual careful 23.5 → 23.8). Casual
   hands-off end customers 3,958 → 3,338 (they reach new regions later); Balanced hands-off bankruptcies 7 → 7.
 - Gary (2026-12-08): the Casual hands-off drop is acceptable for now; revisit after real play testing.
+
+**Phase 6, Gary decided** (2026-12-08): remove the Classic road, the tray list and Needs you in Phase 6 (no extra
+release first); ease the later Story goals so careful Casual finishes all four acts around month 80–90 and careful
+Balanced reaches Act 4 by about month 120.
 
 ## Tag Manager and GA4 to do (Gary, once, after the last phase)
 

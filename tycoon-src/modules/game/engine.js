@@ -786,7 +786,8 @@ export function quoteConstruction(s          ,id       ,technology           ,co
 }
 export function canBuild(s          ,id       )         {
   if(s.bankrupt || district(s,id).status!=='unserved') return false;
-  return ['north','center'].includes(id) || template(id).adjacent.some(a=>['active','upgrading'].includes(district(s,a).status));
+  // A region pack's first neighborhood sits by its new depot, so it can be built as soon as the region opens.
+  return ['north','center'].includes(id) || template(id).adjacent.some(a=>['active','upgrading'].includes(district(s,a).status)) || (s.districts.findIndex(d=>d.id===id)%regionSize===0&&Boolean(packOf(s,id)));
 }
 export function build(s          ,id       ,technology           ,plan                  )           {
   if(!technologies[technology]) throw Error('Invalid technology');
