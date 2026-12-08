@@ -20,8 +20,8 @@ async def main():
         await page.click('[data-dp-dact="0"]');await page.wait_for_timeout(500);print(' add room ->',await page.evaluate(MODAL));await shot(page,'addroom-confirm')
         await page.evaluate("()=>{const b=[...document.querySelectorAll('#modal button')].find(b=>/Confirm/.test(b.textContent));b&&b.click()}");await page.wait_for_timeout(700);m_after=await page.evaluate(MODAL);cap=await page.evaluate("()=>JSON.parse(localStorage.getItem('network-tycoon-prototype-v2')).districts.find(d=>d.id==='maple')");print(' after ->',m_after,cap.get('capacity'));print('add room:', 'ok' if (m_after and 'UPGRADE' in m_after.upper()) or cap.get('status')=='upgrading' else 'FAIL (no upgrade started)')
         await page.close();page,logs=await open_raw(ctx,saves['big']);await page.tap('[data-rv-depot]')
-        for room in ['money','people','company']:
-            await page.tap(f'[data-dp-room={room}]');await shot(page,room);await page.tap('[data-dp-close]')
+        for t in ['money','crew','build']:
+            await page.tap(f'[data-dp-tab={t}]');await shot(page,t)
         # add room on an active district (north)
         await page.evaluate("()=>{const t=document.querySelector('#city-map .district-tile[data-id=north]');t.dispatchEvent(new MouseEvent('click',{bubbles:true}))}");await page.wait_for_timeout(400)
         acts=await page.evaluate("()=>[...document.querySelectorAll('[data-dp-dact]')].map(b=>b.textContent+(b.disabled?' (off)':''))");print('north acts',acts)
@@ -29,8 +29,8 @@ async def main():
         if i: await page.click(f'[data-dp-dact="{i[0]}"]');await page.wait_for_timeout(500);print(' add room ->',await page.evaluate(MODAL))
         await page.evaluate("()=>{const b=[...document.querySelectorAll('#modal button')].find(b=>/Confirm/.test(b.textContent));b&&b.click()}");await page.wait_for_timeout(600);print(' after confirm ->',await page.evaluate(MODAL),await page.evaluate("()=>JSON.parse(localStorage.getItem('network-tycoon-prototype-v2')).districts.find(d=>d.id==='north').capacity"))
         print('console',logs or 'clean');await page.close()
-        page,logs=await open_raw(ctx,waves['midwave']);await page.tap('[data-rv-depot]');await page.tap('[data-dp-room=build]')
-        await page.evaluate("()=>document.querySelector('.dp-sheet').scrollTop=9999");await shot(page,'build-speed')
+        page,logs=await open_raw(ctx,waves['midwave']);await page.tap('[data-rv-depot]');await page.tap('[data-dp-tab=build]')
+        await page.evaluate("()=>document.querySelector('[data-dp-tune]')?.scrollIntoView()");await shot(page,'build-speed')
         tunes=await page.evaluate("()=>[...document.querySelectorAll('[data-dp-tune]')].map(b=>b.dataset.dpTune+':'+b.textContent+(b.disabled?'(off)':''))");print('tune buttons',tunes)
         if tunes:
             cash0=await page.evaluate("()=>JSON.parse(localStorage.getItem('network-tycoon-prototype-v2')).cash")

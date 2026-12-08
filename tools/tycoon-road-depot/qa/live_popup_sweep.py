@@ -75,8 +75,8 @@ async def play(ctx, name, save):
     # Depot: rooms, sheets, needs, home menu, story, recap
     await page.evaluate("()=>{const b=document.querySelector('[data-rv-play]');if(b&&b.getAttribute('aria-label')==='Pause')b.click()}")
     await page.evaluate("()=>document.querySelector('[data-rv-depot]')?.click()"); await page.wait_for_timeout(700); await check(page, f'{name} depot')
-    await tap_all(page, '[data-dp-room]', f'{name} room', after="()=>document.querySelector('[data-dp-close]')?.click()")
-    await tap_all(page, '[data-dp-tile]', f'{name} sheet', after="()=>document.querySelector('[data-dp-close]')?.click()", limit=4)
+    await tap_all(page, '[data-dp-tab]', f'{name} tab')
+    await tap_all(page, '[data-dp-journal]', f'{name} journal', after="()=>document.querySelector('[data-jn-close]')?.click()")
     await tap_all(page, '[data-dp-need]', f'{name} need', after="()=>{document.querySelector('[data-dp-close]')?.click();" + CLOSE[5:-1] + "}", limit=4)
     await page.evaluate("()=>document.querySelector('[data-dp-home]')?.click()"); await page.wait_for_timeout(350); await check(page, f'{name} home menu')
     await page.evaluate("()=>document.querySelector('[data-dp-home]')?.click()"); await page.wait_for_timeout(200)

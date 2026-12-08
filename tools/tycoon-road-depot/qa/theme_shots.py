@@ -49,18 +49,15 @@ async def main():
             await page.evaluate("()=>document.querySelector('[data-rv-card-close]')?.click()")
         await page.click('[data-rv-depot]'); await page.wait_for_timeout(800); await shot('depot')
         await page.evaluate("()=>document.querySelector('.dp-main').scrollTop=9999"); await shot('depot-bottom')
-        for room in ['build', 'money', 'people', 'company']:
-            await page.click(f'[data-dp-room={room}]'); await shot(f'room-{room}')
-            if room == 'build':
-                d = await page.evaluate("()=>document.querySelector('[data-dp-district]')?.dataset.dpDistrict")
-                if d: await page.click(f'[data-dp-district="{d}"]'); await shot('district')
-            await page.click('[data-dp-close]'); await page.wait_for_timeout(250)
-        # a legacy desk one tap from a room
-        await page.click('[data-dp-room=money]'); await page.wait_for_timeout(300)
-        t = await page.evaluate("()=>document.querySelector('[data-dp-tile]')?.dataset.dpTile")
-        if t is not None:
-            await page.click(f'[data-dp-tile="{t}"]'); await shot('desk-modal', '#modal')
-            await page.evaluate("()=>document.getElementById('modal-close').click()")
+        # Phase 4: the three tabs, a neighborhood sheet, the Journal and a dialog it opens (the Garage)
+        for t in ['build', 'crew', 'money']:
+            await page.click(f'[data-dp-tab={t}]'); await page.evaluate("()=>document.querySelector('.dpj-tabs').scrollIntoView()"); await shot(f'tab-{t}')
+        await page.click('[data-dp-tab=build]')
+        d = await page.evaluate("()=>document.querySelector('[data-dp-district]')?.dataset.dpDistrict")
+        if d: await page.click(f'[data-dp-district="{d}"]'); await shot('district'); await page.click('[data-dp-close]'); await page.wait_for_timeout(250)
+        await page.click('[data-dp-journal]'); await shot('journal')
+        await page.click('[data-jn=garage]'); await shot('desk-modal', '#modal')
+        await page.evaluate("()=>document.getElementById('modal-close').click()")
         await page.close()
         # Story guide bubble
         page2 = await ctx.new_page(); watch(page2, logs)

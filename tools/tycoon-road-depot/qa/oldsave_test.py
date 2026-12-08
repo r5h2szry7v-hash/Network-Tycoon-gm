@@ -78,11 +78,13 @@ async def load_in_new(ctx, sha, save):
         await page.evaluate(MODAL)
     await page.click('[data-rv-depot]'); await page.wait_for_timeout(700)
     rooms = []
-    for room in ['build', 'money', 'people', 'company']:
+    for t in ['build', 'crew', 'money']:
         await page.evaluate("()=>document.querySelector('.nt-coach button')?.click()")
-        await page.click(f'[data-dp-room={room}]'); await page.wait_for_timeout(300)
-        rooms.append(await page.evaluate("()=>document.querySelector('.dp-sheet-head h2')?.textContent?.trim()"))
-        await page.click('[data-dp-close]'); await page.wait_for_timeout(200)
+        await page.click(f'[data-dp-tab={t}]'); await page.wait_for_timeout(300)
+        rooms.append(await page.evaluate("t=>document.querySelector(`#dpj-panel-${t} h3`)?.textContent?.trim()", t))
+    await page.click('[data-dp-journal]'); await page.wait_for_timeout(300)
+    rooms.append(await page.evaluate("()=>document.querySelector('#jn-title')?.textContent?.trim()"))
+    await page.keyboard.press('Escape')
     await page.screenshot(path=f'{SHOTS}/old-{sha}-depot.png')
     await page.close()
     return {'opened': {k: st0[k] for k in ('month', 'screen', 'shell', 'date', 'tray', 'modal')}, 'drove_a_month': drove, 'month_after': st['month'], 'rooms': rooms, 'errors': logs[:4]}

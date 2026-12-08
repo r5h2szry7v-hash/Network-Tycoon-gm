@@ -146,14 +146,25 @@ Network Tycoon is built in two forms from the same sources:
 Things to know in `app.js`:
 - The month-end hook calls `rvAfterMonth` instead of the old pop-up chain; `mobileLayout()` is true under the shell; `toggleMobileDistrict` opens the Depot neighborhood sheet; ledger fixes live in `advanceMonthJournaled`.
 - `render()` runs `renderCharacters()` (town mood logic) then `ntLeanRender()` (palette, theme, story card, map, mood notices).
-- **Stand-ins**: the page no longer has the old game screen or time controls. `$()` returns a detached stand-in element for those ids (`$removedIds`). A few Depot actions still work by clicking a stand-in whose old listener holds the logic: `$('upgrade-btn').click()` (Add room), `$('new-game').click()` (new company), `$('crew-control').click()`. Keep those listeners until that logic moves into proper functions.
+- **Stand-ins**: the page no longer has the old game screen or time controls. `$()` returns a detached stand-in element for those ids (`$removedIds`). Since Journey Phase 4 no code clicks a stand-in: Add room is `addRoom(id)` and a new company is `askNewCompany()`.
 
 Key pieces in `route-view.js`:
 - `rv*` = road. `rvLoop`, `rvWeekStep` (calls `showWeek`/`stepMonth`), `rvApplyDefaults`, `rvAfterMonth`, the fork, the lots, the action cards.
-- `dp*` = Depot. `dpRender`, `dpOpenRoom`, `dpOpenDistrict`, the cards, `dpComputeNeeds`, plan snapshots.
+- `dp*` = Depot. `dpRender`, `dpOpenDistrict`, the cards, `dpComputeNeeds` (the classic road's Needs you), plan snapshots. Since Journey Phase 4 the Depot is the Next stop card and three tabs, Build, Crew and Money (`journal.js`: `dpjFrame`, `dpjRender`, `dpjShowTab`; `dpOpenRoom(id)` opens a tab, and `company` opens the Journal). The four rooms and their desk tiles are gone.
 - `nt*` = shell and guide. `ntOpen`/`ntShow`/`ntClose` follow `#game` visibility via a MutationObserver. `ntCoachCheck` is the Story guide.
 - Test hooks: `window.__routeView.{card,lots,glints,journey,stops}` (`stops()` is a copy of `game.journey` with the Journey switch on).
 - **The Journey (behind its switch, `?journey=1`):** `director.js` turns every pending choice into one "Next stop" at a time (see `docs/NETWORK-TYCOON-JOURNEY-PLAN.md`, Phase 1). Tests: `journey-switch`, `journey-director`, `journey-director-2`, `journey-stop`, and `interruptions.sh` (today's road against the Journey, with spacing and "stuck stop" checks). Phase 2 (`stops.js`): the next stop is a roadside sign; the truck pulls over and a stop scene (a dialog sheet over the road) shows the neighbor, 2–3 choices with costs and "Drive on". Choices run the old dialog's own buttons out of sight (`jdHarvest`), so game rules are unchanged. Callbacks pass the neighborhood 2–3 months later. Tests: `journey-director` 1–5 (now answer every other scene), `journey-stop` (pull over in light, dark and night) and `journey-a11y` (focus, Escape, contrast, Reduce Motion). Phase 3 (`acts.js`, with the acts and chapter words in `director.js`: `JD_ACTS`, `JD_CH`): in Story mode each chapter starts with a neighbor's stop (`intro`) and ends with their thanks (`story`), and the chapter moves on from the road (`jdAdvanceChapter`, the same steps as the story card's Continue). An act end brings a month of night drive, a Journal postcard, the act's vehicle and, near year's end, the year plan (`planAhead`). Act 2 sets the first rival's return about 3 months out (`jdActStart`). The rivals show as Penny Pinch and Baron Von Fiber (faces in `art.js`); Town Hall is told by the nearest neighbor; Mack's road tips become one-time tips inside stops; short "done" pop-ups after a choice become a ribbon (`jdResult`). Story saves: `acts_saves.mjs`. Tests: `journey-acts` (old Story saves at chapters 1, 3, 4, 9, 18 and a finished one; the act end) and `journey-act1` (a new Story game plays chapter 1 with stops only). The scripted player takes story stops too (`actMonth` in its results).
+
+Phase 4 (`journal.js`): the Depot's three tabs and the **Journal** (📔 on the road's bottom bar and the Depot's yard),
+which shows the act, postcards, neighbors, the latest road notes, wrenches and finds, the garage, milestones (the old
+Achievement Cabinet's categories), Settings and New company. Road sparkles are wrenches only; a wrench also pays half of
+a repair (`wrenchRepair`) or a Tune-Up (`tuneUp(s,id,true)`). A territory bid is an optional stop (`bid`); the cash stop
+offers a loan or the Money tab. In Story mode the garage's vehicles are act gifts; free build buys them. Mack and Pooch
+show no companion cards on the Journey (`<html data-nt-journey>`). **The Journey is on by default**; Settings →
+"Classic road (old)" (or `?journey=0`) brings back the old road with the same three-tab Depot, until Phase 6. Gone:
+the rooms, CEO insights, the cash-flow and reputation desks, Challenges (the arcade) and the Achievement Cabinet. Tests:
+`rooms`/`rooms-classic` (`dp_test.py`), `people`/`people-classic` (`dp2_test.py`), `desks` (every tab button and Journal
+dialog); tests written for the old road run with `QA_CLASSIC=1` (see `common.py`).
 
 Save compatibility: new optional fields `routeFinds` and `storyCampaign.roadTips`. Road preferences live in `localStorage['network-tycoon-route-view-v1']`. Old saves load; a gap in a stuck month is booked once as prize money.
 

@@ -79,7 +79,7 @@ async def main():
         await page.evaluate("()=>document.querySelector('[data-rv-play]').click()")
         st = await drive_until(page, lambda s: len(s['tf']['letters']) >= 2, 160)
         await page.evaluate("()=>document.querySelector('[data-rv-depot]').click()"); await page.wait_for_timeout(500)
-        await page.evaluate("()=>document.querySelector('[data-dp-room=people]').click()"); await page.wait_for_timeout(300)
+        await page.evaluate("()=>document.querySelector('[data-dp-journal]').click()"); await page.wait_for_timeout(300)
         card = await page.evaluate("()=>document.querySelector('.tf-card')?.innerText")
         if shots:
             await page.evaluate("()=>document.querySelector('.tf-card').scrollIntoView({block:'center'})"); await page.wait_for_timeout(200)

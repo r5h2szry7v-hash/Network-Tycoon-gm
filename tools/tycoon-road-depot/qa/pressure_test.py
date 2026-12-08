@@ -56,20 +56,14 @@ async def main():
         print('answer: card', card, '| answered', answered, '| spent', spent, '| ribbon', st2['ribbon'])
         ok &= len(answered) == 1 and spent > 0 and len(st2['rr']['active']['billboards']) == len(boards0) - 1
         if shots: await page.screenshot(path=f'{SHOTS}/pr-answered.png')
-        # Depot: sheet action and Rivals card
+        # Depot: the neighborhood sheet's answer button (the Rivals card left with the rooms in Journey Phase 4)
         await page.evaluate("()=>document.querySelector('[data-rv-depot]').click()"); await page.wait_for_timeout(500)
         needs = await page.evaluate("()=>[...document.querySelectorAll('.dp-need strong')].map(e=>e.textContent)")
-        await page.evaluate("()=>document.querySelector('[data-dp-room=people]').click()"); await page.wait_for_timeout(300)
-        camp = await page.evaluate("()=>document.querySelector('.dp-campaign')?.innerText")
-        if shots:
-            await page.evaluate("()=>document.querySelector('.dp-campaign')?.closest('.dp-card').scrollIntoView({block:'center'})"); await page.wait_for_timeout(200)
-            await page.screenshot(path=f'{SHOTS}/pr-rivals-card.png')
-        await page.evaluate("()=>document.querySelector('[data-dp-close]').click()")
         left = st2['rr']['active']['billboards'][0]
         await page.evaluate("d=>{const t=document.querySelector(`#city-map .district-tile[data-id=\"${d}\"]`);t?.dispatchEvent(new MouseEvent('click',{bubbles:true}))}", left); await page.wait_for_timeout(400)
         sheet = await page.evaluate("()=>[...document.querySelectorAll('[data-dp-dact]')].map(b=>b.textContent)")
-        print('depot: needs', needs, '| rivals card', (camp or '').replace('\n', ' / '), '| sheet actions', sheet[:2])
-        ok &= bool(camp) and any('billboard' in a for a in sheet)
+        print('depot: needs', needs, '| sheet actions', sheet[:2])
+        ok &= any('billboard' in a for a in sheet)
         events = await page.evaluate(DL)
         print('analytics rival_campaign:', events, '| console', logs or 'clean'); ok &= 'answer' in events and not logs
         await page.close()
