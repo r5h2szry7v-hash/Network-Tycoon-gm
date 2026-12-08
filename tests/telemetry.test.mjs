@@ -115,6 +115,19 @@ test("each allowed event is in the Tag Manager trigger and the analytics README"
   assert.deepEqual(events.filter(e => !readme.includes("| `" + e + "` |")), [], "missing from the README event table");
 });
 
+// The Journey's stops (Tycoon, Phase 1): stop_shown carries lane, stop_choice carries how and choice.
+test("Tycoon's stop_shown and stop_choice reach the data layer with lane and choice", async () => {
+  const {context, page} = await open("/tycoon/");
+  try {
+    await page.evaluate(() => { window.ntTrack("stop_shown", {kind: "letter", lane: "story"}); window.ntTrack("stop_choice", {kind: "offer", how: "mack", choice: "wait"}); });
+    const [shown] = await events(page, "stop_shown"), [choice] = await events(page, "stop_choice");
+    assert.equal(shown?.nt_kind, "letter");
+    assert.equal(shown?.nt_lane, "story");
+    assert.equal(choice?.nt_how, "mack");
+    assert.equal(choice?.nt_choice, "wait");
+  } finally { await context.close(); }
+});
+
 test("Paws' level_fail reaches the data layer", async () => {
   const {context, page} = await open("/paws/");
   try {

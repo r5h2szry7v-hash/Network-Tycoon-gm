@@ -9,17 +9,20 @@
 //   ribbons                      rvAfterMonth (at most 2 a month) and Mack's month-end note (rvWeekStep)
 //   Needs you items              dpComputeNeeds() as seen arriving at the Depot once a month (0–3)
 // Townsfolk letters run the real townsfolk.js (tfMonth) in a sandbox, so their timing is the page's own.
+// With journey=true (the Journey switch) the real director.js runs in the same sandbox: one "Next stop" at a time
+// (counted as tray items when shown), Mack's month-end choices, and the Journey's month-end ribbons.
 import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
 
-export function roadModel(SRC, G, DT) {
-  const ctx = { game: null, console };
+export function roadModel(SRC, G, DT, { journey = false } = {}) {
+  const ctx = { ...G, game: null, console };
   ctx.rrBoards = () => ctx.game?.rivalReturn?.active?.billboards ?? [];
   ctx.rrRival = () => null; ctx.speedMood = G.speedMood; ctx.rvRoot = null;
   vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(SRC, 'townsfolk.js'), 'utf8') + '\n;globalThis.__tf={tfMonth,tfUnread,tfState};', ctx);
+  vm.runInContext(fs.readFileSync(path.join(SRC, 'townsfolk.js'), 'utf8') + '\n;globalThis.__tf={tfMonth,tfUnread,tfState,tfPerson};', ctx);
   const tf = ctx.__tf;
+  const jd = journey ? (vm.runInContext(fs.readFileSync(path.join(SRC, 'director.js'), 'utf8') + '\n;globalThis.__jd={jdStops,jdNext,jdMonthEnd,jdMonthMessages,jdState};', ctx), ctx.__jd) : null;
   const on = d => d.status === 'active' || d.status === 'upgrading';
   const tpl = (s, id) => DT.find(t => t.id === id) ?? (s.frontierTemplates ?? []).find(t => t.id === id);
   // Same as app.js peopleMood().
@@ -27,13 +30,16 @@ export function roadModel(SRC, G, DT) {
   const careerPrefixes = ['🏆 Company promoted', '🎯 CEO Challenge completed', '⌛ CEO Challenge expired', '🏅 Victory track completed'];
   let prevKeys = new Set(), mood = null;
   const model = {
+    journey, jd,
+    // What the director is handed in the page (jdEnv), here from the game state and the harness's chapter flag.
+    env(s, { chapterReady = false } = {}) { ctx.game = s; return { letters: () => (ctx.game = s, tf.tfUnread()), person: id => tf.tfPerson(id), storyReady: () => chapterReady, name: id => id ? tpl(s, id)?.name ?? null : null, rival: () => (s.rivals ?? []).find(r => r.id === s.rivalReturn?.active?.rivalId)?.name ?? null }; },
     // Keys of what the tray shows (rvTrayItems), with one key per unread letter.
     trayKeys(s, extra = {}) {
       ctx.game = s; const k = [], e = s.pendingDecision;
       if (e) k.push(`decision-${e.type}-${e.districtId ?? ''}-${e.id ?? ''}`);
       if (s.pendingRecruitmentOffer) k.push('recruit');
       if (s.pendingInfrastructureUpgradeOffer) k.push('infra');
-      if (s._wave) k.push(`speed-${s._wave.count}`);
+      if (s.pendingSpeedWave) k.push(`speed-${s.pendingSpeedWave.count}`);
       for (const l of tf.tfUnread()) k.push(`letter-${l.id}`);
       if (s.rivalReturn?.active?.billboards?.length) k.push(`billboards-${s.rivalReturn.count}`);
       if (s.pendingRecoveryNotices?.length) k.push('recovery');
@@ -65,8 +71,20 @@ export function roadModel(SRC, G, DT) {
       const completed = s.districts.filter(d => { const b = prior.get(d.id); return (b === 'building' || b === 'upgrading') && d.status === 'active'; });
       const highlights = (l.events ?? []).filter(e => careerPrefixes.some(p => e.startsWith(p)));
       const msgs = [];
+      if (journey) {
+        const rn = s.rivalReturnNotice, rival = rn && rn.month === s.month ? { t: 'rival' } : null;
+        tf.tfMonth();
+        // The page queues town mood changes in render(); the Journey turns them into a ribbon at month's end.
+        const now = peopleMood(s); if (mood && now !== mood) (s.pendingPeopleMoodNotices ??= []).push({ from: mood, to: now, month: s.month }); mood = now;
+        const out = jd.jdMonthMessages(s, model.env(s, { chapterReady }), { online: completed.map(d => d.id), highlights: highlights.length ? highlights : s.milestones?.notice ? ['milestone'] : [], rival });
+        if (s.milestones?.notice) Object.assign(s, G.acknowledgeMetricMilestone(s));
+        if (s.month > 0 && s.month % 12 === 0 && !s.bankrupt) pop.push('fork');
+        return { pop, ribbons: out.map(m => m.t === 'rival' ? 'rival' : m.t.startsWith('🎉') ? 'online' : m.t.startsWith('🏆') ? 'highlight' : 'ambient'), tray: [] };
+      }
       if (completed.length) msgs.push('online');
       if (highlights.length) msgs.push('highlight'); else if (s.milestones?.notice) msgs.push('milestone');
+      // Since Phase 1 the road marks the milestone seen once it is announced (OLD_MILESTONE=1 models the old repeat).
+      if (s.milestones?.notice && process.env.OLD_MILESTONE !== '1' && G.acknowledgeMetricMilestone) Object.assign(s, G.acknowledgeMetricMilestone(s));
       if (s.pendingDecision?.districtId) msgs.push('decision');
       const n = s.rivalReturnNotice; if (n && n.month === s.month) msgs.unshift('rival');
       if (tf.tfMonth()) msgs.push('letter');
@@ -92,7 +110,7 @@ export function roadModel(SRC, G, DT) {
       }
       if (s.pendingRecruitmentOffer) { kinds.push('recruit'); s = tryDo(s, x => G.resolveRecruitmentOffer(x, false)) ?? Object.assign(s, { pendingRecruitmentOffer: null }); }
       if (s.pendingInfrastructureUpgradeOffer) { kinds.push('infra'); s = tryDo(s, x => G.resolveInfrastructureUpgradeOffer(x, null)) ?? Object.assign(s, { pendingInfrastructureUpgradeOffer: null }); }
-      if (s._wave) { kinds.push('speed'); s._wave = null; }
+      if (s.pendingSpeedWave) { kinds.push('speed'); s.pendingSpeedWave = null; }
       return { s, kinds };
     },
     readLetters(s) { ctx.game = s; for (const l of tf.tfUnread()) l.read = true; },

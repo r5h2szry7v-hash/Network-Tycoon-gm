@@ -1,6 +1,6 @@
 """The Journey switch (Journey plan, Phase 0): ?journey=1 turns it on, it stays on after a reload, Settings shows it as
-"Try the Journey (new)" and turns it off again, and ?journey=0 turns it off. With the switch on the road looks the same
-as with it off (Phase 0 changes no behavior). Settings screenshots in light and dark, with contrast and tap sizes.
+"Try the Journey (new)" and turns it off again, and ?journey=0 turns it off. With the switch on the tray shows one Next stop
+(Phase 1); the rest of the road is the same. Settings screenshots in light and dark, with contrast and tap sizes.
 usage: python3 journey_switch_test.py"""
 import asyncio, json
 from common import *
@@ -59,7 +59,10 @@ async def main():
             views[q] = await page.evaluate(ROAD)
         print(f'road with the switch off {views["0"]}')
         print(f'road with the switch on  {views["1"]}')
-        if views['0'] != views['1']: problems.append('the road differs with the switch on')
+        # Phase 1: with the switch on the tray shows one Next stop at most; the rest of the road is the same.
+        on, off = views['1'], views['0']
+        if len(on['tray']) > 1 or any(not t.startswith('Next stop') for t in on['tray']): problems.append(f"switch on: tray {on['tray']}")
+        if (on['screen'], on['date']) != (off['screen'], off['date']): problems.append('the road differs with the switch on')
         print('  console', logs or 'clean')
         print('FAIL journey switch: ' + '; '.join(problems) if problems or logs else 'journey switch PASS')
         await b.close()

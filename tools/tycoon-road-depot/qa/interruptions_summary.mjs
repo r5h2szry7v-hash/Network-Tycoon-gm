@@ -35,7 +35,15 @@ for (const f of files) {
   console.log(`== ${f}  (${runs.length} runs, ${res.mode}, ${res.style}) bankrupt ${res.bankrupt} | survivors at 120: ${res.subs120} customers, ${k(res.cash120)} cash | end ${med(end.map(e => e.month))}`);
   console.log(`   per 12 months: interruptions ${+(s.pop + s.tray + s.ribbons + s.needs).toFixed(1)} = pop-ups ${s.pop} · tray items ${s.tray} · ribbons ${s.ribbons} · Needs you ${s.needs} · player decisions ${s.player} · Mack decisions ${s.mack} · months with no player decision ${s.quiet} | most pop-ups in one month ${maxPop}`);
   { const v = res.afterYear2; console.log(`   years 3–10: ${KEYS.map(x => `${x} ${v[x]}`).join(' · ')}`); }
+  if (all.some(l => 'spacing' in l.road)) { const sp = all.reduce((a, l) => a + (l.road.spacing ?? 0), 0), st = all.reduce((a, l) => a + (l.road.stuck ?? 0), 0); console.log(`   journey checks: spacing breaks ${sp} · stops stuck past their time ${st}${sp || st ? '  WRONG' : ''}`); }
   console.log(`   top kinds: ${Object.entries(s.kinds).slice(0, 14).map(([kk, v]) => `${kk} ${v}`).join(' · ')}`);
   if (years) for (let y = 1; y <= 10; y++) { const v = res.byYear[y]; if (v.months) console.log(`   year ${String(y).padStart(2)}: ${KEYS.map(x => `${x} ${v[x]}`).join(' · ')}`); }
+}
+// Journey runs next to the same player on the current road: interruptions, customers and cash at month 120.
+const pc = (a, b) => a ? `${b >= a ? '+' : '−'}${Math.abs(Math.round((b - a) / a * 100))}%` : '-';
+for (const [f, j] of Object.entries(out)) {
+  const c = out[f.replace('-journey.json', '.json')]; if (!f.endsWith('-journey.json') || !c) continue;
+  const ti = r => +(r.perYear.pop + r.perYear.tray + r.perYear.ribbons + r.perYear.needs).toFixed(1);
+  console.log(`>> Journey vs current road, ${j.mode} ${j.style}: interruptions ${ti(c)} → ${ti(j)} (${pc(ti(c), ti(j))}) · customers ${c.subs120} → ${j.subs120} (${pc(c.subs120, j.subs120)}) · cash ${k(c.cash120)} → ${k(j.cash120)} (${pc(c.cash120, j.cash120)}) · bankrupt ${c.bankrupt} → ${j.bankrupt} · player decisions ${c.perYear.player} → ${j.perYear.player} · Mack ${c.perYear.mack} → ${j.perYear.mack}`);
 }
 if (jsonOut) fs.writeFileSync(jsonOut, JSON.stringify(out, null, 1));

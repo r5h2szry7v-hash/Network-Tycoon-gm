@@ -31,6 +31,8 @@ container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 | `rival_campaign` | Network Tycoon's The Rival Returns campaign: `kind` is `herald` (rumor, 3 months ahead), `start`, `spread`, `answer` (the player answered a billboard) or `end`; on `end`, `how` is `beaten` (every billboard answered, the rival gave up) or `left` (the campaign ran out with billboards still up) | `game`, `kind`, `how`, `month`, `scenario`, `mode`, `stage` |
 | `speed_wave` | Network Tycoon Speed Wave: `kind` is `herald` (announced 3 months ahead) or the wave that arrived (`game-night`, `movie-marathon`, `smart-home`) | `game`, `kind`, `month`, `scenario`, `mode`, `stage` |
 | `garage` | Network Tycoon Garage: `kind` is the vehicle (`bucket`, `pickup`, `van`, `rig`, `ev`, `bus`), `how` is `buy` or `drive` (picked one already owned) | `game`, `kind`, `how`, `month`, `scenario`, `mode`, `stage` |
+| `stop_shown` | Network Tycoon, Journey switch on: a new "Next stop" is put on the road. `kind` is `decision` (storm or outage repair), `crisis`, `offer` (a board offer), `cash`, `story`, `rival` (a billboard), `letter`, `speed`, `recruit`, `infra`, `townhall` or `acq`; `lane` is `urgent`, `story` or `optional` | `game`, `kind`, `lane`, `month`, `scenario`, `mode`, `stage` |
+| `stop_choice` | Network Tycoon, Journey switch on: a stop is done. `how` is `player` (opened and answered) or `mack` (left waiting, so Mack took the safe choice); `choice` is `answered` for the player, or Mack's pick (`temporary`, `hold`, `leave`, `decline`, `wait`, `file`, `pass`); `kind` as for `stop_shown`. The old `road_choice` events keep firing alongside | `game`, `kind`, `how`, `choice`, `month`, `scenario`, `mode`, `stage` |
 
 | `js_error` | Any page: an uncaught error or unhandled promise rejection from the site's own scripts (not other sites' or browser extensions'). At most 5 different ones per page visit. `kind` is `error` or `rejection`; `message` is cut to 100 characters with quoted text and web addresses replaced by `…` (a message can repeat what a player typed); `source` is the file without its content hash and the line (`/tycoon/js/app.js:812`), or the page path | `game`, `kind`, `message`, `source` |
 | `web_vital` | Any page, once per visit, when it is first hidden: `kind` is `LCP` (Largest Contentful Paint, ms), `CLS` (Cumulative Layout Shift, in thousandths: 100 = 0.1) or `INP` (Interaction to Next Paint, ms; only after an interaction). `how` is Google's rating: `good`, `needs-improvement` or `poor` | `game`, `kind`, `metric_value`, `how` |
@@ -49,7 +51,7 @@ Both set `window['ga-disable-G-7KFBVB9P6D']` before Tag Manager loads.
 The container already has a Google tag for G-7KFBVB9P6D (it sends page views and enhanced
 measurement), so the import adds only the game events:
 - **GA4 event - Network Tycoon game events**: event name `{{Event}}`, sent to G-7KFBVB9P6D, fired by the
-  custom-event trigger `^(game_start|level_start|level_complete|level_fail|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy|year_plan|depot_visit|depot_room|road_choice|road_action|road_find|story_tip|rival_campaign|garage|speed_wave|hint_used|daily_played|outfit_bought|js_error|web_vital|daily_pack)$`.
+  custom-event trigger `^(game_start|level_start|level_complete|level_fail|session_end|return_visit|share|month_reached|career_stage|goal_reached|bankruptcy|year_plan|depot_visit|depot_room|road_choice|road_action|road_find|story_tip|rival_campaign|garage|speed_wave|hint_used|daily_played|outfit_bought|js_error|web_vital|daily_pack|stop_shown|stop_choice)$`.
 - Data layer variables `DLV - nt_*` that fill the event parameters, and the built-in `Event` variable.
 
 Since 2026-12-05 the file also sends `js_error` and `web_vital` with three new parameters (`metric_value`,
@@ -68,6 +70,10 @@ publish, and add `attempts` as a custom metric.
 Later on 2026-12-07 it also sends Paws' `level_fail` event (it was sent before but dropped by the allow-list). It uses
 only existing parameters (`level`, `seconds`): re-import with **Merge → Overwrite** and publish; no new custom definitions.
 
+Since the Network Tycoon Journey (Phase 1, 2026-12-07) it also sends `stop_shown` and `stop_choice` (only while a
+player has the Journey switch on) with two new parameters (`lane`, `choice`): re-import with **Merge → Overwrite**,
+publish, and add `lane` and `choice` as custom dimensions (event scope).
+
 ## 2. Test before publishing
 
 1. In Tag Manager click **Preview** and enter the branch preview URL (or the live site).
@@ -80,7 +86,7 @@ only existing parameters (`level`, `seconds`): re-import with **Merge → Overwr
 - **Admin → Data collection and modification → Data collection**: Google signals **off**; ads personalization **off** for all regions.
 - **Admin → Data collection and modification → Data retention**: event data **14 months** (the privacy policy says this).
 - **Admin → Data display → Custom definitions**:
-  - Custom dimensions (event scope): `game`, `level`, `method`, `days_since_first`, `days_since_last`, `goal`, `scenario`, `mode`, `stage`, `month`, `year`, `plan`, `kind`, `how`, `message`, `source`
+  - Custom dimensions (event scope): `game`, `level`, `method`, `days_since_first`, `days_since_last`, `goal`, `scenario`, `mode`, `stage`, `month`, `year`, `plan`, `kind`, `how`, `message`, `source`, `lane`, `choice`
   - Custom metrics (event scope): `session_seconds` (unit: seconds), `seconds` (seconds), `moves` (standard), `changes` (standard), `metric_value` (standard), `paws` (standard), `par` (standard), `streak` (standard), `attempts` (standard)
 
 Custom definitions only apply to data collected after they are created, so add them before the soft launch.
