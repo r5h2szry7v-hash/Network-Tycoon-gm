@@ -210,6 +210,26 @@ function dvBillboard(x,y,k,lot){
  const fs=Math.min(22,90*k);if(fs>=6){c.fillStyle='#fff';c.font=`800 ${fs}px system-ui,-apple-system,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(fiber?'GO FIBER!':'SWITCH & SAVE!',x,top+h*.4);c.font=`700 ${fs*.7}px system-ui,-apple-system,sans-serif`;c.fillText(rrRival()?.name??'Rival',x,top+h*.72);c.textBaseline='alphabetic';}
  lot.board={x:x-w/2-6,y:top-30,w:w+12,h:h+42};lot._boardTop=[x,top];
 }
+// The Journey's Next stop signpost (Phase 2): a wooden post with a cream board, an ink outline because it can be
+// tapped, a stripe in the stop's color (coral urgent, gold story, teal otherwise), the icon and a short title.
+// It grows as the truck comes closer; the title shows once it is big enough to read.
+function dvStopSign(x,y,k,lot){
+ const s=jdNow;if(!s||s.key!==lot.stopKey||k*400<3)return;const c=rvCtx,col=s.lane==='urgent'?[226,75,74]:s.lane==='story'?[255,201,74]:[34,203,182];
+ // Text stays 12-14 px (art direction: in-canvas labels 12-22 px) once the sign is close enough to read; the title
+ // wraps onto two lines so the board stays narrow.
+ const near=dvClamp((k-.012)/.05,0,1),fs=near>0?12+2*near:0,font=`800 ${fs}px system-ui,-apple-system,sans-serif`;c.font=font;
+ const lines=[];if(fs){let cur='';for(const w of s.title.split(' ')){const t=cur?cur+' '+w:w;if(cur&&c.measureText(t).width>150){lines.push(cur);cur=w;}else cur=t;}if(cur)lines.push(cur);if(lines.length>2){lines[1]=lines.slice(1).join(' ');while(lines[1].length>4&&c.measureText(lines[1]+'…').width>150)lines[1]=lines[1].slice(0,-1);lines[1]+='…';lines.length=2;}}
+ const tw=fs?Math.max(...lines.map(l=>c.measureText(l).width)):0,w=Math.max(330*k,tw+fs*3.3),h=Math.max(150*k,fs?fs*(1.25*lines.length+1.1):0),bob=rvStill?0:Math.sin(dvNow*2.2)*3*Math.min(1,k*20),top=Math.min(y-1500*k-h,y-h-8)+bob,r=Math.max(3,Math.min(12,h*.22)),bx=w<rvW-12?dvClamp(x-w/2,6,rvW-w-6):x-w/2;
+ c.fillStyle=dvCol([128,100,72]);c.fillRect(x-Math.max(.8,13*k),top+h,Math.max(1.6,26*k),y-top-h);
+ dvRR(bx,top,w,h,r);c.fillStyle='#fffaee';c.fill();
+ c.save();dvRR(bx,top,w,h,r);c.clip();c.fillStyle=dvRaw(col,1);c.fillRect(bx,top,Math.max(3,fs*.45),h);c.restore();
+ c.strokeStyle='#4b3a2f';c.lineWidth=Math.max(1.2,Math.min(2.5,h*.05));dvRR(bx,top,w,h,r);c.stroke();
+ c.textBaseline='middle';c.textAlign='left';
+ if(fs){const ix=bx+fs*.95;c.font=`${fs*1.1}px system-ui,-apple-system,sans-serif`;c.fillText(s.icon,ix,top+h/2);c.font=font;c.fillStyle='#173143';lines.forEach((l,i)=>c.fillText(l,ix+fs*1.65,top+h/2+(i-(lines.length-1)/2)*fs*1.25+.5));}
+ else{c.font=`${Math.max(6,h*.6)}px system-ui,-apple-system,sans-serif`;c.textAlign='center';c.fillText(s.icon,bx+w/2,top+h/2);}
+ c.textBaseline='alphabetic';c.textAlign='center';
+ lot.signHit={x:bx-8,y:top-10,w:w+16,h:Math.max(44,h+20)};lot._signTop=[x,top];
+}
 function dvRivalVan(x,y,k,lot,fiber){
  const c=rvCtx,w=300*k,h=260*k,col=dvRgb(fiber?'#534ab7':'#d1495b');if(w<3)return;dvShadow(x,y,w*.6,w*.08);
  c.fillStyle=dvCol([30,32,38]);c.fillRect(x-w*.45,y-40*k,60*k,40*k);c.fillRect(x+w*.45-60*k,y-40*k,60*k,40*k);
@@ -387,6 +407,9 @@ function dvLabels(lots,t){
   else if(outage)dvPill(sx,sy,'⚡ Outage','#e24b4a','#fff',fsz);
   else if(served&&(d.satisfaction??75)<45)dvPill(sx,sy,'😟 Grumpy · may leave','#fff','#a32d2d',fsz);
   else{const m=speedMood(d);if(served&&m==='sad')dvPill(sx,sy,'😟 Wants more speed','#fff','#a32d2d',fsz);else if(served&&m==='meh')dvPill(sx,sy,'😐 Wants more speed','#fff','#854f0b',fsz);}
+  // A callback (Phase 2): balloons for a happy result, then the pill until the truck has passed.
+  if(lot.cb&&lot._r){const bx0=sx,by0=sy-14*q;if(lot.cb.fx!=='lights')for(let i=0;i<5;i++){const a=i-2,sw=rvStill?0:Math.sin(t/600+i)*2*q,cx=bx0+a*9*q+sw,cy=by0-38*q+Math.abs(a)*3*q;c.strokeStyle='rgba(75,58,47,.6)';c.lineWidth=1;c.beginPath();c.moveTo(cx,cy+7*q);c.lineTo(bx0,by0);c.stroke();c.fillStyle=['#ffd36b','#5dcaa5','#f4b6c8','#85b7eb','#e2786b'][i];c.beginPath();c.ellipse(cx,cy,5.5*q,7*q,0,0,6.28);c.fill();}
+   dvPill(bx0,by0-10*q,lot.cb.fx==='lights'?'💡 Lights back on':lot.cb.fx==='gone'?'🎉 Billboard gone':'🎉 Thanks!','#fffaf0','#5f4a1f',9.5*q);}
   if(lot.board&&lot._boardTop)dvPill(lot._boardTop[0],lot._boardTop[1]-12*q,'🪧 Tap to answer','#fff','#a32d2d',8.5*q);
   // teal ripple when new neighbors join this week
   if(lot.pulse&&lot._r){const a=(performance.now()-lot.pulse)/1400;if(a<1&&!rvStill){c.strokeStyle=`rgba(60,230,210,${(1-a)*.9})`;c.lineWidth=2.4;for(let j=0;j<2;j++){const tt=dvClamp(a*1.3-j*.25,0,1);if(tt<=0)continue;c.beginPath();c.ellipse((lot._r[0]+lot._r[2])/2,lot._r[3]-6,(lot._r[2]-lot._r[0])*.3+tt*60,(10+tt*22),0,0,6.28);c.stroke();}}}
@@ -413,7 +436,7 @@ function rvDraw(t){
  const zNear=bi*DV.SEG,zFar=(bi+DV.DRAW)*DV.SEG,k0=Math.floor((zNear/DV.ZK-RV_LOT_GAP)/RV_LOT_GAP),k1=Math.ceil((zFar/DV.ZK+RV_LOT_GAP)/RV_LOT_GAP),lots=[],pads=[];
  for(const b of dvBuckets)b.length=0;
  let nearType=null;
- for(let k=k0;k<=k1;k++){const lot=rvLotAt(k);if(!lot)continue;lot.hit=null;lot.van=null;lot.board=null;lot._r=null;lot._sx=undefined;lot._k=0;
+ for(let k=k0;k<=k1;k++){const lot=rvLotAt(k);if(!lot)continue;lot.hit=null;lot.van=null;lot.board=null;lot.signHit=null;lot._r=null;lot._sx=undefined;lot._k=0;
   if(rvFork&&lot.wy>rvFork.wy-RV_SEG*.2&&lot.wy<rvFork.wy+RV_SEG*1.5)continue;
   const st=dvLotState(lot,look);lot._st=st;if(!st)continue;lots.push(lot);const lz=dvZ(lot.wy),type=st.tp.type;
   if(!nearType&&lz>dvZ(rvDist))nearType=type;
@@ -421,6 +444,7 @@ function rvDraw(t){
   for(const p of dvLotParts(lot,type)){const z=lz+p.dz*DV.LS,n=Math.floor(z/DV.SEG)-bi;if(n>=1&&n<DV.DRAW)dvBuckets[n].push({p,lot,st,z});}
   const rivals=rivalsInDistrict(game,lot.id),boards=rrBoards().includes(lot.id);
   if(boards){const z=lz-2900*DV.LS,n=Math.floor(z/DV.SEG)-bi;if(n>=1&&n<DV.DRAW)dvBuckets[n].push({p:{k:'board',off:600},lot,st,z});}
+  if(lot.stopKey){const z=lz-1100*DV.LS,n=Math.floor(z/DV.SEG)-bi;if(n>=1&&n<DV.DRAW)dvBuckets[n].push({p:{k:'jdsign',off:DV.ROAD+900},lot,st,z});}
   if(rivals.length||boards){const z=lz-1500*DV.LS,n=Math.floor(z/DV.SEG)-bi;if(n>=1&&n<DV.DRAW)dvBuckets[n].push({p:{k:'rvan',off:DV.ROAD+40,fiber:rivals[0]?.rival?.id==='fiber'||(!rivals.length&&rrRival()?.id==='fiber')},lot,st,z});}
   if(lot.glint&&!lot.glint.taken){const z=lz-3400*DV.LS,n=Math.floor(z/DV.SEG)-bi;if(n>=1&&n<DV.DRAW)dvBuckets[n].push({p:{k:'glint',off:DV.ROAD+70+lot.glint.dx*3},lot,st,z});}
  }
@@ -440,7 +464,7 @@ function rvDraw(t){
    if(w===0)dvGate(X(cx),y,k,Math.floor(wk/WEEKS_PER_MONTH));else dvWeekPost(X(cx+DV.ROAD+330),y,k,w);}
   const near=n<pn+8?dvClamp((n-pn-1)/7,0,1):1;if(near<=0)return;c.globalAlpha=near;
   for(const it of dvBuckets[n].sort((a,b)=>b.z-a.z)){const p=it.p,lat=it.lot.side*p.off,x=X(lat);
-   if(p.k==='board'){dvMute=0;dvBillboard(x,y,k,it.lot);}else if(p.k==='rvan'){dvMute=0;dvRivalVan(x,y,k,it.lot,p.fiber);}else if(p.k==='glint')dvGlint(x,y,k,it.lot);else dvDrawPart(it,x,y,k,look);
+   if(p.k==='board'){dvMute=0;dvBillboard(x,y,k,it.lot);}else if(p.k==='rvan'){dvMute=0;dvRivalVan(x,y,k,it.lot,p.fiber);}else if(p.k==='glint')dvGlint(x,y,k,it.lot);else if(p.k==='jdsign'){dvMute=0;dvStopSign(x,y,k,it.lot);}else dvDrawPart(it,x,y,k,look);
    if(p.k==='sign'){const lot=it.lot;lot._bx=x;lot._by=y-300*k;}}
   c.globalAlpha=1;
  };

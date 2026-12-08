@@ -344,6 +344,7 @@ function rvAfterMonth({completed,highlights,metricNotice}){
  // The milestone is announced once (it used to come back every month on the road: nothing marked it seen).
  if(metricNotice){game=acknowledgeMetricMilestone(game);save();}
  if(yearReviewDue())rvMakeFork();
+ if(jdOn)jdQueueCallbacks(Math.min(2,msgs.length));
  for(const m of msgs.slice(0,2))rvRibbon(m.t,m.id??null);
  rvRenderTray();rvRenderHud();
 }
@@ -371,7 +372,7 @@ function rvCardActions(id,focus){
  const d=game.districts.find(x=>x.id===id),tp=byId(id);if(!d||!tp)return null;const acts=[],served=d.status==='active'||d.status==='upgrading';
  const goDepot=()=>{ntShow('depot');dpOpenDistrict(id);};
  if(rrBoards().includes(id)){const cost=billboardAnswerCost(game,id);acts.push({key:'billboard',label:`🪧 Answer the billboard · ${money(cost)}`,primary:true,disabled:!canFundPurchase(cost),run:()=>rrAnswer(id)});}
- if(game.pendingDecision?.districtId===id)acts.push({key:'decide',label:'❗ Decide now',primary:!acts.length,run:()=>showDecision()});
+ if(game.pendingDecision?.districtId===id)acts.push({key:'decide',label:'❗ Decide now',primary:!acts.length,run:()=>jdOn?jdTapStop():showDecision()});
  if(d.deferredRepair)acts.push({key:'fix',label:'🛠 Fix it',primary:!acts.length,run:()=>showRepairOptions(id)});
  const rush=rvRushCost(id);if(rush!==null)acts.push({key:'rush',label:`⚡ Rush the repair · ${money(rush)}`,primary:!acts.length,disabled:game.bankrupt||game.cash<rush,run:()=>rvRushOutage(id)});
  const mood=served?speedMood(d):null;if(mood&&mood!=='happy'){let cost=null;try{cost=tuneUpCost(game,id);}catch{}if(cost!==null)acts.push({key:'tuneup',label:`📶 Tune-Up · ${money(cost)}`,primary:!acts.length,disabled:!canFundPurchase(cost),run:()=>doTuneUp(id)});}
@@ -444,7 +445,7 @@ function rvWeekStep(){
   const notes=rvApplyDefaults();rvTraySeen=new Map([...rvTraySeen].filter(([k])=>rvTrayItems().some(x=>x.key===k)));
   if(notes.length){save();rvRibbon(notes[0]);if(notes.length>1)setTimeout(()=>toast(notes.slice(1).join(' ')),900);}
   const before=game.month;stepMonth(false);
-  if(game.month===before&&$('modal').classList.contains('hidden')&&!game.bankrupt){rvPaused=true;rvRibbon('⚠️ This month couldn’t close. The drive is paused so it won’t repeat. Try the depot, then drive again.');}
+  if(game.month===before&&$('modal').classList.contains('hidden')&&!game.bankrupt&&!jdSceneStop){rvPaused=true;rvRibbon('⚠️ This month couldn’t close. The drive is paused so it won’t repeat. Try the depot, then drive again.');}
   rvRenderTray();rvRenderHud();rvRenderControls();ntCoachCheck();return;
  }
  weekIndex++;showWeek(weekIndex);rvRenderHud();rvRenderTray();
@@ -455,11 +456,14 @@ function rvLoop(now){
  if(!rvActive)return;const dt=Math.min(80,now-rvLast);rvLast=now;
  if(timeMode!=='paused')stopTime();
  if(rcActive){rcStep(now);rvDraw(now);rvPlaceForkSigns();rvFrame=requestAnimationFrame(rvLoop);return;}
- const modalOpen=!$('modal').classList.contains('hidden'),blocked=modalOpen||game.bankrupt||rvRoot.querySelector('.rv-hint')||rvCardId||(ntCoachShowing&&ntScreen==='road')||rvRoot.querySelector('[data-rv-alt]').contains(document.activeElement)||tfLetterOpen;
+ const modalOpen=!$('modal').classList.contains('hidden'),blocked=modalOpen||jdSceneStop||game.bankrupt||rvRoot.querySelector('.rv-hint')||rvCardId||(ntCoachShowing&&ntScreen==='road')||rvRoot.querySelector('[data-rv-alt]').contains(document.activeElement)||tfLetterOpen;
  if(rvFork&&rvFork.choice===null&&rvDist>=rvFork.wy-RV_SEG*.35){rvShowForkPanel();}
  else if(!rvPaused&&!blocked){
   const target=(game.month*WEEKS_PER_MONTH+weekIndex+1)*RV_SEG,reduce=shouldReduceMotion(),weekMs=rvWeekMs(),rate=RV_SEG/weekMs;
-  rvDist=Math.min(target,rvDist+dt*rate*(reduce?0:1));if(reduce){rvWeekAnchor+=dt;if(rvWeekAnchor>=weekMs){rvWeekAnchor=0;rvDist=target;}}
+  let move=dt*rate*(reduce?0:1);if(reduce){rvWeekAnchor+=dt;if(rvWeekAnchor>=weekMs){rvWeekAnchor=0;move=target-rvDist;}}
+  // The Journey: slow down for the Next stop's signpost and pull over beside it (stops.js).
+  if(jdOn){move=jdRoadStep(move);jdPassCallbacks();}
+  rvDist=Math.min(target,rvDist+move);
   if(rvDist>=target-0.01){rvDist=target;rvWeekStep();}
  }
  if(rvFork&&rvFork.choice!==null&&rvDist>rvFork.wy+RV_SEG*1.6)rvFork=null;
@@ -469,7 +473,8 @@ function rvLoop(now){
 function rvCollect(lot){const g=lot.glint;if(!g||g.taken)return;g.taken=true;const kind=g.kind;try{kind.grant(game);}catch{}game.routeFinds??={count:0,byKind:{}};game.routeFinds.count++;game.routeFinds.byKind[kind.id]=(game.routeFinds.byKind[kind.id]??0)+1;save();ntEvent('road_find',{kind:kind.id});dvOnFind(lot);rvFloaters.push({x:g.sx,y:g.sy-10,text:`${kind.icon} Found!`,t0:performance.now(),bg:'#fff7c2',col:'#854f0b'});rvRibbon(`${kind.icon} ${kind.name}! ${kind.line}`);rvRenderControls();rvRenderHud();}
 function rvAltSync(){
  const host=rvRoot?.querySelector('[data-rv-alt]');if(!host)return;
- const items=[];for(const lot of [...rvLots.values()].sort((a,b)=>b.wy-a.wy)){if(!lot.hit||lot.hit.y<0||lot.hit.y+lot.hit.h>rvH)continue;const d=game.districts.find(x=>x.id===lot.id),tp=byId(lot.id);if(!d||!tp)continue;
+ const items=[],next=jdOn?jdNow:null;if(next)items.push({key:`jd:${next.key}`,label:`Next stop: ${next.title}. Open it`,run:()=>jdTapStop()});
+ for(const lot of [...rvLots.values()].sort((a,b)=>b.wy-a.wy)){if(!lot.hit||lot.hit.y<0||lot.hit.y+lot.hit.h>rvH)continue;const d=game.districts.find(x=>x.id===lot.id),tp=byId(lot.id);if(!d||!tp)continue;
   const st=dpStatusWord(d),extra=game.pendingDecision?.districtId===lot.id?', a choice is waiting':d.deferredRepair?', needs a repair':'';
   const who=tfPeople.find(p=>p.home===lot.id);items.push({key:`d:${lot.id}`,label:`${tp.name}: ${st}${d.subscribers?`, ${d.subscribers.toLocaleString()} customers`:''}${extra}${who?`, home of ${who.name}`:''}`,run:()=>rvActionCard(lot.id)});
   if(lot.board)items.push({key:`b:${lot.id}`,label:`Rival billboard in ${tp.name}: answer it`,run:()=>rvActionCard(lot.id,'billboard')});
@@ -485,6 +490,7 @@ function rvTap(e){
  if(!rvActive||rcActive)return;const r=rvCanvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
  for(const lot of rvLots.values()){const g=lot.glint;if(!g||g.taken||g.sx===undefined)continue;if(Math.hypot(g.sx-x,g.sy-y)<30){rvCollect(lot);return;}}
  const inside=(r)=>r&&x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
+ if(jdOn)for(const lot of rvLots.values())if(inside(lot.signHit)){jdTapStop();return;}
  for(const lot of [...rvLots.values()].sort((a,b)=>a.wy-b.wy))if(inside(lot.board)){rvActionCard(lot.id,'billboard');return;}
  for(const lot of [...rvLots.values()].sort((a,b)=>a.wy-b.wy))if(inside(lot.van)){rvActionCard(lot.id,'rival');return;}
  const now=performance.now();for(const f of rvFloaters){const a=(now-f.t0)/1600,fy=f.y-(rvStill?0:a*30);if(f.lot&&Math.abs(x-f.x)<34&&Math.abs(y-fy)<18){rvActionCard(f.lot.id);return;}}
@@ -769,4 +775,4 @@ function dpClick(e){
  if(modalEl)new MutationObserver(()=>{if(modalEl.classList.contains('hidden')){if(ntScreen==='depot'){dpRender();rvRenderHud();rvRenderTray();}setTimeout(ntCoachCheck,50);}else ntCoachHide();}).observe(modalEl,{attributes:true,attributeFilter:['class']});
  if(game&&!gameEl.classList.contains('hidden'))setTimeout(ntOpen,0);
 })();
-window.__routeView={journey:()=>jdOn,stops:()=>game?.journey?JSON.parse(JSON.stringify(game.journey)):null,card:(id,f)=>rvActionCard(id,f),lots:()=>[...rvLots.values()].filter(l=>l.hit&&l.hit.y>0&&l.hit.y+l.hit.h<rvH).map(l=>({id:l.id,x:l.hit.x+l.hit.w/2,y:l.hit.y+l.hit.h/2,van:l.van?{x:l.van.x+l.van.w/2,y:l.van.y+l.van.h/2}:null})),glints:()=>[...rvLots.values()].filter(l=>l.glint&&!l.glint.taken&&l.glint.sx!==undefined&&l.glint.sy>40&&l.glint.sy<rvH-20).map(l=>({x:l.glint.sx,y:l.glint.sy,kind:l.glint.kind.id}))};
+window.__routeView={journey:()=>jdOn,callbackLot:()=>{const l=[...rvLots.values()].find(x=>x.cb&&!x.cb.shown);return l?{id:l.id,ahead:Math.round(l.wy-rvDist),line:l.cb.line,ribbon:l.cb.ribbon}:null},scene:()=>jdSceneStop?{kind:jdSceneStop.kind,lane:jdSceneStop.lane,key:jdSceneStop.key,choices:jdSceneStop.info.choices.map(c=>({label:c.label,cost:c.cost,mack:Boolean(c.mack),disabled:Boolean(c.disabled)})),mackDrive:jdSceneStop.info.mackDrive}:null,stopLot:()=>{const l=[...rvLots.values()].find(x=>x.stopKey);return l?{key:l.stopKey,ahead:Math.round(l.wy-rvDist),sign:l.signHit?{x:Math.round(l.signHit.x),y:Math.round(l.signHit.y),w:Math.round(l.signHit.w),h:Math.round(l.signHit.h)}:null,scene:Boolean(jdSceneStop)}:null},stops:()=>game?.journey?JSON.parse(JSON.stringify(game.journey)):null,card:(id,f)=>rvActionCard(id,f),lots:()=>[...rvLots.values()].filter(l=>l.hit&&l.hit.y>0&&l.hit.y+l.hit.h<rvH).map(l=>({id:l.id,x:l.hit.x+l.hit.w/2,y:l.hit.y+l.hit.h/2,van:l.van?{x:l.van.x+l.van.w/2,y:l.van.y+l.van.h/2}:null})),glints:()=>[...rvLots.values()].filter(l=>l.glint&&!l.glint.taken&&l.glint.sx!==undefined&&l.glint.sy>40&&l.glint.sy<rvH-20).map(l=>({x:l.glint.sx,y:l.glint.sy,kind:l.glint.kind.id}))};

@@ -267,11 +267,13 @@ function play(scenario, seed) {
         const st = ROAD.jd.jdNext(s, env(), s.month * 4 + w, shown);
         if (w === 0) road.needs = st ? [st.kind] : [];
         if (st?.kind === 'story') { chapterReady = false; player('story'); }
-        else if (st && !LAZY) { const n = answerStop(s, st); if (n) s = n; }
+        else if (st && !LAZY) { const n = answerStop(s, st); if (n) { s = n; const j = ROAD.jd.jdState(s); j.opened = st.key; j.pick = { key: st.key, choice: 'answered', acted: true }; } }
         if (w === 0) { s = manage(s); s = planYear(s); }
       }
       ROAD.jd.jdNext(s, env(), s.month * 4 + 3, shown);
       const r = ROAD.jd.jdMonthEnd(s, env(), s.month * 4 + 3); s = r.g; M.mack.push(...r.kinds); if (r.notes.length) road.ribbons.push('mack');
+      // Phase 2 callbacks: each due one is a ribbon when the truck passes the place.
+      for (const c of ROAD.jd.jdDueCallbacks(s, road.ribbons.length)) if (c.ribbon) road.ribbons.push('callback');
       { const j = s.journey; for (const x of ROAD.jd.jdStops(s, env())) if (!(x.key in j.done) && x.lane !== 'story' && x.kind !== 'crisis' && s.month - (j.seen[x.key] ?? s.month) > 6) road.stuck++; }
       if (s.pendingDecision?.type === 'crisis') road.pop.push('crisis');
     } else {

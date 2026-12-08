@@ -22,7 +22,7 @@ export function roadModel(SRC, G, DT, { journey = false } = {}) {
   vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(SRC, 'townsfolk.js'), 'utf8') + '\n;globalThis.__tf={tfMonth,tfUnread,tfState,tfPerson};', ctx);
   const tf = ctx.__tf;
-  const jd = journey ? (vm.runInContext(fs.readFileSync(path.join(SRC, 'director.js'), 'utf8') + '\n;globalThis.__jd={jdStops,jdNext,jdMonthEnd,jdMonthMessages,jdState};', ctx), ctx.__jd) : null;
+  const jd = journey ? (vm.runInContext(fs.readFileSync(path.join(SRC, 'director.js'), 'utf8') + '\n;globalThis.__jd={jdStops,jdNext,jdMonthEnd,jdMonthMessages,jdState,jdDueCallbacks};', ctx), ctx.__jd) : null;
   const on = d => d.status === 'active' || d.status === 'upgrading';
   const tpl = (s, id) => DT.find(t => t.id === id) ?? (s.frontierTemplates ?? []).find(t => t.id === id);
   // Same as app.js peopleMood().
