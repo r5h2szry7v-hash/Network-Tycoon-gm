@@ -40,7 +40,11 @@ const dvLeaves={spring:[[140,199,122],[246,184,203]],summer:[[94,168,90],[143,20
 const dvPads={town:[[184,182,176],[172,170,165]],farm:{spring:[[160,200,100],[150,190,92]],summer:[[152,186,84],[206,184,98]],autumn:[[216,184,106],[204,170,92]],winter:[[240,243,246],[230,235,239]]}};
 const dvWalls=['#FFF2DC','#FDE0C8','#E2F0E2','#EBE3F5','#FFF1B8','#DCEBF5','#F9D6D0'].map(dvRgb),dvRoofs=['#D8694A','#C45B44','#5F7EA8','#4F9A86','#B8674A'].map(dvRgb),dvDoors=['#5F7EA8','#3D8F9F','#C45B44','#7A5A44','#4F9A86','#D1A03B'].map(dvRgb);
 const dvTowers=['#7C9AC4','#B4765E','#CCBC98','#707A90','#96ACAC','#D6CCBE'].map(dvRgb),dvAwn=['#DE5248','#26988E','#F2B63C','#4870CC'].map(dvRgb);
-function dvLook(){const season=seasonForMonth(game.month).id,theme=game.shop?.theme??'classic';return{season,theme,tree:theme==='tropical'?'palm':theme==='mountain'?'pine':'round'};}
+// Which region the road passes at lot k: once a region pack is open, the road spends ten lots in each region in turn.
+function rvRegionAt(k){const n=Math.ceil(game.districts.length/regionSize);return game.packs&&n>1?((Math.floor(k/10)%n)+n)%n:-1;}
+// The look: season plus scenery. Seaside shows palms and sand, Mountain pines and snowy peaks; elsewhere the shop theme.
+// id: draw for that neighborhood (the Depot's lot scene); otherwise for the stretch of road the truck is on.
+function dvLook(id){const season=seasonForMonth(game.month).id,i=id?game.districts.findIndex(d=>d.id===id):-1,r=id?(i<0?-1:Math.floor(i/regionSize)):rvRegionAt(Math.floor(rvDist/RV_LOT_GAP)),pk=r>=0?regionOf(game,r)?.id:null,theme=pk==='seaside'?'tropical':pk==='mountain'?'mountain':game.shop?.theme??'classic';return{season,theme,tree:theme==='tropical'?'palm':theme==='mountain'?'pine':'round'};}
 
 // ----- Sky and background ----------------------------------------------------------------------
 const dvSkyK=[[0,[8,12,34],[26,32,70]],[.2,[24,30,72],[74,66,112]],[.25,[62,98,172],[252,170,122]],[.31,[66,140,222],[186,222,246]],[.5,[46,130,228],[176,220,248]],[.69,[60,128,214],[202,220,236]],[.75,[66,66,142],[255,142,94]],[.8,[30,30,82],[114,72,114]],[.87,[10,14,40],[30,36,78]],[1,[8,12,34],[26,32,70]]];

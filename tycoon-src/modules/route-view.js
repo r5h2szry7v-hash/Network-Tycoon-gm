@@ -365,7 +365,7 @@ function rvLotAt(k){
  if(rvLots.has(k))return rvLots.get(k);const ds=game.districts;if(!ds.length)return null;
  let spot=null;const wy=k*RV_LOT_GAP;if(wy>rvDist+rvH*0.4&&rvSpot.length)spot=rvSpot.shift();
  let id=spot?.id;if(!id&&rrBoards().length&&((k%3)+3)%3===0){const near=new Set([1,2,3,4,5].map(j=>rvLots.get(k-j)?.id).filter(Boolean));id=rrBoards().find(b=>!near.has(b));}
- if(!id){const near=new Set([1,2,3].map(j=>rvLots.get(k-j)?.id).filter(Boolean));for(let j=0;j<ds.length;j++){const cand=ds[(((k+j)%ds.length)+ds.length)%ds.length].id;if(!near.has(cand)){id=cand;break;}}id??=ds[((k%ds.length)+ds.length)%ds.length].id;}
+ if(!id){const r=rvRegionAt(k),pool=r>=0?ds.slice(r*regionSize,(r+1)*regionSize):ds,near=new Set([1,2,3].map(j=>rvLots.get(k-j)?.id).filter(Boolean));for(let j=0;j<pool.length;j++){const cand=pool[(((k+j)%pool.length)+pool.length)%pool.length].id;if(!near.has(cand)){id=cand;break;}}id??=pool[((k%pool.length)+pool.length)%pool.length].id;}
  let glint=null;const r=rvHash(k*7919+(game.seed??1));if(!spot&&r<0.2&&wy-rvLastGlintWy>RV_SEG*3&&wy>rvDist){glint={kind:jdOn?rvFindKinds[0]:rvFindKinds[Math.floor(rvHash(k*31+5)*rvFindKinds.length)],taken:false,dx:rvHash(k*13)*40-20};rvLastGlintWy=wy;}
  const lot={k,id,wy,side:k%2?1:-1,fx:spot?.fx??null,glint,born:performance.now()};rvLots.set(k,lot);return lot;
 }
@@ -456,9 +456,12 @@ function rvWeekStep(){
  if(preview){let coins=0;for(const lot of rvLots.values()){if(!(lot._k>.045)||lot._bx===undefined||lot._by<0||lot._by>rvH)continue;const add=weekShare(preview.adds.get(lot.id)??0,weekIndex);if(add>0){rvFloaters.push({x:lot._bx,y:lot._by,text:`🏠 +${add}`,t0:performance.now(),lot});if(coins++<2)dvOnAdds(lot);}}}
  if(game.cash<0&&weekIndex===1)dvDogReact('both','duck');
 }
+// Crossing the hill: a ribbon when the road moves into another region (only once a region pack is open).
+let rvHillAt=null;function rvHillCheck(){const r=rvRegionAt(Math.floor(rvDist/RV_LOT_GAP));if(r===rvHillAt)return;const was=rvHillAt;rvHillAt=r;if(was===null||r<0)return;const p=regionOf(game,r);rvRibbon(p?`${p.icon} Over the hill: welcome to ${p.name}!`:`🏡 Back over the hill to ${r?'the next valley':'town'}.`);}
 function rvLoop(now){
  if(!rvActive)return;const dt=Math.min(80,now-rvLast);rvLast=now;
  if(timeMode!=='paused')stopTime();
+ rvHillCheck();
  if(rcActive){rcStep(now);rvDraw(now);rvPlaceForkSigns();rvFrame=requestAnimationFrame(rvLoop);return;}
  const modalOpen=!$('modal').classList.contains('hidden'),blocked=modalOpen||jdSceneStop||game.bankrupt||rvRoot.querySelector('.rv-hint')||rvCardId||(ntCoachShowing&&ntScreen==='road')||rvRoot.querySelector('[data-rv-alt]').contains(document.activeElement)||tfLetterOpen||jnOpen;
  if(rvFork&&rvFork.choice===null&&rvDist>=rvFork.wy-RV_SEG*.35){rvShowForkPanel();}
@@ -508,7 +511,7 @@ function rvTap(e){
 let dpSheet=null,dpNeeds=[],dpPlanBase=null;
 
 function dpPayroll(){return Math.round((game.staff??0)*2400*modes[game.mode].operatingMultiplier+specialistPayroll(game)+Object.keys(game.regionManagers??{}).filter(k=>game.regionManagers[k]).length*regionManagerSalary);}
-function dpBid(){const done=game.expansion>=20,cool=Math.max(0,(game.greenfieldRetryMonth??0)-game.month),min=done?0:greenfieldBidCost(game.expansion,2),max=done?0:greenfieldBidCost(game.expansion,6);return {done,cool,min,max,ok:!done&&!game.bankrupt&&!cool&&game.cash>=max,sub:done?'All 20 territory bids are complete':cool?`Try again in ${cool} month${cool===1?'':'s'}`:game.cash>=max?`Play a bid game to win 2–6 neighborhoods · ${money(min)}–${money(max)}`:`Opens at ${money(max)} cash`};}
+function dpBid(){const room=frontierRoom(game),full=!room,done=game.expansion>=20,top=Math.min(6,room),cool=Math.max(0,(game.greenfieldRetryMonth??0)-game.month),min=done||full?0:greenfieldBidCost(game.expansion,Math.min(2,top)),max=done||full?0:greenfieldBidCost(game.expansion,top);return {done,cool,min,max,full,top,ok:!done&&!full&&!game.bankrupt&&!cool&&game.cash>=max,sub:done?'All 20 territory bids are complete':full?'This region is full. Open the next region first':cool?`Try again in ${cool} month${cool===1?'':'s'}`:game.cash>=max?`Play a bid game to win ${top>2?`2–${top}`:top} neighborhoods · ${money(min)}–${money(max)}`:`Opens at ${money(max)} cash`};}
 const dpPriceNames={value:'Value',standard:'Standard',premium:'Premium'};
 // Outages from a big incident count down on their own (no repair bill). These keep the card, sheet and
 // road pill telling the same story and offer a paid rush.
@@ -549,7 +552,7 @@ function dpRegionsCard(noPrice=false){
  if(!live.length)return `<section class="dp-card"><h3>🗺️ Regions</h3><p class="dp-fine">Your first region gets its settings once a neighborhood is online.</p></section>`;
  const crews=staffingAgencyUnlocked(game);
  return `<section class="dp-card"><h3>🗺️ Regions</h3>${live.map(r=>{const p=regionPersonality(game,r),mgr=Boolean(game.regionManagers?.[r]),crew=Boolean(game.regionMaintenanceCrews?.[r]),price=game.regionPrices?.[r]??game.priceTier,online=dpRegionDistricts(r).filter(d=>d.status==='active'||d.status==='upgrading').length;
-  return `<div class="dp-region"><div class="dp-region-head"><strong>Region ${r+1} · ${p.icon} ${escapeHtml(p.name)}</strong><small>${online} neighborhood${online===1?'':'s'} online · ${escapeHtml(p.tip??'')}</small></div>
+  return `<div class="dp-region"><div class="dp-region-head"><strong>${regionOf(game,r)?`${regionOf(game,r).icon} ${escapeHtml(regionOf(game,r).name)} · Region ${r+1}`:`Region ${r+1} · ${p.icon} ${escapeHtml(p.name)}`}</strong><small>${online} neighborhood${online===1?'':'s'} online · ${escapeHtml(p.tip??'')}</small></div>
   ${noPrice?'':`<div class="dp-seg dp-seg-sm" role="group" aria-label="Region ${r+1} prices">${['value','standard','premium'].map(t=>`<button type="button" data-dp-rprice="${r}:${t}" class="${price===t?'on':''}" aria-pressed="${price===t}">${dpPriceNames[t]}</button>`).join('')}</div>`}
   <div class="dp-toggles"><button type="button" class="dp-toggle${mgr?' on':''}" data-dp-mgr="${r}" aria-pressed="${mgr}">🧑‍💼 Manager ${mgr?'on':'off'}<small>${mgr?`${money(regionManagerSalary)}/mo`:`${money(regionManagerOnboarding)} to appoint`}</small></button>${crews?`<button type="button" class="dp-toggle${crew?' on':''}" data-dp-crew="${r}" aria-pressed="${crew}">🛠️ Service crew ${crew?'on':'off'}<small>${money(regionalMaintenanceCrewMonthlyQuote(game,r))}/mo</small></button>`:`<span class="dp-toggle dp-locked">🔒 Service crews<small>At 3 regions</small></span>`}</div></div>`;}).join('')}</section>`;
 }
@@ -659,7 +662,7 @@ function dpOpenDistrict(id,refresh=false){
  if(!refresh||selected!==id){selected=id;render();}
  dpMountMap();dpActs=dpDistrictActs(id);
  const st=dpStatusWord(d),techName=d.technology?technologies[d.technology]?.name:null,mood=d.status!=='unserved'?speedMood(d):null;
- const techHtml=d.status==='unserved'?`<h3 class="dp-h">Pick a network</h3><div class="dp-techs">${Object.entries(technologies).map(([k,v])=>{const months=quoteConstruction(game,id,k,false).months;return `<button type="button" class="dp-tech${tech===k?' on':''}" data-dp-tech="${k}" aria-pressed="${tech===k}"><span class="tech-icon ${k}">${glyph[k]}</span><span><strong>${escapeHtml(v.name)}</strong><small>${Math.round(v.capacityRatio*100)}% room · ${months} month${months>1?'s':''} to build</small></span><b>${money(projectCost(game,id,k))}</b></button>`;}).join('')}</div>`:'';
+ const techHtml=d.status==='unserved'?`<h3 class="dp-h">Pick a network</h3>${packOf(game,id)?.twist==='rock'?'<p class="dp-note">⛰️ Rock: digging costs more. Wireless needs no digging.</p>':''}<div class="dp-techs">${Object.entries(technologies).map(([k,v])=>{const months=quoteConstruction(game,id,k,false).months;return `<button type="button" class="dp-tech${tech===k?' on':''}" data-dp-tech="${k}" aria-pressed="${tech===k}"><span class="tech-icon ${k}">${glyph[k]}</span><span><strong>${escapeHtml(v.name)}</strong><small>${Math.round(v.capacityRatio*100)}% room · ${months} month${months>1?'s':''} to build</small></span><b>${money(projectCost(game,id,k))}</b></button>`;}).join('')}</div>`:'';
  const finds=availableMapFinds(id).filter(f=>!(game.mapDiscoveries??[]).includes(f.id)||isRepeatableMapFind(f));
  dpShowSheet(`<header class="dp-sheet-head"><button type="button" class="dp-back" data-dp-close>← Depot</button><h2>${escapeHtml(tp.name)}</h2></header>
   <p class="dp-room-lead">${escapeHtml(descriptions[tp.type]??'')} <b class="dp-badge dp-${st==='Online'?'on':st==='Open to build'?'open':st==='Outage'?'bad':'work'}">${st}</b></p>
@@ -680,6 +683,7 @@ function dpClick(e){
  if(ds.dpTech){tech=ds.dpTech;if(dpSheet?.kind==='district')dpOpenDistrict(dpSheet.id,true);return;}
  if(ds.dpDact!==undefined){const x=dpActs[Number(ds.dpDact)];if(x){try{x.run();}catch(err){toast(err.message);}setTimeout(()=>{if(dpSheet?.kind==='district')dpOpenDistrict(dpSheet.id,true);dpRenderPlan();},60);}return;}
  if(ds.dpTune){doTuneUp(ds.dpTune);setTimeout(dpRender,60);return;}
+ if(ds.dpFn==='region'){showRegionOpen();return;}
  if(ds.dpFn==='bid'){const b=dpBid();if(!b.ok){toast(`🎯 ${b.sub}.`);return;}startGreenfieldBid();return;}
  if(ds.dpPrice){try{game=setPrice(game,ds.dpPrice);save();render();toast(`Prices changed to ${dpPriceNames[ds.dpPrice]} across town`);}catch(err){toast(err.message);}dpRender();return;}
  if(ds.dpLayer){document.querySelector(`#map-layer-toolbar [data-map-layer="${ds.dpLayer}"]`)?.click();setTimeout(dpRenderMapBar,30);return;}

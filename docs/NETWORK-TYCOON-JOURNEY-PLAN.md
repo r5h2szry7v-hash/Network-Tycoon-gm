@@ -508,6 +508,31 @@ _(Each phase adds a short entry: branch, what changed, before/after numbers, ope
   careful 41.3 → 21.4 → **21.8**; Casual careful 46.3 → 23.2 → **23.5**; Balanced hands-off 62.2 → 18.4 → **18.6**;
   Casual hands-off 68.0 → 21.4 → **21.6** (the new bid stop). Customers, cash and bankruptcies as before.
 
+**Phase 5, Gary decided** (2026-12-08): Seaside and Mountain ship first (Farm and Lake later); free build has the same
+stop pacing as Story; Phase 5 ships as one PR.
+
+**Phase 5, regions as seasons** (`feat/tycoon-journey-5-regions`, 2026-12-08)
+- Every 12 neighborhoods are a region; past the first, each new region is a pack (`regionPacks` in the engine): names,
+  look, three neighbors, one rule. Shipped: 🌊 Seaside and ⛰️ Mountain. Bids stop at a region's edge; opening costs
+  Seaside $90k, Mountain $240k (Casual ×1.25), from the Build tab or the "Over the hill" stop. Free build: 12 online for
+  the first, then about 24 months apart; Story: no wait.
+- Seaside: sea storms, warned a month ahead. **Storm Shelf**: 2 crews to the places that need it most, or sandbags
+  (Mack). Mountain: rock makes coax and fiber cost ×1.5; rockslides. **The Detour**: tap a cable from ⚡ to 🏠 around
+  rocks and closed roads (5–10 pieces; shortest gets a 🏅), or Mack's long way (shortest + 4). Classic road: storms just
+  land, slides clear on their own.
+- Look and cast: map pages and the road show beach or mountain scenery; a ribbon marks crossing the hill; Journal
+  🗺️ Places; neighbors Kai, Grace, Nell, Ms. Reyes, Ben, Ranger Ollie. Old saves past 12 places keep everything and get
+  one "News from past the hills" stop.
+- Analytics: new values only (see the table below). Size: removed about 6 KB of dead CSS; budget 395 → 400 KB (Gary's
+  call); page 395.8 KB.
+- Tests: new `regions_test.py` (light and dark); `saves.mjs` big save opens Seaside and Mountain on its way to 30 places;
+  harness opens regions, shelters storms, lays the shortest detour. Full `run_all.sh` passes.
+- Numbers (scripted player, 100 games per line, Journey on): Casual careful end cash $2.18M → **$1.91M**; Balanced
+  careful 0 bankruptcies, longest stretch with no decision after year 4 ≤ 7 months (Casual careful: 2 of 100 games reach
+  9); interruptions per 12 months as before (Balanced careful 21.8 → 21.6, Casual careful 23.5 → 23.8). Casual
+  hands-off end customers 3,958 → 3,338 (they reach new regions later); Balanced hands-off bankruptcies 7 → 7.
+- Gary (2026-12-08): the Casual hands-off drop is acceptable for now; revisit after real play testing.
+
 ## Tag Manager and GA4 to do (Gary, once, after the last phase)
 
 Gary does all of these together when the Journey is finished. Each phase adds its rows here. The GTM file
@@ -521,6 +546,7 @@ every phase.
 | 2 | none (`stop_choice` gains choice value `drive_on`; same event and param) | none |
 | 3 | none (new values only: `stop_shown` kind `intro`, `road_action` kinds `act_1_done` … `act_4_done`, `story_done`, `story_free`, and story `stop_choice` choices) | none |
 | 4 | none (new values only: `depot_room` kinds `build`, `crew`, `money`; `road_action` kind `journal`; `stop_shown` kind `bid`; `stop_choice` choices `borrow`, `money`, `bid`) | none |
+| 5 | none (new values only: `stop_shown` kinds `region`, `sea`, `slide`, `packnews`; `stop_choice` choices `open`, `crews`, `sandbags`, `route`, `long`, `thanks`) | none |
 
 **Steps when it's time.**
 1. In Tag Manager, open container `GTM-TS2V39LR`. In Chrome, also tick "Inherited access" in the account filter, or

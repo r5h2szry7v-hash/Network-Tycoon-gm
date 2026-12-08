@@ -60,6 +60,43 @@ const tfPeople=[
    billboard:'{rival} left flyers on every door in Lakeshore. The new neighbors are curious.',
    thriving:'We hosted the first Lakeshore block party, and planned it all online!',
    fiber:'Theo got the remote job! We’re staying in Lakeshore for good.'}},
+ // Phase 5: three neighbors in each new region. Their home is a slot in the region (0–11), found once it is open.
+ {id:'kai',name:'Kai Nakoa',short:'Kai',icon:'🏄🏽',pack:'seaside',slot:0,
+  status:{waiting:'Runs a surf school with no internet',online:'Posts the surf report every morning',thriving:'Surf school is booked all summer',fiber:'Streams surf lessons worldwide'},
+  lines:{waiting:'Aloha! Kai here, from the surf school on Dune Point. Kids want to see the wave report before school. Can you get us online?',
+   online:'The surf report goes up every morning now. Twelve kids came to class today!',
+   thriving:'The surf school is booked all summer, thanks to online sign-ups!',
+   fiber:'With fiber, I stream surf lessons to kids in three countries!'}},
+ {id:'grace',name:'Grace Boateng',short:'Grace',icon:'👩🏾',pack:'seaside',slot:2,
+  status:{waiting:'Writes fish prices on a chalkboard',online:'Takes fish orders online',thriving:'Ships fresh fish to the city',fiber:'Has a fish market app'},
+  lines:{waiting:'Hello from the Shell Cove fish market! I write the day’s prices on a chalkboard. Could you bring internet so folks can order ahead?',
+   online:'Online orders! Restaurants order fish before the boats even dock.',
+   thriving:'We ship fresh fish to the city now. Business is swimming!',
+   fiber:'My grandson built a fish market app. It runs great on fiber!'}},
+ {id:'nell',name:'Nell Ortiz',short:'Nell',icon:'👵🏼',pack:'seaside',slot:4,
+  status:{waiting:'Warns boats by ringing a bell',online:'Posts storm warnings online',thriving:'Her alerts keep every boat safe',fiber:'Runs a live lighthouse camera'},
+  lines:{waiting:'Nell from the lighthouse here. I watch for storms, but I can only warn folks by ringing a bell. Internet would help!',
+   online:'Now I post storm warnings online. The fishing boats check them before they sail!',
+   thriving:'My storm alerts kept every boat safe this year!',
+   fiber:'With fiber, my lighthouse camera shows the waves live to the whole town.'}},
+ {id:'lucia',name:'Lucia Reyes',short:'Ms. Reyes',icon:'👩🏽‍🏫',pack:'mountain',slot:1,
+  status:{waiting:'Teaches with paper maps',online:'Her class video-chats with a city school',thriving:'Her class won a science prize',fiber:'Takes the class on virtual field trips'},
+  lines:{waiting:'Hi! I’m Ms. Reyes, the teacher at the little school on Granite Ridge. My students have never been on a video call. Can you help?',
+   online:'My class video-chatted with a school in the city today. The kids could not stop smiling!',
+   thriving:'My class won a science prize with a project they shared online!',
+   fiber:'With fiber we take virtual field trips to museums all over the world.'}},
+ {id:'ben',name:'Ben Ward',short:'Ben',icon:'⛷️',pack:'mountain',slot:3,
+  status:{waiting:'Ski patrol uses old radios',online:'Posts the snow report online',thriving:'Teaches snow safety online',fiber:'Has live cameras on every trail'},
+  lines:{waiting:'Ben from ski patrol. Up here we still use crackly radios. Could you bring the mountain online?',
+   online:'The snow report is online now! Skiers know which trails are open before they drive up.',
+   thriving:'I teach snow safety online now. Three schools signed up!',
+   fiber:'Fiber lets us run live cameras on every trail. Nobody gets lost now!'}},
+ {id:'ollie',name:'Ranger Ollie',short:'Ollie',icon:'🧑🏼‍🌾',pack:'mountain',slot:7,
+  status:{waiting:'Watches for fires from a tower',online:'Checks fire cameras online',thriving:'Spotted a fire early',fiber:'Streams the forest to classrooms'},
+  lines:{waiting:'Ranger Ollie here. I watch for forest fires from a tall tower with binoculars. Internet would let me see so much more!',
+   online:'Now I check fire cameras on my tablet. I can watch the whole forest at once!',
+   thriving:'The fire cameras spotted a small fire early. The forest is safe!',
+   fiber:'With fiber I stream the forest live to classrooms. Kids love the owls!'}},
 ];
 const TF_GAP=3,TF_THRIVE=8,TF_KEEP=3,tfStage={none:0,waiting:1,online:2,thriving:3,fiber:4};
 let tfLetterOpen=false;
@@ -70,13 +107,17 @@ function tfState(){
   const people={};for(const p of tfPeople){const d=game.districts.find(x=>x.id===p.home),on=d&&(d.status==='active'||d.status==='upgrading');people[p.id]={stage:on?'online':'none',last:-99,onlineSince:on?game.month:null};}
   game.townsfolk={start:game.month,quietUntil:game.month>2?game.month+3:0,people,letters:[],seq:0,announced:false};
  }
+ // Phase 5 neighbors live in a region pack's slot, once that region is open (the save's packs say which region).
+ for(const p of tfPeople)if(p.pack){const r=Object.keys(game.packs??{}).find(k=>game.packs[k]===p.pack);p.home=r===undefined?null:game.districts[r*regionSize+p.slot]?.id??null;}
  const t=game.townsfolk;t.letters=Array.isArray(t.letters)?t.letters.filter(l=>l&&tfPeople.some(p=>p.id===l.who)&&tfPeople[0].lines[l.kind]!==undefined):[];
  for(const p of tfPeople)t.people[p.id]??={stage:'none',last:-99,onlineSince:null};
  return t;
 }
 function tfPerson(id){return tfPeople.find(p=>p.id===id);}
 function tfUnread(){return (tfState()?.letters??[]).filter(l=>!l.read);}
-function tfLine(l){const p=tfPerson(l.who);return (p.lines[l.kind]??'').replace('{rival}',rrRival()?.name??'A rival');}
+// Shared words for neighbors without their own line of that kind (the region packs' neighbors).
+const tfShared={trouble:'Our internet is down at {place}. Can you help us?',speed:'Everyone at {place} is online at once. Our connection is crawling!',billboard:'{rival} put up big signs near {place}. Neighbors are curious.'};
+function tfLine(l){const p=tfPerson(l.who);return (p.lines[l.kind]??tfShared[l.kind]??'').replace('{rival}',rrRival()?.name??'A rival').replace('{place}',byId(p.home)?.name??'our place');}
 function tfMoodFor(p){
  const d=game.districts.find(x=>x.id===p.home);if(!d)return '';const st=tfState().people[p.id].stage;
  if(d.status==='unserved')return '⌛';if(d.status==='building')return '🚧';
@@ -92,7 +133,7 @@ function tfMonth(){
  while(t.letters.filter(l=>!l.read).length>TF_KEEP){const i=t.letters.findIndex(l=>!l.read);t.letters.splice(i,1);}
  if(m<t.quietUntil)return null;
  const anyOn=game.districts.some(d=>d.status==='active'||d.status==='upgrading'),cands=[];
- const order=[...tfPeople.slice(m%tfPeople.length),...tfPeople.slice(0,m%tfPeople.length)];
+ const folk=tfPeople.filter(p=>p.home),order=[...folk.slice(m%folk.length),...folk.slice(0,m%folk.length)];
  for(const p of order){
   const d=game.districts.find(x=>x.id===p.home),s=t.people[p.id];if(!d)continue;
   const served=d.status==='active'||d.status==='upgrading',due=m-s.last>=TF_GAP,mood=served?speedMood(d):null;
@@ -139,8 +180,8 @@ function tfShowLetter(l){
  ntCoachHide();
 }
 function tfNeighborsCard(){
- const t=tfState();if(!t)return '';const met=tfPeople.filter(p=>t.people[p.id].stage!=='none');
+ const t=tfState();if(!t)return '';const met=tfPeople.filter(p=>p.home&&t.people[p.id].stage!=='none');
  const rows=met.map(p=>`<div class="dp-line"><span><strong>${tfFace(p,26)}${escapeHtml(p.name)} <em class="tf-mood">${tfMoodFor(p)}</em></strong><small>${escapeHtml(byId(p.home)?.name??'')} · ${escapeHtml(tfStatus(p))}</small></span></div>`).join('');
  const unread=tfUnread().length;
- return `<section class="dp-card tf-card"><h3>🏡 Neighbors${met.length?` · ${met.length} of ${tfPeople.length}`:''}</h3>${rows||'<p class="dp-fine">Your neighbors will write to you as your network grows. Letters land in the tray.</p>'}${unread?`<div class="dp-card-links"><button type="button" data-tf-read>✉️ Read ${unread} letter${unread===1?'':'s'}</button></div>`:''}</section>`;
+ return `<section class="dp-card tf-card"><h3>🏡 Neighbors${met.length?` · ${met.length} of ${tfPeople.filter(p=>p.home).length}`:''}</h3>${rows||'<p class="dp-fine">Your neighbors will write to you as your network grows. Letters land in the tray.</p>'}${unread?`<div class="dp-card-links"><button type="button" data-tf-read>✉️ Read ${unread} letter${unread===1?'':'s'}</button></div>`:''}</section>`;
 }

@@ -745,7 +745,7 @@ export function setRegionalPrice(s          ,region       ,priceTier          ) 
  const n=cloneGame(s);n.regionPrices??={};n.regionPrices[region]=priceTier;return n;
 }
 export function setPrice(s          ,priceTier          )           { if(!Object.hasOwn(prices,priceTier)) throw Error('Invalid price'); const n=cloneGame(s); if(n.bankrupt) throw Error('Game over'); n.priceTier=priceTier;n.regionPrices={};return n; }
-export function projectCost(s          ,id       ,technology           )        { return money(template(id).buildCost*technologies[technology].buildMultiplier*modes[s.mode].buildMultiplier); }
+export function projectCost(s          ,id       ,technology           )        { return money(template(id).buildCost*technologies[technology].buildMultiplier*modes[s.mode].buildMultiplier*(rockDig(s,id,technology)?1.5:1)); }
 const constructionKey=(id       ,conversion        )=>`${id}:${conversion?'conversion':'build'}`;
 export const cardImpact                                ={leaf:-3,ridge:1.5,permit:2,water:7};
 // The 6×5 deck is random per company and district, but stable across time and saves.
@@ -999,27 +999,101 @@ export function releaseSpecialist(s          ,role               )           {
   const n=cloneGame(s);n.specialists??=emptySpecialists();n.specialists[role]=count-1;if(role==='recruiter'){n.pendingRecruitmentOffer=null;n.recruiterDeclinedNeed=null;}if(role==='infrastructureEngineer'){n.pendingInfrastructureUpgradeOffer=null;n.infrastructureEngineerDeclinedCount=null;}n.alerts.push(`Released one ${info.name.toLowerCase()} · monthly payroll reduced by ${money(info.monthlySalary)}`);return n;
 }
 export function greenfieldBidCost(expansion       ,districtCount       )        {
-  if(![2,4,6].includes(districtCount))throw Error('Greenfield awards must contain 2, 4, or 6 districts');
+  if(!(Number.isInteger(districtCount)&&districtCount>=1&&districtCount<=6))throw Error('Greenfield awards must contain 2, 4, or 6 districts');
   return money((40_000+20_000*expansion)*districtCount/4);
 }
+// A bid award stops at the edge of the current region when a region pack waits beyond it (frontierRoom).
 export function expandFrontier(s          ,districtCount      ,borrowed=0)           {
   if(s.bankrupt)throw Error('Cannot expand while bankrupt');
- const cost=greenfieldBidCost(s.expansion,districtCount);if(s.cash+borrowed<cost)throw Error('Not enough capital for this greenfield award');
+  const count=Math.min(districtCount,frontierRoom(s));if(!count)throw Error('Open the next region first');
+  const cost=greenfieldBidCost(s.expansion,count);if(s.cash+borrowed<cost)throw Error('Not enough capital for this greenfield award');
   if(s.expansion>=20)throw Error('All 20 greenfield regions unlocked');
+  const n=addFrontier(s,count,cost,borrowed);n.alerts.push(`Won greenfield bid ${n.expansion}: ${count} new districts · $${cost.toLocaleString('en-US')}`);return n;
+}
+// Adds one wave of frontier districts (named from the region's pack, if it has one) and pays for it.
+function addFrontier(s,districtCount,cost,borrowed){
   let n=cloneGame(s);if(borrowed)n=fundOpportunity(n,borrowed);const wave=n.expansion+1,previousFirst=n.frontierTemplates.find(t=>t.id===`frontier-${n.expansion}-1`)?.id,previous=previousFirst??n.frontierTemplates.at(-1)?.id??'newtown',newTemplates                   =[];
   const labels=['Prairie','Summit','Woodland','Horizon','Canyon','Meadow'];
   for(let k=1;k<=districtCount;k++){
-    const id=`frontier-${wave}-${k}`,prev=k===1?previous:`frontier-${wave}-${k-1}`,next=k===districtCount?null:`frontier-${wave}-${k+1}`;
+    const id=`frontier-${wave}-${k}`,prev=k===1?previous:`frontier-${wave}-${k-1}`,next=k===districtCount?null:`frontier-${wave}-${k+1}`,at=n.districts.length+k-1,pack=regionOf(n,Math.floor(at/regionSize));
     const type=k===districtCount&&districtCount>=4?'business':k===districtCount-1&&districtCount>=4?'development':k===1&&wave%3===0?'rural':'suburb';
     // Each award fans out from its first district, so the rest of the award can be built side by side.
     const first=`frontier-${wave}-1`,siblings=Array.from({length:districtCount},(_,i)=>`frontier-${wave}-${i+1}`).filter(x=>x!==id);
-    newTemplates.push({id,name:`${labels[k-1]} ${wave}`,type,premises:170+wave*40+k*45,buildCost:75_000+wave*12_000+k*8000,baseAdoption:.075,competitorShare:Math.min(.55,.06+wave*.025),adjacent:[...new Set(k===1?[previous,...siblings]:[first,prev,...(next?[next]:[])])]});
+    newTemplates.push({id,name:pack?pack.places[at%regionSize]:`${labels[k-1]} ${wave}`,type,premises:170+wave*40+k*45,buildCost:75_000+wave*12_000+k*8000,baseAdoption:.075,competitorShare:Math.min(.55,.06+wave*.025),adjacent:[...new Set(k===1?[previous,...siblings]:[first,prev,...(next?[next]:[])])]});
   }
   // Keep the shared data registry in sync with the save's explicit frontier records.
   districtTemplates.push(...newTemplates);n.frontierTemplates.push(...newTemplates);
   n.districts.push(...newTemplates.map(d=>({id:d.id,status:'unserved'         ,technology:null,capacity:0,subscribers:0,satisfaction:75,monthsRemaining:0,outageMonths:0,competitorBonus:0})));
-  n.cash=money(n.cash-cost);n.expansion=wave;n.alerts.push(`Won greenfield bid ${wave}: ${districtCount} new districts · $${cost.toLocaleString('en-US')}`);return n;
+  n.cash=money(n.cash-cost);n.expansion=wave;return n;
 }
+// ----- Journey Phase 5: regions as seasons. Every twelve neighborhoods are a region (regionSize). A region pack gives the
+// next new region its names, look, neighbors and one twist rule. Packs are data, so more can follow (Farm, Lake).
+export const regionPacks=[
+ {id:'seaside',icon:'🌊',name:'Seaside',open:90_000,twist:'storm',rule:'Storms roll in from the sea. You hear about each one before it lands, so you can get ready.',places:['Dune Point','Gull Pier','Shell Cove','Saltwater Row','Lighthouse Hill','Driftwood Bay','Sandpiper Lane','Tidewater','Pelican Wharf','Seaglass Beach','Harbor Light','Coral Street']},
+ {id:'mountain',icon:'⛰️',name:'Mountain',open:240_000,twist:'rock',rule:'Rock is hard to dig. Coax and fiber need tunnels and cost half again as much. Wireless needs no digging.',places:['Pine Switchback','Granite Ridge','Echo Pass','Snowcap','Cedar Lift','Summit View','Boulder Bend','Eagle Rock','Frost Hollow','Timberline','Avalanche Gap','High Meadow']},
+];
+export function regionOf(s,r){return regionPacks.find(p=>p.id===s.packs?.[r])??null;}
+export function packOf(s,id){const i=s.districts.findIndex(d=>d.id===id);return i<0?null:regionOf(s,Math.floor(i/regionSize));}
+export function nextPack(s){const used=Object.values(s.packs??{});return regionPacks.find(p=>!used.includes(p.id))??null;}
+// Room left before the next pack's region starts (0: open it first); Infinity once every pack is open.
+export function frontierRoom(s){return nextPack(s)?(regionSize-s.districts.length%regionSize)%regionSize:Infinity;}
+export function regionOpenCost(s){const p=nextPack(s);return p?money(p.open*(s.mode==='casual'?1.25:1)):0;}
+// The next pack, when it may open: the map's regions are full, and in free build 12 neighborhoods are online for the
+// first pack, then about 24 months have passed since the last one. In Story mode the chapters set the pace.
+export function regionReady(s){
+ const p=nextPack(s);if(!p||frontierRoom(s)||s.bankrupt||s.expansion>=20)return null;const last=Math.max(-99,...Object.values(s.packOpen??{}));
+ if(s.scenario!=='chapters'&&(last>-99?s.month-last<24:s.districts.filter(d=>d.status==='active'||d.status==='upgrading').length<12))return null;return p;
+}
+// Opens the next pack's region: the road over the hill and a small depot (the cost), and its first four neighborhoods.
+export function openRegion(s,borrowed=0){
+ const p=regionReady(s);if(!p)throw Error('No new region to open yet');const cost=regionOpenCost(s);if(s.cash+borrowed<cost)throw Error('Not enough cash to open a new region');
+ const n=addFrontier({...s,packs:{...s.packs,[s.districts.length/regionSize]:p.id}},4,cost,borrowed);n.packOpen={...n.packOpen,[p.id]:n.month};n.alerts.push(`${p.icon} ${p.name} is open! Four new neighborhoods wait past the hill.`);return n;
+}
+// Mountain twist: digging (coax, fiber) through rock needs tunnels.
+export function rockDig(s,id,technology){return technology!=='wireless'&&packOf(s,id)?.twist==='rock';}
+const packHash=(s,k)=>(Math.imul(((s.constructionSeed??s.seed)^Math.imul(k+1,0x9e3779b1))>>>0,2654435761)>>>0)/4294967296;
+const twistCost=(s,x)=>money(x*(s.mode==='casual'?1.25:1));
+export const sandbagCost=s=>twistCost(s,3500*(s.seaStorm?.hits.length??0));
+export const detourStep=s=>twistCost(s,2500);
+// Each month: a Seaside storm is spotted at sea about every 10 months and lands at the end of the next month on up to
+// four Seaside neighborhoods (big ones always do damage, small ones half the time); crews or sandbags keep places safe.
+// A Mountain rockslide about every 11 months cuts one neighborhood off until a cable goes around it (fixSlide).
+function advanceRegionTwists(n,events){
+ let extra=0;const month=n.month+1,live=pk=>n.districts.filter((d,i)=>regionOf(n,Math.floor(i/regionSize))?.id===pk&&(d.status==='active'||d.status==='upgrading'));
+ const st=n.seaStorm;
+ if(st&&month>st.month){let hit=0;for(const h of st.hits){const d=n.districts.find(x=>x.id===h.id);if(!d||!(d.status==='active'||d.status==='upgrading')||st.sandbags||(st.safe??[]).includes(h.id)||!(h.big||packHash(n,month*7+h.id.length)<.5))continue;hit++;
+   d.outageMonths=Math.max(d.outageMonths,h.big?2:1);d.satisfaction=clamp(d.satisfaction-(h.big?14:6),0,100);if(h.big&&!d.deferredRepair)d.deferredRepair={cost:6000,title:'Sea storm damage',monthsDeferred:0};}
+  events.push(hit?`🌊 The sea storm hit ${hit} neighborhood${hit===1?'':'s'}.`:'🌊 The sea storm passed. Everyone stayed online!');n.seaStorm=null;}
+ if(!n.seaStorm&&n.packOpen?.seaside!==undefined){const l=live('seaside');n.stormNext??=month+3;
+  if(l.length>=2&&month>=n.stormNext){const pick=l.map(d=>({d,r:packHash(n,month*13+d.subscribers)})).sort((a,b)=>a.r-b.r).slice(0,4),hits=pick.map(({d},i)=>({id:d.id,big:i===0||packHash(n,month+i*5)<.45}));n.seaStorm={month,hits,safe:[],sandbags:false};n.stormNext=month+8+Math.floor(packHash(n,month+3)*5);events.push('🌊 A storm is coming in from the sea!');}}
+ const sl=n.slide,sd=sl&&n.districts.find(x=>x.id===sl.id);
+ if(sl&&month>sl.month+1){extra=detourStep(n)*(detourGrid(sl.seed).best.length+4);events.push(slideFixed(n,extra,true));}else if(sd)sd.outageMonths=Math.max(sd.outageMonths,1);
+ if(!n.slide&&n.packOpen?.mountain!==undefined){const l=live('mountain');n.slideNext??=month+4;
+  if(l.length&&month>=n.slideNext){const d=l[Math.floor(packHash(n,month*17)*l.length)];n.slide={id:d.id,month,seed:Math.floor(packHash(n,month*29)*1e9)+1};n.slideNext=month+9+Math.floor(packHash(n,month+11)*5);d.outageMonths=Math.max(d.outageMonths,1);events.push(`⛰️ A rockslide cut the cable to ${template(d.id).name}!`);}}
+ return extra;
+}
+// Storm Shelf: send your two crews to two of the storm's neighborhoods (free), or sandbag them all (Mack's pick).
+export function shelterStorm(s,ids){const st=s.seaStorm;if(!st)throw Error('No storm on the way');const safe=[...new Set(ids)];if(safe.length>2||safe.some(id=>!st.hits.some(h=>h.id===id)))throw Error('Two crews, storm places only');const n=cloneGame(s);n.seaStorm.safe=safe;n.seaStorm.how='crews';return n;}
+export function sandbagStorm(s){if(!s.seaStorm)throw Error('No storm on the way');const cost=sandbagCost(s);if(s.cash<cost)throw Error('Not enough cash for sandbags');const n=cloneGame(s);n.cash=money(n.cash-cost);n.seaStorm.sandbags=true;n.seaStorm.how='sandbags';return n;}
+// The Detour: a 5×4 grid of road pieces from your network (start, left) to the cut-off neighborhood (end, right), with
+// rocks and closed stretches in the way (one always on the start's row, so the straight way is shut). The same seed gives the same grid everywhere. best is a shortest path.
+export function detourGrid(seed){
+ let x=seed>>>0||1;const r=()=>(x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296,w=5,h=4,start=Math.floor(r()*h)*w,end=Math.floor(r()*h)*w+w-1,cells=[...Array(w*h).keys()].filter(i=>i!==start&&i!==end);
+ for(let i=cells.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[cells[i],cells[j]]=[cells[j],cells[i]];}
+ const gate=start+1+Math.floor(r()*3),by=(a,b)=>Math.abs(a%w-b%w)+Math.abs(Math.floor(a/w)-Math.floor(b/w))<2,rest=cells.filter(c=>c!==gate&&!by(c,start)&&!by(c,end)),closed=[gate,rest[0]],rock=rest.slice(1,7);for(;;){const best=detourPath(w,h,start,end,new Set([...rock,...closed]));if(best)return {w,h,start,end,rock,closed,best};if(rock.length)rock.pop();else closed.pop();}
+}
+function detourPath(w,h,start,end,blocked){const prev=new Map([[start,-1]]),q=[start];for(const c of q){if(c===end){const p=[];for(let k=c;k!==start;k=prev.get(k))p.unshift(k);return p;}for(const v of [c-w,c+w,c%w?c-1:-1,c%w<w-1?c+1:-1])if(v>=0&&v<w*h&&!blocked.has(v)&&!prev.has(v)){prev.set(v,c);q.push(v);}}return null;}
+// Lays the detour: path is the cells after the start, ending on the end cell (each piece costs detourStep). null takes
+// Mack's long way (four pieces more than the shortest). auto: the month ran out, so Mack did it.
+export function fixSlide(s,path){
+ const sl=s.slide;if(!sl)throw Error('Nothing to fix');const g=detourGrid(sl.seed),bad=new Set([...g.rock,...g.closed]);
+ if(path){let at=g.start;for(const c of path){const next=c-at===g.w||at-c===g.w||(Math.abs(c-at)===1&&Math.floor(c/g.w)===Math.floor(at/g.w));if(!next||bad.has(c))throw Error('That piece does not join the cable');at=c;}if(at!==g.end)throw Error('The cable must reach the neighborhood');}
+ const cost=detourStep(s)*(path?path.length:g.best.length+4);if(s.cash<cost)throw Error('Not enough cash for the detour');
+ const n=cloneGame(s);n.alerts.push(slideFixed(n,cost,false));return n;
+}
+// Pays for the detour and brings the neighborhood back (auto: the month ran out, so Mack laid the long way; the month's
+// running costs pay for it, so the ledger balances).
+function slideFixed(n,cost,auto){const sl=n.slide,d=n.districts.find(x=>x.id===sl.id);if(!auto)n.cash=money(n.cash-cost);n.slide=null;if(d)d.outageMonths=0;return `⛰️ ${auto?'Mack laid a long detour':'The detour cable is in'}: ${template(sl.id).name} is back online · $${cost.toLocaleString('en-US')}`;}
 export function resolveDecision(s          ,action                           )           {
   if(!s.pendingDecision||!['storm','failure'].includes(s.pendingDecision.type))throw Error('No pending repair event');
   if(!['fix','ignore','temporary'].includes(action))throw Error('Invalid repair action');
@@ -1189,7 +1263,7 @@ export function advanceMonth(s          )           {
     if(n.districts.slice(region*regionSize,(region+1)*regionSize).some(d=>d.status==='active'||d.status==='upgrading'))opex+=regionStrategyCosts[regionStrategy(n,region)]*config.operatingMultiplier;
   }
   const events         =[...pending];
-  advanceSpeedWaves(n,events,n.districts.filter(d=>d.status==='active'||d.status==='upgrading'));
+  advanceSpeedWaves(n,events,n.districts.filter(d=>d.status==='active'||d.status==='upgrading'));opex+=advanceRegionTwists(n,events);
   advanceRivalReturn(n,events,n.districts.filter(d=>d.status==='active'));
   // Routine board opportunities have a six-month response window. Expiry never
   // interrupts time. Unanswered labor shortages and downturns have consequences.

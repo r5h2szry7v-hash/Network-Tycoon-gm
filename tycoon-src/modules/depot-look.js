@@ -125,7 +125,7 @@ function dyLotView(id){
 }
 function dyLotScene(id){
  const c=rvCtx,W=rvW,H=rvH,tp=byId(id);if(!tp)return;c.setTransform(rvDpr,0,0,rvDpr,0,0);dvHY=Math.round(H*.42);dvS=H;dvInitBG();
- const look=dvLook(),tod=dyLight(),type=tp.type,lot={id,k:0,side:1},st=dvLotState(lot,look);if(!st)return;
+ const look=dvLook(id),tod=dyLight(),type=tp.type,lot={id,k:0,side:1},st=dvLotState(lot,look);if(!st)return;
  dvBgTheme=type==='mdu'||type==='business'?'town':type==='rural'?'farm':'hills';dvBgBlend=1;dvDrawSky(tod,{due:false,on:false});dvDrawBG(look);
  const gy=dvHY+6,roadY=H-24,g=dvGround[look.season]??dvGround.summer;dvFog=.06;
  const pad=type==='mdu'||type==='business'?dvPads.town:type==='rural'?(dvPads.farm[look.season]??dvPads.farm.summer):g;
