@@ -566,8 +566,8 @@ test("Network Tycoon: no story coach on the build and funding dialogs of a new S
     tourLine: /quick tour|find your way around|important parts of the map/.test(document.body.innerText)}));
   try {
     await page.click("#home-new");
-    await press(/Story Chapters/);
-    await press(/^☀ Casual/);
+    await press(/^☀ Easy/);
+    for (let i = 0; i < 3; i++) await press(/^Next/);
     await page.click("#start-game");
     await page.waitForTimeout(900);
     const gotIt = async () => { if (await page.getByRole("button", {name: /^Got it/}).filter({visible: true}).first().isVisible()) await press(/^Got it/); };
@@ -596,7 +596,8 @@ test("Network Tycoon: the road shows the goal, where to start, and which neighbo
   const press = async name => { await page.getByRole("button", {name}).filter({visible: true}).first().click(); await page.waitForTimeout(700); };
   try {
     await page.click("#home-new");
-    await press(/Story Chapters/);
+    await press(/^☀ Easy/);
+    for (let i = 0; i < 3; i++) await press(/^Next/);
     await page.click("#start-game");
     await page.waitForTimeout(900);
     if (await page.getByRole("button", {name: /^Got it/}).filter({visible: true}).first().isVisible()) await press(/^Got it/);
@@ -618,6 +619,38 @@ test("Network Tycoon: the road shows the goal, where to start, and which neighbo
     await page.click(".rv-card button.primary");
     await page.waitForTimeout(400);
     assert.match(await page.textContent(".rv-card"), /^Cedar Flats\s*Open to build/);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Network Tycoon, new town: four guided steps (difficulty, town, company, Let's roll). Back keeps the choices, the last
+// step sums them up, and every new town is a Story town.
+test("Network Tycoon: a new town is four guided steps and always starts in Story mode", async () => {
+  const {context, page, errors} = await open("/tycoon/");
+  const press = async name => { await page.getByRole("button", {name}).filter({visible: true}).first().click(); await page.waitForTimeout(400); };
+  const step = () => page.evaluate(() => [document.getElementById("setup-progress").textContent, [...document.querySelectorAll("#setup .setup-step")].filter(e => !e.classList.contains("hidden")).map(e => e.querySelector("h2").textContent).join()]);
+  try {
+    await page.click("#home-new");
+    assert.deepEqual(await step(), ["Step 1 of 4", "How tricky should it be?"]);
+    assert.equal(await page.locator("[data-scenario]").count(), 0);
+    await press(/^⚖ Harder/);
+    await press(/^Next/);
+    assert.deepEqual(await step(), ["Step 2 of 4", "Name your town"]);
+    const town = await page.textContent("#preview-city");
+    await press(/^Next/);
+    assert.deepEqual(await step(), ["Step 3 of 4", "Name your company"]);
+    await press(/^← Back/);
+    assert.equal(await page.textContent("#preview-city"), town);
+    await press(/^Next/); await press(/^Next/);
+    assert.deepEqual(await step(), ["Step 4 of 4", "Ready to roll!"]);
+    assert.equal(await page.isVisible("#setup-next"), false);
+    assert.equal(await page.textContent("#summary-city"), town);
+    assert.equal(await page.textContent("#summary-mode"), "⚖ Harder");
+    await press(/^Let’s roll/);
+    await page.waitForTimeout(800);
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("network-tycoon-prototype-v2") || "{}"));
+    assert.equal(saved.scenario ?? saved.game?.scenario, "chapters");
+    assert.equal(saved.mode ?? saved.game?.mode, "balanced");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

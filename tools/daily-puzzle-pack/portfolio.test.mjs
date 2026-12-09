@@ -8,7 +8,7 @@ import {launchBrowser, siteUrl} from "../../tests/helpers/site.mjs";
 const candidate = await siteUrl();
 const baseline = process.env.DAILY_BASELINE_URL;
 const legacy = [
-  ["/tycoon/", "#home-new", "#start-game"],
+  ["/tycoon/", "#home-new", "#setup-next"],
   ["/paws/", "#play-button", "#maze"],
   ["/flow/", "#new-game-button", "#pipe-grid"],
   ["/match/", "#home .actions .primary", "#board"],

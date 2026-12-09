@@ -30,8 +30,12 @@ async def main():
             n = await page.evaluate("()=>{let n=0;const c=document.querySelector('.nt-coach button');if(c){c.click();n++}return n}")
             tips += n; taps += n
         await tap('#home-new'); await page.wait_for_timeout(300)
-        await tap('[data-mode=casual]' if KIND == 'story' else '[data-mode=balanced]')
-        await tap('[data-scenario=chapters]' if KIND == 'story' else '[data-scenario=classic]'); await tap('#start-game'); await page.wait_for_timeout(1200)
+        if KIND == 'story':
+            await tap('[data-mode=casual]')
+            for _ in range(3): await tap('#setup-next')
+            await tap('#start-game')
+        else: await page.evaluate("()=>window.__ntNewGame('balanced','classic')")
+        await page.wait_for_timeout(1200)
         for _ in range(4):
             closed = await page.evaluate("()=>{if(!document.getElementById('modal').classList.contains('hidden')){document.getElementById('modal-close').click();return 1}return 0}")
             taps += closed; await clear_tips(); await page.wait_for_timeout(250)

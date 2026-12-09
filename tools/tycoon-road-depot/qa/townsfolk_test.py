@@ -37,7 +37,7 @@ async def main():
         await page.add_init_script("localStorage.setItem('network-tycoon-route-view-v1',JSON.stringify({speed:'quick',hintSeen:true}))")
         await page.goto(BASE + '/tycoon/', wait_until='load'); await page.wait_for_timeout(1200)
         await page.evaluate("()=>localStorage.removeItem('network-tycoon-prototype-v2')"); await page.reload(); await page.wait_for_timeout(1200)
-        await page.click('#home-new'); await page.wait_for_timeout(400); await page.click('[data-mode=casual]'); await page.click('[data-scenario=chapters]'); await page.click('#start-game'); await page.wait_for_timeout(1500)
+        await page.click('#home-new'); await page.wait_for_timeout(400); await page.click('[data-mode=casual]'); [await page.click('#setup-next') for _ in range(3)]; await page.click('#start-game'); await page.wait_for_timeout(1500)
         for _ in range(3): await page.evaluate(CLOSE); await page.evaluate("()=>document.querySelector('.nt-coach button')?.click()"); await page.wait_for_timeout(250)
         await page.evaluate("()=>document.querySelector('[data-rv-depot]').click()"); await page.wait_for_timeout(500)
         await page.evaluate("()=>document.querySelector('.nt-coach button')?.click()")

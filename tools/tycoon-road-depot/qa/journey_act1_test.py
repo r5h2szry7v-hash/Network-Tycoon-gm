@@ -18,7 +18,7 @@ async def main():
         await page.add_init_script("localStorage.setItem('network-tycoon-route-view-v1',JSON.stringify({hintSeen:true,speed:'quick',journey:true}))")
         await page.goto(BASE + '/tycoon/', wait_until='load'); await page.wait_for_timeout(1200)
         tip = "()=>{const c=document.querySelector('.nt-coach button');if(c){c.click();return 1}return 0}"
-        await page.click('#home-new'); await page.wait_for_timeout(300); await page.click('[data-mode=casual]'); await page.click('[data-scenario=chapters]'); await page.click('#start-game'); await page.wait_for_timeout(1200)
+        await page.click('#home-new'); await page.wait_for_timeout(300); await page.click('[data-mode=casual]'); [await page.click('#setup-next') for _ in range(3)]; await page.click('#start-game'); await page.wait_for_timeout(1200)
         for _ in range(4):
             await page.evaluate("()=>{if(!document.getElementById('modal').classList.contains('hidden'))document.getElementById('modal-close').click()}"); await page.evaluate(tip); await page.wait_for_timeout(250)
         # Drive until Rosa's stop opens.

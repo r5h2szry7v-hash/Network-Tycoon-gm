@@ -72,7 +72,7 @@ async def main():
         await page.add_init_script("localStorage.setItem('network-tycoon-route-view-v1',JSON.stringify({speed:'quick',hintSeen:true,lastSeen:Date.now()-9e7}))")
         await page.goto(BASE + '/tycoon/'); await page.wait_for_timeout(1000)
         await page.evaluate("()=>localStorage.removeItem('network-tycoon-prototype-v2')"); await page.reload(); await page.wait_for_timeout(1000)
-        await page.click('#home-new'); await page.wait_for_timeout(300); await page.click('[data-mode=balanced]'); await page.click('[data-scenario=classic]'); await page.click('#start-game'); await page.wait_for_timeout(1500)
+        await page.click('#home-new'); await page.wait_for_timeout(300); await page.evaluate("()=>window.__ntNewGame('balanced','classic')"); await page.wait_for_timeout(1500)
         r = await page.evaluate(RC); print('new town: recap', r, '| console', logs or 'clean'); ok &= r is None and not logs
         await b.close()
     print('recap', 'ok' if ok else 'FAIL')

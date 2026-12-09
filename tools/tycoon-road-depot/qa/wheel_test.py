@@ -1,4 +1,4 @@
-"""New town setup: every name picker (city first/second word, company first/second word, logo) can reach every choice.
+"""New town setup (steps 2 and 3): every name picker (city first/second word, company first/second word, logo) can reach every choice.
 For each wheel at phone size (390x844) and desktop size (1280x900): scroll with the mouse wheel to the very bottom,
 then back to the top, then tap a row and use the arrow keys. The highlighted choice, the preview name and the
 centered row must agree, and the last choice must be reachable.
@@ -29,6 +29,10 @@ async def run(p, size, shots):
     await page.click('#home-new'); await page.wait_for_timeout(500)
     ok = True
     for wid in WHEELS:
+        # the setup is four steps: press Next until this wheel's step shows
+        for _ in range(3):
+            if await page.evaluate("id=>!!document.getElementById(id).offsetParent", wid): break
+            await page.click('#setup-next'); await page.wait_for_timeout(400)
         await page.evaluate("id=>document.getElementById(id).scrollIntoView({block:'center'})", wid); await page.wait_for_timeout(200)
         await scroll_to(page, wid, 1); bottom = await page.evaluate(STATE, wid)
         if shots and wid == 'first-wheel': await page.screenshot(path=f'{SHOTS}/wheel-{size[0]}-bottom.png')

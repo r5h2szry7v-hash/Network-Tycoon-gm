@@ -23,7 +23,7 @@ async function closeRescueTutorial(page) {
 const PAGES = [
   {route: "/", ready: ".games a[href='/paws/']", save: null},
   {route: "/daily/", ready: "[data-game=match]", save: null},
-  {route: "/tycoon/", start: ["#home-new", "#start-game"], ready: "#map, .map, canvas, #board",
+  {route: "/tycoon/", start: ["#home-new", "#setup-next", "#setup-next", "#setup-next", "#start-game"], ready: "#map, .map, canvas, #board",
     save: "network-tycoon-prototype-v2"},
   {route: "/paws/", start: ["#play-button"], ready: "#maze", save: "pawprintPursuit"},
   {route: "/flow/", start: ["#new-game-button"], ready: "#pipe-grid", save: "greatFlowExpedition"},
