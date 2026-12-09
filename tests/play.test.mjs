@@ -841,7 +841,7 @@ test("Tinker Factory: a fuse built with a ramp where the level's switch was stil
   const alt = TinkerQA.fuseSwitchAsRamp(22);
   assert.ok(alt, "level 22 has a switch on its fuse");
   const {[alt.at]: swapped, ...rest} = alt.layout;
-  const save = {schemaVersion: 9, puzzleGenerationVersion: 6, levelIndex: alt.levelIndex, solved: [...Array(alt.levelIndex).keys()], layouts: {[alt.levelIndex]: rest},
+  const save = {schemaVersion: 9, puzzleGenerationVersion: 7, levelIndex: alt.levelIndex, solved: [...Array(alt.levelIndex).keys()], layouts: {[alt.levelIndex]: rest},
     hintCredits: 0, bolts: 0, seenMechanics: ["star", "splitter", "twoBulbs", "gear", "fuseFirst"]};
   const {context, page, errors} = await openTinker(save);
   try {
@@ -863,6 +863,33 @@ test("Tinker Factory: a placed spring doesn't turn, and says why", async () => {
     const shown = await page.evaluate(() => ({status: document.getElementById("status").textContent,
       turn: document.querySelector('.cell[data-index="12"] .part-orientation').style.transform}));
     assert.deepEqual(shown, {status: "Springs always jump left or right, so they don't turn. Point the route at it from the side.", turn: "rotate(0deg)"});
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Tinker Factory: a flip switch needs its loop, then the machine works", {timeout: 60000}, async () => {
+  const flip = TinkerQA.flipLoopParts(101);
+  assert.ok(flip && flip.loop.length === 2, "level 101 has a flip switch and a two-ramp loop");
+  const layout = {...flip.layout};
+  for (const part of flip.loop) delete layout[part.index];
+  const save = {schemaVersion: 9, puzzleGenerationVersion: 7, levelIndex: flip.levelIndex, solved: [...Array(flip.levelIndex).keys()], layouts: {[flip.levelIndex]: layout},
+    hintCredits: 0, bolts: 0, workshopRewardsClaimed: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], seenMechanics: ["star", "splitter", "twoBulbs", "gear", "fuseFirst", "bolted", "tunnel", "bridge", "gate"]};
+  const {context, page, errors} = await openTinker(save);
+  try {
+    const shown = await page.evaluate(i => ({seen: JSON.parse(localStorage.getItem("tinkerFactory")).seenMechanics.includes("flip"),
+      label: document.querySelector(`.cell[data-index="${i}"]`).getAttribute("aria-label")}), flip.flip);
+    assert.ok(shown.seen, "the flip switch intro card was shown");
+    assert.match(shown.label, /Flip switch, arrow points (up|down|left|right), bolted down/);
+    await page.click("#run-button");
+    await page.waitForFunction(() => !document.querySelector(".machine-running"), null, {timeout: 25000});
+    assert.equal(await page.isVisible("#win-modal:not([hidden])"), false, "without the loop the marble can't reach the bell");
+    for (const part of flip.loop) {
+      if (await page.locator(`.part[data-part="ramp"][aria-pressed="false"]`).count()) await page.click(`.part[data-part="ramp"]`); // stays picked after the first ramp
+      await page.click(`.cell[data-index="${part.index}"]`);
+      for (let turn = 0; turn < part.rotation; turn++) { await page.click(`.cell[data-index="${part.index}"]`); await page.waitForTimeout(80); }
+    }
+    await page.click("#run-button");
+    await page.waitForSelector("#win-modal:not([hidden])", {timeout: 25000});
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

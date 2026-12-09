@@ -19,7 +19,7 @@ def own_layout(p, drop=()):
     fixed = {x['index'] for x in p.get('fixedParts') or []}
     return {str(x['index']): {'type': x['type'], 'rotation': x['rotation']} for x in p['solution'] if x['index'] not in fixed and x['index'] not in drop}
 def save_at(level, **extra):
-    s = {'schemaVersion': 9, 'puzzleGenerationVersion': 6, 'levelIndex': level - 1, 'solved': list(range(level - 1)), 'layouts': {}, 'hintCredits': 0, 'bolts': 40,
+    s = {'schemaVersion': 9, 'puzzleGenerationVersion': 7, 'levelIndex': level - 1, 'solved': list(range(level - 1)), 'layouts': {}, 'hintCredits': 0, 'bolts': 40,
          'workshopRewardsClaimed': list(range(1, (level - 1) // 10 + 1)), 'seenMechanics': SEEN, 'endlessSetsCleared': 0, 'levelRuns': 0}
     s.update(extra); return s
 async def open_with(ctx, save, logs, dark=False):
@@ -95,13 +95,13 @@ async def main():
         await page.click('#win-close') if await page.is_visible('#win-close') else None
         await page.click('#workshops-button'); await page.wait_for_timeout(300)
         meta = await page.evaluate("()=>[...document.querySelectorAll('.workshop-card')].map(c=>c.querySelector('.workshop-name').textContent)")
-        check('workshops 9-20 have their names', meta[8].endswith('Crossroads') and meta[9].endswith('Gatehouse') and meta[10].endswith('Clockwork') and meta[19].endswith('Master Machine'), str(meta[8:20]))
+        check('workshops 9-21 have their names', meta[8].endswith('Crossroads') and meta[9].endswith('Gatehouse') and meta[10].endswith('Flip Works') and meta[11].endswith('Clockwork') and meta[20].endswith('Master Machine'), str(meta[8:21]))
         await page.close()
         # 7. A generation-5 save on level 85.
         old = save_at(85, puzzleGenerationVersion=5, layouts={'84': {'3': {'type': 'belt', 'rotation': 0}}, '70': {'2': {'type': 'belt', 'rotation': 0}}}, hintStepByLevel={'70': 1, '84': 2})
         page = await open_with(ctx, old, logs)
         s = await page.evaluate(SAVE); keys = sorted(k for k, v in s['layouts'].items() if v)
-        check('generation-5 save: level 85 layout cleared, level 71 kept', keys == ['70'] and s['hintStepByLevel'] == {'70': 1} and s['puzzleGenerationVersion'] == 6 and len(s['solved']) == 84, f'layouts {keys} hints {s["hintStepByLevel"]}')
+        check('generation-5 save: level 85 layout cleared, level 71 kept', keys == ['70'] and s['hintStepByLevel'] == {'70': 1} and s['puzzleGenerationVersion'] == 7 and len(s['solved']) == 84, f'layouts {keys} hints {s["hintStepByLevel"]}')
         await page.close()
         # 8. Screenshots, Endless name, tap sizes.
         for level in SHOW:

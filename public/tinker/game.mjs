@@ -30,6 +30,12 @@ const PARTS = {
   bridge: {
     name: "Bridge", capability: "Two straight paths cross here. The marble or fuse goes straight across, and a route can cross it again the other way.", symbol: '<svg class="part-icon" viewBox="0 0 40 40" aria-hidden="true"><rect x="15" y="3" width="10" height="34" rx="4" fill="#9fb7c9" stroke="#4d6a80" stroke-width="2.2"/><rect x="3" y="14" width="34" height="12" rx="5" fill="#e3c28a" stroke="#8a6a35" stroke-width="2.4"/><path d="M9 20h22" stroke="#8a6a35" stroke-width="2" stroke-dasharray="3 3"/></svg>',
     ports: ["N", "E", "S", "W"]
+  },
+  // Always bolted down in generated levels. Ports: the stem (W) and two arms (N, S); rotation 0-3 turns it, 4-7 is the
+  // same turn with the arrow starting on the other arm.
+  flip: {
+    name: "Flip switch", capability: "The marble goes the way the arrow points, then the arrow flips to the other side. Coming in from an arm, the marble leaves by the stem, and the arrow still flips. Fuses can't pass it.", symbol: '<svg class="part-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 20h16M20 36V4" fill="none" stroke="#6f5f9e" stroke-width="5" stroke-linecap="round"/><path class="flip-arrow" d="M20 20V5m-7 7 7-8 7 8" fill="none" stroke="#e0703f" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="20" r="5" fill="#ffe08d" stroke="#755d2d" stroke-width="2"/></svg>',
+    ports: ["W", "N", "S"]
   }
 };
 document.querySelectorAll("[data-tutorial-part-icon]").forEach(node => {
@@ -75,7 +81,7 @@ const STORE_OFFERS = {
 const BOLTS_PER_FIRST_WIN = 5;
 const WORKSHOP_SIZE = 10;
 const WORKSHOP_BOLTS = 15;
-// Levels 1-200 in workshops of ten; past level 200 the Endless sets reuse the master themes (THEMES).
+// Levels 1-210 in workshops of ten; past level 210 the Endless sets reuse the themes (THEMES), Flip Works included.
 const WORKSHOPS = [
   { name: "Starter Bench", blurb: "Belts, springs, ramps and switches" },
   { name: "Checkpoint Yard", blurb: "Stars to pass and part limits" },
@@ -87,6 +93,7 @@ const WORKSHOPS = [
   { name: "Tunnel Yard", blurb: "Tunnels pop the marble out elsewhere" },
   { name: "Crossroads", blurb: "Bridges let routes cross" },
   { name: "Gatehouse", blurb: "Buttons open gates" },
+  { name: "Flip Works", blurb: "Flip switches send the marble round" },
   { name: "Clockwork", blurb: "Gears and tunnels" },
   { name: "Power Plant", blurb: "Two bulbs and gates" },
   { name: "Spring Garden", blurb: "Springs and bridges" },
@@ -116,7 +123,8 @@ const MECHANIC_INTROS = {
   bolted: { from: 60, icon: "🔩", title: "New: bolted-down parts", lines: ["Some parts are already on the board, bolted in place.", "You can't move or turn them, so fit your parts to the way they point."] },
   tunnel: { from: 70, icon: "● ●", title: "New: tunnels", lines: ["A marble rolling into a tunnel pops out of the matching tunnel.", "It keeps heading the same way. Tunnels can't hold parts."] },
   bridge: { from: 80, title: "New part: the bridge", lines: ["A bridge lets two paths cross. The marble or fuse goes straight across.", "A route can cross the same bridge again the other way."] },
-  gate: { from: 90, icon: "🚧", title: "New: buttons and gates", lines: ["A gate stays shut until its button is pressed.", "Roll the marble over the button first, or send the fuse across it. The button needs a part on it."] }
+  gate: { from: 90, icon: "🚧", title: "New: buttons and gates", lines: ["A gate stays shut until its button is pressed.", "Roll the marble over the button first, or send the fuse across it. The button needs a part on it."] },
+  flip: { from: 100, title: "New part: the flip switch", lines: ["The marble goes the way the arrow points. Then the arrow flips to the other side.", "This one starts pointing the wrong way. Loop the marble round once, and the second time it goes on to the bell.", "Flip switches come bolted down. Fuses can't pass them."] }
 };
 const MEDAL_SYMBOL = "⚙";
 const DIRS = ["E", "S", "W", "N"];
@@ -197,12 +205,12 @@ try {
     levelRuns = Number.isInteger(save.levelRuns) ? Math.max(0, Math.min(9999, save.levelRuns)) : 0;
     badgesByLevel = save.badgesByLevel && typeof save.badgesByLevel === "object" ? Object.fromEntries(Object.entries(save.badgesByLevel).filter(([key, value]) => Number.isInteger(Number(key)) && Number(key) >= 0 && value === true)) : {};
     markSolvedMechanicsSeen = !(save.schemaVersion >= 9) || !Array.isArray(save.seenMechanics);
-    saveNeedsUpgrade = (save.puzzleGenerationVersion || 1) < 6 || save.schemaVersion !== 9;
+    saveNeedsUpgrade = (save.puzzleGenerationVersion || 1) < 7 || save.schemaVersion !== 9;
     levelIndex = Math.max(0, save.levelIndex);
     placements = Array(gridSizeForLevel(levelIndex) ** 2).fill(null);
     solved = Array.isArray(save.solved) ? save.solved.filter(n => Number.isInteger(n) && n >= 0) : [];
     const saved = save.layouts && save.layouts[levelIndex];
-    const generation = save.puzzleGenerationVersion || 1, staleGeneratedLayout = (generation < 2 && levelIndex >= 20) || (generation < 3 && (levelIndex === 2 || levelIndex >= 20)) || (generation < 4 && levelIndex >= LEVELS.length) || (generation < 5 && levelIndex >= 60) || (generation < 6 && levelIndex >= 80);
+    const generation = save.puzzleGenerationVersion || 1, staleGeneratedLayout = (generation < 2 && levelIndex >= 20) || (generation < 3 && (levelIndex === 2 || levelIndex >= 20)) || (generation < 4 && levelIndex >= LEVELS.length) || (generation < 5 && levelIndex >= 60) || (generation < 6 && levelIndex >= 80) || (generation < 7 && levelIndex >= 100);
     const activeLayout = staleGeneratedLayout ? null : (save.schemaVersion < 4 ? migrateLegacyLayout(saved, gridSizeForLevel(levelIndex)) : saved);
     if (activeLayout && typeof activeLayout === "object") {
       for (const [key, tile] of Object.entries(activeLayout)) {
@@ -234,6 +242,11 @@ try {
       // Generation 6 redesigned levels 81 onward (bridges, gates, master workshops).
       for (const key of Object.keys(layouts)) if (Number(key) >= 80) delete layouts[key];
       hintStepByLevel = Object.fromEntries(Object.entries(hintStepByLevel).filter(([key]) => Number(key) < 80));
+    }
+    if ((save.puzzleGenerationVersion || 1) < 7) {
+      // Generation 7 added Flip Works as workshop 11, so levels 101 onward moved.
+      for (const key of Object.keys(layouts)) if (Number(key) >= 100) delete layouts[key];
+      hintStepByLevel = Object.fromEntries(Object.entries(hintStepByLevel).filter(([key]) => Number(key) < 100));
     }
     if ((save.puzzleGenerationVersion || 1) < 5) {
       // Generation 5 redesigned levels 61 onward (bolted parts, tunnels, new mixes).
@@ -271,7 +284,7 @@ function saveGame() {
   placements.forEach((tile, index) => { if (tile && !tile.fixed) layout[index] = { type: tile.type, rotation: tile.rotation }; });
   layouts[levelIndex] = layout;
   try {
-    localStorage.setItem(saveKey, JSON.stringify({ schemaVersion: 9, puzzleGenerationVersion: 6, levelIndex, solved, layouts, hintCredits, hintStepByLevel, bolts, purchasedByLevel, purchasedQuantityByLevel, bestMedalsByLevel, soundEnabled, workshopRewardsClaimed, seenMechanics, endlessSetsCleared, levelRuns, badgesByLevel }));
+    localStorage.setItem(saveKey, JSON.stringify({ schemaVersion: 9, puzzleGenerationVersion: 7, levelIndex, solved, layouts, hintCredits, hintStepByLevel, bolts, purchasedByLevel, purchasedQuantityByLevel, bestMedalsByLevel, soundEnabled, workshopRewardsClaimed, seenMechanics, endlessSetsCleared, levelRuns, badgesByLevel }));
   } catch {}
 }
 // Workshops finished before workshops existed pay out once; saved when the player opens the board.
@@ -336,10 +349,13 @@ const PATTERNS = {
   loopBridge: { base: ["route", "longHaul", "sideBranch"], loop: true },
   bridgeFuse: { base: ["sideBranch", "longBranch", "starThenBulb"], lessonBase: "sideBranch", crossFuse: true },
   marbleGate: { base: ["route", "longHaul", "sideBranch", "springHop"], gate: "marble" },
+  flipLoop: { base: ["route", "longHaul", "sideBranch", "springHop"], lessonBase: "route", flip: true },
   fuseGate: { base: ["sideBranch", "longBranch"], lessonBase: "sideBranch", gate: "fuse", fuseFirst: true }
 };
-// Master workshops 11-20 each mix two or three ideas; the Endless sets past level 200 reuse these themes.
+// Workshop 11 teaches the flip switch; master workshops 12-21 each mix two or three ideas. The Endless sets past level 210
+// reuse all of these themes.
 const THEMES = [
+  { name: "Flip Works", patterns: ["flipLoop", "flipLoop@longHaul", "flipLoop@sideBranch", "flipLoop@springHop", "flipLoop@route"], opener: "flipLoop", big: "flipLoop@sideBranch" },
   { name: "Clockwork", patterns: ["gearJog", "gearSignal", "tunnelShortcut@gearJog", "tunnelDecoy@gearSignal", "tunnelShortcut"], opener: "gearJog", big: "tunnelDecoy@gearSignal" },
   { name: "Power Plant", patterns: ["twoBulbs", "fuseGate", "marbleGate@twoBulbs", "fuseGate@twoBulbs", "sideBranch"], opener: "sideBranch", big: "fuseGate@twoBulbs" },
   { name: "Spring Garden", patterns: ["springHop", "springFuse", "loopBridge@springHop", "bridgeFuse", "loopBridge"], opener: "springHop", big: "bridgeFuse" },
@@ -349,9 +365,9 @@ const THEMES = [
   { name: "Junk Yard", patterns: ["oldMachine", "tunnelShortcut", "oldMachine@starThenBulb", "tunnelDecoy", "repairGaps"], opener: "repairGaps", big: "oldMachine@starThenBulb" },
   { name: "Tangle Works", patterns: ["loopBridge", "bridgeFuse", "tunnelShortcut@loopBridge", "tunnelDecoy", "longHaul"], opener: "loopBridge", big: "tunnelShortcut@loopBridge" },
   { name: "Grand Repair", patterns: ["repairGaps@twoBulbs", "oldMachine", "marbleGate@repairGaps", "fuseGate", "twoBulbs"], opener: "repairGaps", big: "marbleGate@repairGaps" },
-  { name: "Master Machine", patterns: ["longHaul", "twoBulbs", "springFuse", "gearSignal", "fuseFirst", "oldMachine", "tunnelDecoy", "bridgeFuse", "marbleGate@loopBridge", "fuseGate"], opener: "route", big: "fuseGate@twoBulbs" }
+  { name: "Master Machine", patterns: ["longHaul", "twoBulbs", "springFuse", "gearSignal", "fuseFirst", "oldMachine", "tunnelDecoy", "bridgeFuse", "marbleGate@loopBridge", "fuseGate", "flipLoop@sideBranch"], opener: "route", big: "fuseGate@twoBulbs" }
 ];
-function themeFor(w) { return w < 20 ? THEMES[w - 10] : THEMES[Math.floor(seededRandom(0xE4D1E55 + w * 31)() * THEMES.length)]; }
+function themeFor(w) { return w < 21 ? THEMES[w - 10] : THEMES[Math.floor(seededRandom(0xE4D1E55 + w * 31)() * THEMES.length)]; }
 function workshopPatterns(w) {
   const random = seededRandom(0x5EED5 + w * 977);
   const pools = [["route", "springHop", "longHaul"], ["route", "springHop", "longHaul"],
@@ -475,6 +491,7 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
   const turns = [Math.max(pattern.gears ? 2 : 0, spec.turns[0] + (pattern.extraTurns || 0)), spec.turns[1] + (pattern.extraTurns || 0) + relax];
   if (pattern.tunnels) marbleTarget += 3; // a tunnel skips a stretch of the route
   if (pattern.loop) marbleTarget = Math.max(size, marbleTarget - 3); // the loop adds three squares
+  if (pattern.flip) marbleTarget = Math.max(size, marbleTarget - 1); // the flip loop adds two squares; the flip switch is bolted
   if (turns[0] >= 1) marbleTarget = Math.max(marbleTarget, size + 1);
   // The bell row must be reachable in the route length; a straight row cannot hold any turns.
   const reach = Math.max(0, marbleTarget + 1 - size), startRow = Math.floor(random() * size);
@@ -539,6 +556,32 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
     marble.splice(i + 1, 0, a, b, c, { row: x.row, col: x.col, again: true });
     loopStar = keyAt(b);
   }
+  // A flip switch, bolted at a corner of the route, first points the marble off the route into a two-ramp loop. The loop
+  // brings it back through a switch the square before, into the flip switch again, which has flipped to point on.
+  let flipAt = null, flipOff = null;
+  if (pattern.flip) {
+    const used = new Set(marble.map(keyAt)), spots = [];
+    const plain = cell => !cell.mouth && !cell.spring && !cell.landing && !cell.loop && !cell.bridge && !cell.again;
+    const inside = c => c.row >= 0 && c.row < size && c.col >= 0 && c.col < size;
+    const step = (c, d) => ({ row: c.row + VECTORS[d][0], col: c.col + VECTORS[d][1] });
+    for (let i = 1; i < marble.length - 1; i++) {
+      const x = marble[i - 1], f = marble[i], next = marble[i + 1];
+      if (!plain(x) || !plain(f) || !plain(next) || (i >= 2 && !plain(marble[i - 2]))) continue;
+      const d = directionBetween(x, f), b = directionBetween(f, next), into = i === 1 ? "E" : directionBetween(marble[i - 2], x);
+      if (!d || !b || d === b || into !== d) continue;
+      const a = opposite(b), l1 = step(f, a), l2 = step(x, a);
+      if (![l1, l2].every(inside) || [l1, l2].some(cell => used.has(keyAt(cell)) || forcedWalls.has(keyAt(cell)))) continue;
+      const touching = cell => DIRS.some(dir => { const n = step(cell, dir); return inside(n) && used.has(keyAt(n)) && keyAt(n) !== keyAt(x) && keyAt(n) !== keyAt(f); });
+      if ([l1, l2].some(touching)) continue;
+      spots.push({ i, d, a, l1, l2 });
+    }
+    if (!spots.length) return null;
+    const { i, d, a, l1, l2 } = spots[Math.floor(random() * spots.length)];
+    const x = marble[i - 1], f = marble[i];
+    x.flipJunction = { d, a }; f.flip = { d, a }; l1.flipLoop = l2.flipLoop = true;
+    marble.splice(i + 1, 0, l1, l2, { row: x.row, col: x.col, again: true }, { row: f.row, col: f.col, again: true });
+    flipAt = keyAt(f); flipOff = [keyAt(l1), keyAt(l2), keyAt(x)];
+  }
   const marbleKeys = new Set(marble.map(keyAt));
   const incomingAt = i => {
     if (i === 0) return "E";
@@ -555,7 +598,7 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
   for (const fuseSpec of fuseSpecs) {
     const candidates = [];
     marble.forEach((cell, i) => {
-      if (i === 0 || i === marble.length - 1 || cell.spring || cell.landing || cell.mouth || cell.loop || cell.bridge || cell.again || marble[i + 1]?.landing || marble[i + 1]?.again) return;
+      if (i === 0 || i === marble.length - 1 || cell.spring || cell.landing || cell.mouth || cell.loop || cell.bridge || cell.again || cell.flipJunction || cell.flip || cell.flipLoop || marble[i + 1]?.landing || marble[i + 1]?.again) return;
       const into = incomingAt(i), out = outgoingAt(i);
       if (into !== out || fuses.some(f => Math.abs(f.at - i) < 2)) return;
       for (const side of [rotate(into, 1), rotate(into, 3)]) candidates.push({ i, side });
@@ -572,7 +615,7 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
         const inside = c => c.row >= 0 && c.row < size && c.col >= 0 && c.col < size;
         // This fuse has to come close to the marble route to cross it, so it may run beside it.
         const free = key => !marbleKeys.has(key) && !forcedWalls.has(key) && !fuses.some(f => f.keys.has(key) || f.near.has(key));
-        const crossings = shuffleWith(marble.map((cell, i) => i).filter(i => i > 0 && i < marble.length - 1 && Math.abs(i - choice.i) >= 2 && !marble[i].mouth && !marble[i].spring && !marble[i].landing && !marble[i].loop && !marble[i].bridge && !marble[i].again && !marble[i + 1]?.again && incomingAt(i) === outgoingAt(i)), random).slice(0, 6);
+        const crossings = shuffleWith(marble.map((cell, i) => i).filter(i => i > 0 && i < marble.length - 1 && Math.abs(i - choice.i) >= 2 && !marble[i].flipJunction && !marble[i].flip && !marble[i].flipLoop && !marble[i].mouth && !marble[i].spring && !marble[i].landing && !marble[i].loop && !marble[i].bridge && !marble[i].again && !marble[i + 1]?.again && incomingAt(i) === outgoingAt(i)), random).slice(0, 6);
         for (const ci of crossings) {
           const x = marble[ci], axis = incomingAt(ci);
           for (const e of shuffleWith([rotate(axis, 1), rotate(axis, 3)], random)) {
@@ -629,6 +672,9 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
     partAt[i] = solution.length;
     if (cell.mouth || cell.again) return; // tunnel mouths hold no part; a loop crosses its bridge a second time
     if (cell.bridge) { addPart(cell, "bridge", 0); return; }
+    if (cell.flipJunction) { const { d, a } = cell.flipJunction; addPart(cell, "switch", [0, 1, 2, 3].find(r => [opposite(d), d, a].every(p => PARTS.switch.ports.map(q => rotate(q, r)).includes(p)))); return; }
+    if (cell.flip) { const { d, a } = cell.flip, r = [0, 1, 2, 3].find(t => rotate("W", t) === opposite(d)); addPart(cell, "flip", rotate("N", r) === a ? r : r + 4); return; }
+    if (cell.flipLoop) { addPart(cell, "ramp", rotationFor("ramp", opposite(incomingAt(i)), outgoingAt(i))); return; }
     const into = incomingAt(i), out = outgoingAt(i), fuse = fuses.find(f => f.at === i);
     if (fuse) { addPart(cell, "splitter", [0, 1, 2, 3].find(r => { const ports = PARTS.splitter.ports.map(d => rotate(d, r)); return ports.includes(opposite(into)) && ports.includes(out) && ports.includes(fuse.side); })); return; }
     if (cell.spring) { addPart(cell, "spring", 0); return; }
@@ -678,12 +724,13 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
     }
     if (solution.length - bolted.size < 3) return null;
   }
+  if (flipAt != null) bolted.add(flipAt); // the flip switch is always bolted in place
   // Buttons and gates: a gate on the marble route stays shut until its button is pressed, by the marble earlier on
   // its route or by a fuse launched from a splitter before the gate.
   const gates = [];
   if (pattern.gate) {
     const partType = i => solution.find(p => p.index === keyAt(marble[i]))?.type;
-    const plain = i => i > 0 && i < marble.length - 1 && !marble[i].mouth && !marble[i].again && !marble[i].bridge && !marble[i].loop && partType(i) !== "splitter" && !bolted.has(keyAt(marble[i]));
+    const plain = i => i > 0 && i < marble.length - 1 && !marble[i].mouth && !marble[i].again && !marble[i].flipJunction && !marble[i].flip && !marble[i].flipLoop && !marble[i].bridge && !marble[i].loop && partType(i) !== "splitter" && !bolted.has(keyAt(marble[i]));
     if (pattern.gate === "marble") {
       const options = [];
       for (let b = 1; b < marble.length; b++) for (let g = b + 3; g < marble.length - 1; g++) if (plain(b) && plain(g)) options.push([b, g]);
@@ -700,7 +747,7 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
   const gateCells = new Set(gates.flatMap(g => [g.gate, g.button]));
   // Starred checkpoints spread along the marble route (before the first splitter for "stars, then a spark").
   const starCount = spec.stars[0] + Math.floor(random() * (spec.stars[1] - spec.stars[0] + 1));
-  const starPool = marble.map((cell, i) => i).filter(i => i > 0 && i < marble.length - 1 && !marble[i].mouth && !marble[i].again && !marble[i].bridge && keyAt(marble[i]) !== loopStar && !gateCells.has(keyAt(marble[i])) && !bolted.has(keyAt(marble[i])) && solution.find(p => p.index === keyAt(marble[i]))?.type !== "splitter" && solution.find(p => p.index === keyAt(marble[i]))?.type !== "gear" && (!pattern.starsFirst || !fuses.length || i < fuses[0].at));
+  const starPool = marble.map((cell, i) => i).filter(i => i > 0 && i < marble.length - 1 && !marble[i].mouth && !marble[i].again && !marble[i].flip && !marble[i].flipLoop && !marble[i].bridge && keyAt(marble[i]) !== loopStar && !gateCells.has(keyAt(marble[i])) && !bolted.has(keyAt(marble[i])) && solution.find(p => p.index === keyAt(marble[i]))?.type !== "splitter" && solution.find(p => p.index === keyAt(marble[i]))?.type !== "gear" && (!pattern.starsFirst || !fuses.length || i < fuses[0].at));
   if (starPool.length < starCount) return null;
   const targets = Array.from({ length: starCount }, (_, s) => starPool[Math.min(starPool.length - 1, Math.floor((s + .5 + (random() - .5) * .5) * starPool.length / starCount))])
     .filter((v, i, list) => list.indexOf(v) === i).map(i => keyAt(marble[i]));
@@ -756,7 +803,7 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
       for (let s = 0; s + 1 < stops.length; s++) { const leg = fewestCells(size, stops[s], stops[s + 1], open, marbleHops, mouthPair); if (!leg) { total = Infinity; break; } total += leg.filter(key => !mouthPair.has(key)).length - (s ? 1 : 0); cells = cells.concat(leg); }
       if (total < bestLength) { bestLength = total; bestCells = cells; }
     }
-    if (bestLength < marble.filter(cell => !cell.mouth && !cell.again).length) shortcut = bestCells;
+    if (bestLength < marble.filter(cell => !cell.mouth && !cell.again && !cell.flipLoop).length) shortcut = bestCells; // the flip loop is a detour on purpose
     if (!shortcut) for (const fuse of fuses) {
       const own = new Set(fuse.cells.map(keyAt));
       const fuseOpen = key => !walls.has(key) && !bulbs.includes(key) && (own.has(key) || (!marbleKeys.has(key) && !fuseKeys.has(key))) && !junkKeys.has(key);
@@ -782,6 +829,17 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
     if (!blockable.length || guard >= 30) return null;
     walls.add(blockable[Math.floor(random() * blockable.length)]);
   }
+  // Every way to the bell must go through the flip switch, and the square its arrow first points to must lead only
+  // round the loop, so the loop can't be skipped.
+  if (flipAt != null) for (let guard = 0; ; guard++) {
+    const [l1, l2, x] = flipOff, cellOf = key => ({ row: Math.floor(key / size), col: key % size });
+    const around = fewestCells(size, startCell, endCell, key => open(key) && key !== flipAt, marbleHops, mouthPair)
+      || fewestCells(size, cellOf(l1), endCell, key => open(key) && key !== flipAt && key !== l2 && key !== x, marbleHops, mouthPair);
+    if (!around) break;
+    const blockable = around.filter(key => !protectedCells.has(key) && !walls.has(key));
+    if (!blockable.length || guard >= 30) return null;
+    walls.add(blockable[Math.floor(random() * blockable.length)]);
+  }
   const wallTarget = spec.walls[0] + Math.floor(random() * (spec.walls[1] - spec.walls[0] + 1));
   const free = shuffleWith(Array.from({ length: size * size }, (_, i) => i).filter(i => !protectedCells.has(i) && !walls.has(i)), random);
   while (walls.size < Math.min(wallTarget, 20) && free.length) walls.add(free.pop());
@@ -791,7 +849,7 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
   if (sizeOfMachine < partsRange[0] || sizeOfMachine > partsRange[1]) return null;
   // Words for the player.
   const w = spec.w, role = spec.role, bulbsCount = fuses.length;
-  const teachTitles = { 1: "Pass the star", 2: "Meet the splitter", 3: "Two bulbs at once", 4: "A pair of gears", 5: "The fuse goes first", 6: "Finish the machine", 7: "Through the tunnel", 8: "Over the bridge", 9: "Press the button" };
+  const teachTitles = { 1: "Pass the star", 2: "Meet the splitter", 3: "Two bulbs at once", 4: "A pair of gears", 5: "The fuse goes first", 6: "Finish the machine", 7: "Through the tunnel", 8: "Over the bridge", 9: "Press the button", 10: "Meet the flip switch" };
   const titles = {
     route: ["Wind through the workshop", "Route around the clutter", "Find the open lane", "Thread the workbench"], springHop: ["Hop the gap", "Spring over the crate", "Bounce across"],
     longHaul: ["The long way round", "Snake through the shop", "Twists and turns"], sideBranch: ["Light the little bulb", "A fuse on the side", "Split and shine"],
@@ -801,7 +859,8 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
     repairGaps: ["Fill the gaps", "Patch the machine", "Missing pieces"], oldMachine: ["Around the old machine", "Mind the old parts", "Workshop leftovers"],
     tunnelShortcut: ["Under the clutter", "Pop out the other side", "Tunnel trick"], tunnelDecoy: ["Pick the right tunnel", "Two tunnels, one way", "Tunnel puzzle"],
     loopBridge: ["Loop the loop", "Cross your own path", "Round and over"], bridgeFuse: ["Over and under", "Cross the fuse", "Bridge the gap"],
-    marbleGate: ["Button first", "Open the gate", "Press and pass"], fuseGate: ["Spark the gate", "The fuse opens the way", "Gatekeeper"]
+    marbleGate: ["Button first", "Open the gate", "Press and pass"], fuseGate: ["Spark the gate", "The fuse opens the way", "Gatekeeper"],
+    flipLoop: ["Flip it round", "Round once, then on", "Loop and flip", "Turn the arrow"]
   };
   const pick = list => list[Math.floor(random() * list.length)];
   let title = role === "teach" && teachTitles[w] ? teachTitles[w] : role === "breather" ? pick(["A lighter turn at the workbench", "A quick little machine", "Room to breathe"]) : pick(titles[recipeName === "starThenBulb" && !targets.length ? "sideBranch" : recipeName]);
@@ -813,14 +872,16 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
   if (marbleSpring) copy += " A spring can hop the marble over a blocked square.";
   if (fuseSpring) copy += " The fuse needs a spring to hop its gap.";
   if (hasGears) copy += " Steer with a pair of gears.";
-  if (bolted.size) copy += " Some parts are bolted down, so build around them.";
+  if (flipAt != null) copy += " The flip switch points the wrong way. Loop the marble round once to flip it.";
+  if (bolted.size > (flipAt != null ? 1 : 0)) copy += " Some parts are bolted down, so build around them.";
   if (tunnels.length) copy += tunnels.length > 1 ? " Only one of the tunnels helps." : " A tunnel carries the marble past the blocked squares.";
   if (solution.some(p => p.type === "bridge")) copy += loopStar != null ? " Loop round to the star and cross your own path on a bridge." : " The fuse crosses the marble's route on a bridge.";
   if (gates.length) copy += gates[0].by === "marble" ? " A gate stays shut until the marble rolls over its button." : " A gate stays shut until the fuse reaches its button.";
   if (spec.budget) copy += spares.length ? " The fewest parts earn three medals." : " Every part in the tray is needed.";
   const notes = [];
   if (hasGears) notes.push("Gears work in pairs: the first turns the marble one way, the next turns it back.");
-  if (bolted.size) notes.push("Bolted parts can't be moved or turned. Fit your parts to the way they point.");
+  if (flipAt != null) notes.push("The marble goes the way the flip switch's arrow points, then the arrow flips. Two ramps and a switch can bring it back round.");
+  if (bolted.size > (flipAt != null ? 1 : 0)) notes.push("Bolted parts can't be moved or turned. Fit your parts to the way they point.");
   if (tunnels.length) notes.push("A marble rolling into a tunnel pops out of the matching tunnel, still heading the same way. Tunnels can't hold parts.");
   if (solution.some(p => p.type === "bridge")) notes.push("A bridge carries the marble or fuse straight across, and a route can cross it again the other way.");
   if (gates.length) notes.push(gates[0].by === "marble" ? "The button needs a part on it, and the marble must roll over it before it reaches the gate." : "The fuse runs first. It must cross the button, from a splitter the marble reaches before the gate.");
@@ -841,7 +902,7 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
 }
 // Levels whose first design would repeat a puzzle from the 50 before it start from a later seed
 // (found by tools/tinker-factory/qa/tinker_review.js, which checks the repeat rules for levels 1-1000).
-var REPEAT_SEED_SHIFTS = {"10":80,"149":80,"169":80,"170":160,"217":80,"256":80,"272":80,"300":80,"326":80,"336":80,"386":80,"407":80,"500":80,"546":80,"550":80,"551":80,"566":80,"662":80,"676":80,"682":80,"730":160,"746":80,"796":80,"860":80,"886":80,"896":80,"941":80,"956":80,"970":160,"976":80,"992":80};
+var REPEAT_SEED_SHIFTS = {"10":80,"112":80,"181":80,"240":80,"256":80,"286":80,"300":80,"326":80,"336":80,"356":80,"416":80,"466":80,"472":80,"496":80,"586":160,"636":80,"682":80,"696":80,"713":80,"730":160,"736":80,"796":80,"860":80,"877":80,"886":80,"896":80,"910":80,"956":80};
 function passesWinCheck(puzzle, index) {
   const keepIndex = levelIndex, keepPlacements = placements;
   try {
@@ -880,10 +941,12 @@ function generatedPuzzle(index) {
     if (!closest || over < closest.over) closest = { ...puzzle, attempt, over };
   }
   if (closest) return closest;
-  // A recipe that will not fit this slot's size gives way to a winding route of the same size.
-  for (let attempt = first; attempt < first + 40; attempt++) {
-    const puzzle = designPuzzle(index, attempt, "longHaul");
-    if (puzzle && passesWinCheck(puzzle, index)) return { ...puzzle, attempt: attempt + 1000 };
+  // A recipe that will not fit this slot's size gives way to a winding route of the same size (keeping a flip switch
+  // if the recipe had one).
+  const spec = slotSpec(index), recipe = workshopPatterns(spec.w)[spec.k].split("@")[0];
+  for (const [n, pattern] of (recipe === "flipLoop" ? ["flipLoop@longHaul", "longHaul"] : ["longHaul"]).entries()) for (let attempt = first; attempt < first + 40; attempt++) {
+    const puzzle = designPuzzle(index, attempt, pattern);
+    if (puzzle && passesWinCheck(puzzle, index)) return { ...puzzle, attempt: attempt + 1000 * (n + 1) };
   }
   return fallbackPuzzle(index);
 }
@@ -963,10 +1026,19 @@ function portsFor(tile) {
   if (tile.type === "belt") return tile.rotation % 2 ? ["N", "S"] : ["E", "W"];
   if (tile.type === "ramp") return PARTS.ramp.ports.map(dir => rotate(dir, tile.rotation));
   if (tile.type === "switch") return PARTS.switch.ports.map(dir => rotate(dir, tile.rotation));
+  if (tile.type === "flip") return PARTS.flip.ports.map(dir => rotate(dir, tile.rotation % 4));
   return tile.type === "splitter" ? PARTS.splitter.ports.map(dir=>rotate(dir,tile.rotation)) : PARTS[tile.type].ports;
 }
-function outputsFor(tile, travelDir, spinDirection = 0) {
+// The arm a flip switch's arrow points to first (before anything has rolled through it).
+function flipStartArm(tile) { return rotate(tile.rotation >= 4 ? "S" : "N", tile.rotation % 4); }
+function outputsFor(tile, travelDir, spinDirection = 0, flipArrow = null) {
   const entrySide = opposite(travelDir);
+  if (tile.type === "flip") {
+    // Only the marble moves a flip switch (fuses stop there): in by the stem it leaves where the arrow points, in by an arm it leaves by the stem.
+    if (!flipArrow) return [];
+    const [stem, armA, armB] = portsFor(tile);
+    return entrySide === stem ? [{ dir: flipArrow, jump: 1 }] : entrySide === armA || entrySide === armB ? [{ dir: stem, jump: 1 }] : [];
+  }
   if (tile.type === "spring") {
     const ports = portsFor(tile);
     return ports.includes(entrySide) ? [{ dir: travelDir, jump: 2 }] : [];
@@ -1067,10 +1139,12 @@ function signalRequiredPartValid() { return true; }
 function findPath() {
   const current = level();
   const size = current.size || gridSizeForLevel(levelIndex);
-  const queue = [{ row: current.start, col: 0, dir: "E", gearSpin: 0, path: [] }];
+  // Each flip switch is one bit of state: 0 while its arrow is on its starting arm, 1 once it has flipped.
+  const flipBit = new Map(placements.map((tile, i) => tile?.type === "flip" ? i : -1).filter(i => i >= 0).slice(0, 8).map((cell, bit) => [cell, bit]));
+  const queue = [{ row: current.start, col: 0, dir: "E", gearSpin: 0, flips: 0, path: [] }];
   const seen = new Set();
   let best = { path: [], score: Infinity };
-  const searchLimit = size * size * 12 * (1 << (current.targets?.length || 0));
+  const searchLimit = size * size * 12 * (1 << (current.targets?.length || 0)) * (1 << flipBit.size);
   for (let q = 0; q < queue.length && q < searchLimit; q++) {
     const state = queue[q];
     const index = keyOf(state.row, state.col);
@@ -1078,13 +1152,16 @@ function findPath() {
     const spin = tile?.type === "gear"
       ? (state.gearSpin ? -state.gearSpin : (tile.rotation % 2 === 0 ? 1 : -1))
       : state.gearSpin;
-    const path = state.path.concat([{ row: state.row, col: state.col, missing: !tile, spinDirection: tile?.type === "gear" ? spin : 0 }]);
+    const bit = flipBit.get(index), flipped = bit != null && (state.flips >> bit) & 1;
+    const flipArrow = bit == null ? null : flipped ? (() => { const [, armA, armB] = portsFor(tile), start = flipStartArm(tile); return start === armA ? armB : armA; })() : flipStartArm(tile);
+    const flips = bit == null ? state.flips : state.flips ^ (1 << bit);
+    const path = state.path.concat([{ row: state.row, col: state.col, missing: !tile, spinDirection: tile?.type === "gear" ? spin : 0, ...(flipArrow ? { flipArrow } : {}) }]);
     const stateScore = Math.abs(state.row - current.goal) + Math.max(0, size - 1 - state.col);
     if (stateScore < best.score) best = { path, score: stateScore };
     const checkpointMask = (current.targets || []).reduce((mask, target, i) =>
       path.some(point => point.row * size + point.col === target) ? mask | (1 << i) : mask, 0);
     const buttonMask = (current.gates || []).reduce((mask, gate, i) => path.some(point => point.row * size + point.col === gate.button) ? mask | (1 << i) : mask, 0);
-    const signature = state.row + "," + state.col + "," + state.dir + "," + state.gearSpin + "," + checkpointMask + "," + buttonMask;
+    const signature = state.row + "," + state.col + "," + state.dir + "," + state.gearSpin + "," + checkpointMask + "," + buttonMask + "," + state.flips;
     if (seen.has(signature)) continue;
     seen.add(signature);
     if (!tile) {
@@ -1092,7 +1169,7 @@ function findPath() {
       if (score < best.score) best = { path, score };
       continue;
     }
-    for (const output of outputsFor(tile, state.dir, spin)) {
+    for (const output of outputsFor(tile, state.dir, spin, flipArrow)) {
       const vector = VECTORS[output.dir];
       let row = state.row + vector[0] * output.jump;
       let col = state.col + vector[1] * output.jump;
@@ -1115,14 +1192,14 @@ function findPath() {
         if (score < best.score) best = { path: partial, score };
         continue;
       }
-      queue.push({ row, col, dir: output.dir, gearSpin: spin, path: routed });
+      queue.push({ row, col, dir: output.dir, gearSpin: spin, flips, path: routed });
     }
   }
   return { success: false, path: best.path };
 }
 function iconFor(tile) {
-  const turn = tile.type === "gear" ? (tile.rotation + 3) % 4 : tile.type === "spring" ? 0 : tile.rotation;
-  return '<span class="part-orientation" style="transform:rotate(' + (turn * 90) + 'deg)" aria-hidden="true">' + PARTS[tile.type].symbol + '</span>';
+  const turn = tile.type === "gear" ? (tile.rotation + 3) % 4 : tile.type === "spring" ? 0 : tile.rotation % 4;
+  return '<span class="part-orientation" style="transform:rotate(' + (turn * 90) + 'deg)' + (tile.type === "flip" && tile.rotation >= 4 ? ' scaleY(-1)' : '') + '" aria-hidden="true">' + PARTS[tile.type].symbol + '</span>';
 }
 function render() {
   syncFixedParts();
@@ -1216,7 +1293,7 @@ function render() {
       } else if (tile?.fixed) {
         cell.classList.add("is-bolted");
         cell.innerHTML = iconFor(tile) + '<span class="bolt-badge" aria-hidden="true">🔩</span>';
-        cell.setAttribute("aria-label", "Row " + (row + 1) + ", column " + (col + 1) + ", " + PARTS[tile.type].name + ", bolted down");
+        cell.setAttribute("aria-label", "Row " + (row + 1) + ", column " + (col + 1) + ", " + PARTS[tile.type].name + (tile.type === "flip" ? ", arrow points " + ({ N: "up", E: "right", S: "down", W: "left" })[flipStartArm(tile)] : "") + ", bolted down");
       } else if (tile) {
         cell.innerHTML = iconFor(tile);
         cell.setAttribute("aria-label", "Row " + (row + 1) + ", column " + (col + 1) + ", " + PARTS[tile.type].name + (removeMode ? ". Activate to return it to the tray." : ". Activate to rotate clockwise. Hold, or press Delete, to remove."));
@@ -1272,7 +1349,7 @@ function render() {
   }
   visualChange = null;
   partsNode.replaceChildren();
-  Object.entries(PARTS).forEach(([id, part]) => { if((id==="splitter" && levelIndex<20) || (id==="bridge" && levelIndex<80 && !(current.stock.bridge>0))) return;
+  Object.entries(PARTS).forEach(([id, part]) => { if(id==="flip" || (id==="splitter" && levelIndex<20) || (id==="bridge" && levelIndex<80 && !(current.stock.bridge>0))) return;
     const button = document.createElement("button");
     const count = (current.stock[id] || 0) + (purchasedByLevel[levelIndex] === id ? (purchasedQuantityByLevel[levelIndex] || 1) : 0);
     const available = count - usedCount(id);
@@ -1317,7 +1394,7 @@ board.addEventListener("click", event => {
   const existing = placements[index];
   const tunnel = tunnelAt(index);
   if (tunnel >= 0) { setStatus("That's a tunnel mouth. A marble rolling in pops out of the matching " + TUNNEL_MARKS[tunnel] + " tunnel. Tunnels can't hold parts."); return; }
-  if (existing?.fixed) { setStatus("This " + PARTS[existing.type].name.toLowerCase() + " is bolted down. Build around it."); return; }
+  if (existing?.fixed) { setStatus(existing.type === "flip" ? "The flip switch is bolted down. The marble goes where its arrow points, then the arrow flips." : "This " + PARTS[existing.type].name.toLowerCase() + " is bolted down. Build around it."); return; }
   if (removeMode) {
     if (existing) { removePart(index); return; }
     removeMode = false;
@@ -1669,6 +1746,8 @@ async function runMachine() {
       if (point.missing) { await wait(reduced ? 80 : 520); break; }
     }
     if (point.missing) continue;
+    // A flip switch's arrow swings to its other arm once the marble has gone through.
+    if (point.flipArrow && cell) setTimeout(() => cell.classList.toggle("flip-flipped"), reduced ? 0 : 200);
     await wait(i === result.path.length - 1 ? (reduced ? 80 : 520) : (reduced ? 50 : 310));
   }
   previousMarble?.remove();
@@ -2092,7 +2171,7 @@ function goToLevel(index) {
 }
 function mechanicsAt(index) {
   const puzzle = puzzleAt(index), stock = puzzle.stock || {};
-  const has = { star: (puzzle.targets || []).length > 0, twoBulbs: (puzzle.signalGoals || []).length > 1, fuseFirst: puzzle.signalOrder === "fuseFirst", bolted: (puzzle.fixedParts || []).length > 0, tunnel: (puzzle.tunnels || []).length > 0, gate: (puzzle.gates || []).length > 0 };
+  const has = { star: (puzzle.targets || []).length > 0, twoBulbs: (puzzle.signalGoals || []).length > 1, fuseFirst: puzzle.signalOrder === "fuseFirst", bolted: (puzzle.fixedParts || []).some(p => p.type !== "flip"), flip: (puzzle.fixedParts || []).some(p => p.type === "flip"), tunnel: (puzzle.tunnels || []).length > 0, gate: (puzzle.gates || []).length > 0 };
   return Object.keys(MECHANIC_INTROS).filter(name => has[name] ?? (stock[name] || 0) > 0);
 }
 function markMechanicsOfSolvedLevelsSeen() {

@@ -294,6 +294,8 @@ html[data-portfolio-color-mode=dark] .mission-icon{background:color-mix(in srgb,
 .intro-lines{margin:0 0 16px;padding-left:20px;color:var(--game-ink)}
 .intro-lines li{margin:0 0 6px}
 .cell.is-bolted{border-style:dashed;border-color:color-mix(in srgb,var(--game-ink) 45%,transparent);background:color-mix(in srgb,var(--game-ink) 7%,#fffaf0)}
+/* Flip switch: the arrow swings to its other arm as the marble passes. */
+.flip-arrow{transform-box:view-box;transform-origin:20px 20px;transition:transform .22s ease}.cell.flip-flipped .flip-arrow{transform:rotate(180deg)}html[data-portfolio-motion=reduce] .flip-arrow{transition:none}@media(prefers-reduced-motion:reduce){.flip-arrow{transition:none}}
 .bolt-badge{position:absolute;right:1px;bottom:0;font-size:11px;line-height:1;pointer-events:none}
 .cell.tunnel-cell{background:radial-gradient(circle,#2f3b3a 0 42%,#58625d 43% 52%,#fffaf0 54%)}
 .tunnel-mouth{display:grid;place-items:center;width:58%;height:58%;border-radius:50%;font-size:15px;line-height:1;color:#fff;pointer-events:none}
