@@ -8,7 +8,7 @@ const fromCli = require.main === module, [file = require('path').join(__dirname,
 const s = fs.readFileSync(file, 'utf8');
 const cut = (a, b) => s.slice(s.indexOf(a), s.indexOf(b, s.indexOf(a)));
 const code = [
-  cut('const PARTS', 'const HINT_BLUEPRINTS'), cut('const HINT_BLUEPRINTS', 'const STORE_OFFERS'), cut('const DIRS = ', 'const app = document'),
+  cut('const PARTS', 'const HINT_BLUEPRINTS'), cut('const HINT_BLUEPRINTS', 'const STORE_OFFERS'), cut('const PART_DEMOS', '// End of part demos.'), cut('const DIRS = ', 'const app = document'),
   'let levelIndex = 0; let placements = [];',
   cut('function gridSizeForLevel', 'function migrateLegacyLayout'), cut('function seededRandom', '\nfunction level()'),
   cut('function level()', '\nfunction playTone'), cut('function portsFor', '\nfunction iconFor'),
@@ -16,7 +16,7 @@ const code = [
   `function setup(i, q) { if (q) { puzzleUnderTest = q; levelIndex = i; return { p: q, n: q.size }; } puzzleUnderTest = null; levelIndex = i; const p = level(); return { p, n: p.size || gridSizeForLevel(i) }; }
    function place(p, n, parts) { placements = Array(n * n).fill(null); for (const x of [...(p.fixedParts || []), ...parts]) placements[x.index] = { type: x.type, rotation: x.rotation, fixed: x.fixed }; }
    function run() { const m = findPath(); const sg = findSignalPaths(m.path); return { ok: m.success && sg.success, mainPath: m.path, sigs: sg.paths || [] }; }
-   this.api = { setup, place, run, portsFor, opposite, DIRS, VECTORS, blueprintSides, coversHintStep };`
+   this.api = { setup, place, run, portsFor, opposite, DIRS, VECTORS, blueprintSides, coversHintStep, demoRun, PART_DEMOS };`
 ].join('\n');
 const stub = { querySelectorAll: () => [], getElementById: () => null, querySelector: () => null, addEventListener: () => {} };
 const ctx = vm.createContext({ console, document: stub, window: {}, localStorage: { getItem: () => null, setItem: () => {} } });
@@ -116,6 +116,13 @@ for (let i = +from - 1; i < +to; i++) {
       }
     }
   }
+}
+// The "New in the workshop" demo machines must really work, and show their idea.
+for (const [name, spec] of Object.entries(A.PART_DEMOS)) {
+  const r = A.demoRun(spec), at = q => q.row * spec.size + q.col, cells = r.main.map(at);
+  const shows = { flip: () => cells.filter(k => k === 4).length === 2, magnet: () => r.signals.some(f => f.magnet), tunnel: () => r.main.some(q => q.tunnel), twoBulbs: () => r.signals.length === 2,
+    star: () => cells.includes(spec.targets[0]), gate: () => cells.includes(spec.gates[0].button), bridge: () => cells.filter(k => k === 4).length === 2, switch: () => cells.includes(3) }[name];
+  note('demo works: ' + name, r.ok && (!shows || shows()), 'demo');
 }
 // Two bulbs: splitter A's fuse reaches both bulbs through a switch, splitter B's only the near one. Either listing order must pass.
 {

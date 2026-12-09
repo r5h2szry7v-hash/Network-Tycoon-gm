@@ -122,6 +122,8 @@ const BADGES = {
 };
 function badgeFor(index) { return index < LEVELS.length ? "" : ["firstTry", "noHint", "noStore"][(index * 7) % 3]; }
 const MECHANIC_INTROS = {
+  ramp: { from: 1, title: "New part: the ramp", lines: ["A ramp turns the marble round a corner.", "Tap a placed ramp to turn it until it points the way you need."] },
+  switch: { from: 2, title: "New part: the switch", lines: ["A switch is a T-shaped track with three openings.", "The marble rolls out whichever opening keeps its route going."] },
   star: { from: 10, icon: "★", title: "New: starred squares", lines: ["A star marks a square the marble must roll through.", "Pass every star, in any order, then ring the bell.", "The tray now has a part limit. Fewer parts earn more medals."] },
   splitter: { from: 20, title: "New part: the splitter", lines: ["The splitter sends the marble on to the bell and a glowing fuse down its side path.", "Lead the fuse to the bulb. The bell and the bulb both have to work."] },
   twoBulbs: { from: 30, icon: "💡💡", title: "New: two bulbs", lines: ["Each bulb needs its own splitter and its own fuse.", "Light both bulbs and ring the bell to finish."] },
@@ -134,6 +136,24 @@ const MECHANIC_INTROS = {
   flip: { from: 100, title: "New part: the flip switch", lines: ["The marble goes the way the arrow points. Then the arrow flips to the other side.", "This one starts pointing the wrong way. Loop the marble round once, and the second time it goes on to the bell.", "Flip switches come bolted down. Fuses can't pass them."] },
   magnet: { from: 110, title: "New part: the magnet", lines: ["A magnet does nothing until a fuse reaches it.", "Switched on, it pulls the marble round the corner, toward the magnet. Switched off, the marble rolls straight on.", "Here the fuse runs first, so send it from a splitter before the magnet."] }
 };
+// Little machines for the "New in the workshop" cards: each shows one idea, built from real parts and played back from
+// the game's own route checks (demoRun). Parts are [square, type, turn, bolted]; "build" parts drop in before each run.
+const PART_DEMOS = {
+  ramp: { size: 3, start: 2, goal: 0, parts: [[6, "ramp", 0], [3, "belt", 1], [0, "ramp", 2], [1, "belt", 0], [2, "belt", 0]] },
+  switch: { size: 3, start: 2, goal: 0, walls: [[2, 1]], parts: [[6, "switch", 0], [3, "belt", 1], [0, "ramp", 2], [1, "belt", 0], [2, "belt", 0]] },
+  star: { size: 3, start: 0, goal: 2, targets: [4], walls: [[0, 2]], parts: [[0, "belt", 0], [1, "ramp", 3], [4, "belt", 1], [7, "ramp", 1], [8, "belt", 0]] },
+  splitter: { size: 3, start: 1, goal: 1, bulbs: [2], parts: [[3, "belt", 0], [4, "splitter", 0], [5, "belt", 0], [1, "ramp", 2]] },
+  twoBulbs: { size: 4, start: 1, goal: 1, bulbs: [1, 10], parts: [[4, "belt", 0], [5, "splitter", 0], [6, "splitter", 2], [7, "belt", 0]] },
+  gear: { size: 3, start: 0, goal: 1, parts: [[0, "gear", 0], [3, "gear", 1], [4, "belt", 0], [5, "belt", 0]] },
+  fuseFirst: { size: 3, start: 1, goal: 1, bulbs: [2], fuseFirst: true, parts: [[3, "belt", 0], [4, "splitter", 0], [5, "belt", 0], [1, "ramp", 2]] },
+  bolted: { size: 3, start: 2, goal: 0, build: [3, 1, 2], parts: [[6, "ramp", 0, true], [3, "belt", 1], [0, "ramp", 2, true], [1, "belt", 0], [2, "belt", 0]] },
+  tunnel: { size: 4, start: 0, goal: 3, tunnels: [[1, 13]], walls: [[1, 1], [2, 1]], parts: [[0, "belt", 0], [14, "belt", 0], [15, "belt", 0]] },
+  bridge: { size: 3, start: 1, goal: 2, parts: [[3, "belt", 0], [4, "bridge", 0], [5, "ramp", 0], [2, "ramp", 3], [1, "ramp", 2], [7, "ramp", 1], [8, "belt", 0]] },
+  gate: { size: 3, start: 1, goal: 1, gates: [{ gate: 5, button: 3, by: "marble" }], parts: [[3, "belt", 0], [4, "belt", 0], [5, "belt", 0]] },
+  flip: { size: 3, start: 1, goal: 2, parts: [[3, "switch", 0], [4, "flip", 0, true], [1, "ramp", 3], [0, "ramp", 2], [7, "ramp", 1], [8, "belt", 0]] },
+  magnet: { size: 3, start: 1, goal: 2, fuseFirst: true, magnets: [4], walls: [[1, 2]], parts: [[3, "splitter", 0], [0, "ramp", 2], [1, "ramp", 3], [4, "magnet", 2, true], [7, "ramp", 1], [8, "belt", 0]] }
+};
+// End of part demos.
 const MEDAL_SYMBOL = "⚙";
 const DIRS = ["E", "S", "W", "N"];
 const VECTORS = { E: [0, 1], S: [1, 0], W: [0, -1], N: [-1, 0] };
@@ -996,6 +1016,22 @@ function passesWinCheck(puzzle, index) {
     return enough && main.success && findSignalPaths(main.path).success;
   } finally { puzzleUnderTest = null; levelIndex = keepIndex; placements = keepPlacements; }
 }
+// A demo machine as a puzzle, run through findPath and findSignalPaths like a real Run.
+function demoPuzzle(spec) {
+  const fuses = !!(spec.bulbs || spec.magnets);
+  return { size: spec.size, start: spec.start, goal: spec.goal, walls: spec.walls || [], targets: spec.targets || [], tunnels: spec.tunnels || [], gates: spec.gates || [], stock: {}, solution: [],
+    fixedParts: [], magnets: spec.magnets || [], ...(fuses ? { splitterChallenge: true, signalGoals: spec.bulbs || [], signalGoal: (spec.bulbs || [])[0], signalOrder: spec.fuseFirst ? "fuseFirst" : "marbleFirst" } : {}) };
+}
+function demoRun(spec) {
+  const keepIndex = levelIndex, keepPlacements = placements, keepPuzzle = puzzleUnderTest;
+  try {
+    puzzleUnderTest = demoPuzzle(spec);
+    placements = Array(spec.size * spec.size).fill(null);
+    for (const [index, type, rotation, fixed] of spec.parts) placements[index] = { type, rotation, ...(fixed ? { fixed: true } : {}) };
+    const main = findPath(), signals = findSignalPaths(main.path);
+    return { ok: main.success && signals.success, main: main.path, signals: signals.paths || [] };
+  } finally { puzzleUnderTest = keepPuzzle; levelIndex = keepIndex; placements = keepPlacements; }
+}
 function tapsToBuild(puzzle) { const fixed = new Set((puzzle.fixedParts || []).map(p => p.index)), parts = (puzzle.solution || []).filter(p => !fixed.has(p.index)); return parts.length + parts.reduce((t, p) => t + (p.type === "belt" ? p.rotation % 2 : p.rotation % 4), 0); }
 // How far a design is over its slot's limit within the workshop (0 = fits): the foreman's machine takes at most
 // 1.3 times the taps of the workshop's combine puzzles, a breather at most 60% of the workshop's usual part count.
@@ -1063,7 +1099,7 @@ function buildDailyTinker(index) {
   throw new Error("Unable to certify the daily workbench");
 }
 function level() { return puzzleUnderTest || puzzleAt(levelIndex); }
-function keyOf(row, col) { return row * gridSizeForLevel(levelIndex) + col; }
+function keyOf(row, col) { return row * (puzzleUnderTest?.size || gridSizeForLevel(levelIndex)) + col; }
 function playTone(kind = "tap") {
   if (!soundEnabled) return;
   try {
@@ -2301,19 +2337,117 @@ function markMechanicsOfSolvedLevelsSeen() {
   for (const [name, intro] of Object.entries(MECHANIC_INTROS)) if (furthest >= intro.from && !seenMechanics.includes(name)) seenMechanics.push(name);
   return true;
 }
+// Plays a part demo on a card: draws the little machine, then runs it again and again (the fuse first where the idea
+// needs it) until the card closes. With reduced motion it shows the finished run as a still picture.
+const DEMO_CELL = 46, DEMO_GAP = 4, DEMO_EDGE = 20;
+let demoToken = 0;
+function playPartDemo(host, name) {
+  const spec = PART_DEMOS[name], token = ++demoToken;
+  host.replaceChildren();
+  if (!spec) return;
+  const n = spec.size, run = demoRun(spec), step = DEMO_CELL + DEMO_GAP, cells = [], edges = [];
+  const x = col => col < 0 ? DEMO_EDGE / 2 : col >= n ? DEMO_EDGE + DEMO_GAP + n * step + DEMO_EDGE / 2 : DEMO_EDGE + DEMO_GAP + col * step + DEMO_CELL / 2;
+  const grid = document.createElement("div");
+  grid.className = "demo-grid"; grid.style.setProperty("--n", n);
+  const badge = (cell, cls, text = "") => cell.insertAdjacentHTML("beforeend", '<span class="' + cls + '">' + text + '</span>');
+  for (let row = 0; row < n; row++) {
+    const entry = document.createElement("span"); entry.className = "demo-edge"; entry.textContent = row === spec.start ? "▶" : ""; grid.append(entry);
+    for (let col = 0; col < n; col++) {
+      const i = row * n + col, cell = document.createElement("span"), part = spec.parts.find(p => p[0] === i);
+      cell.className = "demo-cell";
+      if ((spec.walls || []).some(w => w[0] === row && w[1] === col)) cell.classList.add("wall");
+      if (part) { cell.innerHTML = iconFor({ type: part[1], rotation: part[2] }); cell.dataset.type = part[1]; if (part[3]) badge(cell, "demo-bolt", "🔩"); }
+      if ((spec.bulbs || []).includes(i)) badge(cell, "demo-bulb", "💡");
+      if ((spec.targets || []).includes(i)) badge(cell, "demo-star", "★");
+      if ((spec.tunnels || []).some(pair => pair.includes(i))) badge(cell, "demo-mouth", "●");
+      if ((spec.gates || []).some(g => g.gate === i)) badge(cell, "demo-gate", "🚧");
+      if ((spec.gates || []).some(g => g.button === i)) badge(cell, "demo-button");
+      cells[i] = cell; grid.append(cell);
+    }
+    const exit = document.createElement("span"); exit.className = "demo-edge"; exit.textContent = row === spec.goal ? "🔔" : ""; edges[row] = exit; grid.append(exit);
+  }
+  const marble = document.createElement("span"), spark = document.createElement("span");
+  marble.className = "demo-marble"; spark.className = "demo-spark"; spark.textContent = "✦";
+  grid.append(marble, spark); host.append(grid);
+  const place = (node, row, col, jump) => { if (jump) { node.style.transition = "none"; void node.offsetWidth; } node.style.transform = "translate(" + x(col) + "px," + (row * step + DEMO_CELL / 2) + "px)"; if (jump) { void node.offsetWidth; node.style.transition = ""; } };
+  const at = point => point.row * n + point.col;
+  const live = () => token === demoToken && host.isConnected && !host.closest(".home-modal")?.hidden;
+  const pause = async ms => { await wait(ms); return live(); };
+  // One square of a fuse or the marble: light it, and show what the part does there.
+  const light = (point, kind) => {
+    const cell = cells[at(point)]; if (!cell) return;
+    cell.classList.add(kind);
+    if (kind === "fuse-lit" && ((spec.bulbs || []).includes(at(point)) || (spec.magnets || []).includes(at(point)))) cell.classList.add("on");
+    const gate = (spec.gates || []).find(g => g.button === at(point));
+    if (kind === "lit" && gate) { cell.classList.add("pressed"); cells[gate.gate].classList.add("opened"); }
+    if (kind === "lit" && point.flipArrow) setTimeout(() => cell.classList.toggle("flipped"), 160);
+    if (kind === "lit" && point.spinDirection) cell.dataset.spin = point.spinDirection > 0 ? "cw" : "ccw";
+  };
+  const fuses = async () => {
+    for (const fuse of run.signals) {
+      const from = fuse.splitterIndex;
+      place(spark, Math.floor(from / n), from % n, true); spark.classList.add("show");
+      for (const point of fuse.path) { if (!await pause(230)) return false; place(spark, point.row, point.col); light(point, "fuse-lit"); }
+      if (!await pause(230)) return false;
+      spark.classList.remove("show");
+    }
+    return true;
+  };
+  const roll = async () => {
+    place(marble, spec.start, -1, true); marble.classList.add("show");
+    for (let k = 0; k < run.main.length; k++) {
+      const point = run.main[k], previous = run.main[k - 1];
+      if (!await pause(previous?.tunnel && point.tunnel ? 160 : 300)) return false;
+      marble.classList.toggle("sunk", !!point.tunnel); // drops into one mouth, pops out after the other
+      place(marble, point.row, point.col, previous?.tunnel && point.tunnel);
+      if (!point.tunnel) light(point, "lit");
+    }
+    if (!await pause(300)) return false;
+    place(marble, spec.goal, n); edges[spec.goal].classList.add("ring");
+    return true;
+  };
+  const reset = () => {
+    cells.forEach(cell => { cell?.classList.remove("lit", "fuse-lit", "on", "pressed", "opened", "flipped"); if (cell) delete cell.dataset.spin; });
+    (spec.build || []).forEach(i => cells[i].classList.add("waiting"));
+    edges.forEach(edge => edge.classList.remove("ring")); marble.classList.remove("show", "sunk"); spark.classList.remove("show");
+  };
+  if (motionReduced()) {
+    // A still picture of the finished run.
+    run.signals.forEach(fuse => fuse.path.forEach(point => light(point, "fuse-lit")));
+    run.main.filter(point => !point.tunnel).forEach(point => { const cell = cells[at(point)]; cell?.classList.add("lit"); const gate = (spec.gates || []).find(g => g.button === at(point)); if (gate) { cell.classList.add("pressed"); cells[gate.gate].classList.add("opened"); } });
+    place(marble, spec.goal, n, true); marble.classList.add("show"); edges[spec.goal].classList.add("ring");
+    return;
+  }
+  (async () => {
+    reset();
+    if (!await pause(450)) return;
+    while (live()) {
+      reset();
+      for (const i of spec.build || []) { if (!await pause(380)) return; cells[i].classList.remove("waiting"); }
+      if (spec.fuseFirst && !await fuses()) return;
+      if (!await roll()) return;
+      if (!spec.fuseFirst && !await fuses()) return;
+      if (!await pause(1700)) return;
+    }
+  })();
+}
 function maybeShowMechanicIntro() {
   if (document.querySelector(".home-modal:not([hidden])")) return;
-  const type = mechanicsAt(levelIndex).find(name => !seenMechanics.includes(name));
+  // A card only for an idea the player hasn't met yet (not one from a workshop they have already played past). The Daily
+  // Pack skips the cards for the first lessons' parts (ramp, switch).
+  const type = mechanicsAt(levelIndex).find(name => !seenMechanics.includes(name) && !solved.some(i => i >= MECHANIC_INTROS[name].from) && !(daily && MECHANIC_INTROS[name].from < LEVELS.length));
   if (!type) return;
   seenMechanics.push(type);
   saveGame();
   const intro = MECHANIC_INTROS[type];
   document.getElementById("intro-title").textContent = intro.title;
-  const icon = document.getElementById("intro-part");
+  const icon = document.getElementById("intro-part"), demo = document.getElementById("intro-demo");
   if (intro.icon) icon.textContent = intro.icon; else icon.innerHTML = PARTS[type].symbol;
   const list = document.getElementById("intro-lines");
   list.replaceChildren(...intro.lines.map(text => { const item = document.createElement("li"); item.textContent = text; return item; }));
+  icon.hidden = !!PART_DEMOS[type]; demo.hidden = !PART_DEMOS[type];
   openModal("intro-modal");
+  playPartDemo(demo, type);
 }
 function renderWorkshops() {
   const list = document.getElementById("workshop-list"), frontier = frontierLevel(), done = new Set(solved);

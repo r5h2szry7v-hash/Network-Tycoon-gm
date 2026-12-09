@@ -292,6 +292,26 @@ html[data-portfolio-color-mode=dark] .mission-icon{background:color-mix(in srgb,
 .intro-part .part-icon{width:46px;height:46px}
 .intro-part{font-size:30px;line-height:1;color:#d89a34}
 .intro-lines{margin:0 0 16px;padding-left:20px;color:var(--game-ink)}
+/* Part demos on the "New in the workshop" cards: a little machine that runs on a loop. */
+.intro-demo{display:flex;justify-content:center;margin:2px auto 12px}.intro-demo[hidden],.intro-part[hidden]{display:none}
+.demo-grid{position:relative;display:grid;grid-template-columns:20px repeat(var(--n),46px) 20px;grid-auto-rows:46px;gap:4px;padding:8px;border:1px solid var(--game-line);border-radius:16px;background:color-mix(in srgb,var(--game-accent-2) 10%,var(--game-surface))}
+.demo-cell{position:relative;display:grid;place-items:center;border:1px solid #d5c7a8;border-radius:10px;background:#fffaf0;box-shadow:0 2px 0 #d9c8a4;transition:background .25s,border-color .25s,box-shadow .25s}
+.demo-cell .part-orientation{transition:opacity .3s,scale .3s}.demo-cell .part-icon{width:30px;height:30px}
+.demo-cell.waiting .part-orientation{opacity:0;scale:.3}
+.demo-cell.wall{background:repeating-linear-gradient(135deg,#e8dfcc 0 6px,#d6cbb5 6px 12px);border-style:dashed;box-shadow:none}
+.demo-cell.lit{background:#fff0bf;border-color:#f0b43c}.demo-cell.fuse-lit{background:#fff7d6;box-shadow:inset 0 0 0 2px #ffcf4a}
+.demo-cell.flipped .flip-arrow{transform:rotate(180deg)}.demo-cell.on .magnet-coil{filter:drop-shadow(0 0 4px #ffd23f) brightness(1.15)}
+.demo-edge{display:grid;place-items:center;font-size:14px;color:#b97b22}.demo-edge.ring{animation:bellRing .5s ease-in-out 2}
+.demo-bolt{position:absolute;right:2px;bottom:0;font-size:10px}.demo-star{position:absolute;top:1px;right:4px;font-size:12px;color:#d89a34}.demo-mouth{font-size:20px;color:#6b5aa6}
+.demo-bulb{position:absolute;font-size:20px;filter:grayscale(1) opacity(.5);transition:filter .3s}.demo-cell.on .demo-bulb{filter:drop-shadow(0 0 6px #ffd23f)}
+.demo-gate{position:absolute;font-size:18px;transition:opacity .3s,translate .3s}.demo-cell.opened .demo-gate{opacity:0;translate:0 -10px}
+.demo-button{position:absolute;bottom:5px;width:16px;height:6px;border-radius:4px;background:#d9483b;transition:scale .15s,background .15s}.demo-cell.pressed .demo-button{scale:1 .45;background:#3f9a78}
+.demo-marble,.demo-spark{position:absolute;left:8px;top:8px;opacity:0;pointer-events:none;transition:transform .28s ease-in-out,opacity .2s,scale .2s}
+.demo-marble{width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7d1,#f6b62e 55%,#c47a12);box-shadow:0 2px 4px #0004}
+.demo-spark{width:18px;height:18px;margin:-9px 0 0 -9px;display:grid;place-items:center;color:#f0a400;font-size:16px;text-shadow:0 0 6px #ffd23f;transition-timing-function:linear}
+.demo-marble.show,.demo-spark.show{opacity:1}@keyframes demoSpin{to{rotate:360deg}}.demo-cell.lit[data-spin] .part-icon{animation:demoSpin 1.2s linear infinite}.demo-cell.lit[data-spin=ccw] .part-icon{animation-direction:reverse}html[data-portfolio-motion=reduce] .demo-cell .part-icon{animation:none}.demo-marble.sunk{scale:.35;opacity:.35}
+html[data-portfolio-color-mode=dark] .demo-cell{background:#273431;border-color:#53655a;box-shadow:0 2px 0 #354740}html[data-portfolio-color-mode=dark] .demo-cell.lit{background:#5b4a1d;border-color:#f0b43c}html[data-portfolio-color-mode=dark] .demo-cell.fuse-lit{background:#3f3a22}html[data-portfolio-color-mode=dark] .demo-cell.wall{background:repeating-linear-gradient(135deg,#3a443f 0 6px,#2e3733 6px 12px)}
+@media(prefers-color-scheme:dark){html[data-portfolio-color-mode=system] .demo-cell{background:#273431;border-color:#53655a;box-shadow:0 2px 0 #354740}html[data-portfolio-color-mode=system] .demo-cell.lit{background:#5b4a1d;border-color:#f0b43c}html[data-portfolio-color-mode=system] .demo-cell.fuse-lit{background:#3f3a22}html[data-portfolio-color-mode=system] .demo-cell.wall{background:repeating-linear-gradient(135deg,#3a443f 0 6px,#2e3733 6px 12px)}}
 .intro-lines li{margin:0 0 6px}
 .cell.is-bolted{border-style:dashed;border-color:color-mix(in srgb,var(--game-ink) 45%,transparent);background:color-mix(in srgb,var(--game-ink) 7%,#fffaf0)}
 /* Flip switch: the arrow swings to its other arm as the marble passes. */
@@ -624,6 +644,7 @@ html[data-portfolio-motion=reduce] .win-medal,html[data-portfolio-motion=reduce]
     <div class="home-dialog" role="dialog" aria-modal="true" aria-labelledby="intro-title">
       <div class="home-dialog-head"><div><span class="eyebrow">New in the workshop</span><h2 id="intro-title">New part</h2></div><button class="home-dialog-close" type="button" data-close-modal="intro-modal" aria-label="Close">×</button></div>
       <div class="intro-part" id="intro-part" aria-hidden="true"></div>
+      <div class="intro-demo" id="intro-demo" aria-hidden="true" hidden></div>
       <ul class="intro-lines" id="intro-lines"></ul>
       <button class="button primary wide" type="button" data-close-modal="intro-modal">Got it</button>
     </div>
