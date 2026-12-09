@@ -8,7 +8,7 @@ async def main():
         await page.add_init_script("localStorage.setItem('network-tycoon-route-view-v1',JSON.stringify({speed:'quick',hintSeen:false}))")
         await page.goto(BASE+'/tycoon/',wait_until='load');await page.wait_for_timeout(1200)
         await page.click('#home-new');await page.wait_for_timeout(500)
-        await page.click('[data-mode=casual]');await page.click('[data-scenario=chapters]');await page.click('#start-game');await page.wait_for_timeout(1500)
+        await page.click('[data-mode=casual]');[await page.click('#setup-next') for _ in range(3)];await page.click('#start-game');await page.wait_for_timeout(1500)
         st=await page.evaluate(ST);print('start',st);await shot(page,'1-road')
         for i in range(4):
             if st['modal']: print(' modal at start:',st['modal']);await page.evaluate("()=>document.getElementById('modal-close').click()");await page.wait_for_timeout(400);st=await page.evaluate(ST)

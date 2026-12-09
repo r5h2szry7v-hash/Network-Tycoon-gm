@@ -20,8 +20,12 @@ async def main():
         await page.add_init_script("localStorage.setItem('network-tycoon-route-view-v1',JSON.stringify({speed:%s,hintSeen:true}))" % json.dumps(SPEED))
         await page.goto(BASE + '/tycoon/', wait_until='load'); await page.wait_for_timeout(1200)
         await page.click('#home-new'); await page.wait_for_timeout(400)
-        await page.click('[data-mode=casual]' if KIND == 'story' else '[data-mode=balanced]')
-        await page.click('[data-scenario=chapters]' if KIND == 'story' else '[data-scenario=classic]'); await page.click('#start-game'); await page.wait_for_timeout(1500)
+        if KIND == 'story':
+            await page.click('[data-mode=casual]')
+            for _ in range(3): await page.click('#setup-next')
+            await page.click('#start-game')
+        else: await page.evaluate("()=>window.__ntNewGame('balanced','classic')")
+        await page.wait_for_timeout(1500)
         for _ in range(4):
             await page.evaluate("()=>{if(!document.getElementById('modal').classList.contains('hidden'))document.getElementById('modal-close').click();document.querySelector('.nt-coach button')?.click()}"); await page.wait_for_timeout(300)
         await page.click('[data-rv-depot]'); await page.wait_for_timeout(600)
