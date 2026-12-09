@@ -685,6 +685,7 @@ test("Network Tycoon: on the road a new season is a small header tag, not a bann
 });
 
 // Story stops and pop-ups offer "Ask Mack" for one dog treat: it marks his pick with a reason, and asking again is free.
+// Nothing marks his pick before you ask.
 // Treats are road prizes: a new town starts with 2, and tapping a sparkle can add one.
 test("Network Tycoon: Ask Mack costs a dog treat and marks his pick; treats are road prizes", async () => {
   const {context, page, errors} = await open("/tycoon/");
@@ -716,7 +717,7 @@ test("Network Tycoon: Ask Mack costs a dog treat and marks his pick; treats are 
       await page.waitForTimeout(300);
     }
     assert.ok(scene, "the storm became a stop");
-    assert.match(await page.textContent(".jd-scene"), /If you drive past/);
+    assert.equal(await page.locator(".jd-scene .jd-mack, .jd-scene .jd-picked").count(), 0, "nothing gives Mack's pick away before you ask");
     assert.match(await page.textContent(".jd-scene [data-mk-ask]"), /Ask Mack · 1 treat/);
     await page.click(".jd-scene [data-mk-ask]");
     await page.waitForTimeout(400);
