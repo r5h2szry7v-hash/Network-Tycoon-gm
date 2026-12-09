@@ -88,10 +88,6 @@
     if (node) node.hidden = false;
   }
 
-  function hideUpdate() {
-    if (toast) toast.hidden = true;
-  }
-
   function showChecking() {
     const button = toast && toast.querySelector("button");
     if (button) {

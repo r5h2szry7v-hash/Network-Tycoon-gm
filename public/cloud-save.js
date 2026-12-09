@@ -155,7 +155,6 @@ function setLocalPayload(id, payload) {
     }
   } finally { suppress = false; }
 }
-function currentPayload() { return gameId ? localPayload(gameId) : {}; }
 function friendlyError(error) {
   const code = error?.code || "";
   const messages = {

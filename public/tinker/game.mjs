@@ -1305,11 +1305,6 @@ function render() {
 function clearTrace() {
   board.querySelectorAll(".cell").forEach(cell => { cell.classList.remove("is-lit", "is-missing", "failure-stop", "signal-lit", "bulb-lit"); cell.querySelector(".failure-stop-mark")?.remove(); });
 }
-function storePlacement(index, tile) {
-  placements[index] = tile;
-  saveGame();
-  render();
-}
 board.addEventListener("click", event => {
   const cell = event.target.closest(".cell");
   if (!cell || cell.disabled || running) return;

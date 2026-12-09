@@ -3,7 +3,7 @@
 (function(){
  var screen=document.getElementById("liquidNebulaScreen"),open=document.getElementById("liquidNebulaOpen"),back=document.getElementById("liquidNebulaBack"),canvas=document.getElementById("liquidNebulaCanvas"),reduced=document.documentElement.classList.contains("pref-reduced-motion");
  if(!screen||!open||!canvas)return;var ctx=canvas.getContext("2d");if(!ctx)return;
- var width=0,height=0,dpr=1,active=false,pointer={x:0,y:0},clouds=[],frame=0,running=false,lastTime=0,keyTimer=0;
+ var width=0,height=0,dpr=1,active=false,pointer={x:0,y:0},clouds=[],running=false,lastTime=0,keyTimer=0;
  function rgb(color,fallback){var m=color.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);if(!m)return fallback;var h=m[1];if(h.length===3)h=h.split("").map(function(c){return c+c}).join("");return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]}
  function rgba(c,a){return"rgba("+c[0]+","+c[1]+","+c[2]+","+a+")"}
  function resize(){var r=canvas.getBoundingClientRect();if(!r.width)return;width=r.width;height=r.height;dpr=Math.min(window.devicePixelRatio||1,1.6);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw(performance.now())}
@@ -14,8 +14,8 @@
   if(active){var hole=ctx.createRadialGradient(pointer.x,pointer.y,2,pointer.x,pointer.y,min*.28);hole.addColorStop(0,"rgba(5,12,28,.76)");hole.addColorStop(.42,"rgba(5,12,28,.38)");hole.addColorStop(1,"rgba(5,12,28,0)");ctx.fillStyle=hole;ctx.fillRect(0,0,width,height)}
  }
  function updateTargets(){clouds.forEach(function(c){if(!active){c.tx=0;c.ty=0;return}var dx=c.x*width-pointer.x,dy=c.y*height-pointer.y,d=Math.hypot(dx,dy),push=Math.max(0,1-d/(Math.min(width,height)*.48))*Math.min(width,height)*.32;if(d<1){dx=Math.cos(c.p);dy=Math.sin(c.p);d=1}c.tx=dx/d*push;c.ty=dy/d*push})}
- function settle(){updateTargets();if(reduced){clouds.forEach(function(c){c.dx=c.tx;c.dy=c.ty});draw(performance.now());return}if(!running){running=true;lastTime=performance.now();frame=requestAnimationFrame(tick)}}
- function tick(now){var dt=Math.min((now-lastTime)/16.67,2.5);lastTime=now;var remaining=0;updateTargets();clouds.forEach(function(c){var ease=1-Math.pow(.91,dt);c.dx+=(c.tx-c.dx)*ease;c.dy+=(c.ty-c.dy)*ease;if(Math.abs(c.dx-c.tx)+Math.abs(c.dy-c.ty)>.35)remaining++});draw(now);if(remaining||active){frame=requestAnimationFrame(tick)}else{running=false;frame=0;draw(now)}}
+ function settle(){updateTargets();if(reduced){clouds.forEach(function(c){c.dx=c.tx;c.dy=c.ty});draw(performance.now());return}if(!running){running=true;lastTime=performance.now();requestAnimationFrame(tick)}}
+ function tick(now){var dt=Math.min((now-lastTime)/16.67,2.5);lastTime=now;var remaining=0;updateTargets();clouds.forEach(function(c){var ease=1-Math.pow(.91,dt);c.dx+=(c.tx-c.dx)*ease;c.dy+=(c.ty-c.dy)*ease;if(Math.abs(c.dx-c.tx)+Math.abs(c.dy-c.ty)>.35)remaining++});draw(now);if(remaining||active){requestAnimationFrame(tick)}else{running=false;draw(now)}}
  function position(e){var r=canvas.getBoundingClientRect();pointer.x=e.clientX-r.left;pointer.y=e.clientY-r.top;active=true;settle()}
  function end(){active=false;settle()}
  function show(){document.getElementById("landingScreen").hidden=true;document.getElementById("gameScreen").classList.remove("active");document.getElementById("gameScreen").setAttribute("aria-hidden","true");var studio=document.getElementById("colorStudio");studio.classList.remove("active");studio.setAttribute("aria-hidden","true");["orbitSpinnerScreen","ripplePoolScreen","orbitingOrbsScreen","playgroundScreen","liquidNebulaScreen"].forEach(function(id){var el=document.getElementById(id);if(el){el.classList.remove("active");el.setAttribute("aria-hidden","true");el.hidden=true}});screen.hidden=false;screen.setAttribute("aria-hidden","false");resize();canvas.focus();window.scrollTo({top:0,behavior:reduced?"auto":"smooth"})}
