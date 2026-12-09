@@ -252,15 +252,20 @@ function dvPrizeSpot(lot,type){
  else if(g.place==='far')sp={dz:-2000+g.r1*1500,off:DV.ROAD+500+g.r2*1200,side:g.side,lift:2400+g.r1*3200};
  else if(g.place==='behind'){const parts=dvLotParts(lot,type).filter(p=>dvPrizeCover[p.k]),p=parts[Math.floor(g.r1*parts.length)];
   sp=p?{dz:p.dz+260,off:p.off+(g.r2-.5)*160,side:lot.side,lift:p.k==='tower'?p.h*.9:dvPrizeCover[p.k]}:null;}
- sp??=g.r2<.5?{dz:-3400,off:DV.ROAD*.5,side:-lot.side,lift:160}:{dz:-3400,off:DV.ROAD+70+g.dx*3,side:lot.side,lift:200};
+ sp??={dz:-3400,off:DV.ROAD+160+g.dx*3+g.r2*500,side:g.side,lift:200};
  g.spot=sp;g.spotType=type;return sp;
 }
 // How high a prize sits behind each kind of scenery so its top half peeks out (road units).
 const dvPrizeCover={house:560,tree:760,shop:600,barn:760,hay:260,silo:1150,tower:1};
+// Prizes stay hidden until they are close enough to sit out to the left or right, then pop in (grow with a bounce),
+// so they are found across the sides of the screen instead of at the road's vanishing point.
+const DV_PRIZE_K=.07;
 function dvGlint(x,y,k,lot){
- const g=lot.glint,s=Math.max(26,260*k),cy=y-(g.spot?.lift??200)*k-(rvStill?0:Math.sin(dvNow*3+lot.k)*20*k),c=rvCtx,pulse=rvStill?1:1+Math.sin(dvNow*5.5)*.12;
+ if(k<DV_PRIZE_K){lot.glint.pop0=null;return;}
+ const g=lot.glint;g.pop0??=dvNow;const age=dvNow-g.pop0,grow=rvStill||age>=.45?1:(t=>1+2.7*Math.pow(t-1,3)+1.7*Math.pow(t-1,2))(age/.45);
+ const s=Math.max(26,260*k),cy=y-(g.spot?.lift??200)*k-(rvStill?0:Math.sin(dvNow*3+lot.k)*20*k),c=rvCtx,pulse=rvStill?1:1+Math.sin(dvNow*5.5)*.12;
  c.fillStyle=dvGlowC([255,226,120],.35*(1-dvFog));dvEll(x,y,s*.5,s*.11);dvLight(x,cy,s*1.3,[255,220,110],.35+.3*dvNight);
- c.save();c.translate(x,cy);c.scale(pulse,pulse);c.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2,r=i%2?s*.17:s*.5;c.lineTo(Math.cos(a)*r,Math.sin(a)*r);}c.closePath();c.fillStyle='#fff3a6';c.fill();c.strokeStyle='#4b3a2f';c.lineWidth=Math.max(1.2,s*.05);c.lineJoin='round';c.stroke();c.fillStyle='#ffffff';dvCirc(0,0,s*.09);c.restore();
+ c.save();c.translate(x,cy);c.scale(pulse*grow,pulse*grow);c.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2,r=i%2?s*.17:s*.5;c.lineTo(Math.cos(a)*r,Math.sin(a)*r);}c.closePath();c.fillStyle='#fff3a6';c.fill();c.strokeStyle='#4b3a2f';c.lineWidth=Math.max(1.2,s*.05);c.lineJoin='round';c.stroke();c.fillStyle='#ffffff';dvCirc(0,0,s*.09);c.restore();
  g.sx=x;g.sy=cy;
 }
 
