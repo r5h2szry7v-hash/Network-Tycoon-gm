@@ -248,6 +248,8 @@ function tryMaze(cfg, random) {
     floors.splice(floors.indexOf(pos), 1);
     cats.push({ x: pos.x, y: pos.y, id, role, name: ROLE_NAMES[role], home: homes[id % homes.length], lastX: pos.x, lastY: pos.y });
   });
+  // Too few open tiles left for every cat (a small phone maze full of treats): try another layout.
+  if (cats.length < cfg.cats.length) return null;
   return { grid, start, exit, items, required, cats, gates, doghouses, bed: cfg.fetch ? { ...start } : null };
 }
 
