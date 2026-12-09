@@ -687,6 +687,7 @@ test("Network Tycoon: on the road a new season is a small header tag, not a bann
 // Story stops and pop-ups offer "Ask Mack" for one dog treat: it marks his pick with a reason, and asking again is free.
 // Nothing marks his pick before you ask.
 // Treats are road prizes: a new town starts with 2, and tapping a sparkle can add one, with a +1 splash.
+// The "Dog treat! Trade it at a stop" message shows only on the first find of each kind; later finds just splash.
 test("Network Tycoon: Ask Mack costs a dog treat and marks his pick; treats are road prizes", async () => {
   const {context, page, errors} = await open("/tycoon/");
   const save = () => page.evaluate(() => JSON.parse(localStorage.getItem("network-tycoon-prototype-v2")));
@@ -744,6 +745,8 @@ test("Network Tycoon: Ask Mack costs a dog treat and marks his pick; treats are 
     }
     assert.ok(found, "a road prize was picked up");
     assert.match(splash ?? "", /^\+(1|\$1,000)$/, "the find splashes up with a +1");
+    const kinds = (await save()).routeFinds.byKind;
+    assert.ok(Object.values(kinds).every(n => n >= 1), "finds are counted by kind, so the message knows it has been shown");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
