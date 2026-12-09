@@ -122,6 +122,7 @@ const BADGES = {
 };
 function badgeFor(index) { return index < LEVELS.length ? "" : ["firstTry", "noHint", "noStore"][(index * 7) % 3]; }
 const MECHANIC_INTROS = {
+  spring: { from: 0, title: "New part: the spring", lines: ["A spring launches the marble over one square, to the next part.", "Springs jump left or right, so the route has to meet them from the side."] },
   ramp: { from: 1, title: "New part: the ramp", lines: ["A ramp turns the marble round a corner.", "Tap a placed ramp to turn it until it points the way you need."] },
   switch: { from: 2, title: "New part: the switch", lines: ["A switch is a T-shaped track with three openings.", "The marble rolls out whichever opening keeps its route going."] },
   star: { from: 10, icon: "★", title: "New: starred squares", lines: ["A star marks a square the marble must roll through.", "Pass every star, in any order, then ring the bell.", "The tray now has a part limit. Fewer parts earn more medals."] },
@@ -139,6 +140,8 @@ const MECHANIC_INTROS = {
 // Little machines for the "New in the workshop" cards: each shows one idea, built from real parts and played back from
 // the game's own route checks (demoRun). Parts are [square, type, turn, bolted]; "build" parts drop in before each run.
 const PART_DEMOS = {
+  belt: { size: 3, start: 1, goal: 1, parts: [[3, "belt", 0], [4, "belt", 0], [5, "belt", 0]] },
+  spring: { size: 4, start: 1, goal: 1, walls: [[1, 2]], parts: [[4, "belt", 0], [5, "spring", 0], [7, "belt", 0]] },
   ramp: { size: 3, start: 2, goal: 0, parts: [[6, "ramp", 0], [3, "belt", 1], [0, "ramp", 2], [1, "belt", 0], [2, "belt", 0]] },
   switch: { size: 3, start: 2, goal: 0, walls: [[2, 1]], parts: [[6, "switch", 0], [3, "belt", 1], [0, "ramp", 2], [1, "belt", 0], [2, "belt", 0]] },
   star: { size: 3, start: 0, goal: 2, targets: [4], walls: [[0, 2]], parts: [[0, "belt", 0], [1, "ramp", 3], [4, "belt", 1], [7, "ramp", 1], [8, "belt", 0]] },
@@ -177,7 +180,7 @@ let running = false;
 let solved = [];
 let levelIndex = dailyLevel;
 let introCueLevel = -1;
-let firstPuzzleDemoPlayed = false;
+let firstPuzzleDemoPlayed = false, firstDemoAfterIntro = false;
 let firstPuzzleDemoToken = 0;
 function gridSizeForLevel(index) { return index < LEVELS.length ? 5 : slotSpec(index).size; }
 function migrateLegacyLayout(layout, size) {
@@ -2025,7 +2028,6 @@ function showGame() {
   document.getElementById("mission-title").focus({ preventScroll: phoneLayout.matches });
   bringBoardIntoView();
   playBoardIntro();
-  playFirstPuzzleDemo();
   if (retroWorkshopRewards.length) {
     const count = retroWorkshopRewards.length;
     document.getElementById("workshop-reward-title").textContent = count === 1 ? "A workshop badge for you" : count + " workshop badges for you";
@@ -2033,7 +2035,8 @@ function showGame() {
     retroWorkshopRewards = [];
     render();
     openModal("workshop-reward-modal");
-  } else maybeShowMechanicIntro();
+  } else if (maybeShowMechanicIntro()) { firstDemoAfterIntro = true; return; } // level 1: the spring card, then the walkthrough
+  playFirstPuzzleDemo();
 }
 function startNewGame() {
   levelIndex = dailyLevel;
@@ -2078,6 +2081,7 @@ function openModal(id) {
 function closeModal(id) {
   document.getElementById(id).hidden = true;
   modalFocus.get(id)?.focus?.();
+  if (id === "intro-modal" && firstDemoAfterIntro) { firstDemoAfterIntro = false; playFirstPuzzleDemo(); }
 }
 // Which sides of each square the intended build really uses (from its marble and fuse routes), so a hint can accept a
 // different part that does the same job there, such as a switch making the same turn as a ramp.
@@ -2400,6 +2404,7 @@ function playPartDemo(host, name) {
       if (!await pause(previous?.tunnel && point.tunnel ? 160 : 300)) return false;
       marble.classList.toggle("sunk", !!point.tunnel); // drops into one mouth, pops out after the other
       place(marble, point.row, point.col, previous?.tunnel && point.tunnel);
+      if (previous && !point.tunnel && Math.abs(point.row - previous.row) + Math.abs(point.col - previous.col) > 1) { marble.classList.add("hop"); setTimeout(() => marble.classList.remove("hop"), 320); }
       if (!point.tunnel) light(point, "lit");
     }
     if (!await pause(300)) return false;
@@ -2436,7 +2441,7 @@ function maybeShowMechanicIntro() {
   // A card only for an idea the player hasn't met yet (not one from a workshop they have already played past). The Daily
   // Pack skips the cards for the first lessons' parts (ramp, switch).
   const type = mechanicsAt(levelIndex).find(name => !seenMechanics.includes(name) && !solved.some(i => i >= MECHANIC_INTROS[name].from) && !(daily && MECHANIC_INTROS[name].from < LEVELS.length));
-  if (!type) return;
+  if (!type) return false;
   seenMechanics.push(type);
   saveGame();
   const intro = MECHANIC_INTROS[type];
@@ -2448,6 +2453,7 @@ function maybeShowMechanicIntro() {
   icon.hidden = !!PART_DEMOS[type]; demo.hidden = !PART_DEMOS[type];
   openModal("intro-modal");
   playPartDemo(demo, type);
+  return true;
 }
 function renderWorkshops() {
   const list = document.getElementById("workshop-list"), frontier = frontierLevel(), done = new Set(solved);
@@ -2527,7 +2533,7 @@ document.getElementById("settings-button").addEventListener("click", () => openM
 document.getElementById("tutorial-button").addEventListener("click", () => openModal("tutorial-modal"));
 document.getElementById("hint-button").addEventListener("click", applyHint);
 document.getElementById("store-button").addEventListener("click", () => { renderPartsStore(); openModal("parts-store-modal"); });
-document.getElementById("help-button").addEventListener("click", () => openModal("parts-guide-modal"));
+document.getElementById("help-button").addEventListener("click", () => { closeGuideDemos(); openModal("parts-guide-modal"); });
 document.getElementById("parts-guide-tutorial").addEventListener("click", () => { closeModal("parts-guide-modal"); openModal("tutorial-modal"); });
 function storeOffersForPuzzle(current) {
   const offers=["belt"];
@@ -2615,8 +2621,24 @@ function renderPartsGuide() {
     const copy=document.createElement("div"); copy.className="parts-guide-copy";
     const title=document.createElement("strong"); title.textContent=part.name;
     const description=document.createElement("p"); description.textContent=part.capability;
-    copy.append(title,description); item.append(icon,copy); list.append(item);
+    copy.append(title,description); item.append(icon,copy);
+    if (PART_DEMOS[id]) {
+      // "Watch it work": the part's little demo machine, one open at a time.
+      const watch=document.createElement("button"); watch.type="button"; watch.className="guide-watch"; watch.textContent="▶ Watch it work"; watch.setAttribute("aria-expanded","false");
+      const demo=document.createElement("div"); demo.className="guide-demo"; demo.hidden=true; demo.setAttribute("aria-hidden","true");
+      watch.setAttribute("aria-label","Watch the "+part.name.toLowerCase()+" work");
+      watch.addEventListener("click",()=>{ const wasOpen=watch.getAttribute("aria-expanded")==="true"; closeGuideDemos(); if(wasOpen) return;
+        watch.setAttribute("aria-expanded","true"); watch.textContent="■ Stop"; demo.hidden=false; playPartDemo(demo,id);
+        demo.scrollIntoView({block:"nearest",behavior:motionReduced()?"auto":"smooth"}); });
+      copy.append(watch); item.append(demo);
+    }
+    list.append(item);
   });
+}
+// Closes any open "Watch it work" demo in the parts guide.
+function closeGuideDemos() {
+  document.querySelectorAll("#parts-guide-list .guide-watch").forEach(button=>{ button.setAttribute("aria-expanded","false"); button.textContent="▶ Watch it work"; });
+  document.querySelectorAll("#parts-guide-list .guide-demo").forEach(demo=>{ demo.hidden=true; demo.replaceChildren(); });
 }
 renderPartsGuide();
 document.getElementById("win-close").addEventListener("click", () => closeModal("win-modal"));
