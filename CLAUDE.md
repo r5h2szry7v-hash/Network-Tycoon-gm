@@ -5,7 +5,7 @@ This repo is **Network Tycoon Games** (networktycoongames.com), a free portfolio
 ## The games (route → source)
 | Route | Game | Source |
 |---|---|---|
-| `/tycoon/` | **Network Tycoon**, the namesake game (road trip + Depot business sim; Story Chapters, Casual, Balanced and other modes) | `tycoon-src/` (`page.html` + `modules/*.js`), built into the root `index.html` |
+| `/tycoon/` | **Network Tycoon**, the namesake game (road trip + Depot business sim; new towns are Story mode, Easy or Harder, set up in four steps; older saves in other play styles still load) | `tycoon-src/` (`page.html` + `modules/*.js`), built into the root `index.html` |
 | `/flow/` | Great Flow Expedition (pipe puzzle, 500 levels, timer + 3 hearts) | `public/flow/game.mjs`, `index.html` |
 | `/paws/` | Pawprint Pursuit (puppy maze chase; Puppy mode removes hearts) | `public/paws/` |
 | `/match/` | Match Garden (memory matching, countdown) | `public/match/` |
