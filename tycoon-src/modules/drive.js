@@ -244,8 +244,21 @@ function dvRivalVan(x,y,k,lot,fiber){
  dvFx?.rival(x,y,k,w,h);
  lot.van={x:x-w/2-10,y:y-h-10,w:w+20,h:h+20};
 }
+// Where a road prize sits (seeded, so it stays put): by the road, out in a field, tucked behind a house, tree or
+// barn with only its top peeking out, or far off across the fields. dz/off/lift are in road units.
+function dvPrizeSpot(lot,type){
+ const g=lot.glint;if(g.spot&&g.spotType===type)return g.spot;let sp;
+ if(g.place==='field')sp={dz:-3000+g.r1*4500,off:DV.ROAD+250+g.r2*900,side:g.side,lift:170};
+ else if(g.place==='far')sp={dz:-2000+g.r1*1500,off:DV.ROAD+500+g.r2*1200,side:g.side,lift:2400+g.r1*3200};
+ else if(g.place==='behind'){const parts=dvLotParts(lot,type).filter(p=>dvPrizeCover[p.k]),p=parts[Math.floor(g.r1*parts.length)];
+  sp=p?{dz:p.dz+260,off:p.off+(g.r2-.5)*160,side:lot.side,lift:p.k==='tower'?p.h*.9:dvPrizeCover[p.k]}:null;}
+ sp??=g.r2<.5?{dz:-3400,off:DV.ROAD*.5,side:-lot.side,lift:160}:{dz:-3400,off:DV.ROAD+70+g.dx*3,side:lot.side,lift:200};
+ g.spot=sp;g.spotType=type;return sp;
+}
+// How high a prize sits behind each kind of scenery so its top half peeks out (road units).
+const dvPrizeCover={house:560,tree:760,shop:600,barn:760,hay:260,silo:1150,tower:1};
 function dvGlint(x,y,k,lot){
- const g=lot.glint,s=Math.max(26,260*k),cy=y-200*k-(rvStill?0:Math.sin(dvNow*3+lot.k)*20*k),c=rvCtx,pulse=rvStill?1:1+Math.sin(dvNow*5.5)*.12;
+ const g=lot.glint,s=Math.max(26,260*k),cy=y-(g.spot?.lift??200)*k-(rvStill?0:Math.sin(dvNow*3+lot.k)*20*k),c=rvCtx,pulse=rvStill?1:1+Math.sin(dvNow*5.5)*.12;
  c.fillStyle=dvGlowC([255,226,120],.35*(1-dvFog));dvEll(x,y,s*.5,s*.11);dvLight(x,cy,s*1.3,[255,220,110],.35+.3*dvNight);
  c.save();c.translate(x,cy);c.scale(pulse,pulse);c.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2,r=i%2?s*.17:s*.5;c.lineTo(Math.cos(a)*r,Math.sin(a)*r);}c.closePath();c.fillStyle='#fff3a6';c.fill();c.strokeStyle='#4b3a2f';c.lineWidth=Math.max(1.2,s*.05);c.lineJoin='round';c.stroke();c.fillStyle='#ffffff';dvCirc(0,0,s*.09);c.restore();
  g.sx=x;g.sy=cy;
@@ -455,7 +468,7 @@ function rvDraw(t){
  const zNear=bi*DV.SEG,zFar=(bi+DV.DRAW)*DV.SEG,k0=Math.floor((zNear/DV.ZK-RV_LOT_GAP)/RV_LOT_GAP),k1=Math.ceil((zFar/DV.ZK+RV_LOT_GAP)/RV_LOT_GAP),lots=[],pads=[];
  for(const b of dvBuckets)b.length=0;
  let nearType=null;
- for(let k=k0;k<=k1;k++){const lot=rvLotAt(k);if(!lot)continue;lot.hit=null;lot.van=null;lot.board=null;lot.signHit=null;lot._r=null;lot._sx=undefined;lot._k=0;
+ for(let k=k0;k<=k1;k++){const lot=rvLotAt(k);if(!lot)continue;lot.hit=null;lot.van=null;if(lot.glint)lot.glint.sx=undefined;lot.board=null;lot.signHit=null;lot._r=null;lot._sx=undefined;lot._k=0;
   if(rvFork&&lot.wy>rvFork.wy-RV_SEG*.2&&lot.wy<rvFork.wy+RV_SEG*1.5)continue;
   const st=dvLotState(lot,look);lot._st=st;if(!st)continue;lots.push(lot);const lz=dvZ(lot.wy),type=st.tp.type;
   if(!nearType&&lz>dvZ(rvDist))nearType=type;
@@ -465,7 +478,7 @@ function rvDraw(t){
   if(boards){const z=lz-2900*DV.LS,n=Math.floor(z/DV.SEG)-bi;if(n>=1&&n<DV.DRAW)dvBuckets[n].push({p:{k:'board',off:600},lot,st,z});}
   if(lot.stopKey){const z=lz-1100*DV.LS,n=Math.floor(z/DV.SEG)-bi;if(n>=1&&n<DV.DRAW)dvBuckets[n].push({p:{k:'jdsign',off:DV.ROAD+900},lot,st,z});}
   if(rivals.length||boards){const z=lz-1500*DV.LS,n=Math.floor(z/DV.SEG)-bi;if(n>=1&&n<DV.DRAW)dvBuckets[n].push({p:{k:'rvan',off:DV.ROAD+40,fiber:rivals[0]?.rival?.id==='fiber'||(!rivals.length&&rrRival()?.id==='fiber')},lot,st,z});}
-  if(lot.glint&&!lot.glint.taken){const z=lz-3400*DV.LS,n=Math.floor(z/DV.SEG)-bi;if(n>=1&&n<DV.DRAW)dvBuckets[n].push({p:{k:'glint',off:DV.ROAD+70+lot.glint.dx*3},lot,st,z});}
+  if(lot.glint&&!lot.glint.taken){const sp=dvPrizeSpot(lot,type),z=lz+sp.dz*DV.LS,n=Math.floor(z/DV.SEG)-bi;if(n>=1&&n<DV.DRAW)dvBuckets[n].push({p:{k:'glint',off:sp.off,side:sp.side},lot,st,z});}
  }
  for(const k of [...rvLots.keys()])if(k<k0-2)rvLots.delete(k);
  const bg=nearType==='mdu'||nearType==='business'?'town':nearType==='rural'?'farm':nearType?'hills':dvBgTheme;if(bg!==dvBgTheme){dvBgPrev=dvBgTheme;dvBgTheme=bg;dvBgBlend=0;}if(dvBgBlend<1)dvBgBlend=rvStill?1:Math.min(1,dvBgBlend+dt/2);
@@ -482,7 +495,7 @@ function rvDraw(t){
   const wk=Math.ceil(s.wy1/RV_SEG-1e-9);if(wk*RV_SEG<s.wy2){const w=((wk%WEEKS_PER_MONTH)+WEEKS_PER_MONTH)%WEEKS_PER_MONTH,cx=trunkOff(s,s.wy1);
    if(w===0)dvGate(X(cx),y,k,Math.floor(wk/WEEKS_PER_MONTH));else dvWeekPost(X(cx+DV.ROAD+330),y,k,w);}
   const near=n<pn+8?dvClamp((n-pn-1)/7,0,1):1;if(near<=0)return;c.globalAlpha=near;
-  for(const it of dvBuckets[n].sort((a,b)=>b.z-a.z)){const p=it.p,lat=it.lot.side*p.off,x=X(lat);
+  for(const it of dvBuckets[n].sort((a,b)=>b.z-a.z)){const p=it.p,lat=(p.side??it.lot.side)*p.off,x=X(lat);
    if(p.k==='board'){dvMute=0;dvBillboard(x,y,k,it.lot);}else if(p.k==='rvan'){dvMute=0;dvRivalVan(x,y,k,it.lot,p.fiber);}else if(p.k==='glint')dvGlint(x,y,k,it.lot);else if(p.k==='jdsign'){dvMute=0;dvStopSign(x,y,k,it.lot);}else dvDrawPart(it,x,y,k,look);
    if(p.k==='sign'){const lot=it.lot;lot._bx=x;lot._by=y-300*k;}}
   c.globalAlpha=1;
