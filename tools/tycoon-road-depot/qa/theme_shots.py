@@ -6,9 +6,11 @@ saves = json.load(open('saves.json'))
 KEY = 'network-tycoon-prototype-v2'; PREF = 'network-tycoon-player-preferences-v1'
 MODE = sys.argv[1] if len(sys.argv) > 1 else 'dark'
 
-# WCAG contrast of visible text against the first solid background behind it.
+# WCAG contrast of visible text against the first solid background behind it. A see-through road card (goal, ribbon, fork
+# header, alpha .5-.9) is judged over the worst scenery: black behind a light card, white behind a dark one.
 CONTRAST = r"""(scope)=>{const lum=c=>{const m=c.match(/[\d.]+/g);if(!m)return null;const [r,g,b]=m.slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});return {l:.2126*r+.7152*g+.0722*b,a:m[3]===undefined?1:+m[3]}};
-const bgOf=e=>{for(let n=e;n;n=n.parentElement){const s=getComputedStyle(n);if(s.backgroundImage&&s.backgroundImage!=='none')return null;const L=lum(s.backgroundColor);if(L&&L.a>.9)return L.l;}return lum(getComputedStyle(document.body).backgroundColor)?.l??1};
+const mix=(c,a,w)=>lum(`rgb(${c.match(/[\d.]+/g).slice(0,3).map(v=>v*a+w*(1-a)).join(',')})`).l;
+const bgOf=e=>{for(let n=e;n;n=n.parentElement){const s=getComputedStyle(n);if(s.backgroundImage&&s.backgroundImage!=='none')return null;const L=lum(s.backgroundColor);if(L&&L.a>.9)return L.l;if(L&&L.a>=.5&&n.matches('.rv-goal,.rv-ribbon,.rv-fork-head'))return mix(s.backgroundColor,L.a,L.l>.18?0:255);}return lum(getComputedStyle(document.body).backgroundColor)?.l??1};
 const out=[];const root=document.querySelector(scope)||document.body;
 for(const e of root.querySelectorAll('*')){if(![...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim().replace(/[\p{Extended_Pictographic}\s›‹×←→·•]/gu,'')))continue;const r=e.getBoundingClientRect(),s=getComputedStyle(e);if(!r.width||r.bottom<0||r.top>innerHeight||s.visibility==='hidden'||+s.opacity<.3||e.closest('[hidden],.hidden'))continue;
 const fg=lum(s.color),bg=bgOf(e);if(!fg||bg===null)continue;const ratio=(Math.max(fg.l,bg)+.05)/(Math.min(fg.l,bg)+.05);const big=parseFloat(s.fontSize)>=24||(parseFloat(s.fontSize)>=18.6&&+s.fontWeight>=700);

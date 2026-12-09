@@ -685,6 +685,7 @@ test("Network Tycoon: on the road a new season is a small header tag, not a bann
 });
 
 // Story stops and pop-ups offer "Ask Mack" for one dog treat: it marks his pick with a reason, and asking again is free.
+// Nothing marks his pick before you ask.
 // Treats are road prizes: a new town starts with 2, and tapping a sparkle can add one.
 test("Network Tycoon: Ask Mack costs a dog treat and marks his pick; treats are road prizes", async () => {
   const {context, page, errors} = await open("/tycoon/");
@@ -716,7 +717,7 @@ test("Network Tycoon: Ask Mack costs a dog treat and marks his pick; treats are 
       await page.waitForTimeout(300);
     }
     assert.ok(scene, "the storm became a stop");
-    assert.match(await page.textContent(".jd-scene"), /If you drive past/);
+    assert.equal(await page.locator(".jd-scene .jd-mack, .jd-scene .jd-picked").count(), 0, "nothing gives Mack's pick away before you ask");
     assert.match(await page.textContent(".jd-scene [data-mk-ask]"), /Ask Mack · 1 treat/);
     await page.click(".jd-scene [data-mk-ask]");
     await page.waitForTimeout(400);
@@ -742,6 +743,26 @@ test("Network Tycoon: Ask Mack costs a dog treat and marks his pick; treats are 
       await page.waitForTimeout(120);
     }
     assert.ok(found, "a road prize was picked up");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// The cards at the top of the road stack: a message never covers the goal card, even when the goal wraps to many lines
+// (large text on a phone).
+test("Network Tycoon: road messages sit below the goal card, however tall it is", async () => {
+  const {context, page, errors} = await open("/tycoon/");
+  try {
+    await page.evaluate(() => localStorage.setItem("network-tycoon-route-view-v1", JSON.stringify({speed: "quick", hintSeen: true})));
+    await page.reload();
+    await page.waitForTimeout(800);
+    await page.evaluate(() => window.__ntNewGame("casual", "chapters"));
+    await page.waitForTimeout(1200);
+    await page.addStyleTag({content: ".rv-goal-t{font-size:19px!important}.rv-goal small{font-size:17px!important}"});
+    await page.evaluate(() => window.__routeView.ribbon("✅ Hold steady: done! No cost, but some neighbors may switch."));
+    await page.waitForTimeout(500);
+    const box = await page.evaluate(() => { const g = document.querySelector(".rv-goal").getBoundingClientRect(), r = document.querySelector("[data-rv-ribbon]").getBoundingClientRect(); return {goalBottom: g.bottom, goalHeight: g.height, ribbonTop: r.top}; });
+    assert.ok(box.goalHeight > 70, "the goal wraps to several lines");
+    assert.ok(box.ribbonTop >= box.goalBottom, `ribbon top ${box.ribbonTop} is below goal bottom ${box.goalBottom}`);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

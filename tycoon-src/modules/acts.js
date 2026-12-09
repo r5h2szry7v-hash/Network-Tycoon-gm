@@ -18,8 +18,6 @@ function jdGoal(ch){const c=storyChapters[ch-1];if(!c)return null;const v=Math.m
 function jdRivalName(id){return JD_RIVALS[id]?.name??(game?.rivals??[]).find(r=>r.id===id)?.name??'A rival';}
 // The face for a stop: a neighbor, a rival, Mack or Pooch.
 function jdFaceFor(s){const rid=s.who==='penny'||s.who==='baron'?s.who:s.kind==='rival'?JD_RIVALS[rrRival()?.id??'']?.id:null;if(rid)return `<img class="tf-face" src="${artFaceSrc(rid)}" width="56" height="56" alt="">`;const p=s.who&&s.who!=='pooch'?tfPerson(s.who):null;if(p)return tfFace(p,56);const pup=s.who==='pooch'?'Pooch':s.lane==='urgent'||s.kind==='cash'||((s.kind==='intro'||s.kind==='story')&&!s.who)?'Mack':'Pooch';return `<img class="jd-pup" src="${ntPups[pup]}" alt="" width="56" height="56">`;}
-// The year-end fork lands near an act end (within 2 months either way): the act end asks for the year plan instead.
-function jdForkNear(){if(!game)return false;if(game.yearReviewPending)return true;const left=12-(game.month%12);return left<=2&&!(game.yearPlan&&game.yearPlan.startMonth>game.month);}
 // Scene words and choices for a chapter's start (intro) and end (story). Returns {line, eyebrow, goal, choices, driveLabel}.
 function jdStoryScene(s){
  const ch=s.chapter??game.storyCampaign?.chapter??1,act=jdActOf(ch),c=JD_CH[ch-1],eyebrow=`${act.icon} Act ${act.n} · ${act.title} · Chapter ${ch-act.first+1} of ${act.last-act.first+1}`;
@@ -32,10 +30,9 @@ function jdStoryScene(s){
  const end=ch===act.last,next=JD_CH[ch],na=JD_ACTS[act.n];let choices;
  if(!end)choices=[{label:'⭐ On to the next chapter',effect:next?`Next: ${next.goal}`:'',cost:null,plain:true,acted:false,pick:'next',run:()=>jdAdvanceChapter()}];
  else if(!na)choices=[{label:'🏆 Finish the story',effect:'Then keep building, your way',cost:null,plain:true,acted:false,pick:'finish',run:()=>jdAdvanceChapter()}];
- else if(jdForkNear())choices=Object.values(yearPlans).map(p=>({label:`${p.icon} ${p.name}`,effect:`Plan for next year, then Act ${na.n}: ${na.title}`,cost:null,plain:true,acted:false,pick:`plan_${p.id}`,run:()=>jdAdvanceChapter({plan:p.id})}));
  else choices=[{label:`🎉 On to Act ${na.n}: ${na.title}`,effect:act.reward.length?`Plus a present in the garage`:'',cost:null,plain:true,acted:false,pick:'next',run:()=>jdAdvanceChapter()}];
  if(end&&act.n===1)choices.push({label:'🛠️ Keep building, no more story',effect:'Free build: no chapter goals',cost:null,plain:true,acted:false,pick:'free',run:()=>jdAdvanceChapter({free:true})});
- return {line:c.done,eyebrow:end?`${act.icon} Act ${act.n} · ${act.title} · the last chapter is done!`:eyebrow,goal:null,choices,driveLabel:'🚚 Drive on (finish it later)',heading:end&&jdForkNear()&&na?'Pick a plan for the year ahead':null};
+ return {line:c.done,eyebrow:end?`${act.icon} Act ${act.n} · ${act.title} · the last chapter is done!`:eyebrow,goal:null,choices,driveLabel:'🚚 Drive on (finish it later)'};
 }
 // Finishes the current chapter (what the story card's Continue did), then the act end and the next act's start.
 // opts: {plan: a year plan picked at the act end, free: leave the story for free build}.
