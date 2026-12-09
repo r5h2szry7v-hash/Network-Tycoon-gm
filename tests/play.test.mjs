@@ -684,6 +684,68 @@ test("Network Tycoon: on the road a new season is a small header tag, not a bann
   } finally { await context.close(); }
 });
 
+// Story stops and pop-ups offer "Ask Mack" for one dog treat: it marks his pick with a reason, and asking again is free.
+// Treats are road prizes: a new town starts with 2, and tapping a sparkle can add one.
+test("Network Tycoon: Ask Mack costs a dog treat and marks his pick; treats are road prizes", async () => {
+  const {context, page, errors} = await open("/tycoon/");
+  const save = () => page.evaluate(() => JSON.parse(localStorage.getItem("network-tycoon-prototype-v2")));
+  const drivePast = () => page.evaluate(() => { document.querySelector(".rv-hint button")?.click(); for (const b of document.querySelectorAll("button")) if (/^(Got it|Close|Continue)/.test(b.textContent.trim()) && b.offsetParent) b.click(); });
+  try {
+    await page.evaluate(() => localStorage.setItem("network-tycoon-route-view-v1", JSON.stringify({speed: "quick", hintSeen: true})));
+    await page.reload();
+    await page.waitForTimeout(800);
+    await page.evaluate(() => window.__ntNewGame("casual", "chapters"));
+    await page.waitForTimeout(1200);
+    assert.equal((await save()).shop.treats, 2);
+    // a storm hits a connected neighborhood
+    const url = page.url();
+    await page.goto(new URL("/robots.txt", url).href);
+    await page.evaluate(() => { const k = "network-tycoon-prototype-v2", s = JSON.parse(localStorage.getItem(k)), d = s.districts.find(x => x.id === "north");
+      Object.assign(d, {status: "active", technology: "wireless", capacity: 400, subscribers: 150, satisfaction: 80});
+      s.pendingDecision = {type: "storm", districtId: "north", title: "Storm damage!", description: "Heavy winds damaged network equipment in North Oaks.", cost: 9000}; s.cash = 120000; localStorage.setItem(k, JSON.stringify(s)); });
+    await page.goto(url);
+    await page.waitForTimeout(800);
+    await page.click("#resume-game");
+    let scene = null;
+    for (let i = 0; i < 160 && !scene; i++) {
+      const sc = await page.evaluate(() => window.__routeView.scene());
+      if (sc?.kind === "decision") { scene = sc; break; }
+      const sl = await page.evaluate(() => window.__routeView.stopLot());
+      if (sl?.sign) await page.mouse.click(sl.sign.x, sl.sign.y + 5);
+      await drivePast();
+      await page.waitForTimeout(300);
+    }
+    assert.ok(scene, "the storm became a stop");
+    assert.match(await page.textContent(".jd-scene"), /If you drive past/);
+    assert.match(await page.textContent(".jd-scene [data-mk-ask]"), /Ask Mack · 1 treat/);
+    await page.click(".jd-scene [data-mk-ask]");
+    await page.waitForTimeout(400);
+    assert.equal((await save()).shop.treats, 1);
+    assert.match(await page.textContent(".jd-scene .jd-picked"), /Mack says.*Fix it for good/s);
+    assert.match(await page.textContent(".jd-scene .mk-why"), /Mack: Fix it for good/);
+    assert.equal(await page.locator(".jd-scene [data-mk-ask]").count(), 0, "asking again is free: the advice stays");
+    // drive on and pick up a sparkle
+    await page.click(".jd-scene [data-jd-drive]");
+    const before = (await save()).routeFinds?.count ?? 0;
+    let found = false;
+    for (let i = 0; i < 600 && !found; i++) {
+      await page.evaluate(() => document.querySelector(".jd-scene [data-jd-drive]")?.click());
+      await drivePast();
+      const g = (await page.evaluate(() => window.__routeView.glints())).find(x => x.x > 20 && x.x < 370);
+      if (g) {
+        const box = await page.locator('canvas[aria-label^="Your service truck"]').boundingBox();
+        await page.click("[data-rv-play]");
+        const now = (await page.evaluate(() => window.__routeView.glints())).find(x => Math.abs(x.x - g.x) < 60);
+        if (now) { await page.mouse.click(box.x + now.x, box.y + now.y); await page.waitForTimeout(300); found = ((await save()).routeFinds?.count ?? 0) > before; }
+        await page.click("[data-rv-play]");
+      }
+      await page.waitForTimeout(120);
+    }
+    assert.ok(found, "a road prize was picked up");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Great Flow: level 1 teaches the controls with no clock, and a Flow! press before the path is connected shows how far
 // the water got, marks where it stops and says so, instead of a silent shake while the timer runs.
 async function openFlowLevel(levelIndex) {
