@@ -588,6 +588,40 @@ test("Network Tycoon: no story coach on the build and funding dialogs of a new S
   } finally { await context.close(); }
 });
 
+// Network Tycoon, road clarity: a new town always shows its goal and where to start. The goal chip names the first
+// neighborhood and opens it; a neighborhood that can't be built yet names the neighbor to connect first and goes there;
+// Mack's pick sits inside the choice it belongs to.
+test("Network Tycoon: the road shows the goal, where to start, and which neighbor to connect first", async () => {
+  const {context, page, errors} = await open("/tycoon/");
+  const press = async name => { await page.getByRole("button", {name}).filter({visible: true}).first().click(); await page.waitForTimeout(700); };
+  try {
+    await page.click("#home-new");
+    await press(/Story Chapters/);
+    await page.click("#start-game");
+    await page.waitForTimeout(900);
+    if (await page.getByRole("button", {name: /^Got it/}).filter({visible: true}).first().isVisible()) await press(/^Got it/);
+    // Rosa's first stop: every Mack's pick chip is inside a highlighted choice.
+    await page.locator(".jd-scene").waitFor({timeout: 20000});
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll(".jd-mack")].every(m => m.closest("button")?.classList.contains("jd-picked"))), true);
+    await page.click(".jd-scene [data-jd-drive]");
+    await page.waitForTimeout(600);
+    const goal = await page.evaluate(() => window.__routeView.goal());
+    assert.equal(goal.text, "Connect 1 neighborhood");
+    assert.equal(goal.hint, "Tap here to start with North Oaks");
+    await page.evaluate(() => { document.querySelector(".jd-scene [data-jd-drive]")?.click(); document.querySelector(".rv-goal").click(); });
+    await page.waitForTimeout(500);
+    assert.match(await page.textContent(".rv-card"), /^North Oaks\s*Open to build/);
+    await page.evaluate(() => window.__routeView.card("harbor"));
+    await page.waitForTimeout(400);
+    assert.equal(await page.textContent(".rv-card .rv-callout"), "🔗 Connect Cedar Flats first. It’s next door.");
+    assert.match(await page.textContent(".rv-card"), /Not reachable yet/);
+    await page.click(".rv-card button.primary");
+    await page.waitForTimeout(400);
+    assert.match(await page.textContent(".rv-card"), /^Cedar Flats\s*Open to build/);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Great Flow: level 1 teaches the controls with no clock, and a Flow! press before the path is connected shows how far
 // the water got, marks where it stops and says so, instead of a silent shake while the timer runs.
 async function openFlowLevel(levelIndex) {

@@ -96,8 +96,8 @@ function jdShowScene(s){
  const cost=c=>c.plain?'':c.cost?`<b class="jd-cost">${escapeHtml(c.cost)}</b>`:'<b class="jd-cost free">Free</b>';
  el.innerHTML=`${s.districtId&&byId(s.districtId)?'<div class="jd-pic" aria-hidden="true"><canvas></canvas></div>':''}<div class="jd-scene-head"><span class="jd-face">${jdFace(s)}</span><span><small>${info.eyebrow?escapeHtml(info.eyebrow):`${s.icon} Next stop${info.place?` · ${escapeHtml(info.place)}`:''}`}</small><strong id="jd-scene-title">${escapeHtml(s.title)}</strong></span></div>
  ${info.line?`<p class="jd-line">${escapeHtml(info.line)}</p>`:''}${info.goal?`<div class="jd-goal"><span><b>🎯 ${escapeHtml(info.goal.text)}</b><small>${info.goal.value.toLocaleString('en-US')} of ${info.goal.target.toLocaleString('en-US')}</small></span><i role="progressbar" aria-label="Goal progress" aria-valuemin="0" aria-valuemax="${info.goal.target}" aria-valuenow="${info.goal.value}"><b style="width:${Math.round(info.goal.value/info.goal.target*100)}%"></b></i></div>`:''}${tip?`<p class="jd-tip"><img src="${ntPups.Mack}" alt="" width="22" height="22"><span><b>Mack’s tip:</b> ${escapeHtml(tip)}</span></p>`:''}${info.heading?`<p class="jd-ask">${escapeHtml(info.heading)}</p>`:''}${info.quotes.map(q=>`<p class="jd-quote">${q.who?tfFace(q.who,22):''}<span>${escapeHtml(q.t)}</span></p>`).join('')}
- <div class="jd-choices">${info.choices.map((c,i)=>`<button type="button" data-jd-choice="${i}"${c.disabled?' disabled':''}><span><strong>${escapeHtml(c.label)}</strong>${c.effect?`<small>${escapeHtml(c.effect)}</small>`:''}</span>${cost(c)}${c.mack?'<em>🐾 Mack’s pick</em>':''}</button>`).join('')}</div>
- <button type="button" class="jd-drive" data-jd-drive>${escapeHtml(info.driveLabel)}${info.mackDrive?'<em>🐾 Mack’s pick</em>':''}</button>`;
+ <div class="jd-choices">${info.choices.map((c,i)=>`<button type="button" data-jd-choice="${i}"${c.disabled?' disabled':''}${c.mack?' class="jd-picked"':''}><span>${c.mack?'<em class="jd-mack">🐾 Mack’s pick</em>':''}<strong>${escapeHtml(c.label)}</strong>${c.effect?`<small>${escapeHtml(c.effect)}</small>`:''}</span>${cost(c)}</button>`).join('')}</div>
+ <button type="button" class="jd-drive${info.mackDrive?' jd-picked':''}" data-jd-drive>${info.mackDrive?'<em class="jd-mack">🐾 Mack’s pick</em>':''}${escapeHtml(info.driveLabel)}</button>`;
  el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();if(jdPz){jdPuzzleCancel();jdShowScene(s);}else jdDriveOn();}else if(e.key==='Tab'){const f=[...el.querySelectorAll('button:not([disabled])')];if(!f.length)return;const a=f.indexOf(document.activeElement);if(e.shiftKey&&a<=0){e.preventDefault();f.at(-1).focus();}else if(!e.shiftKey&&a===f.length-1){e.preventDefault();f[0].focus();}}});
  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.hasAttribute('data-jd-drive')){jdDriveOn();return;}if(b.closest('.jd-puzzle')){jdPuzzleTap(el,s,b);return;}const c=info.choices[Number(b.dataset.jdChoice)];if(c?.puzzle){jdPuzzleOpen(el,s,c);return;}if(c)jdChoose(s,c);});
  rvRoot.querySelector('.rv-frame').append(el);dyPaintLot(el.querySelector('.jd-pic canvas'),s.districtId);(el.querySelector('.jd-choices button:not([disabled])')??el.querySelector('[data-jd-drive]')).focus({preventScroll:true});
@@ -219,7 +219,7 @@ html[data-portfolio-motion=reduce] .jd-scene{animation:none}
 .jd-choices small{display:block;margin-top:2px;font:600 12.5px/1.35 system-ui;color:#4e5d64}
 .jd-cost{flex:0 0 auto;padding:3px 8px;border-radius:9px;background:#fff3d6;color:#7a4a08;font:800 12.5px system-ui;font-variant-numeric:tabular-nums}
 .jd-cost.free{background:#e2f3ec;color:#0f6b50}
-.jd-scene em{position:absolute;top:-9px;right:12px;padding:1px 8px;border-radius:8px;background:#173143;color:#fff;font:800 11px system-ui;font-style:normal}
+.jd-scene em.jd-mack{display:table;margin:0 0 3px;padding:1px 8px;border-radius:8px;background:#173143;color:#fff;font:800 11px/1.5 system-ui;font-style:normal}.jd-drive em.jd-mack{display:inline-block;margin:0 8px 0 0}.jd-choices button.jd-picked,.jd-drive.jd-picked{border:2px solid #13805e!important;box-shadow:0 0 0 3px rgba(19,128,94,.16)!important}
 .jd-choices button:disabled{opacity:.55;cursor:default}
 .jd-drive{justify-content:center;margin-top:10px;background:#f1ece0;border-color:#e0d6bd;font:800 14px system-ui;color:#173143}
 .jd-choices button:focus-visible,.jd-drive:focus-visible{outline:3px solid #2a6fe0;outline-offset:2px}
@@ -233,7 +233,7 @@ html.dark-mode .jd-choices button{background:#2b3d3a;border-color:#4a625d;color:
 html.dark-mode .jd-choices small{color:#bccbcd}
 html.dark-mode .jd-cost{background:#4a3a17;color:#ffe2a6}
 html.dark-mode .jd-cost.free{background:#16453a;color:#bdf0dd}
-html.dark-mode .jd-scene em{background:#eef4f5;color:#173143}
+html.dark-mode .jd-scene em.jd-mack{background:#eef4f5;color:#173143}html.dark-mode .jd-choices button.jd-picked,html.dark-mode .jd-drive.jd-picked{border-color:#5fd0a8!important;box-shadow:0 0 0 3px rgba(95,208,168,.18)!important}
 html.dark-mode .jd-drive{background:#33433f;border-color:#4a625d;color:#eef4f5}
 html.dark-mode .jd-face img,html.dark-mode .jd-face svg{background:#3a4a44}
 .jd-puzzle .jd-ask{margin:4px 0 8px}

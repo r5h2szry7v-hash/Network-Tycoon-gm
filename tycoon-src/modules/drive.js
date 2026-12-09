@@ -402,7 +402,7 @@ function dvDrawLights(){const c=rvCtx;c.save();c.globalCompositeOperation='light
 // ----- Labels: names, status and pop-ups above the neighborhoods (always crisp, never tinted) -----
 function dvPill(x,y,text,bg,fg,size){const c=rvCtx;c.font=`800 ${size}px system-ui,-apple-system,sans-serif`;const w=c.measureText(text).width+size*1.4,h=size*1.9;dvRR(x-w/2,y-h/2,w,h,h/2);c.fillStyle=bg;c.fill();c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.fillText(text,x,y+.5);c.textBaseline='alphabetic';return w;}
 function dvLabels(lots,t){
- const c=rvCtx;
+ const c=rvCtx,goal=rvGoalLot();
  for(const lot of lots){const st=lot._st;if(!st||lot._sx===undefined||!(lot._k>0))continue;const k=lot._k,al=dvClamp((k-.03)/.016,0,1);if(al<=0||lot._sy<70||lot._sy>dvHY+dvS*.62||lot._sx<-10||lot._sx>rvW+10)continue;
   const q=dvClamp(k*6.5,.8,1),{d,tp,served,building,outage}=st;c.globalAlpha=al;
   // weather over unhappy neighborhoods
@@ -429,6 +429,9 @@ function dvLabels(lots,t){
   if(lot.board&&lot._boardTop)dvPill(lot._boardTop[0],lot._boardTop[1]-12*q,'🪧 Tap to answer','#fff','#a32d2d',8.5*q);
   // teal ripple when new neighbors join this week
   if(lot.pulse&&lot._r){const a=(performance.now()-lot.pulse)/1400;if(a<1&&!rvStill){c.strokeStyle=`rgba(60,230,210,${(1-a)*.9})`;c.lineWidth=2.4;for(let j=0;j<2;j++){const tt=dvClamp(a*1.3-j*.25,0,1);if(tt<=0)continue;c.beginPath();c.ellipse((lot._r[0]+lot._r[2])/2,lot._r[3]-6,(lot._r[2]-lot._r[0])*.3+tt*60,(10+tt*22),0,0,6.28);c.stroke();}}}
+  // Tap cues: a pulsing gold ring on the goal's next neighborhood (with a tag), a soft ring where something needs you.
+  {const isGoal=lot.id===goal,needs=!isGoal&&(outage||d.deferredRepair||game.pendingDecision?.districtId===lot.id||(who&&tfUnread().some(l=>l.who===who.id)));if(isGoal||needs){const p=rvStill?.6:(Math.sin(t/360)+1)/2,g=(isGoal?4:2.5)*p*q;c.save();c.globalAlpha=al*(isGoal?.6+.4*p:.35+.35*p);c.strokeStyle=isGoal?'#ffd36b':'#ffffff';c.lineWidth=(isGoal?3:2)*q;c.shadowColor=isGoal?'#ffd36b':'rgba(255,255,255,.8)';c.shadowBlur=(isGoal?10:6)*q;dvRR(bx-3*q-g,by-3*q-g,lw+6*q+g*2,lh+6*q+g*2,9*q);c.stroke();c.restore();
+   if(isGoal&&!building){const ty=by+lh+11*q+(rvStill?0:p*2*q);dvPill(bx+lw/2,ty,'👆 Tap to connect','#ffd36b','#5f3d07',9.5*q);}}}
   c.globalAlpha=1;
   // tap area: the buildings and the sign
   const r=lot._r??[lot._sx-30,lot._sy-40,lot._sx+30,lot._sy];lot.hit={x:Math.min(r[0],bx)-4,y:Math.min(r[1],by)-8,w:Math.max(r[2],bx+lw)-Math.min(r[0],bx)+8,h:Math.max(r[3],lot._sy+8)-Math.min(r[1],by)+8};
