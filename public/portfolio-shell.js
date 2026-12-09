@@ -33,13 +33,6 @@ function loadCloudServices() {
 }
 let activeThemeTokens = new Set();
 
-const DEFAULT_SETTINGS = {
-  schemaVersion: 1,
-  themeByGame: {},
-  appearance: { colorMode: "system" },
-  accessibility: { motion: "system", textScale: 1 }
-};
-
 function normalizeSettings(input) {
   const value = input && typeof input === "object" ? input : {};
   const appearance = value.appearance && typeof value.appearance === "object" ? value.appearance : {};

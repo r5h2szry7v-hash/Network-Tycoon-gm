@@ -1,7 +1,7 @@
 /* Starlight Playground activity module */
 
 (function(){
- var screen=document.getElementById("orbitingOrbsScreen"),open=document.getElementById("orbitingOrbsOpen"),back=document.getElementById("orbitingOrbsBack"),stage=document.getElementById("orbitingOrbsStage"),hint=document.getElementById("orbitingOrbsHint"),reduced=document.documentElement.classList.contains("pref-reduced-motion");
+ var screen=document.getElementById("orbitingOrbsScreen"),open=document.getElementById("orbitingOrbsOpen"),back=document.getElementById("orbitingOrbsBack"),stage=document.getElementById("orbitingOrbsStage"),reduced=document.documentElement.classList.contains("pref-reduced-motion");
  if(!screen||!open||!stage)return;
  var radii=[63,105,146],angles=[0,130,245],selected=1,dragging=false,lastPointerAngle=0,lastTime=0,velocity=0,frame=0,lastFrame=0;
  var beads=[0,1,2].map(function(i){return document.getElementById("orbitBead"+i)}),starGroup=document.getElementById("orbitStars"),stars=[],selectors=Array.from(document.querySelectorAll(".orbit-orb-selectors button")),tracks=Array.from(document.querySelectorAll(".orbit-track"));

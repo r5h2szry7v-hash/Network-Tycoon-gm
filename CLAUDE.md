@@ -24,7 +24,7 @@ Shared files in `public/`: `portfolio-shell.js`, `companion-layer.*`, `tycoon-co
 - `npm run build`: `scripts/build_site.py` runs source checks (including the solvability check for all 500 Great Flow levels), copies `public/` to `dist/`, and stages and minifies Tycoon. It **fails if the root `index.html` is out of date with `tycoon-src/`**: after any Tycoon edit, run `python3 tycoon-src/build.py` and commit the regenerated `index.html`. When `index.html` conflicts in a merge, regenerate it; never hand-merge it.
 - `npm run test:unit`: rules and level tests (about 180).
 - `npm run test:browser`: Playwright against `dist/` (smoke, a11y, caching, telemetry, color mode, and `tests/play.test.mjs`, which plays each game the way a player does). It takes several minutes, so run it in the background. `tests/helpers/site.mjs` serves `dist/`. Tests set `sessionStorage["nt-intro-seen"]="1"` to skip the site intro.
-- `npm run lint`: eslint. Two `no-unused-vars` warnings in `public/flow` predate this work.
+- `npm run lint`: eslint. It reports 0 warnings and 0 errors (cleared in Dec 2026); keep it that way: remove unused names rather than disabling the rule.
 - CI on PRs: `test`, Firebase `preview` (a preview URL is posted as a comment), and, for Tycoon changes, **`road-depot`** (`.github/workflows/tycoon-qa.yml`), the full Tycoon regression suite. It takes **about 20 minutes**; wait for it before merging.
 - If a preview deploy fails with **"channel quota reached"** (HTTP 429), the build is fine: Firebase allows 50 preview channels per site. Ask Gary to delete old `pr*` channels (Firebase console → Hosting → Preview channels), then re-run the job.
 
