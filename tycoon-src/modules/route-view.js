@@ -249,7 +249,7 @@ function rvRenderGoal(){
  const scene=rvRoot?.querySelector('[data-rv-scene]');if(!scene)return;const g=rvGoalNow();let el=scene.querySelector('.rv-goal');
  if(!g){el?.remove();return;}
  if(!el){el=document.createElement('button');el.type='button';el.className='rv-goal';el.addEventListener('click',()=>{const id=rvGoalLot();if(id)rvActionCard(id);else ntShow('depot');});scene.append(el);}
- const id=rvGoalLot(),hint=g.done?'':id?`Tap here to start with ${byId(id)?.name??''}`:g.bld?'Crews at work. Hang tight!':'Tap 🏠 Depot to plan';
+ const id=rvGoalLot(),wait=/region$/.test(g.text)&&!regionReady(game)?(game.districts.filter(d=>d.status==='active'||d.status==='upgrading').length<6?'Connect 6 neighborhoods to open a new road':!regionEarned(game)?'Earn more than you spend to open a new road':''):'',hint=g.done?'':wait||(id?`Tap here to start with ${byId(id)?.name??''}`:g.bld?'Crews at work. Hang tight!':'Tap 🏠 Depot to plan');
  const html=`<span class="rv-goal-t">🎯 ${escapeHtml(g.text)}${g.target>1?` · ${Math.min(g.value,g.target)}/${g.target}`:''}</span>${hint?`<small>${escapeHtml(hint)}</small>`:''}`;if(el.innerHTML!==html)el.innerHTML=html;
  el.setAttribute('aria-label',`Goal: ${g.text}. ${hint}`);el.classList.toggle('done',!!g.done);
 }
