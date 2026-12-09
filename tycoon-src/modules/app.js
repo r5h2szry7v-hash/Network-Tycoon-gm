@@ -1982,6 +1982,7 @@ function announceSeason(month){
 function showSeasonBanner(){
  if(pendingSeasonBanner===null||!$('modal').classList.contains('hidden')||$('game').classList.contains('hidden'))return;
  const next=seasonForMonth(pendingSeasonBanner);pendingSeasonBanner=null;
+ if(document.body.classList.contains('nt-shell-on')&&typeof rvSeasonFlash==='function'&&rvSeasonFlash(next))return;
  document.querySelector('.season-arrival')?.remove();
  const banner=document.createElement('div');banner.className=`season-arrival season-${next.id}`;banner.setAttribute('role','status');
  banner.innerHTML=`<span aria-hidden="true">${next.icon}</span><strong>${escapeHtml(next.name)} is here!</strong><small>${escapeHtml(seasonBlurbs[next.id])}</small>`;
