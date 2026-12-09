@@ -20,7 +20,7 @@ def own_layout(p):
     fixed = {x['index'] for x in p.get('fixedParts') or []}
     return {str(x['index']): {'type': x['type'], 'rotation': x['rotation']} for x in p['solution'] if x['index'] not in fixed}
 def save_at(level, **extra):
-    s = {'schemaVersion': 9, 'puzzleGenerationVersion': 6, 'levelIndex': level - 1, 'solved': list(range(level - 1)), 'layouts': {}, 'hintCredits': 0, 'bolts': 20,
+    s = {'schemaVersion': 9, 'puzzleGenerationVersion': 7, 'levelIndex': level - 1, 'solved': list(range(level - 1)), 'layouts': {}, 'hintCredits': 0, 'bolts': 20,
          'workshopRewardsClaimed': list(range(1, (level - 1) // 10 + 1)), 'seenMechanics': SEEN, 'endlessSetsCleared': 0, 'levelRuns': 0}
     s.update(extra); return s
 async def open_with(ctx, save, logs, dark=False):

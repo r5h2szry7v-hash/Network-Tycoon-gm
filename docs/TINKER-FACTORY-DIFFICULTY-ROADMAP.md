@@ -48,4 +48,6 @@ A review of levels 1–200 found the difficulty curve flat after about level 50 
 
 Movable blockers, one-use parts and boards larger than 7×7 are out of scope for now.
 
-Status: all five phases shipped. Generation version 6. Optional badges use three goals that every level can meet (first Run, no hint, no store parts). Tools and test suites: `tools/tinker-factory/`.
+6. **Flip Works (101–110):** a bolted flip switch sends the marble one way, then flips to send it the other. It starts pointing off the route, so the player builds a two-ramp loop back through a switch. Master workshops move to 111–210, the Endless sets start after 210, and the Master Machine mix and the Endless rotation include flip levels.
+
+Status: all six phases shipped. Generation version 7. Optional badges use three goals that every level can meet (first Run, no hint, no store parts). Tools and test suites: `tools/tinker-factory/`.

@@ -1,7 +1,7 @@
 // Tinker Factory: the win check accepts every build that physically works, not just the generator's own solution.
 // For each generated level, swaps parts for others that do the same job (a switch for the ramp or belt making the same
 // turn, a ramp for a switch), builds other fuse routes of the same length, checks two-bulb boards don't depend on bulb
-// order, and checks hints treat an equivalent part as already done. Exit 1 if any working build is rejected.
+// order, checks hints treat an equivalent part as already done, and checks a flip switch's loop can't be left out. Exit 1 if any working build is rejected.
 // Usage: node tinker_alternates.js <tinker/game.mjs> [first level] [last level]
 const fs = require('fs'), vm = require('vm');
 const fromCli = require.main === module, [file = require('path').join(__dirname, '../../../public/tinker/game.mjs'), from = '1', to = '1000'] = fromCli ? process.argv.slice(2) : [];
@@ -37,7 +37,15 @@ function fuseSwitchAsRamp(levelNumber) {
   }
   return null;
 }
-if (!fromCli) { module.exports = { fuseSwitchAsRamp }; return; }
+// For tests: a flip-switch level's own build, and the loop ramps the marble needs to come back round.
+function flipLoopParts(levelNumber) {
+  const { p, n } = A.setup(levelNumber - 1), fixed = new Set((p.fixedParts || []).map(x => x.index)), own = p.solution.filter(x => !fixed.has(x.index));
+  const flip = (p.fixedParts || []).find(x => x.type === 'flip'); if (!flip) return null;
+  A.place(p, n, own); const path = A.run().mainPath, visits = path.map((q, k) => q.row * n + q.col === flip.index ? k : -1).filter(k => k >= 0);
+  const loop = path.slice(visits[0] + 1, visits[0] + 3).map(q => q.row * n + q.col);
+  return { levelIndex: levelNumber - 1, flip: flip.index, layout: Object.fromEntries(own.map(x => [x.index, { type: x.type, rotation: x.rotation }])), loop: own.filter(x => loop.includes(x.index)) };
+}
+if (!fromCli) { module.exports = { fuseSwitchAsRamp, flipLoopParts }; return; }
 const failures = [], tally = {};
 const note = (kind, ok, level) => { tally[kind] ??= { tried: 0, rejected: 0 }; tally[kind].tried++; if (!ok) { tally[kind].rejected++; if (failures.length < 20) failures.push(kind + ' level ' + level); } };
 for (let i = +from - 1; i < +to; i++) {
@@ -50,7 +58,7 @@ for (let i = +from - 1; i < +to; i++) {
   const routes = [base.mainPath, ...base.sigs.map(r => [{ row: Math.floor(r.splitterIndex / n), col: r.splitterIndex % n }, ...r.path])];
   const sides = A.blueprintSides(p.solution);
   for (const part of own.filter(x => ['belt', 'ramp', 'switch'].includes(x.type))) {
-    const path = routes.find(r => r.some(q => q.row * n + q.col === part.index)); if (!path) continue;
+    const path = routes.find(r => r.some(q => q.row * n + q.col === part.index)); if (!path || path.filter(q => q.row * n + q.col === part.index).length > 1) continue; // squares passed twice need more sides
     const need = sidesOn(path, part.index); if (!need || need.length < 2) continue;
     for (const type of part.type === 'switch' ? ['ramp', 'belt'] : ['switch']) {
       const r = rotCovering(type, need); if (r == null) continue;
@@ -59,6 +67,15 @@ for (let i = +from - 1; i < +to; i++) {
       note((path === base.mainPath ? 'marble ' : 'fuse ') + part.type + ' -> ' + type, A.run().ok, i + 1);
       note('hint accepts ' + type + ' for ' + part.type, A.coversHintStep(swapped, part, sides), i + 1);
     }
+  }
+  // A flip switch: the marble passes it twice, and without the loop between those passes the machine must fail.
+  const flip = (p.fixedParts || []).find(x => x.type === 'flip');
+  if (flip) {
+    const visits = base.mainPath.map((q, k) => q.row * n + q.col === flip.index ? k : -1).filter(k => k >= 0);
+    note('flip switch passed twice', visits.length === 2, i + 1);
+    const before = base.mainPath[visits[0] - 1], loop = base.mainPath.slice(visits[0] + 1, visits[1]).map(q => q.row * n + q.col).filter(k => k !== before.row * n + before.col);
+    A.place(p, n, own.filter(x => !loop.includes(x.index)));
+    note('flip level fails without its loop', !A.run().ok, i + 1);
   }
   // Another fuse route of the same length, built from belts and ramps only (single-bulb levels without tunnels or bridges).
   if (p.splitterChallenge && (p.signalGoals || []).length === 1 && !(p.gates || []).length && !(p.tunnels || []).length) {
