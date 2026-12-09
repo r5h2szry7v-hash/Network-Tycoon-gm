@@ -19,12 +19,12 @@ const PARTS = {
     ports: ["N", "E", "S", "W"]
   },
   switch: {
-    name: "Switch", capability: "Routes the marble along one of two connected paths. It does not split off a second signal.", symbol: '<svg class="part-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M7 29h12l10-18M19 29l10-18M19 29h14" fill="none" stroke="#4d8bc0" stroke-width="3.5" stroke-linecap="round"/><circle cx="7" cy="29" r="3.5" fill="#ffe08d" stroke="#755d2d" stroke-width="2"/><circle cx="29" cy="11" r="3.5" fill="#ffe08d" stroke="#755d2d" stroke-width="2"/><circle cx="33" cy="29" r="3.5" fill="#ffe08d" stroke="#755d2d" stroke-width="2"/></svg>',
+    name: "Switch", capability: "A T-shaped track with three openings. The marble or fuse goes out whichever opening keeps its route going, so a switch can turn a corner or carry straight on. It never splits off a fuse.", symbol: '<svg class="part-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M7 29h12l10-18M19 29l10-18M19 29h14" fill="none" stroke="#4d8bc0" stroke-width="3.5" stroke-linecap="round"/><circle cx="7" cy="29" r="3.5" fill="#ffe08d" stroke="#755d2d" stroke-width="2"/><circle cx="29" cy="11" r="3.5" fill="#ffe08d" stroke="#755d2d" stroke-width="2"/><circle cx="33" cy="29" r="3.5" fill="#ffe08d" stroke="#755d2d" stroke-width="2"/></svg>',
     ports: ["W", "N", "E"]
   },
   splitter: { name:"Splitter", capability:"At the fork, sends the marble toward the bell and launches a separate signal fuse along the second branch to a bulb.", symbol:'<svg class="part-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 20h13M18 20 31 8M18 20h13" fill="none" stroke="#377f74" stroke-width="4" stroke-linecap="round"/><circle cx="5" cy="20" r="3.5" fill="#fff1bb" stroke="#815c2a" stroke-width="2"/><circle cx="31" cy="8" r="3.5" fill="#ffd36a" stroke="#815c2a" stroke-width="2"/><circle cx="31" cy="20" r="3.5" fill="#fff" stroke="#815c2a" stroke-width="2"/></svg>', ports:["W","E","N"] },
   spring: {
-    name: "Spring", capability: "Launches the marble straight across one square to the next part.", symbol: '<svg class="part-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 20h6l4-8 6 16 6-16 4 8h6" fill="none" stroke="#cf7052" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 12v16m32-16v16" stroke="#76564d" stroke-width="2.5" stroke-linecap="round"/></svg>',
+    name: "Spring", capability: "Launches the marble or fuse sideways, left or right, over one square to the next part. Springs always point sideways, so they don't turn.", symbol: '<svg class="part-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 20h6l4-8 6 16 6-16 4 8h6" fill="none" stroke="#cf7052" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 12v16m32-16v16" stroke="#76564d" stroke-width="2.5" stroke-linecap="round"/></svg>',
     ports: ["E", "W"]
   },
   bridge: {
@@ -54,7 +54,7 @@ const LEVELS = [
   {
     title: "Switch the marble upstairs",
     copy: "Use the switch to send the marble north, then turn it toward the bell.",
-    note: "A switch has three openings and sends the marble along one of them. Tap a placed part to rotate it.",
+    note: "A switch is a T-shaped track. The marble rolls out whichever opening keeps it going. Tap a placed part to rotate it.",
     start: 4, goal: 2, walls: [[4, 2], [3, 3], [4, 3]],
     stock: { belt: 5, spring: 0, ramp: 1, gear: 0, switch: 1 }
   }
@@ -645,7 +645,8 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
     solution[partAt[first.i]] = { index: keyAt(marble[first.i]), type: "gear", rotation: first.sense > 0 ? 0 : 1 };
     solution[partAt[second.i]] = { index: keyAt(marble[second.i]), type: "gear", rotation: second.sense > 0 ? 0 : 1 };
   }
-  // Parts along each fuse; the first turn is a switch, so every fuse is switch-controlled outside the first lessons.
+  // Parts along each fuse; the intended build puts a switch at the first turn outside the first lessons, but the win check
+  // accepts any route that reaches the bulb (requiredSignalParts now only picks the note).
   const lesson = spec.role === "teach" || (spec.role === "breather" && spec.w <= 3);
   const needs = [];
   fuses.forEach(fuse => {
@@ -824,7 +825,7 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
   if (solution.some(p => p.type === "bridge")) notes.push("A bridge carries the marble or fuse straight across, and a route can cross it again the other way.");
   if (gates.length) notes.push(gates[0].by === "marble" ? "The button needs a part on it, and the marble must roll over it before it reaches the gate." : "The fuse runs first. It must cross the button, from a splitter the marble reaches before the gate.");
   if (marbleSpring || fuseSpring) notes.push("A spring works left to right or right to left and jumps exactly one square.");
-  if (bulbsCount) notes.push(required.includes("switch") ? "The splitter sends the marble on and the fuse out of its side. Each fuse needs a switch on its way to the bulb." : "The splitter sends the marble on and a fuse out of its side. Lead the fuse to the bulb.");
+  if (bulbsCount) notes.push(required.includes("switch") ? "The splitter sends the marble on and the fuse out of its side. Any route that reaches the bulb works: a switch or a ramp can make the fuse's turns." : "The splitter sends the marble on and a fuse out of its side. Lead the fuse to the bulb.");
   if (targets.length) notes.push("Starred squares must be on the marble's route.");
   if (!notes.length) notes.push("Rotate parts to match each turn. The parts guide explains every part.");
   const difficulty = (w <= 1 ? { combine: "Hard", stretch: "Hard", foreman: "Very Hard" } : { practise: "Hard", combine: "Very Hard", stretch: "Very Hard", foreman: "Extremely Hard" })[role] || "";
@@ -1040,12 +1041,16 @@ function findSignalPaths(mainPath=[]) {
  const current=level();
  if(!current.splitterChallenge)return {success:!(current.gates||[]).some(gate=>gate.by==="fuse"),paths:[]};
  const goals=Array.isArray(current.signalGoals)?current.signalGoals:[current.signalGoal];
- const usedSplitters=new Set();
- const paths=goals.map(goal=>{
-   const found=findSignalPath(mainPath,goal,usedSplitters);
-   if(found.success&&found.splitterIndex!=null)usedSplitters.add(found.splitterIndex);
-   return found;
- });
+ // Each bulb needs its own splitter. Try the bulbs in every order (at most 3 bulbs, so 6 orders) so a splitter whose fuse
+ // could reach two bulbs doesn't take the one that only another splitter can reach.
+ const orders=(list=>{const out=[];const walk=(rest,acc)=>{if(!rest.length){out.push(acc);return;}rest.forEach((g,i)=>walk([...rest.slice(0,i),...rest.slice(i+1)],[...acc,g]));};walk(list,[]);return out;})(goals.map((g,i)=>i));
+ let paths=null;
+ for(const order of orders){
+   const usedSplitters=new Set(),found=[];
+   for(const i of order){const f=findSignalPath(mainPath,goals[i],usedSplitters);if(f.success&&f.splitterIndex!=null)usedSplitters.add(f.splitterIndex);found[i]=f;}
+   if(!paths||found.every(f=>f.success))paths=found;
+   if(found.every(f=>f.success))break;
+ }
  // A fuse-button gate opens only if a fuse crosses its button, launched from a splitter the marble reaches before the gate.
  const size=current.size, at=point=>point.row*size+point.col;
  const gateShut=(current.gates||[]).some(gate=>gate.by==="fuse"&&!paths.some(result=>result.success&&result.path.some(point=>at(point)===gate.button)
@@ -1056,11 +1061,9 @@ function gearPairIsValid(path, requireChallengePair=true) {
  const count=path.reduce((n,point)=>n+(placements[keyOf(point.row,point.col)]?.type==="gear"?1:0),0);
  return requireChallengePair && level().gearChallenge ? count>=2 && count%2===0 : count===0 || (count>=2 && count%2===0);
 }
-function signalRequiredPartValid(path, targetGoal=null) {
- const current=level(), bulb=targetGoal==null?current.signalGoal:targetGoal;
- const required=current.requiredSignalParts || (current.requiredSignalPart?[current.requiredSignalPart]:[]);
- return required.every(type=>path.some(point=>keyOf(point.row,point.col)!==bulb && placements[keyOf(point.row,point.col)]?.type===type));
-}
+// A fuse lights its bulb whenever it reaches it, whatever parts carry it there. (Levels used to also demand a switch,
+// ramp or spring on each fuse; that rejected routes that physically work, so it is no longer checked.)
+function signalRequiredPartValid() { return true; }
 function findPath() {
   const current = level();
   const size = current.size || gridSizeForLevel(levelIndex);
@@ -1118,7 +1121,7 @@ function findPath() {
   return { success: false, path: best.path };
 }
 function iconFor(tile) {
-  const turn = tile.type === "gear" ? (tile.rotation + 3) % 4 : tile.rotation;
+  const turn = tile.type === "gear" ? (tile.rotation + 3) % 4 : tile.type === "spring" ? 0 : tile.rotation;
   return '<span class="part-orientation" style="transform:rotate(' + (turn * 90) + 'deg)" aria-hidden="true">' + PARTS[tile.type].symbol + '</span>';
 }
 function render() {
@@ -1320,6 +1323,15 @@ board.addEventListener("click", event => {
     removeMode = false;
     render();
     setStatus("Done removing. " + (selectedPart ? "" : "Choose a part from the tray to keep building."));
+    return;
+  }
+  if (existing?.type === "spring") {
+    // Springs only ever jump left or right, so turning one would only change its picture.
+    hintCue = null;
+    visualChange = { index, kind: "turn" };
+    playTone("tap");
+    render();
+    setStatus("Springs always jump left or right, so they don't turn. Point the route at it from the side.");
     return;
   }
   if (existing) {
@@ -1833,15 +1845,47 @@ function closeModal(id) {
   document.getElementById(id).hidden = true;
   modalFocus.get(id)?.focus?.();
 }
+// Which sides of each square the intended build really uses (from its marble and fuse routes), so a hint can accept a
+// different part that does the same job there, such as a switch making the same turn as a ramp.
+function blueprintSides(blueprint) {
+  const keep = placements, size = gridSizeForLevel(levelIndex), sides = new Map();
+  placements = Array(size * size).fill(null);
+  for (const part of [...(level().fixedParts || []), ...blueprint]) placements[part.index] = { type: part.type, rotation: part.rotation, fixed: part.fixed };
+  try {
+    // A fuse's route starts on the square after its splitter, so the splitter goes in front to give that square its entry side.
+    const main = findPath(), fuses = main.success ? (findSignalPaths(main.path).paths || []).filter(f => f.splitterIndex != null).map(f => [{ row: Math.floor(f.splitterIndex / size), col: f.splitterIndex % size }, ...f.path]) : [];
+    [main.path, ...fuses].forEach((path, route) => path.forEach((point, i) => {
+      if (point.tunnel || point.missing) return;
+      const key = keyOf(point.row, point.col), set = sides.get(key) || new Set(), prev = path[i - 1], next = path[i + 1];
+      // Neighbours on the route are usually adjacent; a spring's landing is two squares on in a straight line.
+      const toward = (a, b) => a.row === b.row ? (b.col > a.col ? "E" : "W") : a.col === b.col ? (b.row > a.row ? "S" : "N") : null;
+      if (prev) { const d = toward(prev, point); if (d) set.add(opposite(d)); } else if (route === 0) set.add("W");
+      if (next) { const d = toward(point, next); if (d) set.add(d); } else if (route === 0) set.add("E");
+      sides.set(key, set);
+    }));
+  } finally { placements = keep; }
+  return sides;
+}
+// A placed part already covers a hint step when it is the same part turned the same way, or a belt, ramp or switch
+// that opens every side the intended part uses on that square.
+function coversHintStep(existing, step, sides) {
+  if (!existing) return false;
+  if (existing.type === step.type && (existing.rotation === step.rotation || step.type === "spring")) return true;
+  const plain = ["belt", "ramp", "switch"];
+  if (existing.fixed || !plain.includes(existing.type) || !plain.includes(step.type)) return false;
+  const need = sides.get(step.index);
+  return !!need && need.size >= 2 && [...need].every(dir => portsFor(existing).includes(dir));
+}
 function applyHint() {
   if (running || hintCredits < 1) return;
   const blueprint = HINT_BLUEPRINTS[levelIndex] || level().solution || [];
   const size = gridSizeForLevel(levelIndex);
+  const sides = blueprintSides(blueprint);
   let cursor = Math.max(0, Number(hintStepByLevel[levelIndex]) || 0);
   while (cursor < blueprint.length) {
     const step = blueprint[cursor];
     const existing = placements[step.index];
-    if (existing?.type === step.type && existing.rotation === step.rotation) { cursor++; continue; }
+    if (coversHintStep(existing, step, sides)) { cursor++; continue; }
     hintStepByLevel[levelIndex] = cursor + 1;
     hintCredits--;
     selectedPart = "";

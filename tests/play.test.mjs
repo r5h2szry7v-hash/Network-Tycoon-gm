@@ -1,4 +1,4 @@
-// Play a round of Match Garden, Critter Rescue, Starlight and Twinkle Tangle in the browser, the way a player does, and
+// Play a round of Match Garden, Critter Rescue, Starlight, Twinkle Tangle, Tinker Factory and others in the browser, the way a player does, and
 // check it ends in a win with no page errors. The rules tests check the rules; this checks the page uses them.
 //
 //   node --test tests/play.test.mjs   (serves dist/, building it if missing)
@@ -821,6 +821,48 @@ test("Paws: level 1 shows how to play on a phone until the first step", async ()
     assert.match(await page.textContent("#first-move-hint"), /grab every 🦴, then find the exit/);
     for (const key of ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"]) { await page.keyboard.press(key); await page.waitForTimeout(400); }
     assert.equal(await shown(), false);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Tinker Factory: a fuse that reaches its bulb lights it, whatever parts carry it. Level 22's fuse used to demand a switch;
+// here a player builds it with the spare ramp making the same turn, and the machine must work.
+const TinkerQA = createRequire(import.meta.url)("../tools/tinker-factory/qa/tinker_alternates.js");
+async function openTinker(save) {
+  const opened = await open("/tinker/", save ? {tinkerFactory: JSON.stringify(save)} : {});
+  await opened.page.click(save ? "#resume-game-button" : "#new-game-button");
+  await opened.page.waitForTimeout(800);
+  for (let i = 0; i < 3; i++) await opened.page.evaluate(() => document.querySelectorAll(".home-modal:not([hidden]) [data-close-modal]").forEach(b => b.click()));
+  await opened.page.waitForTimeout(300);
+  return opened;
+}
+
+test("Tinker Factory: a fuse built with a ramp where the level's switch was still lights the bulb", {timeout: 60000}, async () => {
+  const alt = TinkerQA.fuseSwitchAsRamp(22);
+  assert.ok(alt, "level 22 has a switch on its fuse");
+  const {[alt.at]: swapped, ...rest} = alt.layout;
+  const save = {schemaVersion: 9, puzzleGenerationVersion: 6, levelIndex: alt.levelIndex, solved: [...Array(alt.levelIndex).keys()], layouts: {[alt.levelIndex]: rest},
+    hintCredits: 0, bolts: 0, seenMechanics: ["star", "splitter", "twoBulbs", "gear", "fuseFirst"]};
+  const {context, page, errors} = await openTinker(save);
+  try {
+    await page.click(`.part[data-part="${swapped.type}"]`);
+    await page.click(`.cell[data-index="${alt.at}"]`);
+    for (let turn = 0; turn < swapped.rotation; turn++) { await page.click(`.cell[data-index="${alt.at}"]`); await page.waitForTimeout(80); }
+    await page.click("#run-button");
+    await page.waitForSelector("#win-modal:not([hidden])", {timeout: 25000});
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Tinker Factory: a placed spring doesn't turn, and says why", async () => {
+  const {context, page, errors} = await openTinker();
+  try {
+    await page.click('.part[data-part="spring"]');
+    await page.click('.cell[data-index="12"]');
+    await page.click('.cell[data-index="12"]');
+    const shown = await page.evaluate(() => ({status: document.getElementById("status").textContent,
+      turn: document.querySelector('.cell[data-index="12"] .part-orientation').style.transform}));
+    assert.deepEqual(shown, {status: "Springs always jump left or right, so they don't turn. Point the route at it from the side.", turn: "rotate(0deg)"});
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
