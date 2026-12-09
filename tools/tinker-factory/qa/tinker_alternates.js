@@ -1,7 +1,7 @@
 // Tinker Factory: the win check accepts every build that physically works, not just the generator's own solution.
 // For each generated level, swaps parts for others that do the same job (a switch for the ramp or belt making the same
 // turn, a ramp for a switch), builds other fuse routes of the same length, checks two-bulb boards don't depend on bulb
-// order, checks hints treat an equivalent part as already done, and checks a flip switch's loop can't be left out. Exit 1 if any working build is rejected.
+// order, checks hints treat an equivalent part as already done, checks a flip switch's loop can't be left out, and checks a magnet's fuse can't be left out. Exit 1 if any working build is rejected.
 // Usage: node tinker_alternates.js <tinker/game.mjs> [first level] [last level]
 const fs = require('fs'), vm = require('vm');
 const fromCli = require.main === module, [file = require('path').join(__dirname, '../../../public/tinker/game.mjs'), from = '1', to = '1000'] = fromCli ? process.argv.slice(2) : [];
@@ -45,7 +45,15 @@ function flipLoopParts(levelNumber) {
   const loop = path.slice(visits[0] + 1, visits[0] + 3).map(q => q.row * n + q.col);
   return { levelIndex: levelNumber - 1, flip: flip.index, layout: Object.fromEntries(own.map(x => [x.index, { type: x.type, rotation: x.rotation }])), loop: own.filter(x => loop.includes(x.index)) };
 }
-if (!fromCli) { module.exports = { fuseSwitchAsRamp, flipLoopParts }; return; }
+// For tests: a magnet level's own build, and the parts of the fuse that switches its magnet on.
+function magnetFuseParts(levelNumber) {
+  const { p, n } = A.setup(levelNumber - 1), fixed = new Set((p.fixedParts || []).map(x => x.index)), own = p.solution.filter(x => !fixed.has(x.index));
+  const magnet = (p.magnets || [])[0]; if (magnet == null) return null;
+  A.place(p, n, own); const fuse = A.run().sigs.find(r => r.magnet); if (!fuse) return null;
+  const cells = fuse.path.map(q => q.row * n + q.col).filter(k => k !== magnet);
+  return { levelIndex: levelNumber - 1, magnet, layout: Object.fromEntries(own.map(x => [x.index, { type: x.type, rotation: x.rotation }])), fuse: own.filter(x => cells.includes(x.index)) };
+}
+if (!fromCli) { module.exports = { fuseSwitchAsRamp, flipLoopParts, magnetFuseParts }; return; }
 const failures = [], tally = {};
 const note = (kind, ok, level) => { tally[kind] ??= { tried: 0, rejected: 0 }; tally[kind].tried++; if (!ok) { tally[kind].rejected++; if (failures.length < 20) failures.push(kind + ' level ' + level); } };
 for (let i = +from - 1; i < +to; i++) {
@@ -77,6 +85,15 @@ for (let i = +from - 1; i < +to; i++) {
     A.place(p, n, own.filter(x => !loop.includes(x.index)));
     note('flip level fails without its loop', !A.run().ok, i + 1);
   }
+  // A magnet: its fuse must reach it, and without that fuse the marble rolls straight on and the machine fails.
+  for (const magnet of p.magnets || []) {
+    const fuse = base.sigs.find(r => r.magnet && r.path.some(q => q.row * n + q.col === magnet));
+    note('magnet switched on by its fuse', !!fuse, i + 1);
+    if (!fuse) continue;
+    const cells = fuse.path.map(q => q.row * n + q.col).filter(k => k !== magnet);
+    A.place(p, n, own.filter(x => !cells.includes(x.index)));
+    note('magnet level fails without its fuse', !A.run().ok, i + 1);
+  }
   // Another fuse route of the same length, built from belts and ramps only (single-bulb levels without tunnels or bridges).
   if (p.splitterChallenge && (p.signalGoals || []).length === 1 && !(p.gates || []).length && !(p.tunnels || []).length) {
     const fuse = base.sigs[0].path, bulb = p.signalGoal, cells = fuse.slice(0, -1).map(q => q.row * n + q.col);
@@ -91,7 +108,7 @@ for (let i = +from - 1; i < +to; i++) {
         for (const d of A.DIRS) { const r = Math.floor(cur / n) + A.VECTORS[d][0], c = cur % n + A.VECTORS[d][1]; if (r < 0 || c < 0 || r >= n || c >= n) continue; const k = r * n + c;
           if (seen.has(k) || !free(k)) continue; seen.add(k); path.push(k); dfs(path); path.pop(); seen.delete(k); } })([cells[0]]);
       if (found) {
-        const splitter = base.mainPath.find(q => p.solution.some(x => x.index === q.row * n + q.col && x.type === 'splitter')), sk = splitter.row * n + splitter.col;
+        const sk = base.sigs[0].splitterIndex; // the bulb's own splitter (a magnet's fuse may come from another)
         const d = (a, b) => A.DIRS.find(x => Math.floor(a / n) + A.VECTORS[x][0] === Math.floor(b / n) && a % n + A.VECTORS[x][1] === b % n);
         const parts = found.slice(0, -1).map((k, j) => { const inD = d(j ? found[j - 1] : sk, k), outD = d(k, found[j + 1]), type = inD === outD ? 'belt' : 'ramp'; return { index: k, type, rotation: rotCovering(type, [A.opposite(inD), outD]) }; });
         A.place(p, n, [...own.filter(x => !cells.includes(x.index)), ...parts]);

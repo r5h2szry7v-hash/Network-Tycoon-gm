@@ -48,6 +48,7 @@ A review of levels 1–200 found the difficulty curve flat after about level 50 
 
 Movable blockers, one-use parts and boards larger than 7×7 are out of scope for now.
 
-6. **Flip Works (101–110):** a bolted flip switch sends the marble one way, then flips to send it the other. It starts pointing off the route, so the player builds a two-ramp loop back through a switch. Master workshops move to 111–210, the Endless sets start after 210, and the Master Machine mix and the Endless rotation include flip levels.
+6. **Flip Works (101–110):** a bolted flip switch sends the marble one way, then flips to send it the other. It starts pointing off the route, so the player builds a two-ramp loop back through a switch. Master Machine and the Endless rotation include flip levels.
+7. **Magnet Works (111–120):** a bolted magnet sits at a corner of the route. Switched off, the marble rolls straight on into a wall or off the board. A fuse from a splitter earlier on the route switches it on (the fuse runs first), and then it pulls the marble round the corner. Master workshops are now 121–220 and the Endless sets start after 220. Master Machine and the Endless rotation include magnet levels.
 
-Status: all six phases shipped. Generation version 7. Optional badges use three goals that every level can meet (first Run, no hint, no store parts). Tools and test suites: `tools/tinker-factory/`.
+Status: all seven phases shipped. Generation version 8. Optional badges use three goals that every level can meet (first Run, no hint, no store parts). Tools and test suites: `tools/tinker-factory/`.
