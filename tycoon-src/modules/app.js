@@ -10,7 +10,7 @@ import { chooseYearPlan, yearPlans } from './game/engine.js';
 import { speedWaveKinds, speedWaveKind, speedMood, speedWishDistricts, tuneUp, tuneUpCost } from './game/engine.js';
 import { answerBillboard, billboardAnswerCost, rivalReturnRival } from './game/engine.js';
 import { campaignScenarios } from './game/engine.js';
-import { regionPacks, regionOf, packOf, nextPack, frontierRoom, regionOpenCost, regionReady, openRegion, rockDig, sandbagCost, detourStep, shelterStorm, sandbagStorm, detourGrid, fixSlide } from './game/engine.js';
+import { regionPacks, regionOf, packOf, nextPack, frontierRoom, regionOpenCost, regionReady, regionEarned, openRegion, rockDig, sandbagCost, detourStep, shelterStorm, sandbagStorm, detourGrid, fixSlide } from './game/engine.js';
 import { headquarters,legacyTracks,legacyKey,normalizeLegacy,updateLegacy,activeHeadquarters,chooseHeadquarters,archiveCompany,legacyScore,legacyAwards } from './game/legacy.js';
 import { showDecisionReveal } from './game/decision-reveal.js';
 import { freshPipePuzzleSeed, generatePipePuzzle } from './game/pipe-puzzle.js';

@@ -20,8 +20,8 @@ fs.writeFileSync('saves.json',JSON.stringify(out));console.log('stuck save added
 {
  let s=G.deserialize(out.route);
  // Grow into two new regions (Phase 5: bids stop at a region's edge, so open Seaside and Mountain on the way; the
- // story rule opens each without the wait), to 30 neighborhoods as before.
- s.cash=2_000_000;const open=x=>{const sc=x.scenario;x.scenario='chapters';const n=G.openRegion(x);n.scenario=sc;return n;};s=G.expandFrontier(open(s),6);s=G.expandFrontier(s,2);s=G.expandFrontier(open(s),2);
+ // story rule opens each without the wait; the town counts as ready just for the opening), to 30 neighborhoods as before.
+ s.cash=2_000_000;const open=x=>{const sc=x.scenario,st=new Map(x.districts.map(d=>[d.id,d.status]));x.scenario='chapters';x.districts.forEach(d=>d.status='active');const n=G.openRegion({...x,history:[...x.history,{month:x.month,operatingCashFlow:1}]});n.history=x.history;n.districts.forEach(d=>{if(st.has(d.id))d.status=st.get(d.id);});n.scenario=sc;return n;};s=G.expandFrontier(open(s),6);s=G.expandFrontier(s,2);s=G.expandFrontier(open(s),2);
  const R=G.regionSize;s.districts.forEach((d,i)=>{if(i>=R&&i<R*3&&i%R<3){d.status='active';d.technology='coax';d.capacity=300;d.subscribers=120;d.satisfaction=76;}});
  s.mapDiscoveries=[...(s.mapDiscoveries??[]),'staffing-agency'];s.staff=2;s.cash=420000;if(s.history.length)s.history.at(-1).closingCash=s.cash;
  s.boardAlerts=[{id:1,type:'opportunity',districtId:'north',title:'Community partnership opportunity!',description:'The neighborhood association in North Oaks invited your ISP to sponsor a broadband event.',createdMonth:s.month-5},{id:2,type:'competitor',districtId:'maple',title:'Budget Broadband challenges Maple Park!',description:'Budget Broadband is targeting customers with discounted service.',createdMonth:s.month-1}];s.boardAlertSeq=2;

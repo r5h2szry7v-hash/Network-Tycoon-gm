@@ -1040,11 +1040,15 @@ export function nextPack(s){const used=Object.values(s.packs??{});return regionP
 export function frontierRoom(s){return nextPack(s)?(regionSize-s.districts.length%regionSize)%regionSize:Infinity;}
 export function regionOpenCost(s){const p=nextPack(s);return p?money(p.open*(s.mode==='casual'?1.25:1)):0;}
 // The next pack, when it may open: the map's regions are full, and in free build 12 neighborhoods are online for the
-// first pack, then about 24 months have passed since the last one. In Story mode the chapters set the pace.
+// first pack, then about 24 months have passed since the last one. In Story mode it waits until 6 neighborhoods are
+// online and last month earned more than it cost, so a new town can't spend its savings on an empty region.
 export function regionReady(s){
  const p=nextPack(s);if(!p||frontierRoom(s)||s.bankrupt||s.expansion>=20)return null;const last=Math.max(-99,...Object.values(s.packOpen??{}));
- if(s.scenario!=='chapters'&&(last>-99?s.month-last<24:s.districts.filter(d=>d.status==='active'||d.status==='upgrading').length<12))return null;return p;
+ if(s.scenario==='chapters'){if(!regionEarned(s))return null;return p;}
+ if(last>-99?s.month-last<24:activeDistricts(s)<12)return null;return p;
 }
+// Story mode's bar for a new region: 6 neighborhoods online and income covering costs last month.
+export function regionEarned(s){return activeDistricts(s)>=6&&(s.history.at(-1)?.operatingCashFlow??0)>0;}
 // Opens the next pack's region: the road over the hill and a small depot (the cost), and its first four neighborhoods.
 export function openRegion(s,borrowed=0){
  const p=regionReady(s);if(!p)throw Error('No new region to open yet');const cost=regionOpenCost(s);if(s.cash+borrowed<cost)throw Error('Not enough cash to open a new region');
