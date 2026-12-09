@@ -655,6 +655,35 @@ test("Network Tycoon: a new town is four guided steps and always starts in Story
   } finally { await context.close(); }
 });
 
+// Network Tycoon, road: a new season shows as a small tag under the date, not a floating banner over the goal chip
+// and the news ribbon.
+test("Network Tycoon: on the road a new season is a small header tag, not a banner", async () => {
+  const {context, page, errors} = await open("/tycoon/");
+  try {
+    await page.evaluate(() => localStorage.setItem("network-tycoon-route-view-v1", JSON.stringify({speed: "quick", hintSeen: true})));
+    await page.reload();
+    await page.waitForTimeout(800);
+    await page.evaluate(() => window.__ntNewGame("casual", "chapters"));
+    await page.waitForTimeout(1200);
+    // a town one month before spring turns to summer
+    await page.evaluate(() => { const k = "network-tycoon-prototype-v2", s = JSON.parse(localStorage.getItem(k)); s.month = 3; localStorage.setItem(k, JSON.stringify(s)); });
+    await page.reload();
+    await page.waitForTimeout(800);
+    await page.click("#resume-game");
+    let seen = null, banner = false;
+    for (let i = 0; i < 240 && !seen; i++) {
+      await page.evaluate(() => { document.querySelector(".jd-scene [data-jd-drive]")?.click(); document.querySelector(".rv-hint button")?.click(); for (const b of document.querySelectorAll("button")) if (/^(Got it|Close|Continue)/.test(b.textContent.trim()) && b.offsetParent) b.click(); });
+      await page.waitForTimeout(250);
+      const st = await page.evaluate(() => ({tag: document.querySelector(".rv-date small.rv-season")?.textContent ?? null, banner: !!document.querySelector(".season-arrival")}));
+      banner ||= st.banner; seen = st.tag;
+    }
+    assert.equal(seen, "☀️ Summer is here!");
+    assert.equal(banner, false);
+    assert.match(await page.textContent("[data-rv-sr]"), /^Summer is here!/);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Great Flow: level 1 teaches the controls with no clock, and a Flow! press before the path is connected shows how far
 // the water got, marks where it stops and says so, instead of a silent shake while the timer runs.
 async function openFlowLevel(levelIndex) {
