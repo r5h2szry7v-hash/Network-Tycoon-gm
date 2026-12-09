@@ -944,3 +944,36 @@ test("Tinker Factory: a new part's card plays a little demo of it, or a still pi
     } finally { await context.close(); }
   }
 });
+
+test("Tinker Factory: level 1 shows the spring card first, then the walkthrough", {timeout: 60000}, async () => {
+  const {context, page, errors} = await open("/tinker/");
+  try {
+    await page.click("#new-game-button");
+    await page.waitForSelector("#intro-modal:not([hidden]) #intro-demo .demo-grid", {timeout: 5000});
+    assert.equal(await page.textContent("#intro-title"), "New part: the spring");
+    await page.waitForTimeout(1800);
+    assert.equal(await page.isVisible("#first-run-demo"), false, "the walkthrough waits for the card");
+    await page.click("#intro-modal .button.primary");
+    await page.waitForSelector("#first-run-demo:not([hidden])", {timeout: 4000});
+    assert.equal(await page.textContent("#demo-step-copy"), "Choose a part from the tray.");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Tinker Factory: the parts guide plays a part's demo on Watch it work, one at a time", {timeout: 60000}, async () => {
+  const {context, page, errors} = await openTinker();
+  try {
+    await page.click("#help-button");
+    await page.click('.guide-watch[aria-label="Watch the flip switch work"]');
+    await page.waitForSelector(".guide-demo:not([hidden]) .demo-grid");
+    const where = () => page.evaluate(() => document.querySelector(".guide-demo:not([hidden]) .demo-marble").style.transform);
+    const before = await where(); await page.waitForTimeout(1500);
+    assert.notEqual(before, await where(), "the marble rolls");
+    await page.click('.guide-watch[aria-label="Watch the magnet work"]');
+    assert.equal(await page.locator(".guide-demo:not([hidden])").count(), 1, "only one demo open");
+    assert.equal(await page.getAttribute('.guide-watch[aria-label="Watch the magnet work"]', "aria-expanded"), "true");
+    await page.click('.guide-watch[aria-label="Watch the magnet work"]');
+    assert.equal(await page.locator(".guide-demo:not([hidden])").count(), 0, "Stop closes it");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});

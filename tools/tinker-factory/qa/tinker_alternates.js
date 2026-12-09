@@ -121,7 +121,7 @@ for (let i = +from - 1; i < +to; i++) {
 for (const [name, spec] of Object.entries(A.PART_DEMOS)) {
   const r = A.demoRun(spec), at = q => q.row * spec.size + q.col, cells = r.main.map(at);
   const shows = { flip: () => cells.filter(k => k === 4).length === 2, magnet: () => r.signals.some(f => f.magnet), tunnel: () => r.main.some(q => q.tunnel), twoBulbs: () => r.signals.length === 2,
-    star: () => cells.includes(spec.targets[0]), gate: () => cells.includes(spec.gates[0].button), bridge: () => cells.filter(k => k === 4).length === 2, switch: () => cells.includes(3) }[name];
+    star: () => cells.includes(spec.targets[0]), gate: () => cells.includes(spec.gates[0].button), bridge: () => cells.filter(k => k === 4).length === 2, switch: () => cells.includes(3), spring: () => !cells.includes(6) && cells.includes(7) }[name];
   note('demo works: ' + name, r.ok && (!shows || shows()), 'demo');
 }
 // Two bulbs: splitter A's fuse reaches both bulbs through a switch, splitter B's only the near one. Either listing order must pass.
