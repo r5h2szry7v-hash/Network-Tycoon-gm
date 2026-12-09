@@ -747,6 +747,26 @@ test("Network Tycoon: Ask Mack costs a dog treat and marks his pick; treats are 
   } finally { await context.close(); }
 });
 
+// The cards at the top of the road stack: a message never covers the goal card, even when the goal wraps to many lines
+// (large text on a phone).
+test("Network Tycoon: road messages sit below the goal card, however tall it is", async () => {
+  const {context, page, errors} = await open("/tycoon/");
+  try {
+    await page.evaluate(() => localStorage.setItem("network-tycoon-route-view-v1", JSON.stringify({speed: "quick", hintSeen: true})));
+    await page.reload();
+    await page.waitForTimeout(800);
+    await page.evaluate(() => window.__ntNewGame("casual", "chapters"));
+    await page.waitForTimeout(1200);
+    await page.addStyleTag({content: ".rv-goal-t{font-size:19px!important}.rv-goal small{font-size:17px!important}"});
+    await page.evaluate(() => window.__routeView.ribbon("✅ Hold steady: done! No cost, but some neighbors may switch."));
+    await page.waitForTimeout(500);
+    const box = await page.evaluate(() => { const g = document.querySelector(".rv-goal").getBoundingClientRect(), r = document.querySelector("[data-rv-ribbon]").getBoundingClientRect(); return {goalBottom: g.bottom, goalHeight: g.height, ribbonTop: r.top}; });
+    assert.ok(box.goalHeight > 70, "the goal wraps to several lines");
+    assert.ok(box.ribbonTop >= box.goalBottom, `ribbon top ${box.ribbonTop} is below goal bottom ${box.goalBottom}`);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Great Flow: level 1 teaches the controls with no clock, and a Flow! press before the path is connected shows how far
 // the water got, marks where it stops and says so, instead of a silent shake while the timer runs.
 async function openFlowLevel(levelIndex) {
