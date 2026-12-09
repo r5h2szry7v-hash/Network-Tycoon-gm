@@ -921,3 +921,26 @@ test("Tinker Factory: a magnet stays off without its fuse, then pulls the marble
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+test("Tinker Factory: a new part's card plays a little demo of it, or a still picture with reduced motion", {timeout: 60000}, async () => {
+  const others = ["ramp", "switch", "star", "splitter", "twoBulbs", "gear", "fuseFirst", "bolted", "tunnel", "bridge", "gate", "magnet"];
+  const save = {schemaVersion: 9, puzzleGenerationVersion: 8, levelIndex: 100, solved: [...Array(100).keys()], layouts: {}, hintCredits: 0, bolts: 0,
+    workshopRewardsClaimed: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], seenMechanics: others};
+  for (const reduced of [false, true]) {
+    const {context, page, errors} = await open("/tinker/", {tinkerFactory: JSON.stringify(save)}, reduced ? {reducedMotion: "reduce"} : {});
+    try {
+      await page.click("#resume-game-button");
+      await page.waitForSelector("#intro-modal:not([hidden]) #intro-demo .demo-grid", {timeout: 5000});
+      assert.equal(await page.locator("#intro-demo .demo-cell").count(), 9);
+      assert.equal(await page.isVisible("#intro-part"), false, "the demo replaces the still icon");
+      const where = () => page.evaluate(() => document.querySelector("#intro-demo .demo-marble").style.transform);
+      const before = await where(); await page.waitForTimeout(1600); const after = await where();
+      if (reduced) {
+        assert.equal(before, after, "a still picture");
+        assert.ok(await page.locator("#intro-demo .demo-cell.lit").count() >= 5, "the finished route is shown");
+      } else assert.notEqual(before, after, "the marble rolls");
+      await page.click("#intro-modal .button.primary");
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
+});
