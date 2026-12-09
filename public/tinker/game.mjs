@@ -36,6 +36,12 @@ const PARTS = {
   flip: {
     name: "Flip switch", capability: "The marble goes the way the arrow points, then the arrow flips to the other side. Coming in from an arm, the marble leaves by the stem, and the arrow still flips. Fuses can't pass it.", symbol: '<svg class="part-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 20h16M20 36V4" fill="none" stroke="#6f5f9e" stroke-width="5" stroke-linecap="round"/><path class="flip-arrow" d="M20 20V5m-7 7 7-8 7 8" fill="none" stroke="#e0703f" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="20" r="5" fill="#ffe08d" stroke="#755d2d" stroke-width="2"/></svg>',
     ports: ["W", "N", "S"]
+  },
+  // Always bolted down in generated levels. Ports: the track (W, E) and the magnet's side (N), where a switched-on magnet
+  // pulls the marble out. A fuse that reaches it switches it on.
+  magnet: {
+    name: "Magnet", capability: "A track with a magnet beside it. Switched off, the marble rolls straight through. When a fuse reaches it, the magnet switches on and pulls the marble out toward the magnet. Fuses stop here.", symbol: '<svg class="part-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M3 27h34" fill="none" stroke="#7c8794" stroke-width="5" stroke-linecap="round"/><path class="magnet-coil" d="M11 21V12a9 9 0 0 1 18 0v9h-5v-9a4 4 0 0 0-8 0v9z" fill="#d9483b" stroke="#7a2a22" stroke-width="2" stroke-linejoin="round"/><path d="M11 21v-4h5v4m8 0v-4h5v4" fill="#e9eef3" stroke="#7a2a22" stroke-width="2" stroke-linejoin="round"/><path d="M20 30v7" stroke="#e0b040" stroke-width="3" stroke-linecap="round"/></svg>',
+    ports: ["W", "E", "N"]
   }
 };
 document.querySelectorAll("[data-tutorial-part-icon]").forEach(node => {
@@ -81,7 +87,7 @@ const STORE_OFFERS = {
 const BOLTS_PER_FIRST_WIN = 5;
 const WORKSHOP_SIZE = 10;
 const WORKSHOP_BOLTS = 15;
-// Levels 1-210 in workshops of ten; past level 210 the Endless sets reuse the themes (THEMES), Flip Works included.
+// Levels 1-220 in workshops of ten; past level 220 the Endless sets reuse the themes (THEMES), Flip Works and Magnet Works included.
 const WORKSHOPS = [
   { name: "Starter Bench", blurb: "Belts, springs, ramps and switches" },
   { name: "Checkpoint Yard", blurb: "Stars to pass and part limits" },
@@ -94,6 +100,7 @@ const WORKSHOPS = [
   { name: "Crossroads", blurb: "Bridges let routes cross" },
   { name: "Gatehouse", blurb: "Buttons open gates" },
   { name: "Flip Works", blurb: "Flip switches send the marble round" },
+  { name: "Magnet Works", blurb: "A fuse switches on a magnet" },
   { name: "Clockwork", blurb: "Gears and tunnels" },
   { name: "Power Plant", blurb: "Two bulbs and gates" },
   { name: "Spring Garden", blurb: "Springs and bridges" },
@@ -124,7 +131,8 @@ const MECHANIC_INTROS = {
   tunnel: { from: 70, icon: "● ●", title: "New: tunnels", lines: ["A marble rolling into a tunnel pops out of the matching tunnel.", "It keeps heading the same way. Tunnels can't hold parts."] },
   bridge: { from: 80, title: "New part: the bridge", lines: ["A bridge lets two paths cross. The marble or fuse goes straight across.", "A route can cross the same bridge again the other way."] },
   gate: { from: 90, icon: "🚧", title: "New: buttons and gates", lines: ["A gate stays shut until its button is pressed.", "Roll the marble over the button first, or send the fuse across it. The button needs a part on it."] },
-  flip: { from: 100, title: "New part: the flip switch", lines: ["The marble goes the way the arrow points. Then the arrow flips to the other side.", "This one starts pointing the wrong way. Loop the marble round once, and the second time it goes on to the bell.", "Flip switches come bolted down. Fuses can't pass them."] }
+  flip: { from: 100, title: "New part: the flip switch", lines: ["The marble goes the way the arrow points. Then the arrow flips to the other side.", "This one starts pointing the wrong way. Loop the marble round once, and the second time it goes on to the bell.", "Flip switches come bolted down. Fuses can't pass them."] },
+  magnet: { from: 110, title: "New part: the magnet", lines: ["A magnet does nothing until a fuse reaches it.", "Switched on, it pulls the marble round the corner, toward the magnet. Switched off, the marble rolls straight on.", "Here the fuse runs first, so send it from a splitter before the magnet."] }
 };
 const MEDAL_SYMBOL = "⚙";
 const DIRS = ["E", "S", "W", "N"];
@@ -205,12 +213,12 @@ try {
     levelRuns = Number.isInteger(save.levelRuns) ? Math.max(0, Math.min(9999, save.levelRuns)) : 0;
     badgesByLevel = save.badgesByLevel && typeof save.badgesByLevel === "object" ? Object.fromEntries(Object.entries(save.badgesByLevel).filter(([key, value]) => Number.isInteger(Number(key)) && Number(key) >= 0 && value === true)) : {};
     markSolvedMechanicsSeen = !(save.schemaVersion >= 9) || !Array.isArray(save.seenMechanics);
-    saveNeedsUpgrade = (save.puzzleGenerationVersion || 1) < 7 || save.schemaVersion !== 9;
+    saveNeedsUpgrade = (save.puzzleGenerationVersion || 1) < 8 || save.schemaVersion !== 9;
     levelIndex = Math.max(0, save.levelIndex);
     placements = Array(gridSizeForLevel(levelIndex) ** 2).fill(null);
     solved = Array.isArray(save.solved) ? save.solved.filter(n => Number.isInteger(n) && n >= 0) : [];
     const saved = save.layouts && save.layouts[levelIndex];
-    const generation = save.puzzleGenerationVersion || 1, staleGeneratedLayout = (generation < 2 && levelIndex >= 20) || (generation < 3 && (levelIndex === 2 || levelIndex >= 20)) || (generation < 4 && levelIndex >= LEVELS.length) || (generation < 5 && levelIndex >= 60) || (generation < 6 && levelIndex >= 80) || (generation < 7 && levelIndex >= 100);
+    const generation = save.puzzleGenerationVersion || 1, staleGeneratedLayout = (generation < 2 && levelIndex >= 20) || (generation < 3 && (levelIndex === 2 || levelIndex >= 20)) || (generation < 4 && levelIndex >= LEVELS.length) || (generation < 5 && levelIndex >= 60) || (generation < 6 && levelIndex >= 80) || (generation < 7 && levelIndex >= 100) || (generation < 8 && levelIndex >= 110);
     const activeLayout = staleGeneratedLayout ? null : (save.schemaVersion < 4 ? migrateLegacyLayout(saved, gridSizeForLevel(levelIndex)) : saved);
     if (activeLayout && typeof activeLayout === "object") {
       for (const [key, tile] of Object.entries(activeLayout)) {
@@ -242,6 +250,11 @@ try {
       // Generation 6 redesigned levels 81 onward (bridges, gates, master workshops).
       for (const key of Object.keys(layouts)) if (Number(key) >= 80) delete layouts[key];
       hintStepByLevel = Object.fromEntries(Object.entries(hintStepByLevel).filter(([key]) => Number(key) < 80));
+    }
+    if ((save.puzzleGenerationVersion || 1) < 8) {
+      // Generation 8 added Magnet Works as workshop 12, so levels 111 onward moved.
+      for (const key of Object.keys(layouts)) if (Number(key) >= 110) delete layouts[key];
+      hintStepByLevel = Object.fromEntries(Object.entries(hintStepByLevel).filter(([key]) => Number(key) < 110));
     }
     if ((save.puzzleGenerationVersion || 1) < 7) {
       // Generation 7 added Flip Works as workshop 11, so levels 101 onward moved.
@@ -284,7 +297,7 @@ function saveGame() {
   placements.forEach((tile, index) => { if (tile && !tile.fixed) layout[index] = { type: tile.type, rotation: tile.rotation }; });
   layouts[levelIndex] = layout;
   try {
-    localStorage.setItem(saveKey, JSON.stringify({ schemaVersion: 9, puzzleGenerationVersion: 7, levelIndex, solved, layouts, hintCredits, hintStepByLevel, bolts, purchasedByLevel, purchasedQuantityByLevel, bestMedalsByLevel, soundEnabled, workshopRewardsClaimed, seenMechanics, endlessSetsCleared, levelRuns, badgesByLevel }));
+    localStorage.setItem(saveKey, JSON.stringify({ schemaVersion: 9, puzzleGenerationVersion: 8, levelIndex, solved, layouts, hintCredits, hintStepByLevel, bolts, purchasedByLevel, purchasedQuantityByLevel, bestMedalsByLevel, soundEnabled, workshopRewardsClaimed, seenMechanics, endlessSetsCleared, levelRuns, badgesByLevel }));
   } catch {}
 }
 // Workshops finished before workshops existed pay out once; saved when the player opens the board.
@@ -350,12 +363,14 @@ const PATTERNS = {
   bridgeFuse: { base: ["sideBranch", "longBranch", "starThenBulb"], lessonBase: "sideBranch", crossFuse: true },
   marbleGate: { base: ["route", "longHaul", "sideBranch", "springHop"], gate: "marble" },
   flipLoop: { base: ["route", "longHaul", "sideBranch", "springHop"], lessonBase: "route", flip: true },
+  magnetPull: { base: ["route", "longHaul", "sideBranch", "springHop"], lessonBase: "route", magnet: true, fuseFirst: true },
   fuseGate: { base: ["sideBranch", "longBranch"], lessonBase: "sideBranch", gate: "fuse", fuseFirst: true }
 };
-// Workshop 11 teaches the flip switch; master workshops 12-21 each mix two or three ideas. The Endless sets past level 210
+// Workshops 11 and 12 teach the flip switch and the magnet; master workshops 13-22 each mix two or three ideas. The Endless sets past level 220
 // reuse all of these themes.
 const THEMES = [
   { name: "Flip Works", patterns: ["flipLoop", "flipLoop@longHaul", "flipLoop@sideBranch", "flipLoop@springHop", "flipLoop@route"], opener: "flipLoop", big: "flipLoop@sideBranch" },
+  { name: "Magnet Works", patterns: ["magnetPull", "magnetPull@longHaul", "magnetPull@sideBranch", "magnetPull@springHop", "flipLoop"], opener: "magnetPull", big: "magnetPull@sideBranch" },
   { name: "Clockwork", patterns: ["gearJog", "gearSignal", "tunnelShortcut@gearJog", "tunnelDecoy@gearSignal", "tunnelShortcut"], opener: "gearJog", big: "tunnelDecoy@gearSignal" },
   { name: "Power Plant", patterns: ["twoBulbs", "fuseGate", "marbleGate@twoBulbs", "fuseGate@twoBulbs", "sideBranch"], opener: "sideBranch", big: "fuseGate@twoBulbs" },
   { name: "Spring Garden", patterns: ["springHop", "springFuse", "loopBridge@springHop", "bridgeFuse", "loopBridge"], opener: "springHop", big: "bridgeFuse" },
@@ -365,9 +380,9 @@ const THEMES = [
   { name: "Junk Yard", patterns: ["oldMachine", "tunnelShortcut", "oldMachine@starThenBulb", "tunnelDecoy", "repairGaps"], opener: "repairGaps", big: "oldMachine@starThenBulb" },
   { name: "Tangle Works", patterns: ["loopBridge", "bridgeFuse", "tunnelShortcut@loopBridge", "tunnelDecoy", "longHaul"], opener: "loopBridge", big: "tunnelShortcut@loopBridge" },
   { name: "Grand Repair", patterns: ["repairGaps@twoBulbs", "oldMachine", "marbleGate@repairGaps", "fuseGate", "twoBulbs"], opener: "repairGaps", big: "marbleGate@repairGaps" },
-  { name: "Master Machine", patterns: ["longHaul", "twoBulbs", "springFuse", "gearSignal", "fuseFirst", "oldMachine", "tunnelDecoy", "bridgeFuse", "marbleGate@loopBridge", "fuseGate", "flipLoop@sideBranch"], opener: "route", big: "fuseGate@twoBulbs" }
+  { name: "Master Machine", patterns: ["longHaul", "twoBulbs", "springFuse", "gearSignal", "fuseFirst", "oldMachine", "tunnelDecoy", "bridgeFuse", "marbleGate@loopBridge", "fuseGate", "flipLoop@sideBranch", "magnetPull@sideBranch"], opener: "route", big: "fuseGate@twoBulbs" }
 ];
-function themeFor(w) { return w < 21 ? THEMES[w - 10] : THEMES[Math.floor(seededRandom(0xE4D1E55 + w * 31)() * THEMES.length)]; }
+function themeFor(w) { return w < 22 ? THEMES[w - 10] : THEMES[Math.floor(seededRandom(0xE4D1E55 + w * 31)() * THEMES.length)]; }
 function workshopPatterns(w) {
   const random = seededRandom(0x5EED5 + w * 977);
   const pools = [["route", "springHop", "longHaul"], ["route", "springHop", "longHaul"],
@@ -491,6 +506,7 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
   const turns = [Math.max(pattern.gears ? 2 : 0, spec.turns[0] + (pattern.extraTurns || 0)), spec.turns[1] + (pattern.extraTurns || 0) + relax];
   if (pattern.tunnels) marbleTarget += 3; // a tunnel skips a stretch of the route
   if (pattern.loop) marbleTarget = Math.max(size, marbleTarget - 3); // the loop adds three squares
+  if (pattern.magnet) marbleTarget = Math.max(size, marbleTarget - 3); // the magnet is bolted, and its fuse takes parts too
   if (pattern.flip) marbleTarget = Math.max(size, marbleTarget - 1); // the flip loop adds two squares; the flip switch is bolted
   if (turns[0] >= 1) marbleTarget = Math.max(marbleTarget, size + 1);
   // The bell row must be reachable in the route length; a straight row cannot hold any turns.
@@ -582,6 +598,31 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
     marble.splice(i + 1, 0, l1, l2, { row: x.row, col: x.col, again: true }, { row: f.row, col: f.col, again: true });
     flipAt = keyAt(f); flipOff = [keyAt(l1), keyAt(l2), keyAt(x)];
   }
+  // A magnet, bolted at a corner of the route: the square straight on is blocked, so the marble only turns the corner
+  // if a fuse has switched the magnet on. The fuse comes in from behind the magnet (the "wire" square).
+  let magnetSite = null;
+  if (pattern.magnet) {
+    const used = new Set(marble.map(keyAt)), spots = [];
+    const plain = cell => !cell.mouth && !cell.spring && !cell.landing && !cell.loop && !cell.bridge && !cell.again && !cell.flip && !cell.flipJunction && !cell.flipLoop;
+    const inside = c => c.row >= 0 && c.row < size && c.col >= 0 && c.col < size;
+    const step = (c, d) => ({ row: c.row + VECTORS[d][0], col: c.col + VECTORS[d][1] });
+    for (let i = 2; i < marble.length - 1; i++) {
+      const prev = marble[i - 1], m = marble[i], next = marble[i + 1];
+      if (!plain(prev) || !plain(m) || !plain(next)) continue;
+      const d = directionBetween(prev, m), b = directionBetween(m, next);
+      if (!d || !b || d === b) continue;
+      const ahead = step(m, d), wire = step(m, opposite(b));
+      // Straight on is blocked, or off the edge of the board (but never out through the bell's opening).
+      if (inside(ahead) ? used.has(keyAt(ahead)) || forcedWalls.has(keyAt(ahead)) : d === "E" && m.row === goalRow) continue;
+      if (!inside(wire) || used.has(keyAt(wire)) || forcedWalls.has(keyAt(wire))) continue;
+      if (DIRS.some(dir => { const n = step(wire, dir); return inside(n) && used.has(keyAt(n)) && keyAt(n) !== keyAt(m); })) continue;
+      spots.push({ i, d, b, ahead, wire });
+    }
+    if (!spots.length) return null;
+    const { i, d, b, ahead, wire } = spots[Math.floor(random() * spots.length)];
+    marble[i].magnet = { d, b }; if (inside(ahead)) forcedWalls.add(keyAt(ahead));
+    magnetSite = { m: marble[i], wire };
+  }
   const marbleKeys = new Set(marble.map(keyAt));
   const incomingAt = i => {
     if (i === 0) return "E";
@@ -598,7 +639,7 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
   for (const fuseSpec of fuseSpecs) {
     const candidates = [];
     marble.forEach((cell, i) => {
-      if (i === 0 || i === marble.length - 1 || cell.spring || cell.landing || cell.mouth || cell.loop || cell.bridge || cell.again || cell.flipJunction || cell.flip || cell.flipLoop || marble[i + 1]?.landing || marble[i + 1]?.again) return;
+      if (i === 0 || i === marble.length - 1 || cell.spring || cell.landing || cell.mouth || cell.loop || cell.bridge || cell.again || cell.flipJunction || cell.flip || cell.flipLoop || cell.magnet || marble[i + 1]?.landing || marble[i + 1]?.again) return;
       const into = incomingAt(i), out = outgoingAt(i);
       if (into !== out || fuses.some(f => Math.abs(f.at - i) < 2)) return;
       for (const side of [rotate(into, 1), rotate(into, 3)]) candidates.push({ i, side });
@@ -615,7 +656,7 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
         const inside = c => c.row >= 0 && c.row < size && c.col >= 0 && c.col < size;
         // This fuse has to come close to the marble route to cross it, so it may run beside it.
         const free = key => !marbleKeys.has(key) && !forcedWalls.has(key) && !fuses.some(f => f.keys.has(key) || f.near.has(key));
-        const crossings = shuffleWith(marble.map((cell, i) => i).filter(i => i > 0 && i < marble.length - 1 && Math.abs(i - choice.i) >= 2 && !marble[i].flipJunction && !marble[i].flip && !marble[i].flipLoop && !marble[i].mouth && !marble[i].spring && !marble[i].landing && !marble[i].loop && !marble[i].bridge && !marble[i].again && !marble[i + 1]?.again && incomingAt(i) === outgoingAt(i)), random).slice(0, 6);
+        const crossings = shuffleWith(marble.map((cell, i) => i).filter(i => i > 0 && i < marble.length - 1 && Math.abs(i - choice.i) >= 2 && !marble[i].flipJunction && !marble[i].flip && !marble[i].flipLoop && !marble[i].magnet && !marble[i].mouth && !marble[i].spring && !marble[i].landing && !marble[i].loop && !marble[i].bridge && !marble[i].again && !marble[i + 1]?.again && incomingAt(i) === outgoingAt(i)), random).slice(0, 6);
         for (const ci of crossings) {
           const x = marble[ci], axis = incomingAt(ci);
           for (const e of shuffleWith([rotate(axis, 1), rotate(axis, 3)], random)) {
@@ -665,6 +706,33 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
     if (!placed) return null;
     fuses.push(placed);
   }
+  // The magnet's fuse: from a splitter before the magnet, round to the square behind it, then into the magnet.
+  if (magnetSite) {
+    const { m, wire } = magnetSite, mi = marble.indexOf(m), wireKey = keyAt(wire);
+    const taken = key => marbleKeys.has(key) || forcedWalls.has(key) || fuses.some(f => f.keys.has(key) || f.near.has(key));
+    const candidates = [];
+    marble.forEach((cell, i) => {
+      if (i === 0 || i >= mi || cell.spring || cell.landing || cell.mouth || cell.loop || cell.bridge || cell.again || cell.flipJunction || cell.flip || cell.flipLoop || marble[i + 1]?.landing || marble[i + 1]?.again) return;
+      const into = incomingAt(i);
+      if (into !== outgoingAt(i) || fuses.some(f => Math.abs(f.at - i) < 2)) return;
+      for (const side of [rotate(into, 1), rotate(into, 3)]) candidates.push({ i, side });
+    });
+    let placed = null;
+    for (const choice of shuffleWith(candidates, random)) {
+      const splitter = marble[choice.i], first = { row: splitter.row + VECTORS[choice.side][0], col: splitter.col + VECTORS[choice.side][1] };
+      if (first.row < 0 || first.row >= size || first.col < 0 || first.col >= size) continue;
+      const firstKey = keyAt(first);
+      if (firstKey !== wireKey && (taken(firstKey) || DIRS.some(dir => { const k = (first.row + VECTORS[dir][0]) * size + first.col + VECTORS[dir][1]; return marbleKeys.has(k) && k !== keyAt(splitter); }))) continue;
+      const cells = firstKey === wireKey ? [first] : walkCells(size, random, { from: first, firstDirs: DIRS.filter(d => d !== opposite(choice.side)), length: [2, 9], turns: [0, 3],
+        done: at => keyAt(at) === wireKey, blocked: cell => keyAt(cell) !== wireKey && (taken(keyAt(cell)) || near.has(keyAt(cell))), budget: 1500 });
+      if (!cells) continue;
+      placed = { at: choice.i, side: choice.side, cells, bulb: m, keys: new Set(cells.map(keyAt)), near: new Set(), magnet: true };
+      cells.forEach(cell => DIRS.forEach(dir => placed.near.add((cell.row + VECTORS[dir][0]) * size + cell.col + VECTORS[dir][1])));
+      break;
+    }
+    if (!placed) return null;
+    fuses.push(placed);
+  }
   // Parts along the marble route.
   const solution = [], addPart = (cell, type, rotation) => solution.push({ index: keyAt(cell), type, rotation });
   const turnsOnRoute = [], partAt = [];
@@ -674,6 +742,7 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
     if (cell.bridge) { addPart(cell, "bridge", 0); return; }
     if (cell.flipJunction) { const { d, a } = cell.flipJunction; addPart(cell, "switch", [0, 1, 2, 3].find(r => [opposite(d), d, a].every(p => PARTS.switch.ports.map(q => rotate(q, r)).includes(p)))); return; }
     if (cell.flip) { const { d, a } = cell.flip, r = [0, 1, 2, 3].find(t => rotate("W", t) === opposite(d)); addPart(cell, "flip", rotate("N", r) === a ? r : r + 4); return; }
+    if (cell.magnet) { const { b } = cell.magnet; addPart(cell, "magnet", [0, 1, 2, 3].find(t => rotate("N", t) === b)); return; }
     if (cell.flipLoop) { addPart(cell, "ramp", rotationFor("ramp", opposite(incomingAt(i)), outgoingAt(i))); return; }
     const into = incomingAt(i), out = outgoingAt(i), fuse = fuses.find(f => f.at === i);
     if (fuse) { addPart(cell, "splitter", [0, 1, 2, 3].find(r => { const ports = PARTS.splitter.ports.map(d => rotate(d, r)); return ports.includes(opposite(into)) && ports.includes(out) && ports.includes(fuse.side); })); return; }
@@ -712,7 +781,7 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
     needs.push(need);
   });
   const required = needs.length ? ["switch", "spring", "ramp"].filter(type => needs.every(need => need.has(type))) : [];
-  const fuseKeys = new Set(fuses.flatMap(f => f.cells.map(keyAt))), bulbs = fuses.map(f => keyAt(f.bulb));
+  const fuseKeys = new Set(fuses.flatMap(f => f.cells.map(keyAt))), bulbs = fuses.filter(f => !f.magnet).map(f => keyAt(f.bulb));
   // Bolted-down parts: some of the machine is already in place and cannot be moved or turned.
   const bolted = new Set();
   if (pattern.bolt) {
@@ -725,12 +794,13 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
     if (solution.length - bolted.size < 3) return null;
   }
   if (flipAt != null) bolted.add(flipAt); // the flip switch is always bolted in place
+  if (magnetSite) bolted.add(keyAt(magnetSite.m)); // and so is the magnet
   // Buttons and gates: a gate on the marble route stays shut until its button is pressed, by the marble earlier on
   // its route or by a fuse launched from a splitter before the gate.
   const gates = [];
   if (pattern.gate) {
     const partType = i => solution.find(p => p.index === keyAt(marble[i]))?.type;
-    const plain = i => i > 0 && i < marble.length - 1 && !marble[i].mouth && !marble[i].again && !marble[i].flipJunction && !marble[i].flip && !marble[i].flipLoop && !marble[i].bridge && !marble[i].loop && partType(i) !== "splitter" && !bolted.has(keyAt(marble[i]));
+    const plain = i => i > 0 && i < marble.length - 1 && !marble[i].mouth && !marble[i].again && !marble[i].flipJunction && !marble[i].flip && !marble[i].flipLoop && !marble[i].magnet && !marble[i].bridge && !marble[i].loop && partType(i) !== "splitter" && !bolted.has(keyAt(marble[i]));
     if (pattern.gate === "marble") {
       const options = [];
       for (let b = 1; b < marble.length; b++) for (let g = b + 3; g < marble.length - 1; g++) if (plain(b) && plain(g)) options.push([b, g]);
@@ -747,7 +817,7 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
   const gateCells = new Set(gates.flatMap(g => [g.gate, g.button]));
   // Starred checkpoints spread along the marble route (before the first splitter for "stars, then a spark").
   const starCount = spec.stars[0] + Math.floor(random() * (spec.stars[1] - spec.stars[0] + 1));
-  const starPool = marble.map((cell, i) => i).filter(i => i > 0 && i < marble.length - 1 && !marble[i].mouth && !marble[i].again && !marble[i].flip && !marble[i].flipLoop && !marble[i].bridge && keyAt(marble[i]) !== loopStar && !gateCells.has(keyAt(marble[i])) && !bolted.has(keyAt(marble[i])) && solution.find(p => p.index === keyAt(marble[i]))?.type !== "splitter" && solution.find(p => p.index === keyAt(marble[i]))?.type !== "gear" && (!pattern.starsFirst || !fuses.length || i < fuses[0].at));
+  const starPool = marble.map((cell, i) => i).filter(i => i > 0 && i < marble.length - 1 && !marble[i].mouth && !marble[i].again && !marble[i].flip && !marble[i].flipLoop && !marble[i].magnet && !marble[i].bridge && keyAt(marble[i]) !== loopStar && !gateCells.has(keyAt(marble[i])) && !bolted.has(keyAt(marble[i])) && solution.find(p => p.index === keyAt(marble[i]))?.type !== "splitter" && solution.find(p => p.index === keyAt(marble[i]))?.type !== "gear" && (!pattern.starsFirst || !fuses.length || i < fuses[0].at));
   if (starPool.length < starCount) return null;
   const targets = Array.from({ length: starCount }, (_, s) => starPool[Math.min(starPool.length - 1, Math.floor((s + .5 + (random() - .5) * .5) * starPool.length / starCount))])
     .filter((v, i, list) => list.indexOf(v) === i).map(i => keyAt(marble[i]));
@@ -840,6 +910,14 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
     if (!blockable.length || guard >= 30) return null;
     walls.add(blockable[Math.floor(random() * blockable.length)]);
   }
+  // Every way to the bell must go through the magnet.
+  if (magnetSite) for (let guard = 0; ; guard++) {
+    const around = fewestCells(size, startCell, endCell, key => open(key) && key !== keyAt(magnetSite.m), marbleHops, mouthPair);
+    if (!around) break;
+    const blockable = around.filter(key => !protectedCells.has(key) && !walls.has(key));
+    if (!blockable.length || guard >= 30) return null;
+    walls.add(blockable[Math.floor(random() * blockable.length)]);
+  }
   const wallTarget = spec.walls[0] + Math.floor(random() * (spec.walls[1] - spec.walls[0] + 1));
   const free = shuffleWith(Array.from({ length: size * size }, (_, i) => i).filter(i => !protectedCells.has(i) && !walls.has(i)), random);
   while (walls.size < Math.min(wallTarget, 20) && free.length) walls.add(free.pop());
@@ -848,8 +926,8 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
   const sizeOfMachine = pattern.bolt ? solution.length : idealPartCount; // bolted machines are sized by the whole build
   if (sizeOfMachine < partsRange[0] || sizeOfMachine > partsRange[1]) return null;
   // Words for the player.
-  const w = spec.w, role = spec.role, bulbsCount = fuses.length;
-  const teachTitles = { 1: "Pass the star", 2: "Meet the splitter", 3: "Two bulbs at once", 4: "A pair of gears", 5: "The fuse goes first", 6: "Finish the machine", 7: "Through the tunnel", 8: "Over the bridge", 9: "Press the button", 10: "Meet the flip switch" };
+  const w = spec.w, role = spec.role, bulbsCount = bulbs.length;
+  const teachTitles = { 1: "Pass the star", 2: "Meet the splitter", 3: "Two bulbs at once", 4: "A pair of gears", 5: "The fuse goes first", 6: "Finish the machine", 7: "Through the tunnel", 8: "Over the bridge", 9: "Press the button", 10: "Meet the flip switch", 11: "Meet the magnet" };
   const titles = {
     route: ["Wind through the workshop", "Route around the clutter", "Find the open lane", "Thread the workbench"], springHop: ["Hop the gap", "Spring over the crate", "Bounce across"],
     longHaul: ["The long way round", "Snake through the shop", "Twists and turns"], sideBranch: ["Light the little bulb", "A fuse on the side", "Split and shine"],
@@ -860,20 +938,22 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
     tunnelShortcut: ["Under the clutter", "Pop out the other side", "Tunnel trick"], tunnelDecoy: ["Pick the right tunnel", "Two tunnels, one way", "Tunnel puzzle"],
     loopBridge: ["Loop the loop", "Cross your own path", "Round and over"], bridgeFuse: ["Over and under", "Cross the fuse", "Bridge the gap"],
     marbleGate: ["Button first", "Open the gate", "Press and pass"], fuseGate: ["Spark the gate", "The fuse opens the way", "Gatekeeper"],
-    flipLoop: ["Flip it round", "Round once, then on", "Loop and flip", "Turn the arrow"]
+    flipLoop: ["Flip it round", "Round once, then on", "Loop and flip", "Turn the arrow"],
+    magnetPull: ["Power the magnet", "Pulled round the corner", "Magnet at the bend", "Switch on the pull"]
   };
   const pick = list => list[Math.floor(random() * list.length)];
   let title = role === "teach" && teachTitles[w] ? teachTitles[w] : role === "breather" ? pick(["A lighter turn at the workbench", "A quick little machine", "Room to breathe"]) : pick(titles[recipeName === "starThenBulb" && !targets.length ? "sideBranch" : recipeName]);
   if (role === "foreman") title = "Foreman's machine: " + title.charAt(0).toLowerCase() + title.slice(1);
   const hasGears = solution.some(p => p.type === "gear"), marbleSpring = marble.some(c => c.spring), fuseSpring = fuses.some(f => f.cells.some(c => c.spring));
   let copy = bulbsCount === 0 ? "Carry the marble from the start to the bell." : bulbsCount === 1 ? "Ring the bell and split off a fuse to light the bulb." : "Ring the bell and send a fuse to each bulb.";
-  if (pattern.fuseFirst) copy += " This time the fuse runs before the marble.";
+  if (magnetSite) copy += " The magnet is off. Send a fuse to it first, so it pulls the marble round the corner.";
+  else if (pattern.fuseFirst) copy += " This time the fuse runs before the marble.";
   if (targets.length) copy += targets.length === 1 ? " Pass the starred square on the way." : " Pass every starred square on the way.";
   if (marbleSpring) copy += " A spring can hop the marble over a blocked square.";
   if (fuseSpring) copy += " The fuse needs a spring to hop its gap.";
   if (hasGears) copy += " Steer with a pair of gears.";
   if (flipAt != null) copy += " The flip switch points the wrong way. Loop the marble round once to flip it.";
-  if (bolted.size > (flipAt != null ? 1 : 0)) copy += " Some parts are bolted down, so build around them.";
+  if (bolted.size > (flipAt != null ? 1 : 0) + (magnetSite ? 1 : 0)) copy += " Some parts are bolted down, so build around them.";
   if (tunnels.length) copy += tunnels.length > 1 ? " Only one of the tunnels helps." : " A tunnel carries the marble past the blocked squares.";
   if (solution.some(p => p.type === "bridge")) copy += loopStar != null ? " Loop round to the star and cross your own path on a bridge." : " The fuse crosses the marble's route on a bridge.";
   if (gates.length) copy += gates[0].by === "marble" ? " A gate stays shut until the marble rolls over its button." : " A gate stays shut until the fuse reaches its button.";
@@ -881,7 +961,8 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
   const notes = [];
   if (hasGears) notes.push("Gears work in pairs: the first turns the marble one way, the next turns it back.");
   if (flipAt != null) notes.push("The marble goes the way the flip switch's arrow points, then the arrow flips. Two ramps and a switch can bring it back round.");
-  if (bolted.size > (flipAt != null ? 1 : 0)) notes.push("Bolted parts can't be moved or turned. Fit your parts to the way they point.");
+  if (magnetSite) notes.push("The fuse runs first. A splitter before the magnet sends it out of its side. When it reaches the magnet, the magnet pulls the marble toward it. Switched off, the marble rolls straight on.");
+  if (bolted.size > (flipAt != null ? 1 : 0) + (magnetSite ? 1 : 0)) notes.push("Bolted parts can't be moved or turned. Fit your parts to the way they point.");
   if (tunnels.length) notes.push("A marble rolling into a tunnel pops out of the matching tunnel, still heading the same way. Tunnels can't hold parts.");
   if (solution.some(p => p.type === "bridge")) notes.push("A bridge carries the marble or fuse straight across, and a route can cross it again the other way.");
   if (gates.length) notes.push(gates[0].by === "marble" ? "The button needs a part on it, and the marble must roll over it before it reaches the gate." : "The fuse runs first. It must cross the button, from a splitter the marble reaches before the gate.");
@@ -894,15 +975,15 @@ function designPuzzle(index, attempt, patternOverride, seedOffset = 0) {
     size, start: startRow, goal: goalRow, walls: [...walls].map(key => [Math.floor(key / size), key % size]), targets, stock, solution, idealPartCount,
     partBudget: spec.budget ? idealPartCount + spares.length : null, difficulty, title, copy, note: notes.join(" "),
     pattern: patternName, base: baseName, role, workshop: w + 1, gearChallenge: hasGears,
-    fixedParts: [...solution.filter(part => bolted.has(part.index)), ...junk], tunnels, gates
+    fixedParts: [...solution.filter(part => bolted.has(part.index)), ...junk], tunnels, gates, ...(magnetSite ? { magnets: [keyAt(magnetSite.m)] } : {})
   };
-  if (bulbsCount) Object.assign(puzzle, { splitterChallenge: true, signalGoals: bulbs, signalGoal: bulbs[0], signalStart: keyAt(marble[fuses[0].at]), signalDir: fuses[0].side,
+  if (fuses.length) Object.assign(puzzle, { splitterChallenge: true, signalGoals: bulbs, signalGoal: bulbs[0], signalStart: keyAt(marble[fuses[0].at]), signalDir: fuses[0].side,
     requiredSignalParts: [...new Set(required)], requiredSignalPart: required[0] || "", signalOrder: pattern.fuseFirst ? "fuseFirst" : "marbleFirst", branchChallengeType: patternName });
   return puzzle;
 }
 // Levels whose first design would repeat a puzzle from the 50 before it start from a later seed
 // (found by tools/tinker-factory/qa/tinker_review.js, which checks the repeat rules for levels 1-1000).
-var REPEAT_SEED_SHIFTS = {"10":80,"112":80,"181":80,"240":80,"256":80,"286":80,"300":80,"326":80,"336":80,"356":80,"416":80,"466":80,"472":80,"496":80,"586":160,"636":80,"682":80,"696":80,"713":80,"730":160,"736":80,"796":80,"860":80,"877":80,"886":80,"896":80,"910":80,"956":80};
+var REPEAT_SEED_SHIFTS = {"10":80,"133":80,"216":80,"256":80,"300":80,"336":80,"394":80,"416":80,"537":80,"582":80,"616":80,"636":80,"682":80,"736":80,"796":80,"860":80,"877":80,"886":80,"906":80,"910":80,"956":80,"960":80};
 function passesWinCheck(puzzle, index) {
   const keepIndex = levelIndex, keepPlacements = placements;
   try {
@@ -942,9 +1023,9 @@ function generatedPuzzle(index) {
   }
   if (closest) return closest;
   // A recipe that will not fit this slot's size gives way to a winding route of the same size (keeping a flip switch
-  // if the recipe had one).
+  // or magnet if the recipe had one).
   const spec = slotSpec(index), recipe = workshopPatterns(spec.w)[spec.k].split("@")[0];
-  for (const [n, pattern] of (recipe === "flipLoop" ? ["flipLoop@longHaul", "longHaul"] : ["longHaul"]).entries()) for (let attempt = first; attempt < first + 40; attempt++) {
+  for (const [n, pattern] of (recipe === "flipLoop" || recipe === "magnetPull" ? [recipe + "@longHaul", "longHaul"] : ["longHaul"]).entries()) for (let attempt = first; attempt < first + 40; attempt++) {
     const puzzle = designPuzzle(index, attempt, pattern);
     if (puzzle && passesWinCheck(puzzle, index)) return { ...puzzle, attempt: attempt + 1000 * (n + 1) };
   }
@@ -1026,13 +1107,20 @@ function portsFor(tile) {
   if (tile.type === "belt") return tile.rotation % 2 ? ["N", "S"] : ["E", "W"];
   if (tile.type === "ramp") return PARTS.ramp.ports.map(dir => rotate(dir, tile.rotation));
   if (tile.type === "switch") return PARTS.switch.ports.map(dir => rotate(dir, tile.rotation));
-  if (tile.type === "flip") return PARTS.flip.ports.map(dir => rotate(dir, tile.rotation % 4));
+  if (tile.type === "flip" || tile.type === "magnet") return PARTS[tile.type].ports.map(dir => rotate(dir, tile.rotation % 4));
   return tile.type === "splitter" ? PARTS.splitter.ports.map(dir=>rotate(dir,tile.rotation)) : PARTS[tile.type].ports;
 }
 // The arm a flip switch's arrow points to first (before anything has rolled through it).
 function flipStartArm(tile) { return rotate(tile.rotation >= 4 ? "S" : "N", tile.rotation % 4); }
-function outputsFor(tile, travelDir, spinDirection = 0, flipArrow = null) {
+function outputsFor(tile, travelDir, spinDirection = 0, flipArrow = null, magnetOn = null) {
   const entrySide = opposite(travelDir);
+  if (tile.type === "magnet") {
+    // Fuses stop at a magnet (magnetOn is null for them). The marble rolls straight along the track, or, once a fuse
+    // has switched the magnet on, is pulled out toward the magnet.
+    if (magnetOn == null) return [];
+    const [trackA, trackB, pull] = portsFor(tile);
+    return entrySide === trackA || entrySide === trackB ? [{ dir: magnetOn ? pull : opposite(entrySide), jump: 1 }] : [];
+  }
   if (tile.type === "flip") {
     // Only the marble moves a flip switch (fuses stop there): in by the stem it leaves where the arrow points, in by an arm it leaves by the stem.
     if (!flipArrow) return [];
@@ -1112,7 +1200,10 @@ function findSignalPath(mainPath=[], targetGoal=null, usedSplitters=new Set()) {
 function findSignalPaths(mainPath=[]) {
  const current=level();
  if(!current.splitterChallenge)return {success:!(current.gates||[]).some(gate=>gate.by==="fuse"),paths:[]};
- const goals=Array.isArray(current.signalGoals)?current.signalGoals:[current.signalGoal];
+ // Bulbs, then each switched-on magnet: every one needs its own splitter's fuse.
+ const bulbs=(Array.isArray(current.signalGoals)?current.signalGoals:[current.signalGoal]).filter(goal=>goal!=null);
+ const goals=[...bulbs,...(mainPath.litMagnets||[])];
+ if(!goals.length)return {success:!(current.gates||[]).some(gate=>gate.by==="fuse"),paths:[]};
  // Each bulb needs its own splitter. Try the bulbs in every order (at most 3 bulbs, so 6 orders) so a splitter whose fuse
  // could reach two bulbs doesn't take the one that only another splitter can reach.
  const orders=(list=>{const out=[];const walk=(rest,acc)=>{if(!rest.length){out.push(acc);return;}rest.forEach((g,i)=>walk([...rest.slice(0,i),...rest.slice(i+1)],[...acc,g]));};walk(list,[]);return out;})(goals.map((g,i)=>i));
@@ -1127,7 +1218,8 @@ function findSignalPaths(mainPath=[]) {
  const size=current.size, at=point=>point.row*size+point.col;
  const gateShut=(current.gates||[]).some(gate=>gate.by==="fuse"&&!paths.some(result=>result.success&&result.path.some(point=>at(point)===gate.button)
    &&mainPath.findIndex(point=>at(point)===result.splitterIndex)>=0&&mainPath.findIndex(point=>at(point)===result.splitterIndex)<mainPath.findIndex(point=>at(point)===gate.gate)));
- return {success:paths.length>0&&paths.every(result=>result.success)&&!gateShut,paths,gateShut};
+ paths.forEach((result,i)=>{ if(i>=bulbs.length) result.magnet=true; });
+ return {success:(paths.length>0||!bulbs.length)&&paths.every(result=>result.success)&&!gateShut,paths,gateShut};
 }
 function gearPairIsValid(path, requireChallengePair=true) {
  const count=path.reduce((n,point)=>n+(placements[keyOf(point.row,point.col)]?.type==="gear"?1:0),0);
@@ -1136,7 +1228,30 @@ function gearPairIsValid(path, requireChallengePair=true) {
 // A fuse lights its bulb whenever it reaches it, whatever parts carry it there. (Levels used to also demand a switch,
 // ramp or spring on each fuse; that rejected routes that physically work, so it is no longer checked.)
 function signalRequiredPartValid() { return true; }
+// The marble's route. A magnet is on when a fuse reaches it from a splitter the marble passes before the magnet; switching
+// one on can change the marble's route, so this repeats until the magnets that are on stop changing.
 function findPath() {
+  const magnets = placements.map((tile, i) => tile?.type === "magnet" ? i : -1).filter(i => i >= 0);
+  let lit = new Set(), result = routeSearch(lit);
+  for (let round = 0; magnets.length && round < 4; round++) {
+    const next = magnetsSwitchedOn(lit, magnets);
+    if (next.size === lit.size && [...next].every(i => lit.has(i))) break;
+    lit = next; result = routeSearch(lit);
+  }
+  result.path.litMagnets = lit; result.litMagnets = lit;
+  return result;
+}
+// Magnets a fuse reaches, from a splitter on the marble's way to that magnet (with the magnets already on, on).
+function magnetsSwitchedOn(lit, magnets) {
+  const on = new Set();
+  for (const magnet of magnets) {
+    const toMagnet = routeSearch(lit, magnet);
+    if (toMagnet.success && findSignalPath(toMagnet.path, magnet).success) on.add(magnet);
+  }
+  return on;
+}
+// stopAt: a square to reach instead of the bell (for magnets).
+function routeSearch(lit, stopAt = null) {
   const current = level();
   const size = current.size || gridSizeForLevel(levelIndex);
   // Each flip switch is one bit of state: 0 while its arrow is on its starting arm, 1 once it has flipped.
@@ -1156,6 +1271,7 @@ function findPath() {
     const flipArrow = bit == null ? null : flipped ? (() => { const [, armA, armB] = portsFor(tile), start = flipStartArm(tile); return start === armA ? armB : armA; })() : flipStartArm(tile);
     const flips = bit == null ? state.flips : state.flips ^ (1 << bit);
     const path = state.path.concat([{ row: state.row, col: state.col, missing: !tile, spinDirection: tile?.type === "gear" ? spin : 0, ...(flipArrow ? { flipArrow } : {}) }]);
+    if (index === stopAt) return { success: true, path };
     const stateScore = Math.abs(state.row - current.goal) + Math.max(0, size - 1 - state.col);
     if (stateScore < best.score) best = { path, score: stateScore };
     const checkpointMask = (current.targets || []).reduce((mask, target, i) =>
@@ -1169,7 +1285,7 @@ function findPath() {
       if (score < best.score) best = { path, score };
       continue;
     }
-    for (const output of outputsFor(tile, state.dir, spin, flipArrow)) {
+    for (const output of outputsFor(tile, state.dir, spin, flipArrow, tile.type === "magnet" ? lit.has(index) : null)) {
       const vector = VECTORS[output.dir];
       let row = state.row + vector[0] * output.jump;
       let col = state.col + vector[1] * output.jump;
@@ -1293,7 +1409,7 @@ function render() {
       } else if (tile?.fixed) {
         cell.classList.add("is-bolted");
         cell.innerHTML = iconFor(tile) + '<span class="bolt-badge" aria-hidden="true">🔩</span>';
-        cell.setAttribute("aria-label", "Row " + (row + 1) + ", column " + (col + 1) + ", " + PARTS[tile.type].name + (tile.type === "flip" ? ", arrow points " + ({ N: "up", E: "right", S: "down", W: "left" })[flipStartArm(tile)] : "") + ", bolted down");
+        cell.setAttribute("aria-label", "Row " + (row + 1) + ", column " + (col + 1) + ", " + PARTS[tile.type].name + (tile.type === "flip" ? ", arrow points " + ({ N: "up", E: "right", S: "down", W: "left" })[flipStartArm(tile)] : tile.type === "magnet" ? ", pulls " + ({ N: "up", E: "right", S: "down", W: "left" })[portsFor(tile)[2]] + " when a fuse switches it on" : "") + ", bolted down");
       } else if (tile) {
         cell.innerHTML = iconFor(tile);
         cell.setAttribute("aria-label", "Row " + (row + 1) + ", column " + (col + 1) + ", " + PARTS[tile.type].name + (removeMode ? ". Activate to return it to the tray." : ". Activate to rotate clockwise. Hold, or press Delete, to remove."));
@@ -1349,7 +1465,7 @@ function render() {
   }
   visualChange = null;
   partsNode.replaceChildren();
-  Object.entries(PARTS).forEach(([id, part]) => { if(id==="flip" || (id==="splitter" && levelIndex<20) || (id==="bridge" && levelIndex<80 && !(current.stock.bridge>0))) return;
+  Object.entries(PARTS).forEach(([id, part]) => { if(id==="flip" || id==="magnet" || (id==="splitter" && levelIndex<20) || (id==="bridge" && levelIndex<80 && !(current.stock.bridge>0))) return;
     const button = document.createElement("button");
     const count = (current.stock[id] || 0) + (purchasedByLevel[levelIndex] === id ? (purchasedQuantityByLevel[levelIndex] || 1) : 0);
     const available = count - usedCount(id);
@@ -1394,7 +1510,7 @@ board.addEventListener("click", event => {
   const existing = placements[index];
   const tunnel = tunnelAt(index);
   if (tunnel >= 0) { setStatus("That's a tunnel mouth. A marble rolling in pops out of the matching " + TUNNEL_MARKS[tunnel] + " tunnel. Tunnels can't hold parts."); return; }
-  if (existing?.fixed) { setStatus(existing.type === "flip" ? "The flip switch is bolted down. The marble goes where its arrow points, then the arrow flips." : "This " + PARTS[existing.type].name.toLowerCase() + " is bolted down. Build around it."); return; }
+  if (existing?.fixed) { setStatus(existing.type === "magnet" ? "The magnet is bolted down. A fuse switches it on, and then it pulls the marble toward it." : existing.type === "flip" ? "The flip switch is bolted down. The marble goes where its arrow points, then the arrow flips." : "This " + PARTS[existing.type].name.toLowerCase() + " is bolted down. Build around it."); return; }
   if (removeMode) {
     if (existing) { removePart(index); return; }
     removeMode = false;
@@ -1714,7 +1830,7 @@ async function runMachine() {
     for (let signalIndex=0; signalIndex<result.signalResults.length; signalIndex++) {
       const signalResult=result.signalResults[signalIndex];
       if (!signalResult.path?.length) continue;
-      setStatus(current.signalGoals?.length>1
+      setStatus(signalResult.magnet ? "The fuse is running to the magnet to switch it on…" : current.signalGoals?.length>1
         ? "Fuse " + (signalIndex+1) + " of " + result.signalResults.length + " is tracing to its bulb…"
         : current.signalOrder==="fuseFirst" ? "The bulb fuse is running before the marble…" : mainSuccess ? "The marble reached the bell. The signal fuse is running…" : "The signal fuse is running…");
       let fuse=null;
@@ -1816,7 +1932,10 @@ async function runMachine() {
     const blockedLocation=blocked?"at row " + (blocked.row+1) + ", column " + (blocked.col+1):"at the splitter";
     const size = current.size;
     const marbleGateShut = (current.gates || []).some(gate => gate.by === "marble" && blocked && !result.path.some(point => keyOf(point.row, point.col) === gate.button) && Math.abs(blocked.row - Math.floor(gate.gate / size)) + Math.abs(blocked.col - gate.gate % size) <= 1);
-    const stopCopy = result.gateShut
+    const magnetOff = !mainSuccess && (current.magnets || []).some(m => !result.litMagnets?.has(m) && routeSearch(result.litMagnets || new Set(), m).success); // reached it, but it was off
+    const stopCopy = magnetOff
+      ? "The magnet was off, so the marble rolled straight on. Send a fuse to the magnet from a splitter before it."
+      : result.gateShut
       ? "The gate stayed shut. Send the fuse across the gate's button, from a splitter the marble reaches before the gate."
       : marbleGateShut
       ? "The gate is shut. Roll the marble over its button before it reaches the gate."
@@ -2171,7 +2290,7 @@ function goToLevel(index) {
 }
 function mechanicsAt(index) {
   const puzzle = puzzleAt(index), stock = puzzle.stock || {};
-  const has = { star: (puzzle.targets || []).length > 0, twoBulbs: (puzzle.signalGoals || []).length > 1, fuseFirst: puzzle.signalOrder === "fuseFirst", bolted: (puzzle.fixedParts || []).some(p => p.type !== "flip"), flip: (puzzle.fixedParts || []).some(p => p.type === "flip"), tunnel: (puzzle.tunnels || []).length > 0, gate: (puzzle.gates || []).length > 0 };
+  const has = { star: (puzzle.targets || []).length > 0, twoBulbs: (puzzle.signalGoals || []).length > 1, fuseFirst: puzzle.signalOrder === "fuseFirst", bolted: (puzzle.fixedParts || []).some(p => p.type !== "flip" && p.type !== "magnet"), magnet: (puzzle.magnets || []).length > 0, flip: (puzzle.fixedParts || []).some(p => p.type === "flip"), tunnel: (puzzle.tunnels || []).length > 0, gate: (puzzle.gates || []).length > 0 };
   return Object.keys(MECHANIC_INTROS).filter(name => has[name] ?? (stock[name] || 0) > 0);
 }
 function markMechanicsOfSolvedLevelsSeen() {

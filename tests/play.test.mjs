@@ -841,7 +841,7 @@ test("Tinker Factory: a fuse built with a ramp where the level's switch was stil
   const alt = TinkerQA.fuseSwitchAsRamp(22);
   assert.ok(alt, "level 22 has a switch on its fuse");
   const {[alt.at]: swapped, ...rest} = alt.layout;
-  const save = {schemaVersion: 9, puzzleGenerationVersion: 7, levelIndex: alt.levelIndex, solved: [...Array(alt.levelIndex).keys()], layouts: {[alt.levelIndex]: rest},
+  const save = {schemaVersion: 9, puzzleGenerationVersion: 8, levelIndex: alt.levelIndex, solved: [...Array(alt.levelIndex).keys()], layouts: {[alt.levelIndex]: rest},
     hintCredits: 0, bolts: 0, seenMechanics: ["star", "splitter", "twoBulbs", "gear", "fuseFirst"]};
   const {context, page, errors} = await openTinker(save);
   try {
@@ -872,7 +872,7 @@ test("Tinker Factory: a flip switch needs its loop, then the machine works", {ti
   assert.ok(flip && flip.loop.length === 2, "level 101 has a flip switch and a two-ramp loop");
   const layout = {...flip.layout};
   for (const part of flip.loop) delete layout[part.index];
-  const save = {schemaVersion: 9, puzzleGenerationVersion: 7, levelIndex: flip.levelIndex, solved: [...Array(flip.levelIndex).keys()], layouts: {[flip.levelIndex]: layout},
+  const save = {schemaVersion: 9, puzzleGenerationVersion: 8, levelIndex: flip.levelIndex, solved: [...Array(flip.levelIndex).keys()], layouts: {[flip.levelIndex]: layout},
     hintCredits: 0, bolts: 0, workshopRewardsClaimed: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], seenMechanics: ["star", "splitter", "twoBulbs", "gear", "fuseFirst", "bolted", "tunnel", "bridge", "gate"]};
   const {context, page, errors} = await openTinker(save);
   try {
@@ -885,6 +885,34 @@ test("Tinker Factory: a flip switch needs its loop, then the machine works", {ti
     assert.equal(await page.isVisible("#win-modal:not([hidden])"), false, "without the loop the marble can't reach the bell");
     for (const part of flip.loop) {
       if (await page.locator(`.part[data-part="ramp"][aria-pressed="false"]`).count()) await page.click(`.part[data-part="ramp"]`); // stays picked after the first ramp
+      await page.click(`.cell[data-index="${part.index}"]`);
+      for (let turn = 0; turn < part.rotation; turn++) { await page.click(`.cell[data-index="${part.index}"]`); await page.waitForTimeout(80); }
+    }
+    await page.click("#run-button");
+    await page.waitForSelector("#win-modal:not([hidden])", {timeout: 25000});
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Tinker Factory: a magnet stays off without its fuse, then pulls the marble round", {timeout: 60000}, async () => {
+  const mag = TinkerQA.magnetFuseParts(111);
+  assert.ok(mag && mag.fuse.length >= 1, "level 111 has a magnet and a fuse to it");
+  const layout = {...mag.layout};
+  for (const part of mag.fuse) delete layout[part.index];
+  const save = {schemaVersion: 9, puzzleGenerationVersion: 8, levelIndex: mag.levelIndex, solved: [...Array(mag.levelIndex).keys()], layouts: {[mag.levelIndex]: layout},
+    hintCredits: 0, bolts: 0, workshopRewardsClaimed: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], seenMechanics: ["star", "splitter", "twoBulbs", "gear", "fuseFirst", "bolted", "tunnel", "bridge", "gate", "flip"]};
+  const {context, page, errors} = await openTinker(save);
+  try {
+    const shown = await page.evaluate(i => ({seen: JSON.parse(localStorage.getItem("tinkerFactory")).seenMechanics.includes("magnet"),
+      label: document.querySelector(`.cell[data-index="${i}"]`).getAttribute("aria-label")}), mag.magnet);
+    assert.ok(shown.seen, "the magnet intro card was shown");
+    assert.match(shown.label, /Magnet, pulls (up|down|left|right) when a fuse switches it on, bolted down/);
+    await page.click("#run-button");
+    await page.waitForFunction(() => !document.querySelector(".machine-running"), null, {timeout: 25000});
+    assert.equal(await page.isVisible("#win-modal:not([hidden])"), false, "with the magnet off the marble can't turn the corner");
+    assert.match(await page.textContent("#status"), /The magnet was off/);
+    for (const part of mag.fuse) {
+      if (await page.locator(`.part[data-part="${part.type}"][aria-pressed="false"]`).count()) await page.click(`.part[data-part="${part.type}"]`);
       await page.click(`.cell[data-index="${part.index}"]`);
       for (let turn = 0; turn < part.rotation; turn++) { await page.click(`.cell[data-index="${part.index}"]`); await page.waitForTimeout(80); }
     }
