@@ -1,6 +1,10 @@
 // Treats celebrations, loaded by portfolio-shell.js on a page's first payout (public/treats.js pays them):
 // a short "+N Treats" note under the top bar, the shared win strip in the game's own win card, and the try-again strip after a miss.
+import {closetLive} from "./treats.js";
 let note = null, timer = 0, styled = false;
+
+// Dresses the strip's painted pup in what it wears from the closet (public/closet.js), when the closet is open.
+const dress = strip => { const img = strip.querySelector("img"); if (img && closetLive()) import("./closet.js").then(m => m.dressUp(img)).catch(() => {}); };
 
 // Shows the note (a polite live region) and the win strip for one payout.
 export function celebrate(amount, total) {
@@ -49,6 +53,7 @@ function showWinStrip(amount, total) {
     strip.className = "nt-win-strip";
     strip.innerHTML = `<img class="nt-win-pup" src="${src}" width="${w}" height="${h}" alt="${name} cheering"><span class="nt-win-treats"><b>+${amount}</b> ${amount === 1 ? "Treat" : "Treats"}<small>🦴 ${total} in all</small></span>`;
     card.prepend(strip);
+    dress(strip);
     return true;
   };
   if (place()) return;
@@ -80,6 +85,7 @@ export function tryAgain() {
     strip.className = "nt-oops-strip";
     strip.innerHTML = `<img class="nt-oops-pup" src="${src}" width="800" height="800" alt="${name}, cheering you on"><span>${OOPS_LINES[Math.floor(Math.random() * OOPS_LINES.length)]}</span>`;
     card.prepend(strip);
+    dress(strip);
     return true;
   };
   if (place()) return;

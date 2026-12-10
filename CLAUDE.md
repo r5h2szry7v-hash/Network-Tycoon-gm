@@ -16,7 +16,7 @@ This repo is **Network Tycoon Games** (networktycoongames.com), a free portfolio
 | `/daily/` | Daily Puzzle Pack (daily versions of several games) | `public/daily/`, `tools/daily-puzzle-pack/` |
 | `/feedback/` | Player feedback form | `public/feedback/` |
 
-Shared files in `public/`: `portfolio-shell.js`, `companion-layer.*`, `tycoon-companions.js` (Mack and Pooch lines for Tycoon), `cloud-save.js`, `analytics.js` (`window.ntTrack`), `color-mode.js`, `service-worker.js`. Design and roadmap notes are in `docs/` and `design/`; the engagement and look-and-feel plan is `design/portfolio-engagement-roadmap.md`.
+Shared files in `public/`: `portfolio-shell.js`, `companion-layer.*`, `tycoon-companions.js` (Mack and Pooch lines for Tycoon), `cloud-save.js`, `analytics.js` (`window.ntTrack`), `color-mode.js`, `service-worker.js`, `treats.js` (the shared Treats wallet) and `closet.js`/`closet-ui.js` (Mack and Pooch's closet, where Treats are spent; behind `CLOSET_LIVE` in `treats.js`, preview with `?closet=1`). Design and roadmap notes are in `docs/` and `design/`; the engagement and look-and-feel plan is `design/portfolio-engagement-roadmap.md`.
 
 ## Build and test
 - `npm ci` once. Node 22+ and Python 3 are required. Chromium and Playwright are pre-installed in cloud sessions.

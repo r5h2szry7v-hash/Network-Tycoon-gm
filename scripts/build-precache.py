@@ -127,6 +127,7 @@ ON_DEMAND = {
     "/starlight/shape-library.svg": "development file, not loaded by the game",
     "/images/companions/mack-blink.svg": "blink frame, loaded on first use by companion-art.js",
     "/images/companions/pooch-blink.svg": "blink frame, loaded on first use by companion-art.js",
+    "/images/closet/": "Mack and Pooch closet pieces, loaded only for what a player owns or browses (public/closet.js)",
     "/og/": "link-preview images for other sites",
     "/feedback/": "feedback form, needs a connection to send",
     "/404.html": "served by Firebase Hosting for missing pages",

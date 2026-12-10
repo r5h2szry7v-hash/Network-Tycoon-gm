@@ -107,3 +107,10 @@ how many visits play a second game. Shares of the pack result (`daily_pack` `sha
   Town art pass in code (sun-side lighting, cast shadows, trim, shutters, doors, distant rooftops). Gary will paint
   the town pieces (brief: 2 backdrops, 8 buildings with lights off and on, in `public/images/town/`); `town.js`
   draws them when `PAINTED` is set to true, and the files then need listing in `scripts/build-precache.py`.
+- 2026-12-10: Phase 3c, the Treats closet (`public/closet.js`, dialog `public/closet-ui.js`): Treats now have a
+  spendable balance (`total` earned, `spent` in the closet). Eight neck pieces (bandanas, bow ties, a scarf, a
+  medal, 60 to 250 Treats) that Mack and Pooch wear on every painted pose: win strip, try-again strip, Welcome back
+  card, the town and the closet. Opened from the Treats pill on game pages and a "Dress up" button by the town.
+  Behind `CLOSET_LIVE` in `public/treats.js` (preview with `?closet=1`) until Gary's painted pieces replace the
+  stand-ins (spec: `design/art/closet-art-spec.md`). Still to do at launch: convert Twinkle Tangle's own treats
+  once; later, fold the per-game shops (Paws Doghouse, Tangle wardrobe) into the closet.

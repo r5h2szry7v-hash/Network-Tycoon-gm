@@ -1099,6 +1099,32 @@ test("Try-again strip: a lost Match round shows a painted oops pup in the try-ag
   } finally { await context.close(); }
 });
 
+// Mack and Pooch's closet (Phase 3c): the Treats pill opens it, a buy spends Treats, and the painted pups then wear
+// the piece in the game's own cards. Shown with ?closet=1 until the closet opens to everyone (CLOSET_LIVE).
+test("Closet: buying a bandana spends Treats and the try-again pup wears it", async () => {
+  const {context, page, errors} = await open("/match/?closet=1", {"nt-treats": JSON.stringify({total: 100, cleared: {}})});
+  try {
+    const pill = page.locator("button.portfolio-shell__treats");
+    await pill.click();
+    await page.locator("dialog.nt-closet[open]").waitFor();
+    await page.click('button[data-id="bandana-cherry"]');
+    await page.click('.ntc-pup[data-pup="pooch"]');
+    await page.click('button[data-id="bandana-cherry"]');
+    assert.equal(await page.textContent("#ntc-balance"), "40");
+    assert.match(await page.textContent(".ntc-status"), /Pooch put on the cherry bandana/);
+    assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("nt-closet"))).wear, {mack: "bandana-cherry", pooch: "bandana-cherry"});
+    assert.match(await pill.getAttribute("aria-label"), /^40 Treats/);
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => startGame(false));
+    await page.waitForTimeout(500);
+    await page.evaluate(() => endRound(false));
+    await page.locator(".nt-oops-strip .nt-dress-piece").waitFor({state: "visible", timeout: 8000});
+    assert.match(await page.locator(".nt-oops-strip .nt-dress-piece").getAttribute("src"), /\/images\/closet\/bandana-cherry\.webp$/);
+    assert.match(await page.locator(".nt-oops-strip .nt-dress img:not(.nt-dress-piece)").getAttribute("alt"), /^(Mack|Pooch) in the cherry bandana/);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Mack and Pooch's town (Phase 5): the home page draws the town and gives each building a real, labelled link,
 // lit to match what this device has played.
 test("Town: the home page town links all eight games and lights the ones played", async () => {
