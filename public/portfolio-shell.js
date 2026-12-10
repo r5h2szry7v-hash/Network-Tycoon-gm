@@ -125,6 +125,13 @@ function mountTreatsNote(pill, count) {
     if (pill) { pill.classList.remove("hop"); void pill.offsetWidth; pill.classList.add("hop"); pill.setAttribute("aria-label", total + " Treats"); }
     (ui ||= import("./treats-ui.js")).then(m => m.celebrate(amount, total)).catch(() => {});
   });
+  // A missed level shows Mack or Pooch's painted "oops" pose in the game's own try-again card.
+  // A win clears it, since Flow and Paws reuse one dialog for wins and misses.
+  window.addEventListener("nt:progress", event => {
+    const kind = event.detail?.event;
+    if (kind === "level_fail") (ui ||= import("./treats-ui.js")).then(m => m.tryAgain()).catch(() => {});
+    else if (kind === "level_complete") document.querySelectorAll(".nt-oops-strip").forEach(el => el.remove());
+  });
 }
 
 function element(tag, attrs = {}, text = "") {

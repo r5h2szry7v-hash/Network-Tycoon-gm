@@ -93,3 +93,7 @@ how many visits play a second game. Shares of the pack result (`daily_pack` `sha
 - 2026-12-10: Phase 3 merged (#216); shared closet on hold (Gary moved on to Phase 4). Phase 4a: shared fonts in
   Match, Tinker and Starlight; Match cards with depth and a garden that grows; Starlight header scene; Gary's
   painted Open Graph images.
+- 2026-12-10: Phase 4a merged (#217). Phase 4b: Rescue board on the painted meadow (raised palette tiles, glowing
+  stepping-stone ground, larger critters, phone picker fix); Tinker board as a lit wooden workbench (brass-screw
+  sockets, raised brass part plates); shared try-again strip with the painted `oops` poses in Flow, Paws, Rescue
+  and Match (driven by `level_fail`, now also sent by Flow, Rescue and Match).

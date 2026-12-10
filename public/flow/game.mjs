@@ -1396,7 +1396,7 @@ function loseLife(message){
   document.getElementById("result-copy").textContent=exhausted?"All three hearts are gone. This attempt’s level reward is forfeited; your banked coins stay safe. Restart the level to restore all three hearts.":message+" "+LEVELS[levelIndex].fail+" You have "+state.lives+" "+(state.lives===1?"heart":"hearts")+" left. Try the level again?";
   const brokenHeart=document.getElementById("retry-broken-heart");brokenHeart.hidden=exhausted;brokenHeart.classList.remove("animate");if(!exhausted){void brokenHeart.offsetWidth;brokenHeart.classList.add("animate")}
   const button=document.getElementById("result-button");button.textContent=exhausted?"Restart level":"Try again";button.onclick=exhausted?resetLevel:retryAttempt;
-  document.getElementById("result-modal").hidden=false;say("mack");
+  document.getElementById("result-modal").hidden=false;say("mack");window.ntTrack?.("level_fail",{level:levelIndex+1,kind:exhausted?"out":"retry",...(daily?{how:"daily"}:{})});
  },1800);
 }
 function startLevel(restoreLives=true){

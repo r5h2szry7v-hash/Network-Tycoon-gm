@@ -2,7 +2,7 @@
 // check it ends in a win with no page errors. The rules tests check the rules; this checks the page uses them.
 //
 //   node --test tests/play.test.mjs   (serves dist/, building it if missing)
-/* global startGame, deck, matches, moves, state -- Match Garden's page globals, read in page.evaluate */
+/* global startGame, deck, matches, moves, state, endRound -- Match Garden's page globals, read in page.evaluate */
 /* global TwinkleTangle, TangleRules, dataLayer -- Twinkle Tangle's page globals */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -1078,6 +1078,23 @@ test("Win strip: winning a Match round adds the pup and +10 Treats to the win ca
     await page.locator(".win-copy .nt-win-strip").waitFor({state: "visible", timeout: 8000});
     assert.match(await page.locator(".nt-win-strip").textContent(), /\+10 Treats.*10 in all/);
     assert.match(await page.locator(".nt-win-pup").getAttribute("alt"), /^(Mack|Pooch) cheering$/);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Shared try-again strip: a missed level shows Mack or Pooch's painted "oops" pose in the game's own try-again card,
+// in place of the card's own emoji, and a later win clears it.
+test("Try-again strip: a lost Match round shows a painted oops pup in the try-again card", async () => {
+  const {context, page, errors} = await open("/match/");
+  try {
+    await page.evaluate(() => startGame(false));
+    await page.waitForTimeout(500);
+    await page.evaluate(() => endRound(false));
+    await page.locator(".round-result .win-copy .nt-oops-strip").waitFor({state: "visible", timeout: 8000});
+    assert.match(await page.locator(".nt-oops-pup").getAttribute("src"), /\/images\/companions\/(mack|pooch)-oops\.webp$/);
+    assert.equal(await page.locator(".round-result .win-emoji").isVisible(), false);
+    await page.evaluate(() => window.ntTrack("level_complete", {level: 1}));
+    assert.equal(await page.locator(".nt-oops-strip").count(), 0);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
