@@ -977,3 +977,20 @@ test("Tinker Factory: the parts guide plays a part's demo on Watch it work, one 
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+// Match Garden: in dark mode the level card above the board is dark too, so its light "Level 1" title can be read.
+test("Match Garden: the level card is readable in dark mode", async () => {
+  const {context, page, errors} = await open("/match/", {}, {colorScheme: "dark"});
+  try {
+    await page.evaluate(() => startGame(false));
+    await page.waitForTimeout(500);
+    const look = await page.evaluate(() => {
+      const card = document.querySelector(".level-card"), title = card.querySelector(".level-title");
+      const first = /rgba?\(([^)]*)\)/.exec(getComputedStyle(card).backgroundImage)[1].split(",").slice(0, 3).map(Number);
+      return {dark: document.documentElement.classList.contains("dark-mode"), cardLight: Math.max(...first), titleLight: Math.min(...getComputedStyle(title).color.match(/\d+/g).slice(0, 3).map(Number))};
+    });
+    assert.equal(look.dark, true);
+    assert.ok(look.cardLight < 80 && look.titleLight > 200, JSON.stringify(look));
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
