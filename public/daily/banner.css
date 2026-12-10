@@ -160,3 +160,5 @@ html.dark-mode :is(.daily-pack, .dp-dashboard, .welcome-back) {
 .wb-copy strong { font-size: 1.12rem; line-height: 1.2; }
 .wb-cta { flex: none; min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; border-radius: 999px; background: var(--dp-primary); color: var(--dp-on-primary); font-weight: 850; }
 .dp-home-status { color: var(--dp-ink) !important; font-weight: 800; }
+/* Home page: the pack banner and the Welcome back card line up at the same width. */
+section.daily-pack { width: min(100%, 600px); }
