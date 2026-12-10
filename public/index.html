@@ -305,7 +305,7 @@ html.dark-mode .cloud-prompt{border-color:#465b64;background:#1c2d36;color:#e5ed
 </script>
 <p class="intro">Build a broadband empire, solve colorful puzzles, guide little critters home, trace the stars, untangle festival lights, tinker with tiny machines, or race through a twisty maze. Pick an adventure and jump in.</p><div class="portfolio-account" data-cloud-slot></div></header>
 <section id="welcome-back" class="welcome-back" aria-label="Continue playing" hidden>
-  <a class="wb-card" id="welcome-back-link" href="/"><svg class="wb-icon" viewBox="0 0 48 48" aria-hidden="true"><use id="welcome-back-icon" href="/images/game-icons.svg#tycoon"/></svg><span class="wb-copy"><span class="wb-kicker">Welcome back</span><strong id="welcome-back-name">Network Tycoon</strong></span><span class="wb-cta">Continue <span aria-hidden="true">→</span></span></a>
+  <a class="wb-card" id="welcome-back-link" href="/"><svg class="wb-icon" viewBox="0 0 48 48" aria-hidden="true"><use id="welcome-back-icon" href="/images/game-icons.svg#tycoon"/></svg><span class="wb-copy"><span class="wb-kicker" id="welcome-back-kicker">Welcome back</span><strong id="welcome-back-name">Network Tycoon</strong></span><span class="wb-cta">Continue <span aria-hidden="true">→</span></span></a>
 </section>
 <section id="daily-pack" class="daily-pack" aria-labelledby="daily-pack-title">
   <div class="dp-banner">
@@ -348,6 +348,7 @@ if ("serviceWorker" in navigator) {
 // and today's Daily Pack progress and streak on the pack banner.
 import {dayKey, offsetDay} from "/daily/puzzles.mjs";
 import {SAVE_KEY, dayTotals, gamesOn, packStreak, readProgress} from "/daily/progress.mjs";
+import {treatsTotal} from "/treats.js";
 const NAMES = {tycoon: "Network Tycoon", paws: "Pawprint Pursuit", flow: "Great Flow Expedition", match: "Match Garden", tinker: "Tinker Factory", rescue: "Critter Rescue", starlight: "Starlight Tracer", tangle: "Twinkle Tangle"};
 const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
 let last = null; try { last = JSON.parse(read("nt-last-game")); } catch {}
@@ -355,10 +356,13 @@ if (last && NAMES[last.game]) {
   document.getElementById("welcome-back-link").href = "/" + last.game + "/";
   document.getElementById("welcome-back-icon").setAttribute("href", "/images/game-icons.svg#" + last.game);
   document.getElementById("welcome-back-name").textContent = NAMES[last.game];
+  // Treats (public/treats.js) are earned in every game, so the Welcome back card shows the running total.
+  const treats = treatsTotal();
+  if (treats) { const kicker = document.getElementById("welcome-back-kicker"); kicker.textContent = `Welcome back · 🦴 ${treats}`; kicker.title = `${treats} Treats`; }
   document.getElementById("welcome-back").hidden = false;
 }
 const progress = readProgress(read(SAVE_KEY)), today = dayKey(), games = gamesOn(today), won = dayTotals(progress.days[today]).won;
-const done = won >= games.length, days = done ? packStreak(progress, today) : packStreak(progress, offsetDay(today, -1));
+const done = won >= games.length, days = done ? packStreak(progress, today) : packStreak(progress, offsetDay(today, -1), {restStart: true});
 const parts = [];
 if (won) parts.push(done ? `All ${games.length} solved today!` : `${won} of ${games.length} solved today`);
 if (days) parts.push(`🔥 ${days}-day streak${done ? "" : " · keep it going"}`);

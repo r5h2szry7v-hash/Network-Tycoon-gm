@@ -86,10 +86,10 @@ function renderStatus(progress) {
   pack.querySelector("#daily-summary").textContent = `${totals.won}/${games.length} solved · ${totals.score.toLocaleString("en-US")} points · ${plural(totals.cookies, "cookie")}`;
 
   // A whole-pack streak still alive from yesterday shows before today's pack is done.
-  const atRisk = totals.won < games.length ? packStreak(progress, offsetDay(date, -1)) : 0;
+  const atRisk = totals.won < games.length ? packStreak(progress, offsetDay(date, -1), {restStart: true}) : 0;
   const packNote = pack.querySelector("#daily-pack-streak");
   packNote.hidden = !atRisk;
-  packNote.textContent = atRisk ? `${atRisk}-day pack streak · finish all ${games.length} today to keep it` : "";
+  packNote.textContent = atRisk ? `${atRisk}-day pack streak · finish all ${games.length} today to keep it (one rest day a week is free)` : "";
 
   avatarButton.innerHTML = avatarMarkup(AVATARS.find(avatar => avatar.id === progress.avatar)) + `<span class="dp-avatar-long">Choose avatar</span><span class="dp-avatar-short" aria-hidden="true">Avatar</span>`;
   const next = games.find(game => !progress.days[date]?.[game.id]?.won);
@@ -226,7 +226,7 @@ function trackOpen() {
     sessionStorage.setItem(key, calendarDate);
   } catch {}
   const progress = readProgress(local(SAVE_KEY));
-  const streak = packStreak(progress, calendarDate) || packStreak(progress, offsetDay(calendarDate, -1));
+  const streak = packStreak(progress, calendarDate) || packStreak(progress, offsetDay(calendarDate, -1), {restStart: true});
   window.ntTrack?.("daily_pack", {kind: "open", level: dayTier(calendarDate) + 1, streak});
 }
 

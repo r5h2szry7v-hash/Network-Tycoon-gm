@@ -1044,3 +1044,18 @@ test("Dark mode: the Rescue tutorial and Explore the City titles are readable", 
     } finally { await context.close(); }
   }
 });
+
+// Treats: a win reported by a game pays Treats once per level (then the repeat rate), the bar shows the total and a
+// note announces it, with analytics turned off too.
+test("Treats: a first win pays 10, a repeat pays 3, and the top bar shows the total", async () => {
+  const {context, page, errors} = await open("/match/", {"nt-analytics-off": "1"});
+  try {
+    await page.evaluate(() => window.ntTrack("level_complete", {level: 1}));
+    await page.waitForFunction(() => document.querySelector(".portfolio-shell__treats b")?.textContent === "10");
+    assert.match(await page.locator("#nt-treats-note").textContent(), /\+10 Treats/);
+    await page.evaluate(() => window.ntTrack("level_complete", {level: 1}));
+    await page.waitForFunction(() => document.querySelector(".portfolio-shell__treats b")?.textContent === "13");
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("nt-treats"))).total, 13);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});

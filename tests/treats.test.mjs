@@ -1,0 +1,42 @@
+// Treats payout rules (public/treats.js): first clears, capped repeat wins, Daily Pack bonuses, bad saves.
+import test from "node:test";
+import assert from "node:assert/strict";
+import {payout, normalizeWallet, FIRST_CLEAR, REPEAT_WIN, REPEAT_DAILY_CAP, PACK_SOLVE, PACK_GOLD, PACK_COMPLETE} from "../public/treats.js";
+
+const win = (wallet, game, level, extra = {}) => payout(wallet, {event: "level_complete", game, params: {level, ...extra}, date: "2026-12-10", ...extra.opts});
+
+test("a first clear pays FIRST_CLEAR once; the same level again pays the repeat rate", () => {
+  let r = win(null, "flow", 3);
+  assert.equal(r.amount, FIRST_CLEAR);
+  r = win(r.wallet, "flow", 3);
+  assert.equal(r.amount, REPEAT_WIN);
+  assert.equal(r.wallet.total, FIRST_CLEAR + REPEAT_WIN);
+  assert.equal(win(r.wallet, "paws", 3).amount, FIRST_CLEAR, "levels are counted per game");
+});
+
+test("repeat wins stop paying at the daily cap and start again the next day", () => {
+  let w = win(null, "match", 1).wallet, paid = 0;
+  for (let i = 0; i < 20; i++) { const r = win(w, "match", 1); paid += r.amount; w = r.wallet; }
+  assert.equal(paid, REPEAT_DAILY_CAP);
+  assert.equal(payout(w, {event: "level_complete", game: "match", params: {level: 1}, date: "2026-12-11"}).amount, REPEAT_WIN);
+});
+
+test("Daily Pack plays never mark a campaign level cleared; the pack pays its own bonuses", () => {
+  const r = payout(null, {event: "level_complete", game: "flow", params: {level: 7}, date: "2026-12-10", daily: true});
+  assert.equal(r.amount, REPEAT_WIN);
+  assert.deepEqual(r.wallet.cleared, {});
+  assert.equal(payout(null, {event: "daily_pack", game: "flow", params: {kind: "solve", how: "gold"}, date: "2026-12-10"}).amount, PACK_SOLVE + PACK_GOLD);
+  assert.equal(payout(null, {event: "daily_pack", game: "flow", params: {kind: "complete"}, date: "2026-12-10"}).amount, PACK_COMPLETE);
+  assert.equal(payout(null, {event: "daily_pack", game: "daily", params: {kind: "open"}, date: "2026-12-10"}).amount, 0);
+});
+
+test("a replay flagged by the game pays the repeat rate even on an unseen level", () => {
+  assert.equal(win(null, "tangle", 9, {kind: "replay"}).amount, REPEAT_WIN);
+});
+
+test("a broken save becomes a clean wallet", () => {
+  assert.deepEqual(normalizeWallet("junk"), {v: 1, total: 0, cleared: {}, day: {date: "", repeat: 0}});
+  const w = normalizeWallet({total: -4, cleared: {"flow:1": 1, "bad key": 1, "paws:2": "yes"}, day: {date: "x"}});
+  assert.equal(w.total, 0);
+  assert.deepEqual(w.cleared, {"flow:1": 1});
+});
