@@ -64,7 +64,7 @@ This roadmap covers engagement, look and feel, structure and return visits. Engi
 3. **Shared win card:** stars, Treats earned, a pup reaction (animated rig art), Next and Share.
 4. **Shared level map** look for chapters and locked areas.
 5. **Forgiving streak:** one free rest day a week. Label the leaderboard's made-up players as practice pups.
-6. **Starlight Tracer joins the Daily Pack** as the calm puzzle.
+6. ~~Starlight Tracer joins the Daily Pack~~ Dropped (Gary, Dec 10): Starlight is a relaxing tracing game, not a skill puzzle, so it stays out of the pack.
 
 ## Phase 4: one visual system
 
@@ -88,3 +88,5 @@ how many visits play a second game. Shares of the pack result (`daily_pack` `sha
 ## Progress log
 
 - 2026-12-10: Phase 1 built on `claude/project-thread-592i6t`.
+- 2026-12-10: Phase 2 merged (#215). Phase 3a: Treats wallet (`public/treats.js`, earn-only for now; each game keeps
+  its own coins until the shared closet becomes the place to spend Treats), forgiving pack streak, practice pups.

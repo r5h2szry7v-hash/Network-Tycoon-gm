@@ -116,10 +116,18 @@ export function streak(progress, date, game) {
   return count;
 }
 
-export function packStreak(progress, date) {
+// Days in a row with the whole pack solved. Each Monday-to-Sunday week allows one rest day: a missed day after a
+// solved day keeps the streak (it doesn't add to it). The first day counted must be solved, unless restStart is
+// set: callers pass yesterday with restStart while today's pack is unfinished, so yesterday may be the rest day.
+export function packStreak(progress, date, {restStart = false} = {}) {
+  const solved = day => gamesOn(day).every(({id}) => progress.days[day]?.[id]?.won === true);
+  const week = day => offsetDay(day, -((new Date(day + "T12:00:00Z").getUTCDay() + 6) % 7));
+  const rested = new Set();
   let count = 0;
-  for (let cursor = date; gamesOn(cursor).every(({id}) => progress.days[cursor]?.[id]?.won === true); cursor = offsetDay(cursor, -1)) {
-    count++;
+  for (let cursor = date, first = true; ; cursor = offsetDay(cursor, -1), first = false) {
+    if (solved(cursor)) { count++; continue; }
+    if ((first && !restStart) || rested.has(week(cursor)) || !solved(offsetDay(cursor, -1))) break;
+    rested.add(week(cursor));
   }
   return count;
 }

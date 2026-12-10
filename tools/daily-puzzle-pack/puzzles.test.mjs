@@ -161,9 +161,24 @@ test("full-pack streaks require every puzzle on consecutive days", () => {
   win(sunday, [match]);
   assert.equal(packStreak(progress, sunday), 3);
 
+  // Monday is missed: that week's free rest day, so Tuesday carries the streak on.
   const tuesday = offsetDay(sunday, 2);
   win(tuesday);
-  assert.equal(packStreak(progress, tuesday), 1);
+  assert.equal(packStreak(progress, tuesday), 4);
+});
+
+test("one rest day a week keeps a pack streak; a second miss that week, or two in a row, ends it", () => {
+  const progress = readProgress(null);
+  const day = n => offsetDay(MONDAY, n);
+  const win = date => { for (const {id} of gamesOn(date)) recordResult(progress, date, id, {won: true, cost: 0}); };
+  [0, 1, 3, 4, 6].forEach(n => win(day(n)));        // week 1: Wednesday and Saturday missed
+  assert.equal(packStreak(progress, day(4)), 4, "Wednesday is the week's rest day");
+  assert.equal(packStreak(progress, day(6)), 3, "Saturday rests, then Wednesday is a second miss that week");
+  [7, 9].forEach(n => win(day(n)));                  // week 2: Tuesday missed
+  assert.equal(packStreak(progress, day(9)), 5, "each week has its own rest day");
+  assert.equal(packStreak(progress, day(10)), 0, "today unfinished: no streak counted from today");
+  assert.equal(packStreak(progress, day(10), {restStart: true}), 1, "Thursday would be week 2's second rest day");
+  assert.equal(packStreak(progress, day(11), {restStart: true}), 0, "two missed days in a row end it");
 });
 
 test("a game added later does not break streaks from days before it joined", () => {

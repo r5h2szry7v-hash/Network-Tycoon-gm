@@ -456,7 +456,7 @@ test("Twinkle Tangle: Reduce Motion stills everything; the game's own switch bri
       }));
       if (ignore) {
         assert.ok(leaning, "with the switch on, the background leans while dragging");
-        assert.ok(moving.animations > 0 && moving.confetti === 1, "and the light show plays");
+        assert.ok(moving.animations > 0 && moving.confetti === 1, "and the light show plays " + JSON.stringify(moving));
       } else {
         assert.equal(leaning, false, "no lean");
         assert.deepEqual([moving.animations, moving.confetti], [0, 0], "nothing animates, no confetti");
@@ -1043,4 +1043,41 @@ test("Dark mode: the Rescue tutorial and Explore the City titles are readable", 
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
   }
+});
+
+// Treats: a win reported by a game pays Treats once per level (then the repeat rate), the bar shows the total and a
+// note announces it, with analytics turned off too.
+test("Treats: a first win pays 10, a repeat pays 3, and the top bar shows the total", async () => {
+  const {context, page, errors} = await open("/match/", {"nt-analytics-off": "1"});
+  try {
+    await page.evaluate(() => window.ntTrack("level_complete", {level: 1}));
+    await page.waitForFunction(() => document.querySelector(".portfolio-shell__treats b")?.textContent === "10");
+    assert.match(await page.locator("#nt-treats-note").textContent(), /\+10 Treats/);
+    await page.evaluate(() => window.ntTrack("level_complete", {level: 1}));
+    await page.waitForFunction(() => document.querySelector(".portfolio-shell__treats b")?.textContent === "13");
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("nt-treats"))).total, 13);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// The shared win strip: a real Match win shows a painted pup and the Treats just earned at the top of the win card.
+test("Win strip: winning a Match round adds the pup and +10 Treats to the win card", async () => {
+  const {context, page, errors} = await open("/match/");
+  try {
+    await page.evaluate(() => startGame(false));
+    await page.waitForTimeout(500);
+    const pairs = await page.evaluate(() => {
+      const byFace = {};
+      for (const card of deck.filter(c => !c.matched)) (byFace[card.value] ??= []).push(card.id);
+      return Object.values(byFace);
+    });
+    for (const pair of pairs) {
+      for (const id of pair) await page.evaluate(id => document.querySelector(`.card[data-id="${id}"]`).click(), id);
+      await page.waitForTimeout(80);
+    }
+    await page.locator(".win-copy .nt-win-strip").waitFor({state: "visible", timeout: 8000});
+    assert.match(await page.locator(".nt-win-strip").textContent(), /\+10 Treats.*10 in all/);
+    assert.match(await page.locator(".nt-win-pup").getAttribute("alt"), /^(Mack|Pooch) cheering$/);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
 });

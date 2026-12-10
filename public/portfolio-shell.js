@@ -1,3 +1,4 @@
+import { treatsTotal } from "./treats.js";
 const SETTINGS_KEY = "portfolio.settings.v1";
 const SETTINGS_META_KEY = "portfolio.settings.meta.v1";
 let CLOUD = null;
@@ -108,11 +109,24 @@ function installStyles() {
     ".portfolio-shell__setting{display:grid;gap:4px;min-width:0;font-size:.76em;font-weight:800}.portfolio-shell__feedback{align-self:end;justify-self:start;padding:6px 2px;color:inherit;font-size:.78em;font-weight:800;text-decoration:underline;text-underline-offset:3px}.portfolio-shell__setting span{opacity:.74}.portfolio-shell select,.portfolio-shell button{min-height:36px;border:1px solid color-mix(in srgb,CanvasText 18%,transparent);border-radius:10px;padding:6px 9px;background:Canvas;color:CanvasText;font:inherit}.portfolio-shell select{width:100%;min-width:0}.portfolio-shell__status{grid-column:1/-1;padding-top:2px;font-size:.76em;opacity:.72;overflow-wrap:anywhere}.portfolio-shell__game-settings{font-weight:800;white-space:nowrap}",
     ".portfolio-shell select:focus-visible,.portfolio-shell button:focus-visible,.portfolio-shell a:focus-visible{outline:3px solid #5b8def;outline-offset:2px}.portfolio-shell__actions .cloud-account-button{grid-column:1/-1;justify-self:stretch;min-height:36px;padding:8px 12px;border-radius:11px;font:800 12px/1.15 system-ui,sans-serif}",
     "html[data-portfolio-motion=reduce] *,html[data-portfolio-motion=reduce] *::before,html[data-portfolio-motion=reduce] *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}",
-    "@media(max-width:420px){.portfolio-shell{padding:6px 9px;gap:7px}.portfolio-shell__brand{gap:7px}.portfolio-shell__title{max-width:calc(100vw - 104px);font-size:.86em}.portfolio-shell__actions{right:7px;padding:10px;gap:7px}}",
+    ".portfolio-shell__tools{display:flex;align-items:center;gap:8px;flex:none}.portfolio-shell__treats{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 11px 0 9px;border-radius:999px;background:linear-gradient(180deg,#fff4d6,#ffe2a6);color:#5a3a06;box-shadow:inset 0 1px 0 #fffb,inset 0 -2px 0 #e9b95c,0 2px 6px #8a5a1033;font-weight:900;font-variant-numeric:tabular-nums}.portfolio-shell__treat-icon{font-size:1.05em;filter:drop-shadow(0 1px 1px #7a4a0844)}.portfolio-shell__treats.hop{animation:ntTreatHop .5s cubic-bezier(.2,1.6,.4,1)}@keyframes ntTreatHop{40%{transform:translateY(-4px) scale(1.08)}}html.dark-mode .portfolio-shell__treats{background:linear-gradient(180deg,#4a3515,#3a2a10);color:#ffe1a0;box-shadow:inset 0 1px 0 #ffffff1f,inset 0 -2px 0 #24190a,0 2px 6px #0006}html[data-portfolio-motion=reduce] .portfolio-shell__treats.hop{animation:none}@media(prefers-reduced-motion:reduce){html:not([data-portfolio-motion=full]) .portfolio-shell__treats.hop{animation:none}}",
+    "@media(max-width:420px){.portfolio-shell{padding:6px 9px;gap:7px}.portfolio-shell__brand{gap:7px}.portfolio-shell__title{max-width:calc(100vw - 190px);font-size:.86em}.portfolio-shell__actions{right:7px;padding:10px;gap:7px}}",
     "@media(prefers-reduced-motion:reduce){html:not([data-portfolio-motion=full]) *,html:not([data-portfolio-motion=full]) *::before,html:not([data-portfolio-motion=full]) *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}"
   ].join("");
   document.head.appendChild(style);
 }
+// The "+N Treats" note and the win strip live in treats-ui.js, fetched on the first payout so pages stay light.
+function mountTreatsNote(pill, count) {
+  if (pill) pill.setAttribute("aria-label", count.textContent + " Treats");
+  let ui = null;
+  window.addEventListener("nt:treats", event => {
+    const { amount, total } = event.detail || {};
+    count.textContent = String(total);
+    if (pill) { pill.classList.remove("hop"); void pill.offsetWidth; pill.classList.add("hop"); pill.setAttribute("aria-label", total + " Treats"); }
+    (ui ||= import("./treats-ui.js")).then(m => m.celebrate(amount, total)).catch(() => {});
+  });
+}
+
 function element(tag, attrs = {}, text = "") {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) {
@@ -192,8 +206,15 @@ export async function mountPortfolioShell(options = {}) {
   actions.append(element("a", { className: "portfolio-shell__feedback", href: "/feedback/?game=" + encodeURIComponent(gameSlug) }, "Send feedback"));
   actions.append(element("a", { className: "portfolio-shell__feedback", href: "/privacy/" }, "Privacy"));
   actions.append(element("a", { className: "portfolio-shell__feedback", href: location.pathname, role: "button", "data-nt-share": "", "aria-label": "Share this game" }, "Share"));
-  shell.append(brand, settingsToggle, actions);
+  // Treats wallet: the shared reward (public/treats.js). The bar shows the total; each payout pops a short note.
+  const treats = element("span", { className: "portfolio-shell__treats", role: "img", title: "Treats: earned in every game", "aria-label": "Treats" });
+  const treatsCount = element("b", {}, String(treatsTotal()));
+  treats.append(element("span", { className: "portfolio-shell__treat-icon", "aria-hidden": "true" }, "🦴"), treatsCount);
+  const tools = element("div", { className: "portfolio-shell__tools" });
+  tools.append(treats, settingsToggle);
+  shell.append(brand, tools, actions);
   if (showBar) host.prepend(shell);
+  mountTreatsNote(showBar ? treats : null, treatsCount);
 
   const setSettingsOpen = open => {
     actions.hidden = !open;
