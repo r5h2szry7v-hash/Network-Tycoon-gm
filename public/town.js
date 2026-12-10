@@ -16,10 +16,13 @@ const GAMES = {
 };
 // Two layouts in virtual units: [game, x of the front-left ground corner, ground y, scale]. Back rows first.
 const LAYOUTS = {
-  wide: {W: 1200, H: 640, horizon: 250, pups: [600, 305, 150], lamps: [], frontLamps: [[304, 596], [603, 596], [901, 596]], spots: [["starlight", 40, 300, .9], ["tycoon", 250, 300, .9], ["tangle", 790, 300, .9], ["rescue", 1000, 300, .9], ["paws", 26, 590, 1.12], ["flow", 322, 590, 1.12], ["match", 624, 590, 1.12], ["tinker", 920, 590, 1.12]]},
+  wide: {W: 1200, H: 640, horizon: 250, pups: [600, 305, 150], lamps: [], frontLamps: [[304, 582], [603, 582], [901, 582]], spots: [["starlight", 40, 300, .9], ["tycoon", 250, 300, .9], ["tangle", 790, 300, .9], ["rescue", 1000, 300, .9], ["paws", 26, 576, 1.12], ["flow", 322, 576, 1.12], ["match", 624, 576, 1.12], ["tinker", 920, 576, 1.12]]},
   tall: {W: 600, H: 820, horizon: 175, pups: [300, 470, 132], lamps: [[222, 585], [380, 585]], spots: [["starlight", 18, 260, .68], ["tycoon", 222, 260, .68], ["tangle", 420, 260, .68], ["rescue", 14, 520, .78], ["match", 400, 520, .78], ["paws", 8, 790, .86], ["flow", 205, 790, .86], ["tinker", 404, 790, .86]]}
 };
 const OX = .62, OY = -.4; // oblique depth: up and to the right, like Network Tycoon's map
+// Painted pieces (design brief: two backdrops and each building with lights off and on, in /images/town/).
+// Set to true once every file is in place; until then the town is drawn in code.
+const PAINTED = false;
 const TIER_TEXT = ["new to you", "visited", "lit up", "fully lit"];
 const motionOK = () => document.documentElement.dataset.portfolioMotion === "full" || (document.documentElement.dataset.portfolioMotion !== "reduce" && !matchMedia("(prefers-reduced-motion: reduce)").matches);
 
@@ -79,10 +82,13 @@ function drawBackdrop(c, L, night, T) {
   // Two hill layers with atmospheric fade.
   const hill = (base, amp, seed) => { c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 20) c.lineTo(x, base - Math.sin(x / W * 5 + seed) * amp - Math.sin(x / W * 13 + seed * 2) * amp * .3); c.lineTo(W, H); c.closePath(); };
   hill(horizon + 10, 26, 1); paint(c, 0, horizon - 30, 0, horizon + 80, night ? "#2a3a5c" : "#8fb59b", night ? "#1b2a40" : "#6f9a7f", [T.grain]);
+  // Far-off rooftops on the ridge, softened by distance.
+  { let q = 21; const rr = () => (q = q * 16807 % 2147483647) / 2147483647; c.save(); c.globalAlpha = night ? .55 : .4; for (let x = 10; x < W; x += 34 + rr() * 50) { const bw = 18 + rr() * 22, bh = 12 + rr() * 16, by = horizon + 26 - Math.sin(x / W * 5 + 1) * 26; c.fillStyle = night ? "#2f3c66" : "#a7a7c4"; c.fillRect(x, by - bh, bw, bh + 10); c.beginPath(); c.moveTo(x - 3, by - bh); c.lineTo(x + bw / 2, by - bh - 10); c.lineTo(x + bw + 3, by - bh); c.fill(); if (night && rr() > .4) { c.fillStyle = "#ffd27a"; c.fillRect(x + bw * .3, by - bh + 5, 3, 4); } } c.restore(); }
   hill(horizon + 55, 18, 4); paint(c, 0, horizon + 20, 0, horizon + 140, night ? "#22402f" : "#79ad6a", night ? "#173022" : "#5b8f50", [T.grain]);
   // Round shaded trees along the ridge.
   let s = 3; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
-  for (let i = 0; i < 16; i++) { const x = r() * W, y = horizon + 40 + r() * 30, rad = 14 + r() * 16; tree(c, x, y, rad, night); }
+  for (let i = 0; i < 26; i++) { const x = r() * W, y = horizon + 34 + r() * 36, rad = 12 + r() * 18; tree(c, x, y, rad, night); }
+  if (!night) { c.save(); c.globalCompositeOperation = "lighter"; for (let i = 0; i < 7; i++) { const a = Math.PI * (.62 + i * .07); g = c.createLinearGradient(sx, sy, sx + Math.cos(a) * W, sy + Math.sin(a) * W); g.addColorStop(0, "#ffe6b018"); g.addColorStop(1, "#ffe6b000"); c.fillStyle = g; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + Math.cos(a - .025) * W, sy + Math.sin(a - .025) * W); c.lineTo(sx + Math.cos(a + .025) * W, sy + Math.sin(a + .025) * W); c.fill(); } c.restore(); }
   // The town square: cobbles in perspective, lit from the sky.
   const top = horizon + 60;
   c.beginPath(); c.rect(0, top, W, H - top);
@@ -104,16 +110,23 @@ function tree(c, x, y, rad, night) {
 function drawBuilding(c, id, x, y, sc, tier, night, T, img, glows) {
   const g0 = GAMES[id], w = g0.w * sc, h = g0.h * sc, d = g0.d * sc, dx = d * OX, dy = d * OY, lit = tier >= 2;
   const dim = tier === 0 ? .18 : 0, wall0 = mix(g0.wall[0], night ? "#1a1f36" : "#3a3550", dim + (night ? .35 : .05)), wall1 = mix(g0.wall[1], night ? "#0d1022" : "#2a2440", dim + (night ? .4 : .08));
-  // Ground shadow, soft and offset away from the light.
-  c.save(); c.filter = `blur(${6 * sc}px)`; c.fillStyle = night ? "#0009" : "#2a1a0a55"; poly(c, [[x - 6 * sc, y], [x + w + dx + 10 * sc, y + dy], [x + w + dx + 30 * sc, y + dy + 14 * sc], [x + 14 * sc, y + 16 * sc]]); c.fill(); c.restore();
-  // Side wall, darker, with texture.
+  const tex = g0.kind === "tower" ? T.brick : g0.kind === "cabin" ? T.plank : T.plaster, sun = night ? "#b9c6ff" : "#ffd9a0";
+  // Ground shadow: the sun or moon is on the right, so the shadow falls to the front-left, darkest at the wall.
+  c.save(); c.filter = `blur(${5 * sc}px)`; c.fillStyle = night ? "#000a" : "#3a200a5c"; poly(c, [[x + 4 * sc, y], [x + w + dx, y + dy], [x + w + dx - 30 * sc, y + dy + 26 * sc], [x - 34 * sc, y + 22 * sc]]); c.fill(); c.restore();
+  // Side wall: it faces the light, so it carries the warm rim light (cool moonlight at night).
   poly(c, [[x + w, y], [x + w + dx, y + dy], [x + w + dx, y - h + dy], [x + w, y - h]]);
-  paint(c, x + w, 0, x + w + dx, 0, mix(wall1, "#000000", .25), mix(wall1, "#000000", .38), [T.grain, g0.kind === "tower" ? T.brick : g0.kind === "cabin" ? T.plank : null]);
-  // Front wall, lit from above, with ambient shade at the base.
+  paint(c, x + w, 0, x + w + dx, 0, mix(wall0, sun, night ? .08 : .22), mix(wall1, sun, night ? .04 : .1), [T.grain, tex]);
+  // Front wall: in soft shade from the left, with ambient shade at the base and a sunlit right edge.
   poly(c, [[x, y], [x + w, y], [x + w, y - h], [x, y - h]]);
-  paint(c, 0, y - h, 0, y, wall0, wall1, [T.grain, g0.kind === "tower" ? T.brick : g0.kind === "cabin" ? T.plank : null]);
-  let g = c.createLinearGradient(0, y - 22 * sc, 0, y); g.addColorStop(0, "#0000"); g.addColorStop(1, "#00000040"); c.fillStyle = g; c.fillRect(x, y - 22 * sc, w, 22 * sc);
-  c.fillStyle = "#ffffff30"; c.fillRect(x, y - h, w, 1.5 * sc);
+  paint(c, 0, y - h, 0, y, mix(wall0, "#000000", .06), mix(wall1, "#000000", .1), [T.grain, tex]);
+  let g = c.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, "#1a103038"); g.addColorStop(.7, "#1a103000"); g.addColorStop(1, night ? "#b9c6ff1a" : "#ffe2b033"); c.fillStyle = g; c.fill();
+  g = c.createLinearGradient(0, y - 26 * sc, 0, y); g.addColorStop(0, "#0000"); g.addColorStop(1, "#00000048"); c.fillStyle = g; c.fillRect(x, y - 26 * sc, w + .5, 26 * sc);
+  // Foundation stones, corner trim catching the light, and the soffit shadow under the roof.
+  c.beginPath(); c.rect(x - 2 * sc, y - 9 * sc, w + 2 * sc, 9 * sc); paint(c, 0, y - 9 * sc, 0, y, night ? "#5c5e6e" : "#b8ad9c", night ? "#3a3b48" : "#857a6a", [T.grain, T.cobble]);
+  poly(c, [[x + w, y - 9 * sc], [x + w + dx, y + dy - 9 * sc], [x + w + dx, y + dy], [x + w, y]]); paint(c, x + w, 0, x + w + dx, 0, night ? "#6a6c7e" : "#cfc4b2", night ? "#4a4b5a" : "#a3977f", [T.grain]);
+  c.fillStyle = night ? "#c9d2ff40" : "#fff2d870"; c.fillRect(x + w - 2.5 * sc, y - h, 2.5 * sc, h - 9 * sc);
+  c.fillStyle = "#00000026"; c.fillRect(x, y - h, 3 * sc, h - 9 * sc);
+  g = c.createLinearGradient(0, y - h, 0, y - h + 14 * sc); g.addColorStop(0, "#00000050"); g.addColorStop(1, "#0000"); c.fillStyle = g; c.fillRect(x, y - h, w, 14 * sc);
   roof(c, g0, x, y, w, h, dx, dy, sc, night, dim, T);
   // Windows: two rows (more on the tower); warm and glowing when lit, cool glass with a reflection when not.
   const rows = g0.kind === "tower" ? 4 : 1, cols = g0.kind === "tower" ? 3 : 2, ww = 22 * sc, wh = 26 * sc;
@@ -126,13 +139,19 @@ function drawBuilding(c, id, x, y, sc, tier, night, T, img, glows) {
     else { g.addColorStop(0, night ? "#2c3a66" : "#9fc2e6"); g.addColorStop(.5, night ? "#18203d" : "#5f7fa8"); g.addColorStop(1, night ? "#101629" : "#3e5a80"); }
     c.fillStyle = g; c.fill(); c.lineWidth = 2.2 * sc; c.strokeStyle = mix(g0.wall[1], "#ffffff", .5); c.stroke();
     c.beginPath(); c.moveTo(wx + ww / 2, wy + 2 * sc); c.lineTo(wx + ww / 2, wy + wh); c.moveTo(wx, wy + wh * .55); c.lineTo(wx + ww, wy + wh * .55); c.lineWidth = 1.4 * sc; c.stroke();
-    if (g0.kind !== "tower") { c.fillStyle = "#5c3b22"; c.fillRect(wx - 3 * sc, wy + wh, ww + 6 * sc, 4 * sc); if (g0.kind === "awning") flowerBox(c, wx, wy + wh + 4 * sc, ww, sc); }
+    if (on) { c.fillStyle = "#c2552c55"; c.beginPath(); c.moveTo(wx + 2 * sc, wy + 4 * sc); c.quadraticCurveTo(wx + ww * .3, wy + wh * .5, wx + 2 * sc, wy + wh - 1 * sc); c.lineTo(wx + 2 * sc, wy + 4 * sc); c.fill(); }
+    if (g0.kind !== "tower") {
+      const sh = mix(g0.roof[0], "#000000", night ? .45 : .1); for (const sx of [wx - 9 * sc, wx + ww + 2 * sc]) { c.beginPath(); c.roundRect(sx, wy + 2 * sc, 7 * sc, wh - 2 * sc, 1.5 * sc); const gs = c.createLinearGradient(sx, 0, sx + 7 * sc, 0); gs.addColorStop(0, mix(sh, "#ffffff", .15)); gs.addColorStop(1, sh); c.fillStyle = gs; c.fill(); c.fillStyle = "#0000002a"; for (let k = 1; k < 4; k++) c.fillRect(sx + 1 * sc, wy + 2 * sc + k * (wh - 2 * sc) / 4, 5 * sc, .9 * sc); }
+      c.fillStyle = "#5c3b22"; c.fillRect(wx - 3 * sc, wy + wh, ww + 6 * sc, 4 * sc); c.fillStyle = "#ffffff30"; c.fillRect(wx - 3 * sc, wy + wh, ww + 6 * sc, 1 * sc); if (g0.kind === "awning") flowerBox(c, wx, wy + wh + 4 * sc, ww, sc); }
   }
   // Door with an arched top, a step and a brass knob.
   const dw = 30 * sc, dh = 44 * sc, ddx = x + w / 2 - dw / 2;
   c.beginPath(); c.roundRect(ddx, y - dh, dw, dh, [dw / 2, dw / 2, 0, 0]);
   g = c.createLinearGradient(ddx, 0, ddx + dw, 0); g.addColorStop(0, "#6b4226"); g.addColorStop(1, "#3f2614"); c.fillStyle = g; c.fill();
+  c.lineWidth = 3 * sc; c.strokeStyle = mix(g0.wall[1], "#ffffff", .35); c.stroke(); c.fillStyle = "#00000030"; c.fillRect(ddx + dw / 2 - .6 * sc, y - dh + 12 * sc, 1.2 * sc, dh - 12 * sc);
+  c.beginPath(); c.arc(ddx + dw / 2, y - dh + dw / 2, dw / 2 - 5 * sc, Math.PI, 0); c.fillStyle = lit ? "#ffd27a" : night ? "#1c2440" : "#7f9cc2"; c.fill();
   c.fillStyle = "#f3c86b"; c.beginPath(); c.arc(ddx + dw * .78, y - dh * .45, 1.8 * sc, 0, 7); c.fill();
+  for (const bx of [x + 9 * sc, x + w - 9 * sc]) { const br = 10 * sc, by = y - 4 * sc, gb = c.createRadialGradient(bx + br * .35, by - br * .5, 1, bx, by, br * 1.1); gb.addColorStop(0, night ? "#5b8a6a" : "#b8e08a"); gb.addColorStop(.6, night ? "#24452f" : "#4f8a40"); gb.addColorStop(1, night ? "#0f2418" : "#2a5228"); c.fillStyle = gb; c.beginPath(); c.arc(bx, by, br, Math.PI, 0); c.lineTo(bx + br, y + 1 * sc); c.lineTo(bx - br, y + 1 * sc); c.fill(); }
   c.fillStyle = night ? "#55555f" : "#a59a8a"; c.fillRect(ddx - 4 * sc, y - 3 * sc, dw + 8 * sc, 4 * sc);
   // Porch lamp: on once the game has been visited.
   const lx = ddx + dw + 9 * sc, ly = y - dh * .8;
@@ -188,20 +207,37 @@ function flowerBox(c, x, y, w, sc) {
   for (let i = 0; i < 5; i++) { const fx = x + (i + .5) * w / 5, fy = y - 2 * sc, col = ["#ff7aa2", "#ffd65a", "#c38cff"][i % 3]; const g = c.createRadialGradient(fx - 1, fy - 1, .5, fx, fy, 4 * sc); g.addColorStop(0, "#fff"); g.addColorStop(.3, col); g.addColorStop(1, mix(col, "#000000", .3)); c.fillStyle = g; c.beginPath(); c.arc(fx, fy, 3.6 * sc, 0, 7); c.fill(); }
 }
 
+// A painted building: the lights-off picture, with the lights-on picture over it as the player progresses.
+// The building fills about 80% of its square picture and stands on the bottom edge.
+function drawPaintedBuilding(c, id, x, y, sc, tier, night, imgs, glows) {
+  const g0 = GAMES[id], fw = (g0.w + g0.d * OX) * sc, size = fw / .8, x0 = x + fw / 2 - size / 2, y0 = y - size + 6 * sc, off = imgs[id + "-off"], on = imgs[id + "-on"];
+  if (tier === 0) c.filter = "saturate(.6) brightness(.85)";
+  c.drawImage(off, x0, y0, size, size); c.filter = "none";
+  if (tier) { c.globalAlpha = tier === 1 ? .45 : 1; c.drawImage(on, x0, y0, size, size); c.globalAlpha = 1; }
+  if (tier >= 2) glows.push([x + fw / 2, y - g0.h * sc * .5, fw * .6, "#ffc35a", night ? .35 : .18, x]);
+}
+// The painted backdrop, cropped to fill the layout from the middle.
+function drawPaintedBackdrop(c, L, img) {
+  const s = Math.max(L.W / img.naturalWidth, L.H / img.naturalHeight), w = img.naturalWidth * s, h = img.naturalHeight * s;
+  c.drawImage(img, (L.W - w) / 2, (L.H - h) / 2, w, h);
+}
+const ready = im => im?.complete && im.naturalWidth > 0;
+
 // Draws the whole town into an offscreen canvas; the animation pass only adds glow and fireflies on top.
 function renderStatic(L, tiers, night, scale, imgs) {
   const cv = document.createElement("canvas"); cv.width = Math.round(L.W * scale); cv.height = Math.round(L.H * scale);
   const c = cv.getContext("2d"); c.scale(scale, scale);
-  const T = {grain: c.createPattern(grainTile(), "repeat"), brick: c.createPattern(surfaceTile("brick"), "repeat"), plank: c.createPattern(surfaceTile("plank"), "repeat"), shingle: c.createPattern(surfaceTile("shingle"), "repeat"), cobble: c.createPattern(cobbleTile(night), "repeat")};
-  drawBackdrop(c, L, night, T);
-  const glows = [];
+  const glows = [], T = {grain: c.createPattern(grainTile(), "repeat"), plaster: c.createPattern(grainTile(160, 22), "repeat"), brick: c.createPattern(surfaceTile("brick"), "repeat"), plank: c.createPattern(surfaceTile("plank"), "repeat"), shingle: c.createPattern(surfaceTile("shingle"), "repeat"), cobble: c.createPattern(cobbleTile(night), "repeat")};
+  const backdrop = imgs[night ? "backdrop-night" : "backdrop-day"];
+  if (ready(backdrop)) drawPaintedBackdrop(c, L, backdrop); else drawBackdrop(c, L, night, T);
+  const building = (id, x, y, sc) => ready(imgs[id + "-off"]) && ready(imgs[id + "-on"]) ? drawPaintedBuilding(c, id, x, y, sc, tiers[id], night, imgs, glows) : drawBuilding(c, id, x, y, sc, tiers[id], night, T, imgs[id], glows);
   const spots = L.spots.slice().sort((a, b) => a[2] - b[2]);
   const back = spots.filter(s => s[2] < L.pups[1] + 20), front = spots.filter(s => s[2] >= L.pups[1] + 20);
-  for (const [id, x, y, sc] of back) drawBuilding(c, id, x, y, sc, tiers[id], night, T, imgs[id], glows);
-  hedge(c, L, back[0]?.[2] || L.horizon + 60, night);
+  for (const [id, x, y, sc] of back) building(id, x, y, sc);
+  if (!ready(backdrop)) hedge(c, L, back[0]?.[2] || L.horizon + 60, night);
   pups(c, L, imgs, night);
   for (const [x, y] of L.lamps) lamp(c, x, y, night, glows);
-  for (const [id, x, y, sc] of front) drawBuilding(c, id, x, y, sc, tiers[id], night, T, imgs[id], glows);
+  for (const [id, x, y, sc] of front) building(id, x, y, sc);
   for (const [x, y] of L.frontLamps || []) lamp(c, x, y, night, glows);
   light(c, L, night);
   return {cv, glows};
@@ -253,6 +289,7 @@ export function mountTown(root) {
   const imgs = {}; let built = null, layoutKey = "", raf = 0, visible = false, last = 0;
   const load = (key, src) => { const im = new Image(); im.decoding = "async"; im.onload = im.onerror = () => schedule(); im.src = src; imgs[key] = im; };
   for (const [id, g] of Object.entries(GAMES)) load(id, g.art);
+  if (PAINTED) { for (const id of Object.keys(GAMES)) for (const state of ["off", "on"]) load(id + "-" + state, "/images/town/" + id + "-" + state + ".webp"); for (const t of ["day", "night"]) load("backdrop-" + t, "/images/town/backdrop-" + t + ".webp"); }
   load("mack", "/images/companions/mack-wave.webp"); load("pooch", "/images/companions/pooch-wave.webp");
   let pending = 0;
   const schedule = () => { cancelAnimationFrame(pending); pending = requestAnimationFrame(() => build()); };

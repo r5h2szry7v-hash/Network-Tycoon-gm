@@ -21,7 +21,7 @@ async function closeRescueTutorial(page) {
 // savesOnLoad: the game writes its save as soon as it opens, so the save only has to exist.
 // Nothing is seeded: with no colour choice saved, every page follows the (dark) phone.
 const PAGES = [
-  {route: "/", ready: ".games a[href='/paws/']", save: null},
+  {route: "/", ready: ".game-list a[href='/paws/']", save: null},
   {route: "/daily/", ready: "[data-game=match]", save: null},
   {route: "/tycoon/", start: ["#home-new", "#setup-next", "#setup-next", "#setup-next", "#start-game"], ready: "#map, .map, canvas, #board",
     save: "network-tycoon-prototype-v2"},

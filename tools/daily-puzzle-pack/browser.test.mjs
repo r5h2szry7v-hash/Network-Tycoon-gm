@@ -171,7 +171,7 @@ test("home tile opens the Daily Pack with 15 avatars and the native game routes"
   try {
     const {page} = await frame(browser,{viewport:phone,reducedMotion:"reduce"});
     await page.goto(base + "/",{waitUntil:"domcontentloaded"});
-    assert.equal(await page.locator(".games .game").count(),8);
+    assert.equal(await page.locator(".game-list .gl-row").count(),8);
     assert.equal(await page.locator("#daily-games").count(),0);
     await intoPack(page, page.locator("#daily-open"));
     const pop = page;
