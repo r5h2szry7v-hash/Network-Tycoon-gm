@@ -1,0 +1,52 @@
+// Treats celebrations, loaded by portfolio-shell.js on a page's first payout (public/treats.js pays them):
+// a short "+N Treats" note under the top bar and the shared win strip in the game's own win card.
+let note = null, timer = 0;
+
+// Shows the note (a polite live region) and the win strip for one payout.
+export function celebrate(amount, total) {
+  if (!note) {
+    const style = document.createElement("style");
+    style.id = "nt-treats-styles";
+    style.textContent = ".nt-treats-note{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top));z-index:2000;transform:translate(-50%,-12px);opacity:0;pointer-events:none;padding:10px 16px;border-radius:999px;background:linear-gradient(180deg,#fff4d6,#ffd98a);color:#5a3a06;font:900 15px/1.2 system-ui,sans-serif;box-shadow:inset 0 1px 0 #fffc,0 10px 26px #5a3a0640;transition:opacity .25s,transform .25s}.nt-treats-note.show{opacity:1;transform:translate(-50%,0)}html.dark-mode .nt-treats-note{background:linear-gradient(180deg,#4a3515,#33240d);color:#ffe1a0}.nt-win-strip{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 auto 10px;padding:8px 16px 8px 8px;width:max-content;max-width:100%;border-radius:20px;background:radial-gradient(circle at 25% 40%,#fff8e4,#ffe7b0 70%);box-shadow:inset 0 1px 0 #fffc,inset 0 -3px 0 #edc574,0 8px 20px #8a5a1026;color:#5a3a06;text-align:left;font:800 15px/1.15 system-ui,sans-serif}.nt-win-pup{width:74px;height:auto;flex:none;filter:drop-shadow(0 6px 6px #5a3a0640);transform-origin:50% 100%;animation:ntPupCheer .9s cubic-bezier(.3,1.5,.5,1) both}.nt-win-treats b{display:block;font-size:1.9em;line-height:1;letter-spacing:-.02em}.nt-win-treats small{display:block;margin-top:3px;font-size:.8em;opacity:.8}@keyframes ntPupCheer{0%{transform:translateY(18px) scale(.7);opacity:0}60%{transform:translateY(-6px) scale(1.06) rotate(-3deg);opacity:1}100%{transform:none}}html.dark-mode .nt-win-strip{background:radial-gradient(circle at 25% 40%,#4d3a19,#33260f 70%);box-shadow:inset 0 1px 0 #ffffff1c,inset 0 -3px 0 #1f1607,0 8px 20px #0005;color:#ffe1a0}html[data-portfolio-motion=reduce] .nt-win-pup{animation:none}@media(prefers-reduced-motion:reduce){html:not([data-portfolio-motion=full]) .nt-win-pup{animation:none}}html[data-portfolio-motion=reduce] .nt-treats-note{transition:none}";
+    document.head.append(style);
+    note = document.createElement("div");
+    note.className = "nt-treats-note";
+    note.id = "nt-treats-note";
+    note.setAttribute("role", "status");
+    note.setAttribute("aria-live", "polite");
+    document.body.append(note);
+  }
+  note.textContent = "+" + amount + (amount === 1 ? " Treat" : " Treats") + " 🦴";
+  note.classList.add("show");
+  clearTimeout(timer);
+  timer = setTimeout(() => note.classList.remove("show"), 2600);
+  showWinStrip(amount, total);
+}
+
+// Each game's own win card, where the shared win strip goes (Starlight is a calm tracing game and has none).
+const WIN_CARDS = {flow: "#result-dialog", paws: "#result-dialog", rescue: "#winDialog .win-card", tinker: "#win-modal .completion-card", tangle: "#win", match: ".win-copy"};
+const PUPS = [["Mack", "/flow/assets/mack-intro-v2.webp", 556, 512], ["Pooch", "/flow/assets/pooch-intro-v2.webp", 489, 512]];
+
+// The shared win strip: a painted Mack or Pooch cheering and the Treats just earned, at the top of the game's own
+// win card. Wins are announced just before most cards open, so it waits up to 8 s for the card to show.
+function showWinStrip(amount, total) {
+  const selector = WIN_CARDS[location.pathname.split("/").filter(Boolean)[0]];
+  if (!selector) return;
+  const visible = el => el && (el.open || el.offsetParent !== null || el.getClientRects().length > 0) && !el.closest("[hidden]");
+  const place = () => {
+    const card = document.querySelector(selector);
+    if (!visible(card)) return false;
+    card.querySelector(":scope > .nt-win-strip")?.remove();
+    const [name, src, w, h] = PUPS[Math.floor(Math.random() * PUPS.length)];
+    const strip = document.createElement("div");
+    strip.className = "nt-win-strip";
+    strip.innerHTML = `<img class="nt-win-pup" src="${src}" width="${w}" height="${h}" alt="${name} cheering"><span class="nt-win-treats"><b>+${amount}</b> ${amount === 1 ? "Treat" : "Treats"}<small>🦴 ${total} in all</small></span>`;
+    card.prepend(strip);
+    return true;
+  };
+  if (place()) return;
+  const watcher = new MutationObserver(() => { if (place()) { watcher.disconnect(); clearTimeout(stop); } });
+  watcher.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "open", "class", "style"] });
+  const stop = setTimeout(() => watcher.disconnect(), 8000);
+}
+
