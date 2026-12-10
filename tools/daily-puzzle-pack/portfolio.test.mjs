@@ -9,12 +9,12 @@ const candidate = await siteUrl();
 const baseline = process.env.DAILY_BASELINE_URL;
 const legacy = [
   ["/tycoon/", "#home-new", "#setup-next"],
-  ["/paws/", "#play-button", "#maze"],
-  ["/flow/", "#new-game-button", "#pipe-grid"],
-  ["/match/", "#home .actions .primary", "#board"],
-  ["/tinker/", "#new-game-button", "#board"],
+  ["/paws/", null, "#maze"],
+  ["/flow/", null, "#pipe-grid"],
+  ["/match/", null, "#board"],
+  ["/tinker/", null, "#board"],
   ["/rescue/", null, "#board"],
-  ["/starlight/", "#playgroundOpen", "#board"]
+  ["/starlight/", null, "#board"]
 ];
 
 const launch = launchBrowser;
@@ -62,7 +62,6 @@ async function enterLegacy(page, host, mobile, assertions) {
     await page.waitForLoadState("domcontentloaded");
     if (action) {
       await page.locator(action).click();
-      if (route === "/starlight/") await page.locator("#playSelected").click();
     }
     const field = page.locator(board);
     await field.waitFor({state: "visible", timeout: 9000});

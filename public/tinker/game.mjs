@@ -1514,8 +1514,8 @@ function render() {
     if (hintCue?.type === id && hintCue.index == null) button.classList.add("hint-target");
     button.disabled = available <= 0 || running || budgetReached;
     button.setAttribute("aria-pressed", String(selectedPart === id));
-    button.setAttribute("aria-label", part.name + ", " + Math.max(0, available) + " available");
-    button.innerHTML = part.symbol + '<span>' + part.name + '</span><span class="part-count">' + Math.max(0, available) + '</span>';
+    button.setAttribute("aria-label", part.name + " " + Math.max(0, available) + " available");
+    button.innerHTML = part.symbol + '<span>' + part.name + '</span> <span class="part-count">' + Math.max(0, available) + '</span>';
     partsNode.append(button);
   });
 
@@ -2728,3 +2728,5 @@ if (daily) {
   render();
   showGame();
 }
+// A first visit (no save yet) skips the menu and opens puzzle 1, whose new-part card and walkthrough teach the game.
+else if (!hasSavedGame) startNewGame();

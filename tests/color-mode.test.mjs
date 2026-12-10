@@ -58,7 +58,8 @@ test("with nothing saved, every page follows the phone", {timeout: 90000}, async
 });
 
 test("dark mode turned on in Match Garden carries to every page, and off on the home page clears it", {timeout: 90000}, async () => {
-  const {context, page, errors} = await phone("light");
+  // A returning player (a save exists) lands on the menu; a first visit starts a round straight away.
+  const {context, page, errors} = await phone("light", {matchGarden: "{}"});
   try {
     await page.goto(base + "/match/", {waitUntil: "load"});
     await page.getByRole("button", {name: /Settings/}).first().click();
@@ -74,7 +75,7 @@ test("dark mode turned on in Match Garden carries to every page, and off on the 
 });
 
 test("the shell's Color setting in Great Flow reaches pages outside the shell", {timeout: 60000}, async () => {
-  const {context, page, errors} = await phone("dark");
+  const {context, page, errors} = await phone("dark", {greatFlowExpedition: "{}"});
   try {
     await page.goto(base + "/flow/", {waitUntil: "load"});
     await page.locator("#settings-button").click();

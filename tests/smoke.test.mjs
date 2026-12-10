@@ -25,13 +25,14 @@ const PAGES = [
   {route: "/daily/", ready: "[data-game=match]", save: null},
   {route: "/tycoon/", start: ["#home-new", "#setup-next", "#setup-next", "#setup-next", "#start-game"], ready: "#map, .map, canvas, #board",
     save: "network-tycoon-prototype-v2"},
-  {route: "/paws/", start: ["#play-button"], ready: "#maze", save: "pawprintPursuit"},
-  {route: "/flow/", start: ["#new-game-button"], ready: "#pipe-grid", save: "greatFlowExpedition"},
-  {route: "/match/", start: ["#home .actions .primary"], ready: "#board button", save: "matchGarden"},
-  {route: "/tinker/", start: ["#new-game-button"], ready: "#board .cell", save: "tinkerFactory"},
+  // A first visit to Paws, Flow, Match, Tinker and Starlight opens level 1 straight away (no menu).
+  {route: "/paws/", ready: "#maze", save: "pawprintPursuit", savesOnLoad: true},
+  {route: "/flow/", ready: "#pipe-grid", save: "greatFlowExpedition", savesOnLoad: true},
+  {route: "/match/", ready: "#board button", save: "matchGarden", savesOnLoad: true},
+  {route: "/tinker/", ready: "#board .cell", save: "tinkerFactory", savesOnLoad: true},
   // Critter Rescue keeps no game in progress: it saves only when an animal is rescued.
   {route: "/rescue/", start: [closeRescueTutorial, "#board button"], ready: "#board", save: null},
-  {route: "/starlight/", start: ["#playgroundOpen", "#playSelected"], ready: "#board", save: "starlightTracer",
+  {route: "/starlight/", ready: "#board", save: "starlightTracer",
     savesOnLoad: true},
   // Twinkle Tangle opens straight onto its first level and saves it.
   {route: "/tangle/", ready: "#board .lantern", save: "twinkleTangle", savesOnLoad: true},
@@ -92,7 +93,9 @@ for (const spec of PAGES) {
       await page.waitForFunction(route => caches.match(route).then(Boolean), spec.route, {timeout: 20000});
       await context.setOffline(true);
       await page.reload({waitUntil: "domcontentloaded"});
-      assert.equal(await page.title(), title, "offline reload shows a different page");
+      // A first visit auto-starts level 1 and a reload shows the menu, so compare the game name, not the place name after " · ".
+      const game = t => t.split(" · ")[0];
+      assert.equal(game(await page.title()), game(title), "offline reload shows a different page");
       await page.locator("body").waitFor();
 
       assert.deepEqual(errors, [], "script errors");

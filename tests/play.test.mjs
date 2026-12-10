@@ -776,7 +776,7 @@ test("Network Tycoon: road messages sit below the goal card, however tall it is"
 async function openFlowLevel(levelIndex) {
   const save = levelIndex ? {greatFlowExpedition: JSON.stringify({coins: 0, levelIndex, unlockedLevel: levelIndex, economyVersion: 3, claimedCookieRewards: [...Array(levelIndex).keys()]})} : {};
   const opened = await open("/flow/", save);
-  await opened.page.click(levelIndex ? "#resume-game-button" : "#new-game-button");
+  if (levelIndex) await opened.page.click("#resume-game-button"); // a first visit opens level 1 by itself
   await opened.page.waitForTimeout(800);
   return opened;
 }
@@ -815,7 +815,6 @@ test("Paws: level 1 shows how to play on a phone until the first step", async ()
   const {context, page, errors} = await open("/paws/");
   const shown = () => page.evaluate(() => document.getElementById("first-move-hint").getClientRects().length > 0);
   try {
-    await page.click("#play-button");
     await page.waitForTimeout(1500);
     assert.equal(await shown(), true);
     assert.match(await page.textContent("#first-move-hint"), /grab every 🦴, then find the exit/);
@@ -830,7 +829,7 @@ test("Paws: level 1 shows how to play on a phone until the first step", async ()
 const TinkerQA = createRequire(import.meta.url)("../tools/tinker-factory/qa/tinker_alternates.js");
 async function openTinker(save) {
   const opened = await open("/tinker/", save ? {tinkerFactory: JSON.stringify(save)} : {});
-  await opened.page.click(save ? "#resume-game-button" : "#new-game-button");
+  if (save) await opened.page.click("#resume-game-button"); // a first visit opens puzzle 1 by itself
   await opened.page.waitForTimeout(800);
   for (let i = 0; i < 3; i++) await opened.page.evaluate(() => document.querySelectorAll(".home-modal:not([hidden]) [data-close-modal]").forEach(b => b.click()));
   await opened.page.waitForTimeout(300);
@@ -948,7 +947,6 @@ test("Tinker Factory: a new part's card plays a little demo of it, or a still pi
 test("Tinker Factory: level 1 shows the spring card first, then the walkthrough", {timeout: 60000}, async () => {
   const {context, page, errors} = await open("/tinker/");
   try {
-    await page.click("#new-game-button");
     await page.waitForSelector("#intro-modal:not([hidden]) #intro-demo .demo-grid", {timeout: 5000});
     assert.equal(await page.textContent("#intro-title"), "New part: the spring");
     await page.waitForTimeout(1800);
