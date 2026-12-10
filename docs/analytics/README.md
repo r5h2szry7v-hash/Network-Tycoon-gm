@@ -16,7 +16,7 @@ container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 | `outfit_bought` | Twinkle Tangle wardrobe: an outfit bought with treats. `kind` is the outfit (`bandana`, `bowtie`, `bell`, `scarf`, `specs`, `glasses`, `party`, `lantern`, `crown`), `how` is the pup it went on (`mack` or `pooch`) | `game`, `kind`, `how` |
 | `session_end` | The page is hidden or closed after at least 5 s of visible play | `game`, `session_seconds` |
 | `return_visit` | A player opens a game on a later calendar day than their last visit to it | `game`, `days_since_first`, `days_since_last` |
-| `share` | A successful `navigator.share()` (the Phase 3 share card) | `game`, `method` |
+| `share` | A share from any game: the top bar's Share (the page link) or the Share button on a win strip (a line like "I just cleared level 3 in Match Garden!"). `method` is `native` (share sheet) or `copy` (link copied); `kind` is `win` for a win-strip share | `game`, `method`, `kind` on a win share |
 | `month_reached` | Network Tycoon reaches month 1, 2, 3, 6, 12, 18, 24, 36, 48, 60, 84, 120, then every 60 | `game`, `month`, `scenario`, `mode`, `stage` |
 | `career_stage` | Network Tycoon company promoted (stage 1 Local ISP … 4 Network Empire) | `game`, `stage`, `month`, `scenario`, `mode` |
 | `goal_reached` | Network Tycoon goal met: `chapter_N` (Story Chapters), `victory_<track>`, `ceo_<challenge>` | `game`, `goal`, `month`, `scenario`, `mode`, `stage` |

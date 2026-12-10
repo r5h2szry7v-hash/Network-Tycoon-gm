@@ -16,7 +16,8 @@
     return url.toString();
   };
 
-  let toastTimer = 0;
+  let toastTimer = 0, shareKind = "";
+  window.ntShareKind = () => shareKind; // read by analytics.js to tag a native share
   const toast = message => {
     let node = document.getElementById("nt-share-toast");
     if (!node) {
@@ -49,10 +50,12 @@
     return true;
   };
 
-  const share = async () => {
+  // `custom` (optional) replaces the pitch, e.g. a win: "I just cleared level 3 in Match Garden!"; `kind` tags the share.
+  const share = async (custom, kind) => {
     const url = shareUrl();
     const title = meta("og:title") || document.title;
-    const text = meta("og:description") || "Free puzzle games you play in your browser.";
+    const text = custom || meta("og:description") || "Free puzzle games you play in your browser.";
+    shareKind = kind || "";
     if (typeof navigator.share === "function") {
       try {
         await navigator.share({ title, text, url });
@@ -63,7 +66,7 @@
     }
     if (await copy(url)) {
       toast("Link copied. Paste it anywhere to share.");
-      window.ntTrack?.("share", { method: "copy" });
+      window.ntTrack?.("share", shareKind ? { method: "copy", kind: shareKind } : { method: "copy" });
     }
   };
   window.ntShare = share;
@@ -80,6 +83,6 @@
     const trigger = event.target.closest?.("[data-nt-share]");
     if (!trigger) return;
     event.preventDefault();
-    share();
+    share(trigger.dataset.ntShareText, trigger.dataset.ntShareKind);
   });
 })();

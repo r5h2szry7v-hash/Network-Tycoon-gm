@@ -114,3 +114,8 @@ how many visits play a second game. Shares of the pack result (`daily_pack` `sha
   Behind `CLOSET_LIVE` in `public/treats.js` (preview with `?closet=1`) until Gary's painted pieces replace the
   stand-ins (spec: `design/art/closet-art-spec.md`). Still to do at launch: convert Twinkle Tangle's own treats
   once; later, fold the per-game shops (Paws Doghouse, Tangle wardrobe) into the closet.
+- 2026-12-10: Closet merged (#221). Phase 3.3 and 3.4 finish-up: the win strip gets a Share button with a line for the
+  level just cleared ("I just cleared level 3 in Match Garden!"; counted as `share` with `kind` `win`, no GTM change
+  since `kind` is already sent). Level maps: each game already has its own path, locks and stars, so instead of one
+  rebuilt map they share a "you are here" marker: Mack's or Pooch's painted face on the current stop (Paws chapter
+  map, Twinkle Tangle festival map).

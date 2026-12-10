@@ -48,5 +48,5 @@ if(typeof window!=="undefined"&&!window.__ntTreats){window.__ntTreats=true;
   window.addEventListener("nt:progress",e=>{const d=e.detail||{};const daily=!!window.NTDaily;
     const {amount,wallet}=payout(readWallet(),{event:d.event,game:d.game,params:d.params,date:today(),daily});if(!amount)return;
     try{localStorage.setItem(TREATS_KEY,JSON.stringify(wallet));}catch{}
-    window.dispatchEvent(new CustomEvent("nt:treats",{detail:{amount,total:balance(wallet)}}));});
+    window.dispatchEvent(new CustomEvent("nt:treats",{detail:{amount,total:balance(wallet),event:d.event,level:d.params?.level,daily}}));});
 }

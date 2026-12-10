@@ -1125,6 +1125,26 @@ test("Closet: buying a bandana spends Treats and the try-again pup wears it", as
   } finally { await context.close(); }
 });
 
+// Shared win card (Phase 3.3): the win strip offers a Share line for the level just cleared, and a copied link
+// is counted as share with kind "win".
+test("Win strip: Share offers the cleared level and counts a win share", async () => {
+  const {context, page, errors} = await open("/match/");
+  try {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"], {origin: base});
+    await page.evaluate(() => { window.__events = []; const t = window.ntTrack; window.ntTrack = (e, p) => { window.__events.push([e, p]); return t?.(e, p); }; navigator.share = undefined; });
+    await page.evaluate(() => startGame(false));
+    await page.waitForTimeout(400);
+    await page.evaluate(() => { endRound(true); window.ntTrack("level_complete", {level: 1}); });
+    const share = page.locator(".nt-win-strip .nt-win-share");
+    await share.waitFor({state: "visible", timeout: 8000});
+    assert.equal(await share.getAttribute("data-nt-share-text"), "I just cleared level 1 in Match Garden! Mack and Pooch say it's your turn.");
+    await share.click();
+    await page.locator("#nt-share-toast.show").waitFor({timeout: 4000});
+    assert.deepEqual(await page.evaluate(() => window.__events.find(([e]) => e === "share")), ["share", {method: "copy", kind: "win"}]);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Mack and Pooch's town (Phase 5): the home page draws the town and gives each building a real, labelled link,
 // lit to match what this device has played.
 test("Town: the home page town links all eight games and lights the ones played", async () => {

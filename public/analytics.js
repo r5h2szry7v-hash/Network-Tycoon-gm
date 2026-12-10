@@ -181,7 +181,7 @@
   // share: count successful native shares from any game.
   if (typeof navigator.share === "function") {
     const nativeShare = navigator.share.bind(navigator);
-    navigator.share = data => nativeShare(data).then(result => { track("share", { method: "native" }); return result; });
+    navigator.share = data => nativeShare(data).then(result => { const kind = window.ntShareKind?.(); track("share", kind ? { method: "native", kind } : { method: "native" }); return result; });
   }
 
   if (!isGamePage) return;
