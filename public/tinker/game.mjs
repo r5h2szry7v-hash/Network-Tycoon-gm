@@ -1359,7 +1359,7 @@ function iconFor(tile) {
 function render() {
   syncFixedParts();
   document.getElementById("workshop-line").textContent = workshopLabel(levelIndex);
-  document.getElementById("home-workshops-button").disabled = !hasSavedGame;
+  document.getElementById("home-workshops-button").hidden = !hasSavedGame;
   app.classList.toggle("remove-mode-active",removeMode);
   app.classList.toggle("is-early-level", levelIndex < 3);
   if (app.dataset.missionLevel !== String(levelIndex)) { app.dataset.missionLevel = String(levelIndex); document.querySelector("#game-screen .mission").classList.remove("is-expanded"); }

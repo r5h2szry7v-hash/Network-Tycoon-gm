@@ -17,7 +17,7 @@ This repo is **Network Tycoon Games** (networktycoongames.com), a free portfolio
 | `/rebuild/` | Network Tycoon "Explore the City" | `public/rebuild/` |
 | `/feedback/` | Player feedback form | `public/feedback/` |
 
-Shared files in `public/`: `portfolio-shell.js`, `companion-layer.*`, `tycoon-companions.js` (Mack and Pooch lines for Tycoon), `cloud-save.js`, `analytics.js` (`window.ntTrack`), `color-mode.js`, `service-worker.js`. Design and roadmap notes are in `docs/`.
+Shared files in `public/`: `portfolio-shell.js`, `companion-layer.*`, `tycoon-companions.js` (Mack and Pooch lines for Tycoon), `cloud-save.js`, `analytics.js` (`window.ntTrack`), `color-mode.js`, `service-worker.js`. Design and roadmap notes are in `docs/` and `design/`; the engagement and look-and-feel plan is `design/portfolio-engagement-roadmap.md`.
 
 ## Build and test
 - `npm ci` once. Node 22+ and Python 3 are required. Chromium and Playwright are pre-installed in cloud sessions.
@@ -62,7 +62,8 @@ Site: GA4 `G-7KFBVB9P6D` via Tag Manager `GTM-TS2V39LR`. Full details: `docs/ana
 - **Code style:** dense, minified-style JS on one line, with explanatory comments above each new function. Match it.
 - **Before claiming a UI change works,** check it in a real browser with Playwright at a phone size (390×844) and a desktop size (1280×800), and look at the screenshots. Phone layouts are tight: overlays easily cover tiles, buttons or the goal.
 - **Respect reduced motion** (`html[data-portfolio-motion=reduce]`), the dark-mode classes, and `aria-live`/`role=status` for new messages.
-- **Copy is for kids:** short and encouraging, and it tells them the next action.
+- **Copy is for all ages** (the audience widened in Dec 2026): short, warm and encouraging, and it tells players the next action. No "kid" voice.
+- **Art at the highest level the code can reach; no light vector work** (Gary, Dec 2026). Hero art is painted or rendered with depth (layered raster at 2x/3x, lighting, texture, canvas or WebGL effects), not flat icons or simple SVG shapes. Details: `design/portfolio-engagement-roadmap.md`.
 - **Pull requests:**
   - One focused PR per area, squash-merged when Gary says "merge".
   - The PR body has three parts: what was wrong, what changed, and how it was tested.

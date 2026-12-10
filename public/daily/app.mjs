@@ -12,6 +12,8 @@ const motionPicker = pack.querySelector("#daily-motion");
 const completion = pack.querySelector("#daily-completion");
 const completionStreak = pack.querySelector("#daily-completion-streak");
 const starScene = completion.querySelector(".dp-star-scene");
+const shareButton = pack.querySelector("#daily-share");
+const MEDAL_EMOJI = {Gold: "🥇", Silver: "🥈", Bronze: "🥉"};
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const MOTION_KEY = "nt-daily-motion-v1";
 const CELEBRATION_KEY = "nt-daily-star-date";
@@ -80,6 +82,7 @@ function renderStatus(progress) {
   pack.querySelector("#daily-date").textContent = `${DAYS[tier]}, ${label} · ${TIERS[tier]}`;
   pack.querySelector("#daily-week").innerHTML = DAYS.map((day, index) =>
     `<li class="${index < tier ? "is-past" : index === tier ? "is-today" : ""}" style="--step:${index}"><span>${day[0]}</span></li>`).join("");
+  shareButton.hidden = !Object.keys(progress.days[date] || {}).length;
   pack.querySelector("#daily-summary").textContent = `${totals.won}/${games.length} solved · ${totals.score.toLocaleString("en-US")} points · ${plural(totals.cookies, "cookie")}`;
 
   // A whole-pack streak still alive from yesterday shows before today's pack is done.
@@ -187,6 +190,33 @@ function showResult(latest, rankText) {
     <p class="dp-result-rank">Leaderboard · ${rankText}</p></div>`;
 }
 
+// Today's result as a short emoji grid (one square per pack game, in pack order) that players can paste anywhere.
+function resultText(progress, date = calendarDate) {
+  const games = gamesOn(date), day = progress.days[date] || {}, totals = dayTotals(day), tier = dayTier(date);
+  const label = new Intl.DateTimeFormat("en-US", {timeZone: "UTC", weekday: "short", month: "short", day: "numeric"}).format(new Date(date + "T12:00:00Z"));
+  const grid = games.map(game => { const r = day[game.id]; return r?.won ? MEDAL_EMOJI[r.medal] || "✅" : r ? "🟨" : "⬜"; }).join("");
+  const days = packStreak(progress, date);
+  return [`Daily Puzzle Pack · ${label} · ${TIERS[tier]}`, `${grid} ${totals.won}/${games.length}`, days > 1 ? `🔥 ${days} days in a row` : ""].filter(Boolean).join("\n");
+}
+
+// Opens the share sheet with today's grid, or copies it with the link where sharing isn't available.
+async function shareResult() {
+  const progress = readProgress(local(SAVE_KEY)), text = resultText(progress);
+  const url = new URL("/daily/", location.origin);
+  url.search = "utm_source=player_share&utm_medium=share&utm_campaign=daily_result";
+  const track = how => window.ntTrack?.("daily_pack", {kind: "share", how, level: dayTier(calendarDate) + 1, streak: packStreak(progress, calendarDate)});
+  if (typeof navigator.share === "function") {
+    try { await navigator.share({text, url: url.toString()}); track("native"); return; } catch (error) { if (error?.name === "AbortError") return; }
+  }
+  try {
+    await navigator.clipboard.writeText(text + "\n" + url);
+    track("copy");
+    const status = pack.querySelector("#daily-share-status");
+    status.textContent = "Copied! Paste it to a friend.";
+    setTimeout(() => { status.textContent = ""; }, 3000);
+  } catch {}
+}
+
 // daily_pack open: once per tab per pack day, so coming back from each game doesn't count again.
 // streak is the pack streak as it stands: through today if it's solved, else through yesterday.
 function trackOpen() {
@@ -254,6 +284,7 @@ new IntersectionObserver(entries => {
 completion.addEventListener("animationend", event => {
   if (event.animationName === "dp-star-spin") completion.removeAttribute("data-celebrate");
 });
+shareButton.addEventListener("click", shareResult);
 leadersToggle.addEventListener("click", () => {
   const expanded = leaders.classList.toggle("is-expanded");
   leadersToggle.setAttribute("aria-expanded", expanded);

@@ -96,7 +96,7 @@ async def main():
         page = await ctx.new_page(); watch(page, logs)
         await page.add_init_script("if(!sessionStorage.getItem('q')){sessionStorage.setItem('q',1);localStorage.removeItem('tinkerFactory')}")
         await page.goto(base + '/tinker/', wait_until='load'); await page.wait_for_timeout(600)
-        home_disabled = await page.is_disabled('#home-workshops-button')
+        home_disabled = await page.is_hidden('#home-workshops-button')
         await page.click('#new-game-button'); await page.wait_for_timeout(900)
         s = await page.evaluate(SAVE); line = await page.text_content('#workshop-line')
         check('new game: workshop 1 line, nothing claimed', home_disabled and line == 'Workshop 1 · Starter Bench · 1 of 10' and s['workshopRewardsClaimed'] == [], line)

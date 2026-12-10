@@ -182,6 +182,9 @@
 
   if (!isGamePage) return;
 
+  // The home page's "Welcome back" card opens the last game played. Kept on this device only; nothing is sent.
+  if (["tycoon", "paws", "flow", "match", "tinker", "rescue", "starlight", "tangle"].includes(game)) store.set("nt-last-game", JSON.stringify({ game, at: Date.now() }));
+
   // return_visit: per game, keyed on the player's local calendar day.
   const dayNumber = date => Math.floor((date.getTime() - date.getTimezoneOffset() * 60000) / 86400000);
   const today = dayNumber(new Date());
