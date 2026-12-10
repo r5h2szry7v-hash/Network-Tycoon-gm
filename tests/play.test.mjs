@@ -567,8 +567,7 @@ test("Network Tycoon: no story coach on the build and funding dialogs of a new S
   try {
     await page.click("#home-new");
     await press(/^☀ Easy/);
-    for (let i = 0; i < 3; i++) await press(/^Next/);
-    await page.click("#start-game");
+    await page.click("#quick-start");
     await page.waitForTimeout(900);
     const gotIt = async () => { if (await page.getByRole("button", {name: /^Got it/}).filter({visible: true}).first().isVisible()) await press(/^Got it/); };
     await gotIt();
@@ -597,8 +596,7 @@ test("Network Tycoon: the road shows the goal, where to start, and which neighbo
   try {
     await page.click("#home-new");
     await press(/^☀ Easy/);
-    for (let i = 0; i < 3; i++) await press(/^Next/);
-    await page.click("#start-game");
+    await page.click("#quick-start");
     await page.waitForTimeout(900);
     if (await page.getByRole("button", {name: /^Got it/}).filter({visible: true}).first().isVisible()) await press(/^Got it/);
     // Rosa's first stop: every Mack's pick chip is inside a highlighted choice.
