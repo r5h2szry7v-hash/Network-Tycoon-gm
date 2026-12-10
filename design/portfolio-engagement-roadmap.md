@@ -102,3 +102,8 @@ how many visits play a second game. Shares of the pack result (`daily_pack` `sha
   town with one building per game, each with its painted key art on the sign. Buildings light up from this device's
   visits (`nt-visits-<game>`) and cleared levels (`nt-treats`): porch lamp, glowing windows, then festival lights.
   The game cards stay below for now; once players use the town, the cards can shrink or go.
+- 2026-12-10: Phase 5 merged (#219). Gary: the phone scroll was too long, so the big game cards were retired for a
+  compact "All games" list under the town (phone page 1,922 px to about 1,460 px; the intro line is hidden on phones).
+  Town art pass in code (sun-side lighting, cast shadows, trim, shutters, doors, distant rooftops). Gary will paint
+  the town pieces (brief: 2 backdrops, 8 buildings with lights off and on, in `public/images/town/`); `town.js`
+  draws them when `PAINTED` is set to true, and the files then need listing in `scripts/build-precache.py`.
