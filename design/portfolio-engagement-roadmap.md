@@ -90,3 +90,6 @@ how many visits play a second game. Shares of the pack result (`daily_pack` `sha
 - 2026-12-10: Phase 1 built on `claude/project-thread-592i6t`.
 - 2026-12-10: Phase 2 merged (#215). Phase 3a: Treats wallet (`public/treats.js`, earn-only for now; each game keeps
   its own coins until the shared closet becomes the place to spend Treats), forgiving pack streak, practice pups.
+- 2026-12-10: Phase 3 merged (#216); shared closet on hold (Gary moved on to Phase 4). Phase 4a: shared fonts in
+  Match, Tinker and Starlight; Match cards with depth and a garden that grows; Starlight header scene; Gary's
+  painted Open Graph images.
