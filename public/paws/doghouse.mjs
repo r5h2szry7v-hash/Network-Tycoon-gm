@@ -36,8 +36,8 @@ export const tallArt = id => !["pooch", "mack"].includes(pupById(id).id);
 // Each picture's box (its viewBox) and where its neck is, in the picture's own units: the middle
 // of the neck line, its width and its tilt in degrees.
 const ART = {
-  "pooch": { x: 0, y: 0, w: 420, h: 384, neck: { x: 196, y: 268, width: 104, tilt: 9 } },
-  "mack": { x: 0, y: 0, w: 420, h: 415, neck: { x: 168, y: 300, width: 118, tilt: -10 } },
+  "pooch": { x: 0, y: 0, w: 840, h: 768, neck: { x: 385, y: 515, width: 230, tilt: 15 } },
+  "mack": { x: 0, y: 0, w: 840, h: 768, neck: { x: 410, y: 612, width: 290, tilt: 0 } },
   waffles: { x: 158, y: 100, w: 933, h: 1100, neck: { x: 713, y: 838, width: 360, tilt: 0 } },
   dottie: { x: 176, y: 48, w: 942, h: 1123, neck: { x: 705, y: 855, width: 345, tilt: 0 } },
   nugget: { x: 234, y: 31, w: 837, h: 1154, neck: { x: 723, y: 885, width: 345, tilt: 0 } },
