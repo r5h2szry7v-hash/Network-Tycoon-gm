@@ -25,8 +25,8 @@ texture, never flat icons) everywhere else.
 ## Status (Dec 10, 2026)
 
 Gary delivered P1 (8 scenes), P2 (6 poses plus the repainted Paws pups) and P3 (10 Open Graph images). All are wired in
-(PR #217) except the two try-again poses (`mack-oops`, `pooch-oops`), which are kept for a shared try-again card later
-in Phase 4. The 2.5D SVG placeholders were removed; `tools/key-art/scenes.py` can still redraw them if needed.
+(PR #217). The two try-again poses (`mack-oops`, `pooch-oops`) are used by the shared try-again strip in
+`public/treats-ui.js` (Phase 4b). The 2.5D SVG placeholders were removed; `tools/key-art/scenes.py` can still redraw them if needed.
 
 ## What was in place before (placeholders)
 

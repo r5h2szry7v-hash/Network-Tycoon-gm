@@ -71,8 +71,8 @@
   let started = false;
   let visibleSince = 0;
   const track = (event, params = {}) => {
-    // Wins also pay Treats (public/treats.js), so announce them before the analytics opt-out check.
-    if (["level_complete", "daily_pack", "goal_reached"].includes(event)) {
+    // Wins also pay Treats (public/treats.js) and misses show the shared try-again strip, so announce them before the analytics opt-out check.
+    if (["level_complete", "daily_pack", "goal_reached", "level_fail"].includes(event)) {
       try { window.dispatchEvent(new CustomEvent("nt:progress", { detail: { event, game, params: { ...params } } })); } catch {}
     }
     if (!EVENTS.includes(event) || optedOut()) return;
