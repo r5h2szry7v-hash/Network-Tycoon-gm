@@ -339,3 +339,8 @@ html.dark-mode .dp-dashboard .cloud-card .cloud-primary:hover { background: colo
   48% { opacity: 1; transform: translate(calc(var(--x) * .77), calc(var(--y) * .77)) rotate(23deg) scale(1.35); }
   100% { opacity: .78; transform: translate(var(--x), var(--y)) rotate(0) scale(1); }
 }
+/* Share today's result: the main call to action once a puzzle is solved. */
+.dp-share { margin-top: 9px; min-height: 44px; padding: 8px 16px; background: var(--dp-primary); color: var(--dp-on-primary); border-color: var(--dp-primary); font-weight: 850; }
+.dp-share:hover { background: color-mix(in srgb, var(--dp-primary), #fff 18%); }
+.dp-today > .dp-share-status { color: var(--dp-positive) !important; font-weight: 800; min-height: 0; }
+.dp-share-status:empty { display: none; }

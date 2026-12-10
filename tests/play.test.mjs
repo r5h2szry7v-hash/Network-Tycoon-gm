@@ -994,3 +994,55 @@ test("Match Garden: the level card is readable in dark mode", async () => {
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+// Home: after playing a game, the home page skips the intro and offers a Continue card for that game.
+test("Home: a returning player gets a Welcome back card for the last game played", async () => {
+  const {context, page, errors} = await open("/tangle/");
+  try {
+    await page.goto(base + "/", {waitUntil: "load"});
+    await page.evaluate(() => sessionStorage.removeItem("nt-intro-seen"));
+    await page.reload({waitUntil: "load"});
+    await page.waitForTimeout(500);
+    assert.equal(await page.isVisible("#welcome-back"), true);
+    assert.equal(await page.textContent("#welcome-back-name"), "Twinkle Tangle");
+    assert.equal(await page.getAttribute("#welcome-back-link", "href"), "/tangle/");
+    assert.equal(await page.isHidden("#portfolio-splash"), true, "no intro for a returning player");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Daily Pack: once a puzzle is played, Share copies an emoji grid of today's medals (the share sheet is off here).
+test("Daily Pack: Share today's result copies a medal grid", async () => {
+  const today = new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date());
+  const save = {avatar: "fox", days: {[today]: {match: {attempts: 1, won: true, score: 950, medal: "Gold", cookies: 3}, tinker: {attempts: 2, won: false, score: 0, medal: null, cookies: 0}}}};
+  const {context, page, errors} = await open("/daily/", {"nt-daily-puzzle-pack-v1": JSON.stringify(save)});
+  try {
+    await page.evaluate(() => { window.copied = ""; Object.defineProperty(navigator, "share", {value: undefined}); navigator.clipboard.writeText = text => { window.copied = text; return Promise.resolve(); }; });
+    assert.equal(await page.isVisible("#daily-share"), true);
+    await page.click("#daily-share");
+    await page.waitForTimeout(200);
+    const text = await page.evaluate(() => window.copied);
+    assert.match(text, /^Daily Puzzle Pack · /);
+    assert.match(text, /\n🥇🟨⬜⬜⬜⬜ 1\/6\n/);
+    assert.match(text, /\/daily\/\?utm_source=player_share/);
+    assert.equal(await page.textContent("#daily-share-status"), "Copied! Paste it to a friend.");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Dark mode: Critter Rescue's first tutorial card and Explore the City's start card keep their titles readable.
+test("Dark mode: the Rescue tutorial and Explore the City titles are readable", async () => {
+  for (const [route, card, title] of [["/rescue/", ".tutorial-step", "#tutorialTitle"], ["/rebuild/", ".landing-card", "#landing-title"]]) {
+    const {context, page, errors} = await open(route, {}, {colorScheme: "dark"});
+    try {
+      const look = await page.evaluate(([card, title]) => {
+        const light = el => { const s = getComputedStyle(el), m = (s.backgroundImage.match(/rgba?\([^)]*\)/) || [s.backgroundColor])[0].match(/[\d.]+/g).slice(0, 3).map(Number); return m.reduce((a, b) => a + b) / 3; };
+        const ink = getComputedStyle(document.querySelector(title)).color.match(/\d+/g).slice(0, 3).map(Number).reduce((a, b) => a + b) / 3;
+        let el = document.querySelector(title); while (el && !el.matches(card)) el = el.parentElement;
+        return {card: light(el), ink};
+      }, [card, title]);
+      assert.ok(Math.abs(look.card - look.ink) > 100, route + " " + JSON.stringify(look));
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
+});
