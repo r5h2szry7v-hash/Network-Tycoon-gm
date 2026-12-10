@@ -119,3 +119,7 @@ how many visits play a second game. Shares of the pack result (`daily_pack` `sha
   since `kind` is already sent). Level maps: each game already has its own path, locks and stars, so instead of one
   rebuilt map they share a "you are here" marker: Mack's or Pooch's painted face on the current stop (Paws chapter
   map, Twinkle Tangle festival map).
+- 2026-12-10: Share and "you are here" merged (#222). Phase 2.2 Tycoon: a new town is one screen. Pick Easy or Harder
+  and tap Let's roll; the town and company names are picked at random and shown on the card. "Pick names" still walks
+  the old steps (town, company and logo, summary), so `#setup-next` x3 then `#start-game` keeps working for the QA
+  scripts.
