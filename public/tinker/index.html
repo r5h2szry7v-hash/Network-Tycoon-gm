@@ -384,7 +384,7 @@ html[data-portfolio-motion=reduce] .cell.remove-target .part-orientation,html[da
   #game-screen{padding-bottom:calc(var(--tinker-dock-h,190px) + 10px)}
   #game-screen .hero{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   #game-screen .mission-gear{display:none}
-  #game-screen .mission-level{display:block;font-size:1.02em;font-weight:950;color:var(--game-accent);letter-spacing:-.02em}
+  #game-screen .mission-level{display:block;font-size:1.02em;font-weight:950;color:var(--game-ink);letter-spacing:-.02em}#game-screen #hint,#game-screen .hint-credit,#game-screen .bolt-credit{color:color-mix(in srgb,var(--game-muted) 60%,var(--game-ink))}
   #game-screen .mission-icon{width:36px;height:36px;border-radius:11px}
   #game-screen .mission{align-items:center}
   #game-screen .mission #mission-copy{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -710,7 +710,7 @@ html[data-portfolio-motion=reduce] .win-medal,html[data-portfolio-motion=reduce]
           <select class="button wide home-destination-select" id="home-button" aria-label="Choose where to go"><option value="">Home…</option><option value="tinker">Tinker Factory home</option><option value="/">Game selector home</option></select>
         </div>
         <div id="companion-guide-slot"></div>
-        <div class="hint-tools" aria-label="Puzzle helpers"><button class="button" id="hint-button" type="button" disabled>Hint · earn one</button><button class="button" id="store-button" type="button" aria-label="Open parts store"><svg class="storefront-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.2 4.7 4h14.6l1.7 6.2v1.1a2.5 2.5 0 0 1-2.5 2.5 2.4 2.4 0 0 1-1.8-.8 2.4 2.4 0 0 1-1.8.8 2.4 2.4 0 0 1-1.8-.8 2.4 2.4 0 0 1-1.8.8 2.4 2.4 0 0 1-1.8-.8 2.4 2.4 0 0 1-1.8.8 2.5 2.5 0 0 1-2.5-2.5v-1.1ZM5 14.1V21h14v-6.9M9 21v-5h6v5M4.7 4h14.6"/></svg><span>Store</span><span id="store-button-balance">0 🔩</span></button><button class="button" id="help-button" type="button">Parts guide</button></div>
+        <div class="hint-tools" aria-label="Puzzle helpers"><button class="button" id="hint-button" type="button" disabled>Hint · earn one</button><button class="button" id="store-button" type="button"><svg class="storefront-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.2 4.7 4h14.6l1.7 6.2v1.1a2.5 2.5 0 0 1-2.5 2.5 2.4 2.4 0 0 1-1.8-.8 2.4 2.4 0 0 1-1.8.8 2.4 2.4 0 0 1-1.8-.8 2.4 2.4 0 0 1-1.8.8 2.4 2.4 0 0 1-1.8-.8 2.4 2.4 0 0 1-1.8.8 2.5 2.5 0 0 1-2.5-2.5v-1.1ZM5 14.1V21h14v-6.9M9 21v-5h6v5M4.7 4h14.6"/></svg><span>Store</span><span id="store-button-balance">0 🔩</span></button><button class="button" id="help-button" type="button">Parts guide</button></div>
       </section>
       <section class="hint-card">
         <h2>Workshop note</h2>
