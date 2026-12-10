@@ -20,7 +20,7 @@ const LAYOUTS = {
   tall: {W: 600, H: 820, horizon: 175, pups: [300, 470, 132], lamps: [[222, 585], [380, 585]], spots: [["starlight", 18, 260, .68], ["tycoon", 222, 260, .68], ["tangle", 420, 260, .68], ["rescue", 14, 520, .78], ["match", 400, 520, .78], ["paws", 8, 790, .86], ["flow", 205, 790, .86], ["tinker", 404, 790, .86]]}
 };
 const OX = .62, OY = -.4; // oblique depth: up and to the right, like Network Tycoon's map
-// Painted pieces (design brief: two backdrops and each building with lights off and on, in /images/town/).
+// Painted pieces (spec: design/art/town-art-spec.md: four backdrops and each building with lights off and on, in /images/town/).
 // Set to true once every file is in place; until then the town is drawn in code.
 const PAINTED = false;
 const TIER_TEXT = ["new to you", "visited", "lit up", "fully lit"];
@@ -207,20 +207,17 @@ function flowerBox(c, x, y, w, sc) {
   for (let i = 0; i < 5; i++) { const fx = x + (i + .5) * w / 5, fy = y - 2 * sc, col = ["#ff7aa2", "#ffd65a", "#c38cff"][i % 3]; const g = c.createRadialGradient(fx - 1, fy - 1, .5, fx, fy, 4 * sc); g.addColorStop(0, "#fff"); g.addColorStop(.3, col); g.addColorStop(1, mix(col, "#000000", .3)); c.fillStyle = g; c.beginPath(); c.arc(fx, fy, 3.6 * sc, 0, 7); c.fill(); }
 }
 
-// A painted building: the lights-off picture, with the lights-on picture over it as the player progresses.
-// The building fills about 80% of its square picture and stands on the bottom edge.
+// A painted building (art spec: 1024 x 1536, transparent): the building spans x 102 to 922 and its ground line
+// is y 1480. The lights-off picture is drawn, then the lights-on picture over it as the player progresses.
 function drawPaintedBuilding(c, id, x, y, sc, tier, night, imgs, glows) {
-  const g0 = GAMES[id], fw = (g0.w + g0.d * OX) * sc, size = fw / .8, x0 = x + fw / 2 - size / 2, y0 = y - size + 6 * sc, off = imgs[id + "-off"], on = imgs[id + "-on"];
+  const g0 = GAMES[id], fw = (g0.w + g0.d * OX) * sc, k = fw / 820, w = 1024 * k, h = 1536 * k, x0 = x - 102 * k, y0 = y - 1480 * k, off = imgs[id + "-off"], on = imgs[id + "-on"];
   if (tier === 0) c.filter = "saturate(.6) brightness(.85)";
-  c.drawImage(off, x0, y0, size, size); c.filter = "none";
-  if (tier) { c.globalAlpha = tier === 1 ? .45 : 1; c.drawImage(on, x0, y0, size, size); c.globalAlpha = 1; }
+  c.drawImage(off, x0, y0, w, h); c.filter = "none";
+  if (tier) { c.globalAlpha = tier === 1 ? .45 : 1; c.drawImage(on, x0, y0, w, h); c.globalAlpha = 1; }
   if (tier >= 2) glows.push([x + fw / 2, y - g0.h * sc * .5, fw * .6, "#ffc35a", night ? .35 : .18, x]);
 }
-// The painted backdrop, cropped to fill the layout from the middle.
-function drawPaintedBackdrop(c, L, img) {
-  const s = Math.max(L.W / img.naturalWidth, L.H / img.naturalHeight), w = img.naturalWidth * s, h = img.naturalHeight * s;
-  c.drawImage(img, (L.W - w) / 2, (L.H - h) / 2, w, h);
-}
+// The painted backdrop: one per layout (wide 2400 x 1280, tall 1200 x 1640, both at 2x the layout), drawn edge to edge.
+function drawPaintedBackdrop(c, L, img) { c.drawImage(img, 0, 0, L.W, L.H); }
 const ready = im => im?.complete && im.naturalWidth > 0;
 
 // Draws the whole town into an offscreen canvas; the animation pass only adds glow and fireflies on top.
@@ -228,7 +225,7 @@ function renderStatic(L, tiers, night, scale, imgs) {
   const cv = document.createElement("canvas"); cv.width = Math.round(L.W * scale); cv.height = Math.round(L.H * scale);
   const c = cv.getContext("2d"); c.scale(scale, scale);
   const glows = [], T = {grain: c.createPattern(grainTile(), "repeat"), plaster: c.createPattern(grainTile(160, 22), "repeat"), brick: c.createPattern(surfaceTile("brick"), "repeat"), plank: c.createPattern(surfaceTile("plank"), "repeat"), shingle: c.createPattern(surfaceTile("shingle"), "repeat"), cobble: c.createPattern(cobbleTile(night), "repeat")};
-  const backdrop = imgs[night ? "backdrop-night" : "backdrop-day"];
+  const backdrop = imgs["backdrop-" + (L === LAYOUTS.tall ? "tall" : "wide") + "-" + (night ? "night" : "day")];
   if (ready(backdrop)) drawPaintedBackdrop(c, L, backdrop); else drawBackdrop(c, L, night, T);
   const building = (id, x, y, sc) => ready(imgs[id + "-off"]) && ready(imgs[id + "-on"]) ? drawPaintedBuilding(c, id, x, y, sc, tiers[id], night, imgs, glows) : drawBuilding(c, id, x, y, sc, tiers[id], night, T, imgs[id], glows);
   const spots = L.spots.slice().sort((a, b) => a[2] - b[2]);
@@ -289,7 +286,7 @@ export function mountTown(root) {
   const imgs = {}; let built = null, layoutKey = "", raf = 0, visible = false, last = 0;
   const load = (key, src) => { const im = new Image(); im.decoding = "async"; im.onload = im.onerror = () => schedule(); im.src = src; imgs[key] = im; };
   for (const [id, g] of Object.entries(GAMES)) load(id, g.art);
-  if (PAINTED) { for (const id of Object.keys(GAMES)) for (const state of ["off", "on"]) load(id + "-" + state, "/images/town/" + id + "-" + state + ".webp"); for (const t of ["day", "night"]) load("backdrop-" + t, "/images/town/backdrop-" + t + ".webp"); }
+  if (PAINTED) { for (const id of Object.keys(GAMES)) for (const state of ["off", "on"]) load(id + "-" + state, "/images/town/" + id + "-" + state + ".webp"); for (const f of ["wide", "tall"]) for (const t of ["day", "night"]) load("backdrop-" + f + "-" + t, "/images/town/backdrop-" + f + "-" + t + ".webp"); }
   load("mack", "/images/companions/mack-wave.webp"); load("pooch", "/images/companions/pooch-wave.webp");
   let pending = 0;
   const schedule = () => { cancelAnimationFrame(pending); pending = requestAnimationFrame(() => build()); };
