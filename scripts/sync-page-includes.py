@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / "public"
 TYCOON = ROOT / "tycoon-src" / "page.html"
-GAMES = ["flow", "match", "rescue", "starlight", "tinker", "paws", "rebuild", "tangle"]
+GAMES = ["flow", "match", "rescue", "starlight", "tinker", "paws", "tangle"]
 GAME_PAGES = [PUBLIC / game / "index.html" for game in GAMES] + [TYCOON]
 COOKIE = (ROOT / "scripts" / "cookie-loader.html").read_text()
 COOKIE_START = "<!-- Loading cookie:"

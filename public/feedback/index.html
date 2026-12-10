@@ -37,7 +37,7 @@ a.back{display:block;margin-top:18px;color:#ffe9c7}
     starlight: "Starlight Tracer", tinker: "Tinker Factory", tycoon: "Network Tycoon", home: "Game Picker Page" };
 
   const names = { flow: "Great Flow Expedition", match: "Match Garden", paws: "Pawprint Pursuit", rescue: "Critter Rescue",
-    starlight: "Starlight Tracer", tangle: "Twinkle Tangle", tinker: "Tinker Factory", tycoon: "Network Tycoon", rebuild: "Explore the City", home: "the game picker" };
+    starlight: "Starlight Tracer", tangle: "Twinkle Tangle", tinker: "Tinker Factory", tycoon: "Network Tycoon", home: "the game picker" };
   const game = new URLSearchParams(location.search).get("game") || "";
   const name = names[game];
   if (name && game !== "home") {

@@ -97,3 +97,8 @@ how many visits play a second game. Shares of the pack result (`daily_pack` `sha
   stepping-stone ground, larger critters, phone picker fix); Tinker board as a lit wooden workbench (brass-screw
   sockets, raised brass part plates); shared try-again strip with the painted `oops` poses in Flow, Paws, Rescue
   and Match (driven by `level_fail`, now also sent by Flow, Rescue and Match).
+- 2026-12-10: Phase 4b merged (#218). Gary retired Explore the City (`/rebuild/` redirects to `/tycoon/`) and put
+  push reminders on hold. Phase 5 started: Mack and Pooch's town on the home page (`public/town.js`), a canvas 2.5D
+  town with one building per game, each with its painted key art on the sign. Buildings light up from this device's
+  visits (`nt-visits-<game>`) and cleared levels (`nt-treats`): porch lamp, glowing windows, then festival lights.
+  The game cards stay below for now; once players use the town, the cards can shrink or go.

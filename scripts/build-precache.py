@@ -41,7 +41,7 @@ CORE_EXTRAS = [
     "/images/game-icons.svg",  # pages use it as <use href="...svg#id">, which REF does not see
     "/fonts/fonts.css", "/cloud-save.js", "/portfolio-shell.js", "/update-manager.js",
 ]
-SKIP_PREFIXES = ("/flow/assets/banners/", "/rebuild/", "/service-worker.js", "/version.json",
+SKIP_PREFIXES = ("/flow/assets/banners/", "/service-worker.js", "/version.json",
                  "/starlight/shape-library.svg")  # the shape library is a development file the game never loads
 LIMIT_BYTES = 8 * 1024 * 1024
 REF = re.compile(r"""["'(]((?:\.{1,2}/|/)?[A-Za-z0-9_\-./]+\.(?:js|mjs|css|webp|png|svg|jpe?g|gif|woff2|json|webmanifest))(?:\?[^"')]*)?["')]""")
@@ -124,7 +124,6 @@ for game, files in per_game.items():
 # the page loads it, or add it here with the reason it stays online-only.
 ON_DEMAND = {
     "/flow/assets/banners/": "500 level banners (85 MB), each loaded when its level opens",
-    "/rebuild/": "beta page, not part of the offline portfolio",
     "/starlight/shape-library.svg": "development file, not loaded by the game",
     "/images/companions/mack-blink.svg": "blink frame, loaded on first use by companion-art.js",
     "/images/companions/pooch-blink.svg": "blink frame, loaded on first use by companion-art.js",

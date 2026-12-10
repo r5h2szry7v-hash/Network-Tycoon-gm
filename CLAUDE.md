@@ -14,7 +14,6 @@ This repo is **Network Tycoon Games** (networktycoongames.com), a free portfolio
 | `/tangle/` | Twinkle Tangle (120 levels, seasons, Midnight Knot) | `public/tangle/` |
 | `/tinker/` | Tinker Factory (chain-reaction puzzle) | `public/tinker/game.mjs` |
 | `/daily/` | Daily Puzzle Pack (daily versions of several games) | `public/daily/`, `tools/daily-puzzle-pack/` |
-| `/rebuild/` | Network Tycoon "Explore the City" | `public/rebuild/` |
 | `/feedback/` | Player feedback form | `public/feedback/` |
 
 Shared files in `public/`: `portfolio-shell.js`, `companion-layer.*`, `tycoon-companions.js` (Mack and Pooch lines for Tycoon), `cloud-save.js`, `analytics.js` (`window.ntTrack`), `color-mode.js`, `service-worker.js`. Design and roadmap notes are in `docs/` and `design/`; the engagement and look-and-feel plan is `design/portfolio-engagement-roadmap.md`.

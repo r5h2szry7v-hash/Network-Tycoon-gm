@@ -36,7 +36,6 @@ const PAGES = [
     savesOnLoad: true},
   // Twinkle Tangle opens straight onto its first level and saves it.
   {route: "/tangle/", ready: "#board .lantern", save: "twinkleTangle", savesOnLoad: true},
-  {route: "/rebuild/", ready: "body", save: "network-tycoon-challenge-save-v1"},
 ];
 
 async function phoneContext(browser) {
