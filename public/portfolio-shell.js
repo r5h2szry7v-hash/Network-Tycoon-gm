@@ -123,10 +123,10 @@ function mountTreatsNote(pill, count) {
   window.addEventListener("nt:wallet", event => { const total = event.detail?.total ?? 0; count.textContent = String(total); if (pill) pill.setAttribute("aria-label", label(total)); });
   let ui = null;
   window.addEventListener("nt:treats", event => {
-    const { amount, total } = event.detail || {};
+    const { amount, total, ...win } = event.detail || {};
     count.textContent = String(total);
     if (pill) { pill.classList.remove("hop"); void pill.offsetWidth; pill.classList.add("hop"); pill.setAttribute("aria-label", label(total)); }
-    (ui ||= import("./treats-ui.js")).then(m => m.celebrate(amount, total)).catch(() => {});
+    (ui ||= import("./treats-ui.js")).then(m => m.celebrate(amount, total, win)).catch(() => {});
   });
   // A missed level shows Mack or Pooch's painted "oops" pose in the game's own try-again card.
   // A win clears it, since Flow and Paws reuse one dialog for wins and misses.
