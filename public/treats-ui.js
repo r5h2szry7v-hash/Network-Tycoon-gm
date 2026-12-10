@@ -25,7 +25,7 @@ export function celebrate(amount, total) {
 
 // Each game's own win card, where the shared win strip goes (Starlight is a calm tracing game and has none).
 const WIN_CARDS = {flow: "#result-dialog", paws: "#result-dialog", rescue: "#winDialog .win-card", tinker: "#win-modal .completion-card", tangle: "#win", match: ".win-copy"};
-const PUPS = [["Mack", "/flow/assets/mack-intro-v2.webp", 556, 512], ["Pooch", "/flow/assets/pooch-intro-v2.webp", 489, 512]];
+const PUPS = [["Mack", "/images/companions/mack-cheer.webp", 800, 800], ["Pooch", "/images/companions/pooch-cheer.webp", 800, 800]];
 
 // The shared win strip: a painted Mack or Pooch cheering and the Treats just earned, at the top of the game's own
 // win card. Wins are announced just before most cards open, so it waits up to 8 s for the card to show.

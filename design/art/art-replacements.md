@@ -22,7 +22,13 @@ best-looking screen *in play* in the whole portfolio, and it is drawn in code.
 So: about a dozen painted pieces where first impressions happen, and 2.5D layered art (lit, shaded, with depth and
 texture, never flat icons) everywhere else.
 
-## What is in place now (placeholders)
+## Status (Dec 10, 2026)
+
+Gary delivered P1 (8 scenes), P2 (6 poses plus the repainted Paws pups) and P3 (10 Open Graph images). All are wired in
+(PR #217) except the two try-again poses (`mack-oops`, `pooch-oops`), which are kept for a shared try-again card later
+in Phase 4. The 2.5D SVG placeholders were removed; `tools/key-art/scenes.py` can still redraw them if needed.
+
+## What was in place before (placeholders)
 
 - `public/images/key-art/<game>.svg`: 2.5D layered scenes for tycoon, paws, match, tinker, rescue, starlight
   and tangle. They are 1600×1000, with layered hills, lighting, shading, a vignette and grain. The generator is
