@@ -1,0 +1,86 @@
+// Mack and Pooch's closet (design/portfolio-engagement-roadmap.md, Phase 3c): the one place Treats are spent.
+// A player buys a neck piece once (bandana, bow tie, scarf or medal) and puts it on Mack, Pooch or both; it then shows
+// wherever their painted poses appear: the win strip, the try-again strip, the Welcome back card and the town.
+// Saved in localStorage "nt-closet" as {owned:{id:1}, wear:{mack:id, pooch:id}}. The dialog lives in closet-ui.js.
+import {closetLive, readWallet, spend, writeWallet} from "./treats.js";
+export {CLOSET_LIVE, closetLive} from "./treats.js";
+
+export const CLOSET_KEY = "nt-closet";
+
+// Each piece is one transparent 600x360 picture, /images/closet/<id>.webp (spec: design/art/closet-art-spec.md).
+export const ITEMS = [
+  {id: "bandana-cherry", name: "Cherry bandana", price: 60},
+  {id: "bandana-ocean", name: "Ocean bandana", price: 60},
+  {id: "bowtie-scarlet", name: "Scarlet bow tie", price: 80},
+  {id: "bandana-sunflower", name: "Sunflower plaid", price: 90},
+  {id: "bowtie-polka", name: "Polka-dot bow tie", price: 110},
+  {id: "bandana-starry", name: "Starry night bandana", price: 140},
+  {id: "scarf-cozy", name: "Cozy striped scarf", price: 160},
+  {id: "medal-star", name: "Gold star medal", price: 250}
+];
+export const PUPS = {mack: "Mack", pooch: "Pooch"};
+const BY_ID = Object.fromEntries(ITEMS.map(item => [item.id, item]));
+export const itemSrc = id => "/images/closet/" + id + ".webp";
+
+// Where a piece sits on each 800x800 painted pose: neck centre x, y, neck width and tilt in degrees.
+// Every piece is drawn with its neck line across y=90 from x=60 to x=540 (480 px), so it scales to the width.
+export const ANCHORS = {
+  "mack-cheer": [330, 265, 150, -12], "mack-oops": [300, 335, 180, 4], "mack-wave": [300, 315, 165, -6],
+  "pooch-cheer": [290, 250, 140, -6], "pooch-oops": [350, 300, 160, 0], "pooch-wave": [330, 300, 145, 3]
+};
+
+// A clean closet, or a stored one repaired: unknown pieces dropped, and a pup only wears a piece that is owned.
+export function normalizeCloset(value) {const v=value&&typeof value==="object"?value:{};const owned=Object.fromEntries(Object.keys(v.owned&&typeof v.owned==="object"?v.owned:{}).filter(id=>BY_ID[id]&&v.owned[id]===1).map(id=>[id,1]));const wear={};for(const pup of Object.keys(PUPS)){const id=v.wear?.[pup];wear[pup]=typeof id==="string"&&owned[id]?id:"";}return {v:1,owned,wear};}
+
+// Buying a piece: takes its price from the wallet, adds it to the closet and puts it on `pup`. Pure.
+// Returns ok false with reason "owned", "unknown" or "short" (and the Treats still needed) when it can't.
+export function buy(closet, wallet, id, pup) {const c=normalizeCloset(closet),item=BY_ID[id];if(!item)return {ok:false,reason:"unknown",closet:c,wallet};if(c.owned[id])return {ok:false,reason:"owned",closet:c,wallet};const r=spend(wallet,item.price);if(!r.ok)return {ok:false,reason:"short",need:item.price-(r.wallet.total-r.wallet.spent),closet:c,wallet:r.wallet};c.owned[id]=1;if(PUPS[pup])c.wear[pup]=id;return {ok:true,closet:c,wallet:r.wallet};}
+
+// Puts an owned piece on a pup, or takes it off when `id` is empty or already worn. Pure.
+export function wear(closet, pup, id) {const c=normalizeCloset(closet);if(!PUPS[pup])return c;c.wear[pup]=!id||c.wear[pup]===id||!c.owned[id]?"":id;return c;}
+
+const store = typeof localStorage === "undefined" ? null : localStorage;
+const get = key => { try { return store?.getItem(key) ?? null; } catch { return null; } };
+export function readCloset() { try { return normalizeCloset(JSON.parse(get(CLOSET_KEY) || "null")); } catch { return normalizeCloset(null); } }
+// Saves the closet and tells the page, so every pose on screen changes clothes at once.
+export function saveCloset(c) { try { store.setItem(CLOSET_KEY, JSON.stringify(c)); } catch {} window.dispatchEvent(new CustomEvent("nt:closet", {detail: c})); }
+// Buys from the saved closet and wallet, saving both. Returns the same result as buy().
+export function buyNow(id, pup) { const r = buy(readCloset(), readWallet(), id, pup); if (r.ok) { writeWallet(r.wallet); saveCloset(r.closet); } return r; }
+// What a pup has on right now (an ITEMS entry), or null.
+export function wornBy(pup) { if (!closetLive()) return null; return BY_ID[readCloset().wear[pup]] || null; }
+
+// Where the piece goes over a pose, in percent of the pose's square box, plus its tilt.
+export function placement(pose) {
+  const a = ANCHORS[pose]; if (!a) return null;
+  const [cx, cy, neck, tilt] = a, k = neck / 480, w = 600 * k, h = 360 * k;
+  return {left: (cx - 300 * k) / 8, top: (cy - 90 * k) / 8, width: w / 8, height: h / 8, originX: 300 / 6, originY: 90 / 3.6, tilt};
+}
+
+// Dresses a painted pose <img> (src /images/companions/<pup>-<pose>.webp) in what that pup wears. The image moves
+// into a wrapper that takes over its classes, so the pose's own size and animation carry the piece along.
+// Calling it again (say after the closet changes) swaps or removes the piece.
+export function dressUp(img) {
+  const m = /\/(mack|pooch)-(cheer|oops|wave)\.webp/.exec(img?.getAttribute("src") || "");
+  if (!m) return;
+  const pose = m[1] + "-" + m[2], item = wornBy(m[1]), p = placement(pose);
+  let wrap = img.parentElement?.classList.contains("nt-dress") ? img.parentElement : null;
+  if (!item) { if (wrap) { wrap.querySelector(".nt-dress-piece")?.remove(); if (img.dataset.alt) img.alt = img.dataset.alt; } return; }
+  if (!wrap) {
+    wrap = document.createElement("span"); wrap.className = "nt-dress " + img.className; img.className = ""; img.before(wrap); wrap.append(img);
+    Object.assign(wrap.style, {position: "relative", display: "inline-block", lineHeight: "0"});
+    Object.assign(img.style, {width: "100%", height: "100%", objectFit: "contain", display: "block", animation: "none", filter: "none"});
+  }
+  let piece = wrap.querySelector(".nt-dress-piece");
+  if (!piece) { piece = document.createElement("img"); piece.className = "nt-dress-piece"; piece.alt = ""; piece.decoding = "async"; wrap.append(piece); }
+  piece.src = itemSrc(item.id);
+  Object.assign(piece.style, {position: "absolute", left: p.left + "%", top: p.top + "%", width: p.width + "%", height: p.height + "%", transformOrigin: p.originX + "% " + p.originY + "%", transform: "rotate(" + p.tilt + "deg)", pointerEvents: "none"});
+  const who = PUPS[m[1]];
+  if (img.alt) { img.dataset.alt ||= img.alt; img.alt = img.dataset.alt.replace(new RegExp("^" + who), who + " in the " + item.name.toLowerCase()); }
+}
+
+// Draws what a pup wears onto a canvas pose already drawn at (x, y) with side `size` (used by the town).
+export function drawWorn(c, pose, x, y, size, pieceImg) {
+  const p = placement(pose); if (!p || !pieceImg?.complete || !pieceImg.naturalWidth) return;
+  const s = size / 100, ox = x + (p.left + p.width * p.originX / 100) * s, oy = y + (p.top + p.height * p.originY / 100) * s;
+  c.save(); c.translate(ox, oy); c.rotate(p.tilt * Math.PI / 180); c.drawImage(pieceImg, -p.width * p.originX / 100 * s, -p.height * p.originY / 100 * s, p.width * s, p.height * s); c.restore();
+}

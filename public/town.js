@@ -277,8 +277,10 @@ function cobbleTile(night) {
 function pups(c, L, imgs, night) {
   const [cx, gy, size] = L.pups;
   c.save(); c.filter = "blur(5px)"; c.fillStyle = night ? "#0008" : "#2a1a0a44"; c.beginPath(); c.ellipse(cx, gy, size * .95, size * .13, 0, 0, 7); c.fill(); c.restore();
-  for (const [key, off] of [["mack", -.5], ["pooch", .5]]) { const im = imgs[key]; if (im?.complete && im.naturalWidth) { if (night) c.filter = "brightness(.82) saturate(.9)"; c.drawImage(im, cx + off * size * .95 - size / 2, gy - size * .97, size, size); c.filter = "none"; } }
+  for (const [key, off] of [["mack", -.5], ["pooch", .5]]) { const im = imgs[key]; if (im?.complete && im.naturalWidth) { if (night) c.filter = "brightness(.82) saturate(.9)"; const x = cx + off * size * .95 - size / 2, y = gy - size * .97; c.drawImage(im, x, y, size, size); if (dressing && imgs["wear-" + key]) dressing.drawWorn(c, key + "-wave", x, y, size, imgs["wear-" + key]); c.filter = "none"; } }
 }
+// Mack and Pooch's closet (public/closet.js), loaded only when it is open: what each pup wears in town.
+let dressing = null;
 
 // Mounts the town into `root` (a section holding .town-stage with a canvas and links).
 export function mountTown(root) {
@@ -288,6 +290,9 @@ export function mountTown(root) {
   for (const [id, g] of Object.entries(GAMES)) load(id, g.art);
   if (PAINTED) { for (const id of Object.keys(GAMES)) for (const state of ["off", "on"]) load(id + "-" + state, "/images/town/" + id + "-" + state + ".webp"); for (const f of ["wide", "tall"]) for (const t of ["day", "night"]) load("backdrop-" + f + "-" + t, "/images/town/backdrop-" + f + "-" + t + ".webp"); }
   load("mack", "/images/companions/mack-wave.webp"); load("pooch", "/images/companions/pooch-wave.webp");
+  // The pups wear their closet picks; a change in the closet redraws the town.
+  const dress = () => { if (!dressing) return; for (const pup of ["mack", "pooch"]) { const item = dressing.wornBy(pup); if (item) load("wear-" + pup, dressing.itemSrc(item.id)); else delete imgs["wear-" + pup]; } schedule(); };
+  import("./treats.js").then(t => t.closetLive() && import("./closet.js")).then(m => { if (m) { dressing = m; dress(); addEventListener("nt:closet", dress); } }).catch(() => {});
   let pending = 0;
   const schedule = () => { cancelAnimationFrame(pending); pending = requestAnimationFrame(() => build()); };
   // Builds the links for the current layout, sized in percent so they track the canvas.

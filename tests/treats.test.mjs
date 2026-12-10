@@ -35,7 +35,7 @@ test("a replay flagged by the game pays the repeat rate even on an unseen level"
 });
 
 test("a broken save becomes a clean wallet", () => {
-  assert.deepEqual(normalizeWallet("junk"), {v: 1, total: 0, cleared: {}, day: {date: "", repeat: 0}});
+  assert.deepEqual(normalizeWallet("junk"), {v: 1, total: 0, spent: 0, cleared: {}, day: {date: "", repeat: 0}});
   const w = normalizeWallet({total: -4, cleared: {"flow:1": 1, "bad key": 1, "paws:2": "yes"}, day: {date: "x"}});
   assert.equal(w.total, 0);
   assert.deepEqual(w.cleared, {"flow:1": 1});
