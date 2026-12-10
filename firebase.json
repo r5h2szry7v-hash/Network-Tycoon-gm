@@ -1,6 +1,10 @@
 {
   "hosting": {
     "public": "dist",
+    "redirects": [
+      { "source": "/rebuild", "destination": "/tycoon/", "type": 301 },
+      { "source": "/rebuild/**", "destination": "/tycoon/", "type": 301 }
+    ],
     "ignore": [
       "firebase.json",
       "**/.*",

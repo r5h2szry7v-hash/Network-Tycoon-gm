@@ -41,7 +41,7 @@ container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 | `js_error` | Any page: an uncaught error or unhandled promise rejection from the site's own scripts (not other sites' or browser extensions'). At most 5 different ones per page visit. `kind` is `error` or `rejection`; `message` is cut to 100 characters with quoted text and web addresses replaced by `…` (a message can repeat what a player typed); `source` is the file without its content hash and the line (`/tycoon/js/app.js:812`), or the page path | `game`, `kind`, `message`, `source` |
 | `web_vital` | Any page, once per visit, when it is first hidden: `kind` is `LCP` (Largest Contentful Paint, ms), `CLS` (Cumulative Layout Shift, in thousandths: 100 = 0.1) or `INP` (Interaction to Next Paint, ms; only after an interaction). `how` is Google's rating: `good`, `needs-improvement` or `poor` | `game`, `kind`, `metric_value`, `how` |
 
-`game` is the URL slug: `flow`, `match`, `paws`, `rescue`, `starlight`, `tangle`, `tinker`, `tycoon`, `rebuild`, and `daily` for the Daily Puzzle Pack page (which sends only `daily_pack`, `return_visit` and the site-health events).
+`game` is the URL slug: `flow`, `match`, `paws`, `rescue`, `starlight`, `tangle`, `tinker`, `tycoon` (`rebuild` in older data, from the retired Explore the City page), and `daily` for the Daily Puzzle Pack page (which sends only `daily_pack`, `return_visit` and the site-health events).
 
 Players can turn analytics off on `/privacy/`; a Global Privacy Control signal does the same.
 Both set `window['ga-disable-G-7KFBVB9P6D']` before Tag Manager loads.

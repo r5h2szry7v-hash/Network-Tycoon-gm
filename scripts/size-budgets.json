@@ -1,13 +1,18 @@
 {
-  "/index.html": 55,
+  "/index.html": {
+    "total": 70,
+    "first": 36
+  },
   "/daily/index.html": 45,
-  "/tycoon/index.html": {"total": 410, "first": 380},
+  "/tycoon/index.html": {
+    "total": 410,
+    "first": 380
+  },
   "/flow/index.html": 172,
   "/tinker/index.html": 117,
   "/paws/index.html": 110,
   "/starlight/index.html": 138,
   "/rescue/index.html": 86,
   "/match/index.html": 78,
-  "/tangle/index.html": 137,
-  "/rebuild/index.html": 102
+  "/tangle/index.html": 137
 }

@@ -9,7 +9,7 @@ import {backgroundBrightness, launchBrowser, siteUrl} from "./helpers/site.mjs";
 
 const base = await siteUrl();
 // Starlight Tracer is always a night sky, so it is left out of the light checks.
-const PAGES = ["/", "/daily/", "/tycoon/", "/paws/", "/flow/", "/match/", "/tinker/", "/rescue/", "/tangle/", "/rebuild/"];
+const PAGES = ["/", "/daily/", "/tycoon/", "/paws/", "/flow/", "/match/", "/tinker/", "/rescue/", "/tangle/"];
 
 let browser;
 test.before(async () => { browser = await launchBrowser(); });

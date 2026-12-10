@@ -9,7 +9,7 @@
     "build": "python3 scripts/build_site.py",
     "serve": "python3 scripts/serve_dist.py",
     "test": "npm run test:unit && npm run test:browser",
-    "test:unit": "node --test tests/treats.test.mjs tools/daily-puzzle-pack/puzzles.test.mjs tests/match-rules.test.mjs tests/rescue-rules.test.mjs tests/starlight-rules.test.mjs tests/tangle-rules.test.mjs tests/tangle-themes.test.mjs tests/tycoon-regions.test.mjs tests/paws-mazes.test.mjs && node tools/paws-sim/check-mazes.mjs && node tools/tinker-factory/qa/tinker_verify.js public/tinker/game.mjs 1 1000 > /dev/null && node tools/tinker-factory/qa/tinker_alternates.js public/tinker/game.mjs 1 1000 > /dev/null && node scripts/validate-flow-levels.js",
+    "test:unit": "node --test tests/treats.test.mjs tests/town.test.mjs tools/daily-puzzle-pack/puzzles.test.mjs tests/match-rules.test.mjs tests/rescue-rules.test.mjs tests/starlight-rules.test.mjs tests/tangle-rules.test.mjs tests/tangle-themes.test.mjs tests/tycoon-regions.test.mjs tests/paws-mazes.test.mjs && node tools/paws-sim/check-mazes.mjs && node tools/tinker-factory/qa/tinker_verify.js public/tinker/game.mjs 1 1000 > /dev/null && node tools/tinker-factory/qa/tinker_alternates.js public/tinker/game.mjs 1 1000 > /dev/null && node scripts/validate-flow-levels.js",
     "test:browser": "node --test --test-concurrency=1 tests/smoke.test.mjs tests/color-mode.test.mjs tests/caching.test.mjs tests/telemetry.test.mjs tests/a11y.test.mjs tests/play.test.mjs tools/daily-puzzle-pack/browser.test.mjs tools/daily-puzzle-pack/portfolio.test.mjs",
     "test:rules": "npx -y firebase-tools@15.38.1 emulators:exec --only firestore --project demo-network-tycoon \"node --test tests/firestore-rules.test.mjs\"",
     "lint": "eslint ."

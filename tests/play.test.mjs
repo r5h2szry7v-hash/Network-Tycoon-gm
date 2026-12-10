@@ -1028,9 +1028,9 @@ test("Daily Pack: Share today's result copies a medal grid", async () => {
   } finally { await context.close(); }
 });
 
-// Dark mode: Critter Rescue's first tutorial card and Explore the City's start card keep their titles readable.
-test("Dark mode: the Rescue tutorial and Explore the City titles are readable", async () => {
-  for (const [route, card, title] of [["/rescue/", ".tutorial-step", "#tutorialTitle"], ["/rebuild/", ".landing-card", "#landing-title"]]) {
+// Dark mode: Critter Rescue's first tutorial card keeps its title readable.
+test("Dark mode: the Rescue tutorial title is readable", async () => {
+  for (const [route, card, title] of [["/rescue/", ".tutorial-step", "#tutorialTitle"]]) {
     const {context, page, errors} = await open(route, {}, {colorScheme: "dark"});
     try {
       const look = await page.evaluate(([card, title]) => {
@@ -1095,6 +1095,23 @@ test("Try-again strip: a lost Match round shows a painted oops pup in the try-ag
     assert.equal(await page.locator(".round-result .win-emoji").isVisible(), false);
     await page.evaluate(() => window.ntTrack("level_complete", {level: 1}));
     assert.equal(await page.locator(".nt-oops-strip").count(), 0);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Mack and Pooch's town (Phase 5): the home page draws the town and gives each building a real, labelled link,
+// lit to match what this device has played.
+test("Town: the home page town links all eight games and lights the ones played", async () => {
+  const {context, page, errors} = await open("/", {"nt-visits-flow": JSON.stringify({first: 100, last: 100}), "nt-treats": JSON.stringify({total: 30, cleared: {"flow:1": 1, "flow:2": 1, "flow:3": 1}})});
+  try {
+    await page.locator("#town").scrollIntoViewIfNeeded();
+    await page.locator("#town.is-ready .town-door").first().waitFor({timeout: 8000});
+    const doors = await page.$$eval(".town-door", els => els.map(a => [a.getAttribute("href"), a.getAttribute("aria-label")]));
+    assert.equal(doors.length, 8);
+    assert.equal(doors.find(d => d[0] === "/flow/")[1], "Great Flow, lit up");
+    assert.equal(doors.find(d => d[0] === "/tinker/")[1], "Tinker Factory, new to you");
+    assert.match(await page.textContent(".town-note"), /1 of 8 buildings lit/);
+    assert.ok(await page.$eval("#town canvas", c => c.width > 300 && c.getContext("2d").getImageData(c.width / 2, c.height / 2, 1, 1).data[3] === 255));
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
