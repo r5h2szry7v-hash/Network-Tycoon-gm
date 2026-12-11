@@ -14,7 +14,7 @@
 :root{color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:#071a36;color:#1d3340;font:400 17px/1.6 'DM Sans',system-ui,sans-serif}
-.top{display:flex;align-items:center;gap:12px;width:min(92vw,760px);margin:0 auto;padding:22px 4px 16px;color:#ffe9c7}
+.top{display:flex;align-items:center;gap:12px;width:min(92vw,760px);margin:0 auto;padding:calc(22px + env(safe-area-inset-top,0px)) max(4px,env(safe-area-inset-right,0px)) 16px max(4px,env(safe-area-inset-left,0px));color:#ffe9c7}
 .top img{width:44px;height:44px;border-radius:12px}
 .top a{margin-left:auto;color:#ffe9c7;font-weight:700;font-size:.9rem}
 .top span{font:800 1.05rem/1.2 'Outfit','DM Sans',sans-serif}

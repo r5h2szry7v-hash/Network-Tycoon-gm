@@ -16,7 +16,7 @@ let browser;
 test.before(async () => { browser = await launchBrowser(); });
 test.after(async () => { await browser?.close(); });
 
-async function open(route, storage = {}, options = {}) {
+async function open(route, storage = {}, {insets, ...options} = {}) {
   const context = await browser.newContext({viewport: {width: 390, height: 844}, serviceWorkers: "block", ...options});
   await context.route(/^https:\/\//, r => r.abort());
   await context.addInitScript(storage => {
@@ -25,6 +25,8 @@ async function open(route, storage = {}, options = {}) {
   }, storage);
   const page = await context.newPage(), errors = [];
   page.on("pageerror", e => errors.push(e.message));
+  // insets: emulate an iPhone's safe areas (notch / Dynamic Island), which env(safe-area-inset-*) reads
+  if (insets) await (await context.newCDPSession(page)).send("Emulation.setSafeAreaInsetsOverride", {insets});
   await page.goto(base + route, {waitUntil: "load"});
   await page.waitForTimeout(500);
   await page.evaluate(() => document.querySelectorAll("dialog[open]").forEach(d => d.close()));
@@ -1352,4 +1354,22 @@ test("Sky Atlas: finished regions pay once and show their constellation; a const
     assert.equal(await page.locator("#levelText").textContent(), "Shape 3");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
+});
+
+// iPhone notch / Dynamic Island: with viewport-fit=cover the top 59px of an iPhone 15 belongs to the status bar, so the
+// Home button and every other top-bar control must sit below it. Chromium can emulate the inset through CDP.
+test("Every page keeps its top bar clear of the iPhone Dynamic Island", async () => {
+  const bad = [];
+  for (const route of ["/", "/tycoon/", "/flow/", "/paws/", "/match/", "/rescue/", "/starlight/", "/tangle/", "/tinker/", "/daily/", "/feedback/", "/privacy/"]) {
+    const {context, page} = await open(route, {}, {isMobile: true, hasTouch: true, insets: {top: 59, bottom: 34}});
+    try {
+      await page.waitForTimeout(800);
+      const under = await page.evaluate(() => [...document.querySelectorAll("a,button,select,h1,.portfolio-shell__title")].filter(el => {
+        const b = el.getBoundingClientRect(), cs = getComputedStyle(el);
+        return b.width && b.height && cs.visibility !== "hidden" && b.bottom > 0 && b.top < 58;
+      }).map(el => (el.getAttribute("aria-label") || el.textContent).trim().slice(0, 30)));
+      if (under.length) bad.push(`${route}: ${under.join(", ")}`);
+    } finally { await context.close(); }
+  }
+  assert.deepEqual(bad, []);
 });
