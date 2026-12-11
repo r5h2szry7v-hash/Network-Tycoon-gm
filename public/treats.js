@@ -6,7 +6,12 @@ export const TREATS_KEY = "nt-treats";
 export const FIRST_CLEAR = 10, REPEAT_WIN = 3, REPEAT_DAILY_CAP = 30, PACK_SOLVE = 10, PACK_GOLD = 5, PACK_COMPLETE = 25, TYCOON_GOAL = 20;
 
 // A clean wallet, or a stored one repaired so a bad save never breaks a game.
-export function normalizeWallet(value) {const v=value&&typeof value==="object"?value:{};const total=Math.max(0,Math.floor(Number(v.total)||0));const cleared=v.cleared&&typeof v.cleared==="object"&&!Array.isArray(v.cleared)?Object.fromEntries(Object.entries(v.cleared).filter(([k,x])=>/^[a-z]+:\d{1,4}$/.test(k)&&x===1)):{};const day=v.day&&typeof v.day==="object"&&/^\d{4}-\d{2}-\d{2}$/.test(v.day.date)?{date:v.day.date,repeat:Math.max(0,Math.floor(Number(v.day.repeat)||0))}:{date:"",repeat:0};const spent=Math.min(total,Math.max(0,Math.floor(Number(v.spent)||0)));return {v:1,total,spent,cleared,day};}
+export function normalizeWallet(value) {const v=value&&typeof value==="object"?value:{};const total=Math.max(0,Math.floor(Number(v.total)||0));const cleared=v.cleared&&typeof v.cleared==="object"&&!Array.isArray(v.cleared)?Object.fromEntries(Object.entries(v.cleared).filter(([k,x])=>/^[a-z]+:\d{1,4}$/.test(k)&&x===1)):{};const day=v.day&&typeof v.day==="object"&&/^\d{4}-\d{2}-\d{2}$/.test(v.day.date)?{date:v.day.date,repeat:Math.max(0,Math.floor(Number(v.day.repeat)||0))}:{date:"",repeat:0};const spent=Math.min(total,Math.max(0,Math.floor(Number(v.spent)||0)));const imported=Object.fromEntries(Object.keys(v.imported&&typeof v.imported==="object"?v.imported:{}).filter(k=>/^[a-z]+$/.test(k)&&v.imported[k]===1).map(k=>[k,1]));return {v:1,total,spent,cleared,day,imported};}
+
+// One-time welcome gift when the closet opens: Twinkle Tangle's own banked treats are added to the shared Treats once
+// (Tangle keeps its own for its wardrobe until that folds into the closet). Pure; capped so a damaged save can't flood it.
+export const IMPORT_CAP = 2000;
+export function importOnce(wallet,source,amount){const w=normalizeWallet(wallet);if(w.imported[source])return {amount:0,wallet:w};const n=Math.min(IMPORT_CAP,Math.max(0,Math.floor(Number(amount)||0)));w.imported[source]=1;w.total+=n;return {amount:n,wallet:w};}
 
 // Treats a player can still spend: everything earned ("total") less what the closet took ("spent").
 export function balance(wallet){const w=normalizeWallet(wallet);return w.total-w.spent;}
@@ -37,14 +42,17 @@ export function treatsTotal(){return balance(readWallet());}
 // Saves the wallet and tells every listener (the top bar pill) the new balance.
 export function writeWallet(w){try{localStorage.setItem(TREATS_KEY,JSON.stringify(w));}catch{}if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("nt:wallet",{detail:{total:balance(w)}}));}
 
-// Mack and Pooch's closet (public/closet.js) opens to every player when this is true. Until then it shows only with
-// ?closet=1 (remembered on this device; ?closet=0 forgets it), so its art can be judged before Gary's painted pieces land.
-export const CLOSET_LIVE = false;
+// Mack and Pooch's closet (public/closet.js) is open to every player (Gary, Dec 10: launch with the stand-in pieces).
+// Set this to false to hide it again; ?closet=1 then still shows it on one device (?closet=0 forgets that).
+export const CLOSET_LIVE = true;
 // True when the closet is open to this player; also reads and remembers ?closet=1 or 0.
 export function closetLive(){if(CLOSET_LIVE)return true;try{const q=new URLSearchParams(location.search).get("closet");if(q==="1")localStorage.setItem("nt-closet-preview","1");else if(q==="0")localStorage.removeItem("nt-closet-preview");return localStorage.getItem("nt-closet-preview")==="1";}catch{return false;}}
 
+// Brings Twinkle Tangle's banked treats over once, the first time any page loads with the closet open.
+function importTangle(){if(!closetLive())return;const w=readWallet();if(w.imported.tangle)return;let banked=0;try{banked=Number(JSON.parse(localStorage.getItem("twinkleTangle")||"null")?.treats)||0;}catch{}const r=importOnce(w,"tangle",banked);writeWallet(r.wallet);if(r.amount)window.dispatchEvent(new CustomEvent("nt:treats",{detail:{amount:r.amount,total:balance(r.wallet),note:"from Twinkle Tangle"}}));}
+
 // Listens once per page; a module imported twice still pays each win once.
-if(typeof window!=="undefined"&&!window.__ntTreats){window.__ntTreats=true;
+if(typeof window!=="undefined"&&!window.__ntTreats){window.__ntTreats=true;const later=()=>setTimeout(importTangle,600);if(document.readyState==="complete")later();else addEventListener("load",later,{once:true});
   window.addEventListener("nt:progress",e=>{const d=e.detail||{};const daily=!!window.NTDaily;
     const {amount,wallet}=payout(readWallet(),{event:d.event,game:d.game,params:d.params,date:today(),daily});if(!amount)return;
     try{localStorage.setItem(TREATS_KEY,JSON.stringify(wallet));}catch{}

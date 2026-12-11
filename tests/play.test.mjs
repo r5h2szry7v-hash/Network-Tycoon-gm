@@ -1118,7 +1118,7 @@ test("Try-again strip: a lost Match round shows a painted oops pup in the try-ag
 });
 
 // Mack and Pooch's closet (Phase 3c): the Treats pill opens it, a buy spends Treats, and the painted pups then wear
-// the piece in the game's own cards. Shown with ?closet=1 until the closet opens to everyone (CLOSET_LIVE).
+// the piece in the game's own cards.
 test("Closet: buying a bandana spends Treats and the try-again pup wears it", async () => {
   const {context, page, errors} = await open("/match/?closet=1", {"nt-treats": JSON.stringify({total: 100, cleared: {}})});
   try {
@@ -1139,6 +1139,17 @@ test("Closet: buying a bandana spends Treats and the try-again pup wears it", as
     await page.locator(".nt-oops-strip .nt-dress-piece").waitFor({state: "visible", timeout: 8000});
     assert.match(await page.locator(".nt-oops-strip .nt-dress-piece").getAttribute("src"), /\/images\/closet\/bandana-cherry\.webp$/);
     assert.match(await page.locator(".nt-oops-strip .nt-dress img:not(.nt-dress-piece)").getAttribute("alt"), /^(Mack|Pooch) in the cherry bandana/);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Closet launch: Twinkle Tangle's banked treats are added to the shared Treats once, with a short note.
+test("Closet: Twinkle Tangle's banked treats come over once", async () => {
+  const {context, page, errors} = await open("/match/", {"nt-treats": JSON.stringify({total: 5, cleared: {}}), "twinkleTangle": JSON.stringify({v: 2, treats: 40})});
+  try {
+    await page.waitForFunction(() => document.querySelector(".portfolio-shell__treats b")?.textContent === "45", null, {timeout: 6000});
+    assert.match(await page.textContent("#nt-treats-note"), /\+40 Treats from Twinkle Tangle/);
+    assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("nt-treats"))).imported, {tangle: 1}, "marked so it happens only once");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
