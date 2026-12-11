@@ -36,7 +36,7 @@ function addStyles() {
 }
 
 // Each game's own win card, where the shared win strip goes (Starlight is a calm tracing game and has none).
-const WIN_CARDS = {flow: "#result-dialog", paws: "#result-dialog", rescue: "#winDialog .win-card", tinker: "#win-modal .completion-card", tangle: "#win", match: ".win-copy", starlight: "#completion.graded"};
+const WIN_CARDS = {flow: "#result-dialog", paws: "#result-dialog", rescue: "#winDialog .win-card", tinker: "#win-modal .completion-card", tangle: "#win", match: ".win-copy", starlight: "#completion.graded,#puzzleWin.graded"};
 const PUPS = [["Mack", "/images/companions/mack-cheer.webp", 800, 800], ["Pooch", "/images/companions/pooch-cheer.webp", 800, 800]];
 
 // The shared win strip: a painted Mack or Pooch cheering and the Treats just earned, at the top of the game's own
@@ -46,8 +46,8 @@ function showWinStrip(amount, total, win = {}) {
   if (!selector) return;
   const visible = el => el && (el.open || el.offsetParent !== null || el.getClientRects().length > 0) && !el.closest("[hidden]");
   const place = () => {
-    const card = document.querySelector(selector);
-    if (!visible(card)) return false;
+    const card = [...document.querySelectorAll(selector)].find(visible); // a selector may list more than one win card
+    if (!card) return false;
     card.querySelectorAll(":scope > .nt-win-strip,:scope > .nt-oops-strip").forEach(el => el.remove());
     const [name, src, w, h] = PUPS[Math.floor(Math.random() * PUPS.length)];
     const strip = document.createElement("div");
@@ -71,6 +71,7 @@ const GAME_NAMES = {flow: "Great Flow Expedition", paws: "Pawprint Pursuit", res
 function shareLine({event, level, daily} = {}) {
   const game = GAME_NAMES[location.pathname.split("/").filter(Boolean)[0]], n = Math.floor(Number(level));
   if (event !== "level_complete" || daily || !game || !(n > 0)) return "";
+  if (n >= 5000) return `I just solved Star Puzzle ${n - 5000} in ${game}! Mack and Pooch say it's your turn.`; // Starlight's Star Puzzles report 5000 + n
   return `I just cleared level ${n} in ${game}! Mack and Pooch say it's your turn.`;
 }
 
