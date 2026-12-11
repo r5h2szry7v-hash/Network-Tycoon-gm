@@ -7,7 +7,7 @@ import globals from "globals";
 import html from "eslint-plugin-html";
 
 // Globals the shared scripts define for pages: public/color-mode.js, public/daily/native.js, Starlight.
-const portfolioGlobals = {NTColorMode: "readonly", NTDaily: "readonly", StarlightApp: "readonly"};
+const portfolioGlobals = {NTColorMode: "readonly", NTDaily: "readonly"};
 
 export default [
   {ignores: ["dist/**", "node_modules/**", ".qa-work/**", "archive/**", "public/**/*.min.js"]},
