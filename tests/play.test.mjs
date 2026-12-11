@@ -1373,3 +1373,21 @@ test("Every page keeps its top bar clear of the iPhone Dynamic Island", async ()
   }
   assert.deepEqual(bad, []);
 });
+
+// The same check for screens that open over a page: Starlight's Star Puzzles screen and its Your Sky / Atlas and
+// settings dialogs, and Mack and Pooch's closet from the home page.
+test("Pop-up screens stay clear of the iPhone Dynamic Island", async () => {
+  const bad = [];
+  for (const [route, ...clicks] of [["/starlight/", "button:has-text('Star Puzzles')"], ["/starlight/", "#mapOpen"], ["/starlight/", "#settingsOpen"], ["/", "button:has-text('Dress up Mack and Pooch')"]]) {
+    const {context, page} = await open(route, {}, {isMobile: true, hasTouch: true, insets: {top: 59, bottom: 34}});
+    try {
+      for (const sel of clicks) { await page.locator(sel).filter({visible: true}).first().click(); await page.waitForTimeout(900); }
+      const under = await page.evaluate(() => [...document.querySelectorAll("a,button,h1,h2")].filter(el => {
+        const b = el.getBoundingClientRect(), cs = getComputedStyle(el);
+        return b.width && b.height && cs.visibility !== "hidden" && +cs.opacity > 0 && b.bottom > 0 && b.top < 58;
+      }).map(el => (el.getAttribute("aria-label") || el.textContent).trim().slice(0, 30)));
+      if (under.length) bad.push(`${route} ${clicks.join(" ")}: ${under.join(", ")}`);
+    } finally { await context.close(); }
+  }
+  assert.deepEqual(bad, []);
+});
