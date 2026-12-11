@@ -172,6 +172,9 @@ test("Starlight: the tracing screen, settings and Your Sky have no serious acces
     await serious("settings");
     await page.click("#settingsClose");
     await page.click("#mapOpen");
+    await page.waitForSelector(".at-region");
+    await serious("Sky Atlas");
+    await page.click("#mapSkyTab");
     await page.waitForTimeout(1500);
     assert.equal(await page.locator(".sky-keepsake").count(), 2, "both keepsakes are in Your Sky");
     await serious("Your Sky");
@@ -1293,6 +1296,34 @@ test("Star Puzzles: a wrong start is caught, Undo fixes it, and drawing every li
     assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("starlightTracer"))).puzzles, {level: 2, stars: {1: 2}});
     await page.click("#pzNextBtn");
     assert.equal(await page.textContent("#pzTitle"), "The Kite");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Sky Atlas: finished regions pay once and show their constellation; a constellation lists its shapes to trace again", async () => {
+  const stars = Object.fromEntries(Array.from({length: 46}, (_, i) => [i + 1, 3]));
+  const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify({level: 47, highestLevel: 47, unlockSeen: 47, stars})});
+  try {
+    await page.evaluate(() => document.getElementById("playSelected").click());
+    await page.waitForTimeout(800);
+    await page.click("#mapOpen");
+    await page.waitForSelector(".at-region");
+    assert.equal(await page.locator(".at-region").count(), 6);
+    assert.equal(await page.locator(".at-region.done").count(), 2, "Harbor Sky and Northern Lights are finished");
+    const saved = await page.evaluate(() => ({claims: JSON.parse(localStorage.getItem("starlightTracer")).atlasClaims, closet: JSON.parse(localStorage.getItem("nt-closet") || "{}").owned}));
+    assert.deepEqual(saved.claims, {1: 1, 2: 1});
+    assert.deepEqual(saved.closet, {"bandana-starry": 1}, "Northern Lights gives the Starry night bandana");
+    // Opening again pays nothing new.
+    const before = await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).total);
+    await page.click("#mapClose");
+    await page.click("#mapOpen");
+    await page.waitForSelector(".at-region");
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).total), before);
+    await page.locator('.at-region[data-region="1"] .at-slot').first().click();
+    assert.equal(await page.locator('.at-region[data-region="1"] .at-chip').count(), 5);
+    await page.locator('.at-region[data-region="1"] .at-chip').nth(2).click();
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator("#levelText").textContent(), "Shape 3");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

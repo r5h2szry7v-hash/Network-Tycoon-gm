@@ -111,3 +111,11 @@ Each solved Star Puzzle shows its constellation painted in code on a canvas (`pa
 `public/images/starlight/constellations/<puzzle id>.webp` and add the id to `PAINTED` in
 `public/starlight/js/puzzles.js`. Ids: tent, kite, bow, house, fish, sailboat, star, rocket, envelope, paw. Wild sky
 puzzles (`wild-<n>`) are generated and keep the code art.
+
+## Starlight Sky Atlas
+
+Each finished Atlas region shows a Mack and Pooch constellation painted in code (`public/starlight/js/atlas.js`
+figures, drawn by `js/star-painter.js`). To use painted art for one: save a square image with transparent edges
+(1080 px or larger) as `public/images/starlight/atlas/<region id>.webp` and add the id to `PAINTED` in `atlas.js`.
+Region ids and figures: harbor (Pooch), aurora (Mack), desert (Mack's Bone), garden (Pooch's Kite), coast (The
+Doghouse), pupstars (Mack and Pooch's Ball).

@@ -19,7 +19,7 @@ container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 | `share` | A share from any game: the top bar's Share (the page link) or the Share button on a win strip (a line like "I just cleared level 3 in Match Garden!"). `method` is `native` (share sheet) or `copy` (link copied); `kind` is `win` for a win-strip share | `game`, `method`, `kind` on a win share |
 | `month_reached` | Network Tycoon reaches month 1, 2, 3, 6, 12, 18, 24, 36, 48, 60, 84, 120, then every 60 | `game`, `month`, `scenario`, `mode`, `stage` |
 | `career_stage` | Network Tycoon company promoted (stage 1 Local ISP … 4 Network Empire) | `game`, `stage`, `month`, `scenario`, `mode` |
-| `goal_reached` | Network Tycoon goal met: `chapter_N` (Story Chapters), `victory_<track>`, `ceo_<challenge>` | `game`, `goal`, `month`, `scenario`, `mode`, `stage` |
+| `goal_reached` | Network Tycoon goal met: `chapter_N` (Story Chapters), `victory_<track>`, `ceo_<challenge>`. Starlight: a Sky Atlas region finished, `goal` `atlas-1` to `atlas-6` (sent once; pays Treats) | `game`, `goal`, `month`, `scenario`, `mode`, `stage` |
 | `bankruptcy` | Network Tycoon company goes bankrupt | `game`, `month`, `scenario`, `mode`, `stage` |
 | `year_plan` | Network Tycoon Year in Review closed at a year end: `plan` is `growth`, `savings`, `neighbors`, or `none` (closed without picking); `year` is the year just finished | `game`, `year`, `plan`, `month`, `scenario`, `mode`, `stage` |
 | `depot_visit` | Network Tycoon player leaves the Depot for the road. `seconds` is time spent at the Depot; `changes` is how many lines "This month's plan" showed | `game`, `seconds`, `changes`, `month`, `scenario`, `mode`, `stage` |

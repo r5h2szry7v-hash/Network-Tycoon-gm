@@ -78,7 +78,7 @@ test("unlocks: what the message announces is exactly what unlocks at that shape"
 test("a saved game is read back with anything missing or broken replaced by the defaults", () => {
   const fresh = S.loadState({});
   assert.deepEqual({...fresh, colorStudio: undefined}, {theme: "Deep Orbit", level: 1, highestLevel: 1, starStyle: "Quiet",
-    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, numberStars: false, seasonDone: {}, keepsakes: [], unlockSeen: 1, newUnlock: false, skyDecor: {}, picturesFrom: 2, driftFrom: 101, stars: {}, twistsSeen: {}, puzzles: null, packStarts: {"more-constellations": 42, "ocean-friends": 82, "space-travel": 122, "cozy-things": 162, "animals": 202, "two-part": 242, "finish-the-picture": 282, "mirror-shapes": 322, "garden": 362, "things-that-go": 402}, colorStudio: undefined});
+    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, numberStars: false, seasonDone: {}, keepsakes: [], unlockSeen: 1, newUnlock: false, skyDecor: {}, picturesFrom: 2, driftFrom: 101, stars: {}, twistsSeen: {}, puzzles: null, atlasClaims: {}, packStarts: {"more-constellations": 42, "ocean-friends": 82, "space-travel": 122, "cozy-things": 162, "animals": 202, "two-part": 242, "finish-the-picture": 282, "mirror-shapes": 322, "garden": 362, "things-that-go": 402}, colorStudio: undefined});
   assert.deepEqual(fresh.colorStudio, {scene: 0, selectedColor: 0, guided: false, fills: {}});
   assert.deepEqual(S.loadState(null), fresh);
   const broken = S.loadState({level: "x", highestLevel: -4, colorStudio: {scene: 99, selectedColor: -2, fills: 5}});
@@ -343,4 +343,16 @@ test("twists: each is introduced on its own shape, then returns about every thir
   // A twist's ease widens the star marks.
   assert.ok(S.gradeMarks(20, true, S.TWISTS[0]).three > S.gradeMarks(20, true).three);
   assert.deepEqual(S.loadState({twistsSeen: {memory: 1, bogus: 1, lantern: "yes"}}).twistsSeen, {memory: 1});
+});
+
+test("Sky Atlas: regions of 20 shapes in four constellations of five, each finished once", () => {
+  assert.equal(S.ATLAS.length * S.ATLAS_REGION, 120);
+  assert.deepEqual(S.atlasDone(20), [], "shape 20 reached but not finished");
+  assert.deepEqual(S.atlasDone(21), [1]);
+  assert.deepEqual(S.atlasDone(500), [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(S.atlasPlace(1), {region: 1, group: 1});
+  assert.deepEqual(S.atlasPlace(25), {region: 2, group: 1});
+  assert.deepEqual(S.atlasPlace(120), {region: 6, group: 4});
+  assert.equal(S.atlasPlace(121), null);
+  assert.deepEqual(S.loadState({atlasClaims: {1: 1, 2: "x", 9: 1}}).atlasClaims, {1: 1});
 });

@@ -37,6 +37,8 @@ export function normalizeCloset(value) {const v=value&&typeof value==="object"?v
 export function buy(closet, wallet, id, pup) {const c=normalizeCloset(closet),item=BY_ID[id];if(!item)return {ok:false,reason:"unknown",closet:c,wallet};if(c.owned[id])return {ok:false,reason:"owned",closet:c,wallet};const r=spend(wallet,item.price);if(!r.ok)return {ok:false,reason:"short",need:item.price-(r.wallet.total-r.wallet.spent),closet:c,wallet:r.wallet};c.owned[id]=1;if(PUPS[pup])c.wear[pup]=id;return {ok:true,closet:c,wallet:r.wallet};}
 
 // Puts an owned piece on a pup, or takes it off when `id` is empty or already worn. Pure.
+// A piece given as a prize (Starlight's Sky Atlas): owned for free, worn by nobody until chosen. Pure.
+export function gift(closet, id) {const c=normalizeCloset(closet);if(BY_ID[id])c.owned[id]=1;return c;}
 export function wear(closet, pup, id) {const c=normalizeCloset(closet);if(!PUPS[pup])return c;c.wear[pup]=!id||c.wear[pup]===id||!c.owned[id]?"":id;return c;}
 
 const store = typeof localStorage === "undefined" ? null : localStorage;
@@ -47,6 +49,8 @@ export function saveCloset(c) { try { store.setItem(CLOSET_KEY, JSON.stringify(c
 // Buys from the saved closet and wallet, saving both. Returns the same result as buy().
 export function buyNow(id, pup) { const r = buy(readCloset(), readWallet(), id, pup); if (r.ok) { writeWallet(r.wallet); saveCloset(r.closet); } return r; }
 // What a pup has on right now (an ITEMS entry), or null.
+// Gives a prize piece and saves the closet.
+export function giftNow(id) { const c = gift(readCloset(), id); saveCloset(c); return c; }
 export function wornBy(pup) { if (!closetLive()) return null; return BY_ID[readCloset().wear[pup]] || null; }
 
 // Where the piece goes over a pose, in percent of the pose's square box, plus its tilt.
