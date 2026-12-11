@@ -1190,3 +1190,53 @@ test("Town: the home page town links all eight games and lights the ones played"
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+// Traces the current Starlight shape with the mouse; at each index in `slipAt` the pointer jumps far off the glow,
+// lifts and starts again on the line.
+async function traceWithSlips(page, slipAt = []) {
+  const points = await page.evaluate(() => {
+    const guide = document.getElementById("guidePath"), m = guide.getScreenCTM(), length = guide.getTotalLength(), out = [];
+    for (let i = 0; i <= 120; i++) { const p = guide.getPointAtLength(length * i / 120); out.push({x: m.a * p.x + m.c * p.y + m.e, y: m.b * p.x + m.d * p.y + m.f}); }
+    return out;
+  });
+  const box = await page.locator("#board").boundingBox();
+  await page.mouse.move(points[0].x, points[0].y);
+  await page.mouse.down();
+  for (const [i, p] of points.slice(1).entries()) {
+    await page.mouse.move(p.x, p.y, {steps: 2});
+    if (slipAt.includes(i)) {
+      await page.mouse.move(p.x, p.y < box.y + box.height / 2 ? p.y + 150 : p.y - 150, {steps: 3});
+      await page.mouse.up();
+      await page.mouse.move(p.x, p.y);
+      await page.mouse.down();
+    }
+  }
+  await page.mouse.up();
+  await page.waitForTimeout(3600);
+}
+
+test("Starlight: a clean trace earns 3 stars and Treats; three slips off the glow miss the shape", async () => {
+  const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify({level: 20, highestLevel: 20, picturesFrom: 500})});
+  try {
+    await page.evaluate(() => document.getElementById("playSelected").click());
+    await page.waitForTimeout(1500);
+    assert.equal(await page.isVisible("#sparks"), true, "shape 20 gives sparks");
+    await traceWithSlips(page);
+    assert.equal(await page.getAttribute("#gradeStars", "aria-label"), "3 of 3 stars");
+    assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("starlightTracer"))).stars, {20: 3});
+    assert.ok(await page.isVisible("#completion .nt-win-strip"), "the shared win strip shows the Treats");
+    await page.evaluate(() => document.getElementById("nextBtn").click());
+    await page.waitForTimeout(500);
+    assert.equal(await page.locator("#levelText").textContent(), "Shape 21");
+    await traceWithSlips(page, [30, 60, 90]);
+    assert.equal(await page.textContent("#completionTitle"), "The glow slipped away");
+    assert.equal(await page.getAttribute("#sparks", "aria-label"), "0 sparks left");
+    assert.ok(await page.isVisible("#completion .nt-oops-strip"), "the shared try-again strip shows");
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("starlightTracer"))).stars[21], undefined);
+    await page.click("#nextBtn");
+    await page.waitForTimeout(400);
+    assert.equal(await page.getAttribute("#sparks", "aria-label"), "3 sparks left", "Try again starts the shape over");
+    assert.equal(await page.locator("#levelText").textContent(), "Shape 21");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});

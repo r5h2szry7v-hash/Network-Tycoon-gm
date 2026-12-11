@@ -1,7 +1,7 @@
 // Treats payout rules (public/treats.js): first clears, capped repeat wins, Daily Pack bonuses, bad saves.
 import test from "node:test";
 import assert from "node:assert/strict";
-import {payout, normalizeWallet, importOnce, IMPORT_CAP, FIRST_CLEAR, REPEAT_WIN, REPEAT_DAILY_CAP, PACK_SOLVE, PACK_GOLD, PACK_COMPLETE} from "../public/treats.js";
+import {payout, normalizeWallet, importOnce, IMPORT_CAP, FIRST_CLEAR, REPEAT_WIN, REPEAT_DAILY_CAP, PACK_SOLVE, PACK_GOLD, PACK_COMPLETE, STAR_BONUS} from "../public/treats.js";
 
 const win = (wallet, game, level, extra = {}) => payout(wallet, {event: "level_complete", game, params: {level, ...extra}, date: "2026-12-10", ...extra.opts});
 
@@ -48,4 +48,13 @@ test("Twinkle Tangle's banked treats come over once, capped", () => {
   assert.equal(importOnce(null, "tangle", 1e9).amount, IMPORT_CAP);
   assert.equal(importOnce(null, "tangle", "junk").amount, 0);
   assert.deepEqual(importOnce(null, "tangle", 0).wallet.imported, {tangle: 1}, "an empty Tangle save still counts as done");
+});
+
+test("a new best star grade pays STAR_BONUS for each new star, on top of the win", () => {
+  let r = win(null, "starlight", 4, {newStars: 2});
+  assert.equal(r.amount, FIRST_CLEAR + 2 * STAR_BONUS);
+  r = win(r.wallet, "starlight", 4, {newStars: 1});
+  assert.equal(r.amount, REPEAT_WIN + STAR_BONUS);
+  assert.equal(win(r.wallet, "starlight", 4, {newStars: 99}).amount, REPEAT_WIN + 3 * STAR_BONUS, "never more than 3 stars");
+  assert.equal(win(null, "starlight", 5, {newStars: "x"}).amount, FIRST_CLEAR);
 });

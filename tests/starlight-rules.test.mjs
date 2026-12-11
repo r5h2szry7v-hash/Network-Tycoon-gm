@@ -78,7 +78,7 @@ test("unlocks: what the message announces is exactly what unlocks at that shape"
 test("a saved game is read back with anything missing or broken replaced by the defaults", () => {
   const fresh = S.loadState({});
   assert.deepEqual({...fresh, colorStudio: undefined}, {theme: "Deep Orbit", level: 1, highestLevel: 1, starStyle: "Quiet",
-    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, numberStars: false, seasonDone: {}, keepsakes: [], unlockSeen: 1, newUnlock: false, skyDecor: {}, picturesFrom: 2, driftFrom: 101, packStarts: {"more-constellations": 42, "ocean-friends": 82, "space-travel": 122, "cozy-things": 162, "animals": 202, "two-part": 242, "finish-the-picture": 282, "mirror-shapes": 322, "garden": 362, "things-that-go": 402}, colorStudio: undefined});
+    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, numberStars: false, seasonDone: {}, keepsakes: [], unlockSeen: 1, newUnlock: false, skyDecor: {}, picturesFrom: 2, driftFrom: 101, stars: {}, packStarts: {"more-constellations": 42, "ocean-friends": 82, "space-travel": 122, "cozy-things": 162, "animals": 202, "two-part": 242, "finish-the-picture": 282, "mirror-shapes": 322, "garden": 362, "things-that-go": 402}, colorStudio: undefined});
   assert.deepEqual(fresh.colorStudio, {scene: 0, selectedColor: 0, guided: false, fills: {}});
   assert.deepEqual(S.loadState(null), fresh);
   const broken = S.loadState({level: "x", highestLevel: -4, colorStudio: {scene: 99, selectedColor: -2, fills: 5}});
@@ -298,4 +298,34 @@ test("keepsakes: finished seasonal pictures and star letters are kept, without r
   for (let i = 0; i < 80; i++) list = S.addKeepsake(list, {text: "A" + i});
   assert.equal(list.length, 60, "at most 60");
   assert.deepEqual(S.loadState({keepsakes: [{text: "HI"}, null, 5, {season: "heart", key: "heart:2027"}]}).keepsakes, [{text: "HI"}, {season: "heart", key: "heart:2027"}]);
+});
+
+test("star grades: close, clean traces earn 3 stars; slips and wide gaps earn fewer; keys earn 1", () => {
+  const touch = S.gradeMarks(1, true), mouse = S.gradeMarks(1, false);
+  assert.ok(touch.three > mouse.three && touch.two > touch.three);
+  assert.equal(S.gradeTrace({gap: 3, slips: 0, level: 1, touch: true}), 3);
+  assert.equal(S.gradeTrace({gap: 3, slips: 1, level: 1, touch: true}), 2, "one slip caps the grade at 2");
+  assert.equal(S.gradeTrace({gap: 3, slips: 2, level: 1, touch: true}), 1);
+  assert.equal(S.gradeTrace({gap: touch.three + 1, slips: 0, level: 1, touch: true}), 2);
+  assert.equal(S.gradeTrace({gap: touch.two + 1, slips: 0, level: 1, touch: true}), 1);
+  assert.equal(S.gradeTrace({gap: 0, slips: 0, level: 1, assisted: true}), 1);
+  assert.equal(S.gradeTrace({}), 1, "a broken report still finishes with 1 star");
+  // The marks and the line's grip tighten as the journey goes on, and stop tightening.
+  assert.ok(S.gradeMarks(60, true).three < touch.three);
+  assert.equal(S.gripFor(1), 1);
+  assert.equal(S.gripFor(200), S.gripFor(500));
+});
+
+test("sparks: early shapes and bonus pictures cannot be missed; later shapes give 3", () => {
+  assert.equal(S.sparksFor(1), 0);
+  assert.equal(S.sparksFor(S.MISS_FROM - 1), 0);
+  assert.equal(S.sparksFor(S.MISS_FROM), 3);
+  assert.equal(S.sparksFor(150, true), 0);
+});
+
+test("best stars are saved per shape and repaired when broken", () => {
+  assert.deepEqual(S.loadState({}).stars, {});
+  assert.deepEqual(S.loadState({level: 9, stars: {1: 3, 2: 1, 3: 7, x: 2, 4: "2", "-1": 2}}).stars, {1: 3, 2: 1, 4: 2});
+  assert.deepEqual(S.loadState({stars: [3, 2]}).stars, {});
+  assert.equal(S.starTotal({1: 3, 2: 1, 4: 2}), 6);
 });
