@@ -21,8 +21,8 @@ const LAYOUTS = {
 };
 const OX = .62, OY = -.4; // oblique depth: up and to the right, like Network Tycoon's map
 // Painted pieces (spec: design/art/town-art-spec.md: four backdrops and each building with lights off and on, in /images/town/).
-// Set to true once every file is in place; until then the town is drawn in code.
-const PAINTED = false;
+// On since Gary's painted set landed (Dec 2026); the code-drawn town still shows while a picture loads, and offline.
+const PAINTED = true;
 const TIER_TEXT = ["new to you", "visited", "lit up", "fully lit"];
 const motionOK = () => document.documentElement.dataset.portfolioMotion === "full" || (document.documentElement.dataset.portfolioMotion !== "reduce" && !matchMedia("(prefers-reduced-motion: reduce)").matches);
 
