@@ -1300,6 +1300,31 @@ test("Star Puzzles: a wrong start is caught, Undo fixes it, and drawing every li
   } finally { await context.close(); }
 });
 
+test("Star Puzzles: the line follows the finger part-way along a line, and a fast swipe can't skip a star", async () => {
+  const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify({level: 3, highestLevel: 3})});
+  try {
+    await page.evaluate(() => document.getElementById("playSelected").click());
+    await page.waitForTimeout(1000);
+    await page.click("#puzzlesOpen");
+    await page.waitForSelector("#puzzleScreen:not([hidden]) #pzSvg");
+    const star = async i => { const r = await page.locator(`[data-star="${i}"] .pz-core`).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+    const path = await page.evaluate(() => window.StarlightPuzzles.solve(window.StarlightPuzzles.puzzleAt(1)));
+    const [ax, ay] = await star(path[0]), [bx, by] = await star(path[1]);
+    await page.mouse.move(ax, ay); await page.mouse.down();
+    await page.mouse.move(ax + (bx - ax) / 2, ay + (by - ay) / 2, {steps: 8});
+    await page.waitForTimeout(400);
+    assert.ok(await page.evaluate(() => document.getElementById("pzLive").classList.contains("on")), "the live line shows while drawing");
+    const fill = await page.evaluate(() => { const l = document.querySelector(".pz-fill"); return Math.hypot(l.x2.baseVal.value - l.x1.baseVal.value, l.y2.baseVal.value - l.y1.baseVal.value); });
+    assert.ok(fill > 30, `the glowing line grows along the line being drawn (${fill})`);
+    // The rest in one jump per star: every star on the way still counts.
+    for (const i of path.slice(1)) { const [x, y] = await star(i); await page.mouse.move(x, y, {steps: 1}); }
+    await page.mouse.up();
+    await page.waitForSelector("#puzzleWin:not([hidden])");
+    assert.equal(await page.getAttribute("#pzGrade", "aria-label"), "3 of 3 stars");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 test("Sky Atlas: finished regions pay once and show their constellation; a constellation lists its shapes to trace again", async () => {
   const stars = Object.fromEntries(Array.from({length: 46}, (_, i) => [i + 1, 3]));
   const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify({level: 47, highestLevel: 47, unlockSeen: 47, stars})});
