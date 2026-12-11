@@ -1,7 +1,7 @@
 // Mack and Pooch's closet rules (public/closet.js): buying with Treats, wearing, and repairing bad saves.
 import test from "node:test";
 import assert from "node:assert/strict";
-import {ITEMS, ANCHORS, normalizeCloset, buy, wear, placement} from "../public/closet.js";
+import {ITEMS, ANCHORS, normalizeCloset, buy, wear, placement, gift} from "../public/closet.js";
 import {balance, spend, normalizeWallet} from "../public/treats.js";
 import {existsSync} from "node:fs";
 
@@ -50,4 +50,11 @@ test("every piece has its picture and every pose a neck spot inside the picture"
     const p = placement(pose);
     assert.ok(p.left > -5 && p.left + p.width < 105 && p.top > 0 && p.top + p.height < 100, pose);
   }
+});
+
+test("a prize piece is owned for free and worn by nobody; unknown pieces are ignored", () => {
+  const c = gift(null, "bandana-starry");
+  assert.deepEqual(c.owned, {"bandana-starry": 1});
+  assert.deepEqual(c.wear, {mack: "", pooch: ""});
+  assert.deepEqual(gift(c, "no-such-piece").owned, {"bandana-starry": 1});
 });

@@ -3,7 +3,7 @@
 // analytics.js announces wins as a window "nt:progress" event (even with analytics off); this module turns them into
 // Treats, saves the wallet in localStorage "nt-treats" and announces each payout as a window "nt:treats" event.
 export const TREATS_KEY = "nt-treats";
-export const FIRST_CLEAR = 10, REPEAT_WIN = 3, REPEAT_DAILY_CAP = 30, PACK_SOLVE = 10, PACK_GOLD = 5, PACK_COMPLETE = 25, TYCOON_GOAL = 20, STAR_BONUS = 2;
+export const FIRST_CLEAR = 10, REPEAT_WIN = 3, REPEAT_DAILY_CAP = 30, PACK_SOLVE = 10, PACK_GOLD = 5, PACK_COMPLETE = 25, TYCOON_GOAL = 20, STAR_BONUS = 2, ATLAS_REGION = 30;
 
 // A clean wallet, or a stored one repaired so a bad save never breaks a game.
 export function normalizeWallet(value) {const v=value&&typeof value==="object"?value:{};const total=Math.max(0,Math.floor(Number(v.total)||0));const cleared=v.cleared&&typeof v.cleared==="object"&&!Array.isArray(v.cleared)?Object.fromEntries(Object.entries(v.cleared).filter(([k,x])=>/^[a-z]+:\d{1,4}$/.test(k)&&x===1)):{};const day=v.day&&typeof v.day==="object"&&/^\d{4}-\d{2}-\d{2}$/.test(v.day.date)?{date:v.day.date,repeat:Math.max(0,Math.floor(Number(v.day.repeat)||0))}:{date:"",repeat:0};const spent=Math.min(total,Math.max(0,Math.floor(Number(v.spent)||0)));const imported=Object.fromEntries(Object.keys(v.imported&&typeof v.imported==="object"?v.imported:{}).filter(k=>/^[a-z]+$/.test(k)&&v.imported[k]===1).map(k=>[k,1]));return {v:1,total,spent,cleared,day,imported};}
@@ -34,6 +34,7 @@ export function payout(wallet, {event, game, params = {}, date, daily = false}) 
   else if(event==="daily_pack"&&params.kind==="solve")amount=PACK_SOLVE+(params.how==="gold"?PACK_GOLD:0);
   else if(event==="daily_pack"&&params.kind==="complete")amount=PACK_COMPLETE;
   else if(event==="goal_reached"&&game==="tycoon")amount=TYCOON_GOAL;
+  else if(event==="goal_reached"&&game==="starlight"&&/^atlas-[1-9]$/.test(String(params.goal)))amount=ATLAS_REGION; // a finished Sky Atlas region (sent once)
   w.total+=amount;return {amount,wallet:w};
 }
 

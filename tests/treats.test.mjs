@@ -1,7 +1,7 @@
 // Treats payout rules (public/treats.js): first clears, capped repeat wins, Daily Pack bonuses, bad saves.
 import test from "node:test";
 import assert from "node:assert/strict";
-import {payout, normalizeWallet, importOnce, IMPORT_CAP, FIRST_CLEAR, REPEAT_WIN, REPEAT_DAILY_CAP, PACK_SOLVE, PACK_GOLD, PACK_COMPLETE, STAR_BONUS} from "../public/treats.js";
+import {payout, normalizeWallet, importOnce, IMPORT_CAP, FIRST_CLEAR, REPEAT_WIN, REPEAT_DAILY_CAP, PACK_SOLVE, PACK_GOLD, PACK_COMPLETE, STAR_BONUS, ATLAS_REGION} from "../public/treats.js";
 
 const win = (wallet, game, level, extra = {}) => payout(wallet, {event: "level_complete", game, params: {level, ...extra}, date: "2026-12-10", ...extra.opts});
 
@@ -57,4 +57,12 @@ test("a new best star grade pays STAR_BONUS for each new star, on top of the win
   assert.equal(r.amount, REPEAT_WIN + STAR_BONUS);
   assert.equal(win(r.wallet, "starlight", 4, {newStars: 99}).amount, REPEAT_WIN + 3 * STAR_BONUS, "never more than 3 stars");
   assert.equal(win(null, "starlight", 5, {newStars: "x"}).amount, FIRST_CLEAR);
+});
+
+test("a finished Sky Atlas region pays ATLAS_REGION; other goals from Starlight pay nothing", () => {
+  const goal = g => payout(null, {event: "goal_reached", game: "starlight", params: {goal: g}, date: "2026-12-11"}).amount;
+  assert.equal(goal("atlas-1"), ATLAS_REGION);
+  assert.equal(goal("atlas-6"), ATLAS_REGION);
+  assert.equal(goal("atlas-x"), 0);
+  assert.equal(goal(undefined), 0);
 });

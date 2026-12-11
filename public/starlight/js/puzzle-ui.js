@@ -82,29 +82,9 @@ function win(){solved=true;$("pzBoard").classList.add("solved");var n=puzzle.num
  if(host.track)host.track("level_complete",{level:P.LEVEL_BASE+n,mode:"puzzle",how:"stars"+stars,stars:stars,newStars:gain,moves:path.length-1});
  setTimeout(function(){card.scrollIntoView({block:"nearest",behavior:document.documentElement.classList.contains("pref-reduced-motion")?"auto":"smooth"})},400)}
 
-/* The solved picture. Painted art (P.PAINTED) shows as an image; otherwise it is painted here on a canvas at up to 3x:
-   a nebula in the palette's colours, a dusting of background stars, the picture's soft layers with glow and a rim of
-   light, then the constellation's lines and stars with diffraction spikes. */
+/* The solved picture: painted art (P.PAINTED) as an image, otherwise painted in code by js/star-painter.js. */
 function paintArt(box,p){box.innerHTML="";if(P.PAINTED.indexOf(p.id)>=0){var img=new Image();img.alt=p.title;img.src="/images/starlight/constellations/"+p.id+".webp";box.appendChild(img);return}
- var c=document.createElement("canvas"),size=Math.round(Math.min(560,box.clientWidth||320)),dpr=Math.min(3,window.devicePixelRatio||1);c.width=size*dpr;c.height=size*dpr;c.style.width=size+"px";c.style.height=size+"px";c.setAttribute("role","img");c.setAttribute("aria-label",p.title+", drawn in stars");box.appendChild(c);
- var x=c.getContext("2d"),k=size*dpr/360,css=getComputedStyle(document.documentElement),trace=(css.getPropertyValue("--trace")||"#72d7f2").trim(),accent=(css.getPropertyValue("--accent")||"#a7bdf7").trim(),bg=(css.getPropertyValue("--bg")||"#080f20").trim(),rand=(function(s){return function(){s=(s*9301+49297)%233280;return s/233280}})(p.number*131+7);
- x.scale(k,k);var sky=x.createLinearGradient(0,0,360,360);sky.addColorStop(0,bg);sky.addColorStop(1,"#03060e");x.fillStyle=sky;x.fillRect(0,0,360,360);
- x.globalCompositeOperation="lighter";[[trace,.2],[accent,.18],["#ff9fc6",.1],[trace,.12]].forEach(function(n){var cx=40+rand()*280,cy=40+rand()*280,r=110+rand()*120,g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,hexA(n[0],n[1]));g.addColorStop(1,hexA(n[0],0));x.fillStyle=g;x.fillRect(0,0,360,360)});
- for(var i=0;i<1400;i++){x.fillStyle="rgba(255,255,255,"+(rand()*.035).toFixed(3)+")";x.fillRect(rand()*360,rand()*360,.6,.6)}
- for(i=0;i<90;i++){var sx=rand()*360,sy=rand()*360,sr=.3+rand()*1.1;x.fillStyle="rgba(220,232,255,"+(.25+rand()*.6).toFixed(2)+")";x.beginPath();x.arc(sx,sy,sr,0,7);x.fill()}
- x.globalCompositeOperation="source-over";
- (p.art||[]).forEach(function(layer){var path2=new Path2D(layer.d);x.save();x.shadowColor=hexA(layer.fill||layer.stroke||trace,.85);x.shadowBlur=26;
-  if(layer.fill){var b=bounds(layer.d),g=x.createRadialGradient(b.cx-b.r*.35,b.cy-b.r*.45,b.r*.1,b.cx,b.cy,b.r*1.2);g.addColorStop(0,mix(layer.fill,"#ffffff",.45));g.addColorStop(.55,layer.fill);g.addColorStop(1,mix(layer.fill,"#000000",.45));x.globalAlpha=.62;x.fillStyle=g;x.fill(path2);x.shadowBlur=0;x.globalAlpha=.5;x.lineWidth=1.6;x.strokeStyle=mix(layer.fill,"#ffffff",.6);x.stroke(path2)}
-  else{x.globalAlpha=.7;x.lineCap="round";x.lineJoin="round";x.lineWidth=layer.width||6;x.strokeStyle=layer.stroke;x.stroke(path2)}x.restore()});
- x.lineCap="round";[[10,.18],[5,.35],[2,1]].forEach(function(w,j){x.save();x.shadowColor=trace;x.shadowBlur=j<2?18:6;x.lineWidth=w[0];x.strokeStyle=j<2?hexA(trace,w[1]):"#f4f8ff";p.edges.forEach(function(e){var a=p.nodes[e[0]],b=p.nodes[e[1]];x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()});x.restore()});
- p.nodes.forEach(function(n){var g=x.createRadialGradient(n[0],n[1],0,n[0],n[1],16);g.addColorStop(0,"rgba(255,255,255,1)");g.addColorStop(.25,hexA(trace,.9));g.addColorStop(1,hexA(trace,0));x.fillStyle=g;x.beginPath();x.arc(n[0],n[1],16,0,7);x.fill();
-  x.strokeStyle="rgba(255,255,255,.75)";x.lineWidth=.8;x.beginPath();x.moveTo(n[0]-13,n[1]);x.lineTo(n[0]+13,n[1]);x.moveTo(n[0],n[1]-13);x.lineTo(n[0],n[1]+13);x.stroke();x.fillStyle="#fff";x.beginPath();x.arc(n[0],n[1],2.6,0,7);x.fill()});
- var v=x.createRadialGradient(180,180,140,180,180,260);v.addColorStop(0,"rgba(0,0,0,0)");v.addColorStop(1,"rgba(0,0,0,.55)");x.fillStyle=v;x.fillRect(0,0,360,360)}
-// Colour helpers for the painter: #rrggbb with alpha, a blend of two colours, and the rough box of an art path.
-function rgb(h){h=(h||"#ffffff").replace("#","");if(h.length===3)h=h.replace(/./g,"$&$&");var n=parseInt(h.slice(0,6),16);return [n>>16&255,n>>8&255,n&255]}
-function hexA(h,a){var c=rgb(h);return "rgba("+c[0]+","+c[1]+","+c[2]+","+a+")"}
-function mix(a,b,t){var p=rgb(a),q=rgb(b);return "rgb("+p.map(function(v,i){return Math.round(v+(q[i]-v)*t)}).join(",")+")"}
-function bounds(d){var xs=[],ys=[];d.replace(/(-?\d+(?:\.\d+)?)[ ,](-?\d+(?:\.\d+)?)/g,function(m,a,b){xs.push(+a);ys.push(+b);return m});var x0=Math.min.apply(0,xs),x1=Math.max.apply(0,xs),y0=Math.min.apply(0,ys),y1=Math.max.apply(0,ys);return {cx:(x0+x1)/2,cy:(y0+y1)/2,r:Math.max(20,Math.max(x1-x0,y1-y0)/2)}}
+ box.appendChild(window.StarPainter.scene(p,Math.round(Math.min(420,box.clientWidth||320)),p.number*131+7,p.title+", drawn in stars"))}
 
 var CSS='.pz-screen{position:fixed;inset:0;z-index:60;overflow:auto;background:radial-gradient(ellipse at 50% 0%,var(--bg2,#101b32),var(--bg,#080f20) 70%);color:#eef3ff;font-family:inherit;-webkit-overflow-scrolling:touch}.pz-screen[hidden]{display:none}html.pz-open body{overflow:hidden}'+
  '.pz-head{display:flex;align-items:center;gap:10px;justify-content:space-between;max-width:640px;margin:0 auto;padding:14px 16px 4px}.pz-brand{font-size:17px}.pz-total{color:#ffc45a;font-weight:800;text-shadow:0 0 8px #ffbf5a88;min-width:52px;text-align:right}'+
