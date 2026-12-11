@@ -78,7 +78,7 @@ test("unlocks: what the message announces is exactly what unlocks at that shape"
 test("a saved game is read back with anything missing or broken replaced by the defaults", () => {
   const fresh = S.loadState({});
   assert.deepEqual({...fresh, colorStudio: undefined}, {theme: "Deep Orbit", level: 1, highestLevel: 1, starStyle: "Quiet",
-    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, numberStars: false, seasonDone: {}, keepsakes: [], unlockSeen: 1, newUnlock: false, skyDecor: {}, picturesFrom: 2, driftFrom: 101, stars: {}, packStarts: {"more-constellations": 42, "ocean-friends": 82, "space-travel": 122, "cozy-things": 162, "animals": 202, "two-part": 242, "finish-the-picture": 282, "mirror-shapes": 322, "garden": 362, "things-that-go": 402}, colorStudio: undefined});
+    sound: true, music: false, haptics: true, ignoreDeviceReducedMotion: false, autoTrace: false, numberStars: false, seasonDone: {}, keepsakes: [], unlockSeen: 1, newUnlock: false, skyDecor: {}, picturesFrom: 2, driftFrom: 101, stars: {}, twistsSeen: {}, packStarts: {"more-constellations": 42, "ocean-friends": 82, "space-travel": 122, "cozy-things": 162, "animals": 202, "two-part": 242, "finish-the-picture": 282, "mirror-shapes": 322, "garden": 362, "things-that-go": 402}, colorStudio: undefined});
   assert.deepEqual(fresh.colorStudio, {scene: 0, selectedColor: 0, guided: false, fills: {}});
   assert.deepEqual(S.loadState(null), fresh);
   const broken = S.loadState({level: "x", highestLevel: -4, colorStudio: {scene: 99, selectedColor: -2, fills: 5}});
@@ -328,4 +328,19 @@ test("best stars are saved per shape and repaired when broken", () => {
   assert.deepEqual(S.loadState({level: 9, stars: {1: 3, 2: 1, 3: 7, x: 2, 4: "2", "-1": 2}}).stars, {1: 3, 2: 1, 4: 2});
   assert.deepEqual(S.loadState({stars: [3, 2]}).stars, {});
   assert.equal(S.starTotal({1: 3, 2: 1, 4: 2}), 6);
+});
+
+test("twists: each is introduced on its own shape, then returns about every third shape", () => {
+  assert.equal(S.twistFor(14), null);
+  for (const t of S.TWISTS) assert.equal(S.twistFor(t.from).id, t.id, `${t.id} starts on shape ${t.from}`);
+  assert.equal(S.twistFor(S.TWISTS[0].from, true), null, "bonus pictures have no twist");
+  // Only twists already met can come back.
+  for (let n = 15; n < 400; n++) { const t = S.twistFor(n); if (t) assert.ok(t.from <= n, `shape ${n}: ${t.id}`); }
+  const share = (a, b) => { let k = 0; for (let n = a; n < b; n++) if (S.twistFor(n)) k++; return k / (b - a); };
+  assert.ok(share(16, 60) > .25 && share(16, 60) < .45);
+  assert.ok(share(60, 300) > .6 && share(60, 300) < .72);
+  assert.deepEqual(new Set(Array.from({length: 120}, (_, i) => S.twistFor(60 + i)?.id).filter(Boolean)), new Set(S.TWISTS.map(t => t.id)));
+  // A twist's ease widens the star marks.
+  assert.ok(S.gradeMarks(20, true, S.TWISTS[0]).three > S.gradeMarks(20, true).three);
+  assert.deepEqual(S.loadState({twistsSeen: {memory: 1, bogus: 1, lantern: "yes"}}).twistsSeen, {memory: 1});
 });
