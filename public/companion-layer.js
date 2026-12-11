@@ -37,7 +37,8 @@
   const traceCompletion=document.getElementById('completion');
   if(traceCompletion){
    const observeTrace=()=>{
-    if(!traceCompletion.classList.contains('show')){delete traceCompletion.dataset.companionShown;traceCompletion.querySelector('.portfolio-companion')?.remove();return}
+    // A missed shape gets the shared try-again strip instead of Pooch's calm finish line.
+    if(!traceCompletion.classList.contains('show')||traceCompletion.classList.contains('missed')){delete traceCompletion.dataset.companionShown;traceCompletion.querySelector('.portfolio-companion')?.remove();return}
     if(traceCompletion.dataset.companionShown)return;
     traceCompletion.dataset.companionShown='yes';
     announce(traceCompletion,{pup:'Pooch',line:['That constellation found its way home. Enjoy your little patch of sky.','A quiet, lovely shape. Take a moment to see where the stars led you.','You followed the whole path. Let the new constellation settle in.','There it is, shining in place. You can take your time before the next one.'],mood:'reassure'});

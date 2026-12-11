@@ -36,7 +36,7 @@ function addStyles() {
 }
 
 // Each game's own win card, where the shared win strip goes (Starlight is a calm tracing game and has none).
-const WIN_CARDS = {flow: "#result-dialog", paws: "#result-dialog", rescue: "#winDialog .win-card", tinker: "#win-modal .completion-card", tangle: "#win", match: ".win-copy"};
+const WIN_CARDS = {flow: "#result-dialog", paws: "#result-dialog", rescue: "#winDialog .win-card", tinker: "#win-modal .completion-card", tangle: "#win", match: ".win-copy", starlight: "#completion.graded"};
 const PUPS = [["Mack", "/images/companions/mack-cheer.webp", 800, 800], ["Pooch", "/images/companions/pooch-cheer.webp", 800, 800]];
 
 // The shared win strip: a painted Mack or Pooch cheering and the Treats just earned, at the top of the game's own
@@ -67,7 +67,7 @@ function showWinStrip(amount, total, win = {}) {
 
 
 // The words a player shares after clearing a numbered level (Daily Pack wins have their own share grid).
-const GAME_NAMES = {flow: "Great Flow Expedition", paws: "Pawprint Pursuit", rescue: "Critter Rescue", tinker: "Tinker Factory", tangle: "Twinkle Tangle", match: "Match Garden"};
+const GAME_NAMES = {flow: "Great Flow Expedition", paws: "Pawprint Pursuit", rescue: "Critter Rescue", tinker: "Tinker Factory", tangle: "Twinkle Tangle", match: "Match Garden", starlight: "Starlight Tracer"};
 function shareLine({event, level, daily} = {}) {
   const game = GAME_NAMES[location.pathname.split("/").filter(Boolean)[0]], n = Math.floor(Number(level));
   if (event !== "level_complete" || daily || !game || !(n > 0)) return "";
@@ -75,7 +75,7 @@ function shareLine({event, level, daily} = {}) {
 }
 
 // Each game's own try-again card (the card shown after a missed level).
-const FAIL_CARDS = {flow: "#result-dialog", paws: "#result-dialog", rescue: "#hazardDialog .hazard-result", match: ".modal.round-result .win-copy"};
+const FAIL_CARDS = {flow: "#result-dialog", paws: "#result-dialog", rescue: "#hazardDialog .hazard-result", match: ".modal.round-result .win-copy", starlight: "#completion.missed"};
 const OOPS = [["Mack", "/images/companions/mack-oops.webp"], ["Pooch", "/images/companions/pooch-oops.webp"]];
 const OOPS_LINES = ["So close! The next try is the one.", "Shake it off. You've got this!", "Every try teaches you something.", "Deep breath. Let's go again!"];
 const OOPS_CSS = ".nt-oops-strip{display:flex;align-items:center;gap:10px;margin:0 auto 10px;padding:6px 14px 6px 6px;width:max-content;max-width:100%;border-radius:18px;background:radial-gradient(circle at 22% 40%,#f3f6ff,#dfe7fb 72%);box-shadow:inset 0 1px 0 #fffc,inset 0 -3px 0 #b9c7ea,0 6px 16px #2a3d7a1f;color:#2c3c66;text-align:left;font:800 14px/1.25 system-ui,sans-serif}.nt-oops-pup{width:62px;height:62px;flex:none;object-fit:contain;filter:drop-shadow(0 5px 5px #2a3d7a40);transform-origin:50% 100%;animation:ntPupOops .8s cubic-bezier(.3,1.4,.5,1) both}.nt-oops-strip span{max-width:21ch}@keyframes ntPupOops{0%{transform:translateY(14px) scale(.8);opacity:0}55%{transform:rotate(4deg);opacity:1}80%{transform:rotate(-2deg)}100%{transform:none}}html.dark-mode .nt-oops-strip{background:radial-gradient(circle at 22% 40%,#2e3a5c,#1f2842 72%);box-shadow:inset 0 1px 0 #ffffff1a,inset 0 -3px 0 #141b2e,0 6px 16px #0005;color:#dfe7ff}html[data-portfolio-motion=reduce] .nt-oops-pup{animation:none}@media(prefers-reduced-motion:reduce){html:not([data-portfolio-motion=full]) .nt-oops-pup{animation:none}}.hazard-result:has(.nt-oops-strip) .hazard-sad,#result-dialog:has(.nt-oops-strip) .dialog-pets,.round-result:has(.nt-oops-strip) .win-emoji{display:none}";
