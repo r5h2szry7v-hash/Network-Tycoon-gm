@@ -117,6 +117,7 @@ html.dark-mode .face.front{box-shadow:inset 0 0 0 1px #3a3a52,0 4px 0 #17182a,0 
 html.dark-mode .garden-bed{filter:saturate(calc(.3 + .6*var(--grow))) brightness(calc(.72 + .08*var(--grow)))}
 html[data-portfolio-motion=reduce] .garden-bed.glow:before{animation:none}@media(prefers-reduced-motion:reduce){html:not([data-portfolio-motion=full]) .garden-bed.glow:before{animation:none}}
 </style>
+<style>/* iPhone landscape: keep the game clear of the notch / Dynamic Island side. */@media(orientation:landscape) and (max-height:500px){.shell.shell{padding-left:max(26px,env(safe-area-inset-left,0px));padding-right:max(26px,env(safe-area-inset-right,0px))}}</style>
 </head>
 <body>
 <!-- Loading cookie: one copy per game page, kept in step with scripts/cookie-loader.html by scripts/sync-page-includes.py. -->
