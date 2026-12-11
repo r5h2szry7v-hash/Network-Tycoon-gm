@@ -1269,3 +1269,30 @@ test("Starlight twists: Memory hides the path once tracing starts; One stroke ch
     assert.deepEqual(second.errors, []);
   } finally { await second.context.close(); }
 });
+
+test("Star Puzzles: a wrong start is caught, Undo fixes it, and drawing every line solves the picture", async () => {
+  const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify({level: 3, highestLevel: 3})});
+  try {
+    await page.evaluate(() => document.getElementById("playSelected").click());
+    await page.waitForTimeout(1000);
+    await page.click("#puzzlesOpen");
+    await page.waitForSelector("#puzzleScreen:not([hidden]) #pzSvg");
+    assert.equal(await page.textContent("#pzTitle"), "The Little Tent");
+    const star = async i => { const r = await page.locator(`[data-star="${i}"] .pz-core`).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+    const drag = async stars => { let [x, y] = await star(stars[0]); await page.mouse.move(x, y); await page.mouse.down(); for (const i of stars.slice(1)) { [x, y] = await star(i); await page.mouse.move(x, y, {steps: 6}); } await page.mouse.up(); };
+    // Star 0 has two lines: starting there and going 0 → 3 → 2 leaves lines that can't all be reached.
+    await drag([0, 3, 1, 2, 0]);
+    assert.match(await page.textContent("#pzTip"), /can't be finished|Stuck/);
+    await page.click("#pzRestart");
+    const path = await page.evaluate(() => window.StarlightPuzzles.solve(window.StarlightPuzzles.puzzleAt(1)));
+    await drag(path);
+    await page.waitForSelector("#puzzleWin:not([hidden])");
+    assert.equal(await page.getAttribute("#pzGrade", "aria-label"), "2 of 3 stars", "a restart costs the third star");
+    assert.ok(await page.locator("#pzArt canvas").count(), "the solved picture is painted");
+    assert.ok(await page.isVisible("#puzzleWin .nt-win-strip"), "the shared win strip shows the Treats");
+    assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("starlightTracer"))).puzzles, {level: 2, stars: {1: 2}});
+    await page.click("#pzNextBtn");
+    assert.equal(await page.textContent("#pzTitle"), "The Kite");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});

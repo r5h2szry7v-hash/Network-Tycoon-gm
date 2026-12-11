@@ -350,6 +350,9 @@ html.pref-reduced-motion:not(.motion-override) .board.slipped,html[data-portfoli
 .board.twist-spin.tracing .trace-svg{animation-play-state:running}
 @keyframes skyTurn{to{transform:rotate(360deg)}}
 html.pref-reduced-motion:not(.motion-override) .board.twist-spin .trace-svg,html[data-portfolio-motion=reduce] .board.twist-spin .trace-svg{animation:none;transform:rotate(180deg)}
+
+/* Star Puzzles entry under the board. */
+.controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.puzzles-btn{color:#ffe6ad;border-color:#ffd27a55;background:#ffd27a12}
 </style>
 </head>
 <body class="starlight-page">
@@ -419,6 +422,7 @@ html.pref-reduced-motion:not(.motion-override) .board.twist-spin .trace-svg,html
    <button class="landing-action" id="resumeBtn" type="button"><span class="landing-action-icon" aria-hidden="true">☾</span><span><b>Resume game</b><small id="resumeDescription">Continue your saved journey</small></span><span class="landing-arrow" aria-hidden="true">→</span></button>
    <button class="landing-action color-launch-action" id="colorStudioOpen" type="button"><span class="landing-action-icon" aria-hidden="true">✿</span><span><b>Cosmic Color Studio</b><small>Color a space scene at your own pace</small></span><span class="landing-arrow" aria-hidden="true">→</span></button>
    <button class="landing-action landing-primary" id="traceStart" type="button"><span class="landing-action-icon" aria-hidden="true">✧</span><span><b id="traceStartTitle">Start tracing</b><small id="traceStartDescription">Begin with the first shape</small></span><span class="landing-arrow" aria-hidden="true">→</span></button>
+   <button class="landing-action" id="puzzlesLanding" type="button"><span class="landing-action-icon" aria-hidden="true">✶</span><span><b>Star Puzzles</b><small>Draw each constellation in one line</small></span><span class="landing-arrow" aria-hidden="true">→</span></button>
    <button class="landing-action" id="playgroundOpen" type="button"><span class="landing-action-icon" aria-hidden="true">✦</span><span><b>Starlight Playground</b><small>Browse all activities or let the wheel choose</small></span><span class="landing-arrow" aria-hidden="true">→</span></button>
 <button class="landing-action" id="orbitSpinnerOpen" type="button"><span class="landing-action-icon" aria-hidden="true">✦</span><span><b>Cosmic Orbit Spinner</b><small>Flick glowing comet rings and watch them coast</small></span><span class="landing-arrow" aria-hidden="true">→</span></button>
    <button class="landing-action" id="ripplePoolOpen" type="button"><span class="landing-action-icon" aria-hidden="true">◉</span><span><b>Ripple Pool</b><small>Touch the still water and watch light ripple</small></span><span class="landing-arrow" aria-hidden="true">→</span></button>
@@ -592,7 +596,7 @@ html.pref-reduced-motion:not(.motion-override) .board.twist-spin .trace-svg,html
   </section>
   <div class="progress-row"><div class="level-label"><strong id="levelText">Shape 1</strong> <span id="levelOf">· 1 of 6</span></div><div class="progress-track" role="progressbar" aria-label="Trace progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="progress-fill" id="progressFill"></div></div><div class="sparks" id="sparks" role="img" aria-label="3 sparks left" hidden><i></i><i></i><i></i></div><div class="level-label" id="percentText">0%</div></div>
   <div class="completion" id="completion" aria-live="polite"><span class="spark" aria-hidden="true">✧</span><h2 id="completionTitle">Constellation found</h2><p class="grade-tip" id="gradeTip"></p><p id="completionText">A new little light joins your sky.</p></div>
-  <div class="controls"><button class="restart-btn" id="restartBtn" type="button">↺ Start over</button></div>
+  <div class="controls"><button class="restart-btn" id="restartBtn" type="button">↺ Start over</button><button class="restart-btn puzzles-btn" id="puzzlesOpen" type="button">✶ Star Puzzles</button></div>
   <p class="footer-note" id="footerNote">No timer. Stay close to the glow for more stars.</p>
 </main>
 </div>
@@ -1169,6 +1173,12 @@ document.getElementById("modalCover").addEventListener("click",function(e){if(e.
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&document.getElementById("modalCover").classList.contains("open"))closeSettings();if(e.key==="Escape"&&document.getElementById("mapCover").classList.contains("open"))closeMap();if(e.key==="Escape"&&document.getElementById("tutorialCover").classList.contains("open"))closeTutorial()});
 document.getElementById("hapticToggle").addEventListener("change",function(){state.haptics=this.checked;save();showToast(this.checked?"Haptic feedback on":"Haptic feedback off")});document.getElementById("musicButton").addEventListener("click",function(){state.music=!state.music;save();syncMusicButton();if(state.music)startAmbientMusic();else stopAmbientMusic();showToast(state.music?"Ambient music on":"Ambient music off")});document.getElementById("musicToggle").addEventListener("change",function(){state.music=this.checked;save();syncMusicButton();if(state.music)startAmbientMusic();else stopAmbientMusic();showToast(state.music?"Ambient music on":"Ambient music off")});document.addEventListener("pointerdown",function(){if(state.music)startAmbientMusic()},{once:true});document.addEventListener("visibilitychange",function(){if(document.hidden)stopAmbientMusic();else if(state.music&&ambientMusic.started)startAmbientMusic()});
 document.getElementById("motionToggle").addEventListener("change",function(){state.ignoreDeviceReducedMotion=this.checked;save();applyMotion();showToast(this.checked?"Full motion enabled":"Device motion setting restored")});document.getElementById("soundToggle").addEventListener("change",function(){state.sound=this.checked;save();showToast(this.checked?"Completion chime enabled":"Sound off")});
+/* Star Puzzles (js/puzzles.js and js/puzzle-ui.js) load the first time they open. The screen reads and saves
+   state.puzzles through window.StarlightPuzzleHost. */
+var puzzleScripts=null;
+function loadScript(src){return new Promise(function(resolve){var tag=document.createElement("script");tag.src=src;tag.onload=function(){resolve(true)};tag.onerror=function(){resolve(false)};document.body.appendChild(tag)})}
+function openPuzzles(){window.StarlightPuzzleHost={state:state,save:save,track:function(e,p){if(window.ntTrack)window.ntTrack(e,p)}};if(!puzzleScripts)puzzleScripts=loadScript("./js/puzzles.js").then(function(ok){return ok&&loadScript("./js/puzzle-ui.js")}).then(function(ok){if(!ok)puzzleScripts=null;return ok});puzzleScripts.then(function(ok){if(ok)window.StarlightPuzzleUI.open();else showToast("Star Puzzles need a connection. Try again in a moment.",2600)})}
+document.getElementById("puzzlesOpen").addEventListener("click",openPuzzles);document.getElementById("puzzlesLanding").addEventListener("click",openPuzzles);
 document.getElementById("restartBtn").addEventListener("click",restart);document.getElementById("lettersForm").addEventListener("submit",traceLetters);document.getElementById("seasonBtn").addEventListener("click",seasonClick);document.getElementById("nextBtn").addEventListener("click",function(){if(missed)restart();else nextLevel()});
 board.addEventListener("pointerdown",function(e){if(complete&&document.getElementById("spaceSplash").classList.contains("show")){e.preventDefault();skipSpaceSplash();return}if(e.target.closest&&e.target.closest("button"))return;e.preventDefault();if(state.autoTrace&&!complete){board.setPointerCapture&&board.setPointerCapture(e.pointerId);startAutoTrace();return}startTrace(e)});
 board.addEventListener("pointermove",function(e){if(isTracing){e.preventDefault();moveTrace(e)}});

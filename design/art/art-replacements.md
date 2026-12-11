@@ -103,3 +103,11 @@ pieces, texture on boards, and gentle depth parallax. That is roadmap Phase 4 (o
 - Painted pieces needed: 9 scenes (one is optional), plus 6 Mack and Pooch poses, plus 2 repainted pups =
   **about 17 images**.
 - The 10 og images are made in code from those, so they need no extra painting.
+
+## Starlight Star Puzzles
+
+Each solved Star Puzzle shows its constellation painted in code on a canvas (`paintArt` in
+`public/starlight/js/puzzle-ui.js`). To use painted art instead: save a square image (1080 px or larger) as
+`public/images/starlight/constellations/<puzzle id>.webp` and add the id to `PAINTED` in
+`public/starlight/js/puzzles.js`. Ids: tent, kite, bow, house, fish, sailboat, star, rocket, envelope, paw. Wild sky
+puzzles (`wild-<n>`) are generated and keep the code art.
