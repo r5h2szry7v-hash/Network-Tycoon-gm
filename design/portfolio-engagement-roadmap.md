@@ -127,3 +127,6 @@ how many visits play a second game. Shares of the pack result (`daily_pack` `sha
   "Merge with the stand-ins"): `CLOSET_LIVE = true`. On the first load after launch, Twinkle Tangle's banked treats
   are added to the shared Treats once (`importOnce`, capped at 2,000; the wallet records `imported.tangle`). Tangle
   keeps its own treats for its wardrobe until that folds into the closet.
+- 2026-12-11: Gary's 20 painted town pieces landed (art branch commit 5638631) and match the spec exactly (buildings
+  span x 102-921, ground y 1474-1480). `PAINTED = true` in `town.js`; `/images/town/` is on-demand in the precache
+  (about 2.6 MB, loaded when the town scrolls near; the code-drawn town shows until then and offline).
