@@ -130,3 +130,6 @@ how many visits play a second game. Shares of the pack result (`daily_pack` `sha
 - 2026-12-11: Gary's 20 painted town pieces landed (art branch commit 5638631) and match the spec exactly (buildings
   span x 102-921, ground y 1474-1480). `PAINTED = true` in `town.js`; `/images/town/` is on-demand in the precache
   (about 2.6 MB, loaded when the town scrolls near; the code-drawn town shows until then and offline).
+- 2026-12-11: Painted town merged (#225). Gary's 8 painted closet pieces (art branch b022677) replace the stand-ins;
+  the framing matches `design/art/closet-art-spec.md` exactly (neck line x 58-541 at y 90), so no code change.
+  `tools/closet-art/standins.py` stays only as a tool for future stand-ins.
