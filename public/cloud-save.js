@@ -222,7 +222,7 @@ function mountStyles() {
   style.textContent = `
 .cloud-account-button{border:1px solid #d6e7e1;background:#f7fffb;color:#146b62;border-radius:999px;padding:9px 13px;font:800 12px/1.15 system-ui,sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 4px 12px #123b3514;transition:transform .16s,box-shadow .16s}
 .cloud-account-button:hover{transform:translateY(-1px);box-shadow:0 7px 16px #123b3520}.cloud-home-login{border:1px solid #b8ddd0!important;border-radius:999px!important;background:#effaf5!important;color:#126e61!important;padding:9px 13px!important;font:800 12px/1.15 system-ui,sans-serif!important;white-space:nowrap;box-shadow:0 4px 12px #123b3514;font-weight:900!important}.cloud-account-button:focus-visible,.cloud-home-login:focus-visible,.cloud-card button:focus-visible,.cloud-card input:focus-visible{outline:3px solid #8e7bf2;outline-offset:2px}
-.cloud-overlay{position:fixed;inset:0;z-index:10000;background:#102937b8;display:grid;place-items:center;padding:18px;backdrop-filter:blur(5px);font-family:system-ui,sans-serif}
+.cloud-overlay{position:fixed;inset:0;z-index:10000;background:#102937b8;display:grid;place-items:center;padding:calc(18px + env(safe-area-inset-top,0px)) 18px calc(18px + env(safe-area-inset-bottom,0px));backdrop-filter:blur(5px);font-family:system-ui,sans-serif}
 .cloud-card{width:min(100%,430px);background:#fff;border:1px solid #e1e7e9;border-radius:22px;padding:23px;box-shadow:0 25px 80px #061c2b55;color:#183847}
 .cloud-card h2{font:850 24px/1.05 system-ui,sans-serif;margin:0 0 9px;letter-spacing:-.04em}
 .cloud-card p{color:#627984;font-size:14px;line-height:1.5;margin:8px 0 14px}
