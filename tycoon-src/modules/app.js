@@ -192,10 +192,13 @@ function setupWheel(which){const w=wheelState[which],el=$(w.id);el.innerHTML=`<d
 }
 
 document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener('click',()=>{mode=button.dataset.mode;document.querySelectorAll('[data-mode]').forEach(b=>{b.classList.toggle('selected',b===button);b.setAttribute('aria-pressed',String(b===button));});}));
-// New town in four steps: difficulty, town name, company and logo, then a summary with Let's roll. Wheels are measured
-// only once their step shows, so each step re-centers its wheels.
+// New town on one screen (engagement roadmap Phase 2.2): pick Easy or Harder and press Let's roll; the town and
+// company names are picked at random. "Pick names" walks the old steps (town, company and logo, then a summary).
+// Wheels are measured only once their step shows, so each step re-centers its wheels.
 let setupAt=1;const setupWheels={2:['first','second'],3:['companyFirst','companySecond','companyLogo']};
-function setupStep(n){setupAt=Math.max(1,Math.min(4,n));document.querySelectorAll('#setup .setup-step').forEach(el=>el.classList.toggle('hidden',Number(el.dataset.step)!==setupAt));$('setup-progress').textContent=`Step ${setupAt} of 4`;$('setup-prev').classList.toggle('invisible',setupAt===1);$('setup-next').classList.toggle('hidden',setupAt===4);(setupWheels[setupAt]??[]).forEach(w=>setWheel(w,wheelState[w].index));if(setupAt===4)setupSummary();window.scrollTo(0,0);}
+function setupStep(n){setupAt=Math.max(1,Math.min(4,n));document.querySelectorAll('#setup .setup-step').forEach(el=>el.classList.toggle('hidden',Number(el.dataset.step)!==setupAt));$('setup-progress').textContent=setupAt===1?'Ready in one tap':`Step ${setupAt} of 4`;$('setup-prev').classList.toggle('invisible',setupAt===1);$('setup-next').classList.toggle('hidden',setupAt===4);$('setup-next').innerHTML=setupAt===1?'Pick names <span>→</span>':'Next <span>→</span>';$('setup-next').classList.toggle('ghost-button',setupAt===1);$('setup-next').classList.toggle('primary-button',setupAt!==1);if(setupAt===1)setupQuick();(setupWheels[setupAt]??[]).forEach(w=>setWheel(w,wheelState[w].index));if(setupAt===4)setupSummary();window.scrollTo(0,0);}
+// The one-tap card on the first screen: the names Let's roll will use.
+function setupQuick(){$('quick-logo').textContent=companyLogo;$('quick-company').textContent=`${companyFirst} ${companySecond}`;$('quick-city').textContent=`${first} ${second}`;}
 // The last step's card: company, logo, town and difficulty as chosen.
 function setupSummary(){$('summary-logo').textContent=companyLogo;$('summary-company').textContent=`${companyFirst} ${companySecond}`;$('summary-city').textContent=`${first} ${second}`;$('summary-mode').textContent=mode==='casual'?'☀ Easy':'⚖ Harder';}
 $('setup-next').addEventListener('click',()=>setupStep(setupAt+1));$('setup-prev').addEventListener('click',()=>setupStep(setupAt-1));
@@ -203,8 +206,8 @@ $('randomize').addEventListener('click',()=>{const old=`${first} ${second}`;let 
 $('randomize-company').addEventListener('click',()=>{const old=`${companyFirst} ${companySecond} ${companyLogo}`;let a,b,c;do{a=Math.floor(Math.random()*companyFirstWords.length);b=Math.floor(Math.random()*companySecondWords.length);c=Math.floor(Math.random()*companyLogos.length);}while(`${companyFirstWords[a]} ${companySecondWords[b]} ${companyLogos[c].icon}`===old);setWheel('companyFirst',a);setWheel('companySecond',b);setWheel('companyLogo',c);});
 // Starts a new town; new towns are always Story. The test hook starts other play styles for old-save checks.
 function startNewTown(){retireSavedCompany();game=createGame(mode,`${first} ${second}`,Math.floor(Math.random()*4294967295),`${companyFirst} ${companySecond}`,companyLogo,scenario);game.experience=scenario==='chapters'?'story':'open';game.shop.treats=2;if(game.experience==='story')game.storyCampaign={chapter:1,complete:false,guideStep:1};selected='north';showGame();}
-$('start-game').addEventListener('click',()=>startNewTown());window.__ntNewGame=(m='casual',sc='chapters')=>{mode=m;scenario=sc;startNewTown();scenario='chapters';};
-$('home-new').addEventListener('click',()=>{$('overwrite-warning').classList.toggle('hidden',$('resume-game').disabled);$('home').classList.add('hidden');$('setup').classList.remove('hidden');setupStep(1);});
+$('start-game').addEventListener('click',()=>startNewTown());$('quick-start').addEventListener('click',()=>startNewTown());window.__ntNewGame=(m='casual',sc='chapters')=>{mode=m;scenario=sc;startNewTown();scenario='chapters';};
+$('home-new').addEventListener('click',()=>{$('overwrite-warning').classList.toggle('hidden',$('resume-game').disabled);$('overwrite-warning-quick').classList.toggle('hidden',$('resume-game').disabled);$('randomize').click();$('randomize-company').click();$('home').classList.add('hidden');$('setup').classList.remove('hidden');setupStep(1);});
 $('setup-back').addEventListener('click',()=>showHome());
 $('home-settings').addEventListener('click',()=>showSettings());
 $('home-tutorial-toggle').addEventListener('click',()=>{const button=$('home-tutorial-toggle'),tutorial=$('home-tutorial'),show=tutorial.classList.contains('hidden');tutorial.classList.toggle('hidden',!show);button.setAttribute('aria-expanded',String(show));const howto=button.querySelector('[data-nh-howto]');if(howto)howto.textContent=show?'Close':'How to play';if(show)tutorial.scrollIntoView({block:'nearest'});});

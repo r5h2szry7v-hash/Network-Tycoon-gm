@@ -567,8 +567,7 @@ test("Network Tycoon: no story coach on the build and funding dialogs of a new S
   try {
     await page.click("#home-new");
     await press(/^☀ Easy/);
-    for (let i = 0; i < 3; i++) await press(/^Next/);
-    await page.click("#start-game");
+    await page.click("#quick-start");
     await page.waitForTimeout(900);
     const gotIt = async () => { if (await page.getByRole("button", {name: /^Got it/}).filter({visible: true}).first().isVisible()) await press(/^Got it/); };
     await gotIt();
@@ -597,8 +596,7 @@ test("Network Tycoon: the road shows the goal, where to start, and which neighbo
   try {
     await page.click("#home-new");
     await press(/^☀ Easy/);
-    for (let i = 0; i < 3; i++) await press(/^Next/);
-    await page.click("#start-game");
+    await page.click("#quick-start");
     await page.waitForTimeout(900);
     if (await page.getByRole("button", {name: /^Got it/}).filter({visible: true}).first().isVisible()) await press(/^Got it/);
     // Rosa's first stop: every Mack's pick chip is inside a highlighted choice.
@@ -623,18 +621,38 @@ test("Network Tycoon: the road shows the goal, where to start, and which neighbo
   } finally { await context.close(); }
 });
 
-// Network Tycoon, new town: four guided steps (difficulty, town, company, Let's roll). Back keeps the choices, the last
-// step sums them up, and every new town is a Story town.
-test("Network Tycoon: a new town is four guided steps and always starts in Story mode", async () => {
+// Network Tycoon, new town on one screen (Phase 2.2): pick a difficulty and press Let's roll; the names are picked at
+// random and shown on the card.
+test("Network Tycoon: a new town starts in one tap with names picked for you", async () => {
+  const {context, page, errors} = await open("/tycoon/");
+  try {
+    await page.click("#home-new");
+    assert.equal(await page.textContent("#setup-progress"), "Ready in one tap");
+    const city = await page.textContent("#quick-city"), company = await page.textContent("#quick-company");
+    assert.ok(city.trim().includes(" ") && company.trim().includes(" "), city + " / " + company);
+    assert.match(await page.textContent("#setup-next"), /^Pick names/);
+    await page.click("#quick-start");
+    await page.waitForTimeout(800);
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("network-tycoon-prototype-v2") || "{}"));
+    assert.equal(saved.mode ?? saved.game?.mode, "casual");
+    assert.equal(saved.scenario ?? saved.game?.scenario, "chapters");
+    assert.match(JSON.stringify(saved), new RegExp(city.trim()));
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Network Tycoon, new town with "Pick names": the old guided steps (town, company, Let's roll). Back keeps the
+// choices, the last step sums them up, and every new town is a Story town.
+test("Network Tycoon: Pick names walks the guided steps and always starts in Story mode", async () => {
   const {context, page, errors} = await open("/tycoon/");
   const press = async name => { await page.getByRole("button", {name}).filter({visible: true}).first().click(); await page.waitForTimeout(400); };
   const step = () => page.evaluate(() => [document.getElementById("setup-progress").textContent, [...document.querySelectorAll("#setup .setup-step")].filter(e => !e.classList.contains("hidden")).map(e => e.querySelector("h2").textContent).join()]);
   try {
     await page.click("#home-new");
-    assert.deepEqual(await step(), ["Step 1 of 4", "How tricky should it be?"]);
+    assert.deepEqual(await step(), ["Ready in one tap", "How tricky should it be?"]);
     assert.equal(await page.locator("[data-scenario]").count(), 0);
     await press(/^⚖ Harder/);
-    await press(/^Next/);
+    await press(/^Pick names/);
     assert.deepEqual(await step(), ["Step 2 of 4", "Name your town"]);
     const town = await page.textContent("#preview-city");
     await press(/^Next/);
