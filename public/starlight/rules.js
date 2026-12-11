@@ -343,7 +343,7 @@ function loadState(stored){
  /* picturesFrom: the shape where star pictures begin. New players meet the first at shape 2; a saved journey
     meets them just after the furthest shape it has reached, so no shape already seen changes. */
  /* New players start with music off and the finish chime on. Saves that already hold a choice keep it. */
-var state={theme:stored.theme||"Deep Orbit",level:Math.max(1,Number(stored.level)||1),highestLevel:Math.max(1,Number(stored.level)||1,Number(stored.highestLevel)||1),starStyle:stored.starStyle||"Quiet",sound:"sound" in stored?!!stored.sound:true,music:"music" in stored?stored.music!==false:false,haptics:stored.haptics!==false,ignoreDeviceReducedMotion:!!stored.ignoreDeviceReducedMotion,autoTrace:!!stored.autoTrace,numberStars:!!stored.numberStars,seasonDone:stored.seasonDone&&typeof stored.seasonDone==="object"?stored.seasonDone:{},keepsakes:Array.isArray(stored.keepsakes)?stored.keepsakes.filter(function(k){return k&&(typeof k.text==="string"||typeof k.season==="string")}).slice(-KEEPSAKES_MAX):[],unlockSeen:Number(stored.unlockSeen)>=1?Math.floor(Number(stored.unlockSeen)):("level" in stored||"highestLevel" in stored?Math.min(25,Math.max(1,Number(stored.highestLevel)||Number(stored.level)||1)):1),newUnlock:!!stored.newUnlock,skyDecor:stored.skyDecor&&typeof stored.skyDecor==="object"?stored.skyDecor:{},picturesFrom:Number(stored.picturesFrom)>=1?Math.floor(Number(stored.picturesFrom)):("level" in stored||"highestLevel" in stored?Math.max(1,Number(stored.highestLevel)||Number(stored.level)||1)+1:2),driftFrom:101,colorStudio:stored.colorStudio||null,stars:cleanStars(stored.stars)};
+var state={theme:stored.theme||"Deep Orbit",level:Math.max(1,Number(stored.level)||1),highestLevel:Math.max(1,Number(stored.level)||1,Number(stored.highestLevel)||1),starStyle:stored.starStyle||"Quiet",sound:"sound" in stored?!!stored.sound:true,music:"music" in stored?stored.music!==false:false,haptics:stored.haptics!==false,ignoreDeviceReducedMotion:!!stored.ignoreDeviceReducedMotion,autoTrace:!!stored.autoTrace,numberStars:!!stored.numberStars,seasonDone:stored.seasonDone&&typeof stored.seasonDone==="object"?stored.seasonDone:{},keepsakes:Array.isArray(stored.keepsakes)?stored.keepsakes.filter(function(k){return k&&(typeof k.text==="string"||typeof k.season==="string")}).slice(-KEEPSAKES_MAX):[],unlockSeen:Number(stored.unlockSeen)>=1?Math.floor(Number(stored.unlockSeen)):("level" in stored||"highestLevel" in stored?Math.min(25,Math.max(1,Number(stored.highestLevel)||Number(stored.level)||1)):1),newUnlock:!!stored.newUnlock,skyDecor:stored.skyDecor&&typeof stored.skyDecor==="object"?stored.skyDecor:{},picturesFrom:Number(stored.picturesFrom)>=1?Math.floor(Number(stored.picturesFrom)):("level" in stored||"highestLevel" in stored?Math.max(1,Number(stored.highestLevel)||Number(stored.level)||1)+1:2),driftFrom:101,colorStudio:stored.colorStudio||null,stars:cleanStars(stored.stars),twistsSeen:cleanSeen(stored.twistsSeen)};
 
 var colorStudioState=state.colorStudio&&typeof state.colorStudio==="object"?state.colorStudio:{scene:0,selectedColor:0,guided:false,fills:{}};
 if(!colorStudioState.fills||typeof colorStudioState.fills!=="object")colorStudioState.fills={};
@@ -385,16 +385,29 @@ var MISS_FROM=13,SPARKS=3;
 function gripFor(level){level=Math.max(1,Math.floor(Number(level))||1);return Math.max(.72,1-(level-1)*.0035)}
 // Sparks a shape gives, or 0 when it cannot be missed (early shapes and bonus pictures).
 function sparksFor(level,isBonus){return isBonus||(Number(level)||1)<MISS_FROM?0:SPARKS}
-// The average gaps (screen pixels) that still earn 3 and 2 stars, for touch or a mouse/pen.
-function gradeMarks(level,touch){var g=gripFor(level);return touch?{three:10*g,two:18*g}:{three:7*g,two:13*g}}
+// The average gaps (screen pixels) that still earn 3 and 2 stars, for touch or a mouse/pen, eased for a twist.
+function gradeMarks(level,touch,twist){var g=gripFor(level)*(twist&&twist.ease||1);return touch?{three:10*g,two:18*g}:{three:7*g,two:13*g}}
 // Stars (1 to 3) for one finished trace. assisted = traced with keys or hold-to-trace, which always earns 1.
-function gradeTrace(t){t=t||{};if(t.assisted)return 1;var m=gradeMarks(t.level,t.touch),gap=Number(t.gap),slips=Math.max(0,Math.floor(Number(t.slips))||0);if(!(gap>=0))gap=Infinity;if(gap<=m.three&&slips===0)return 3;if(gap<=m.two&&slips<=1)return 2;return 1}
+function gradeTrace(t){t=t||{};if(t.assisted)return 1;var m=gradeMarks(t.level,t.touch,t.twist),gap=Number(t.gap),slips=Math.max(0,Math.floor(Number(t.slips))||0);if(!(gap>=0))gap=Infinity;if(gap<=m.three&&slips===0)return 3;if(gap<=m.two&&slips<=1)return 2;return 1}
 // A saved star map {shape number: best stars 1-3}, repaired so a bad save never breaks the game.
 function cleanStars(value){var out={};if(value&&typeof value==="object"&&!Array.isArray(value))Object.keys(value).forEach(function(k){var n=Number(k),v=Math.floor(Number(value[k]));if(n>=1&&n<100000&&Math.floor(n)===n&&v>=1&&v<=3)out[n]=v});return out}
+// Which twists have been introduced: {id: 1}, keeping only known ids.
+function cleanSeen(value){var out={};if(value&&typeof value==="object")TWISTS.forEach(function(t){if(value[t.id]===1)out[t.id]=1});return out}
 // Every star earned across the journey.
 function starTotal(stars){var t=0;Object.keys(stars||{}).forEach(function(k){t+=stars[k]});return t}
+/* Twists: from shape 15 some shapes add one challenge. Each is introduced on its own shape (from), then comes back on
+   about every third shape (two of every three from shape 60), cycling through the ones met so far. ease widens the star
+   marks for that twist. */
+var TWISTS=[
+ {id:"memory",from:15,name:"Memory",tip:"The path hides when you start. Trace it from memory!",ease:1.3},
+ {id:"lantern",from:25,name:"Lantern",tip:"Only the path near your star glows. Follow the light!",ease:1.15},
+ {id:"spin",from:35,name:"Turning sky",tip:"The sky turns while you trace. Keep up with it!",ease:1.2},
+ {id:"stroke",from:45,name:"One stroke",tip:"Lifting your finger costs a spark. Trace it in one go!",ease:1}
+];
+// The twist on a journey shape, or null. Bonus pictures never have one.
+function twistFor(level,isBonus){level=Math.floor(Number(level))||1;if(isBonus||level<TWISTS[0].from)return null;for(var i=0;i<TWISTS.length;i++)if(TWISTS[i].from===level)return TWISTS[i];var met=TWISTS.filter(function(t){return t.from<=level}),on=level>=60?level%3!==1:level%3===0;if(!on)return null;var k=level>=60?Math.floor(level/3)*2+(level%3===2?1:0):Math.floor(level/3);return met[k%met.length]}
 var api={palettes:palettes,starStyles:starStyles,levels:levels,namedLevels:namedLevels,shapeLibrary:shapeLibrary,libraryRegions:libraryRegions,
- generateLevel:generateLevel,getLevel:getLevel,skyUnlocks:skyUnlocks,allUnlocks:allUnlocks,unlocksBetween:unlocksBetween,hasSkyUnlock:hasSkyUnlock,starPictures:starPictures,picturePacks:picturePacks,packNote:packNote,addPacks:addPacks,seasons:seasons,seasonNow:seasonNow,seasonalLevel:seasonalLevel,cleanLetters:cleanLetters,lettersLevel:lettersLevel,addKeepsake:addKeepsake,keepsakeLevel:keepsakeLevel,LETTERS_MAX:LETTERS_MAX,needsPacks:needsPacks,packsLoaded:packsLoaded,PICTURE_GAP:PICTURE_GAP,driftTarget:driftTarget,effortOrder:effortOrder,shapeEffort:shapeEffort,loadState:loadState,unlockMessage:unlockMessage,nearestOnPath:nearestOnPath,MISS_FROM:MISS_FROM,SPARKS:SPARKS,gripFor:gripFor,sparksFor:sparksFor,gradeMarks:gradeMarks,gradeTrace:gradeTrace,cleanStars:cleanStars,starTotal:starTotal};
+ generateLevel:generateLevel,getLevel:getLevel,skyUnlocks:skyUnlocks,allUnlocks:allUnlocks,unlocksBetween:unlocksBetween,hasSkyUnlock:hasSkyUnlock,starPictures:starPictures,picturePacks:picturePacks,packNote:packNote,addPacks:addPacks,seasons:seasons,seasonNow:seasonNow,seasonalLevel:seasonalLevel,cleanLetters:cleanLetters,lettersLevel:lettersLevel,addKeepsake:addKeepsake,keepsakeLevel:keepsakeLevel,LETTERS_MAX:LETTERS_MAX,needsPacks:needsPacks,packsLoaded:packsLoaded,PICTURE_GAP:PICTURE_GAP,driftTarget:driftTarget,effortOrder:effortOrder,shapeEffort:shapeEffort,loadState:loadState,unlockMessage:unlockMessage,nearestOnPath:nearestOnPath,MISS_FROM:MISS_FROM,SPARKS:SPARKS,gripFor:gripFor,sparksFor:sparksFor,gradeMarks:gradeMarks,gradeTrace:gradeTrace,cleanStars:cleanStars,starTotal:starTotal,TWISTS:TWISTS,twistFor:twistFor};
 root.StarlightRules=api;
 if(typeof module==="object"&&module.exports)module.exports=api;
 })(typeof window==="undefined"?globalThis:window);

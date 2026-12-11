@@ -1192,8 +1192,8 @@ test("Town: the home page town links all eight games and lights the ones played"
 });
 
 // Traces the current Starlight shape with the mouse; at each index in `slipAt` the pointer jumps far off the glow,
-// lifts and starts again on the line.
-async function traceWithSlips(page, slipAt = []) {
+// lifts and starts again on the line; at each index in `liftAt` the finger just lifts and touches down again.
+async function traceWithSlips(page, slipAt = [], liftAt = []) {
   const points = await page.evaluate(() => {
     const guide = document.getElementById("guidePath"), m = guide.getScreenCTM(), length = guide.getTotalLength(), out = [];
     for (let i = 0; i <= 120; i++) { const p = guide.getPointAtLength(length * i / 120); out.push({x: m.a * p.x + m.c * p.y + m.e, y: m.b * p.x + m.d * p.y + m.f}); }
@@ -1210,6 +1210,7 @@ async function traceWithSlips(page, slipAt = []) {
       await page.mouse.move(p.x, p.y);
       await page.mouse.down();
     }
+    if (liftAt.includes(i)) { await page.mouse.up(); await page.mouse.down(); }
   }
   await page.mouse.up();
   await page.waitForTimeout(3600);
@@ -1239,4 +1240,32 @@ test("Starlight: a clean trace earns 3 stars and Treats; three slips off the glo
     assert.equal(await page.locator("#levelText").textContent(), "Shape 21");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
+});
+
+test("Starlight twists: Memory hides the path once tracing starts; One stroke charges a spark for lifting", async () => {
+  const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify({level: 15, highestLevel: 45, picturesFrom: 500})});
+  try {
+    await page.evaluate(() => document.getElementById("playSelected").click());
+    await page.waitForTimeout(1500);
+    assert.match(await page.textContent("#twistBadge"), /^Memory /);
+    const start = await page.evaluate(() => { const g = document.getElementById("guidePath"), p = g.getPointAtLength(0), m = g.getScreenCTM(); return {x: m.a * p.x + m.c * p.y + m.e, y: m.b * p.x + m.d * p.y + m.f}; });
+    assert.equal(await page.$eval("#guidePath", el => getComputedStyle(el).opacity), "1");
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.waitForTimeout(1200);
+    assert.equal(await page.$eval("#guidePath", el => getComputedStyle(el).opacity), "0", "the path hides once tracing starts");
+    await page.mouse.up();
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+  // Shape 45 is the first One stroke shape: a lift partway costs a spark, and the trace still finishes.
+  const second = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify({level: 45, highestLevel: 45, picturesFrom: 500})});
+  try {
+    await second.page.evaluate(() => document.getElementById("playSelected").click());
+    await second.page.waitForTimeout(1500);
+    assert.match(await second.page.textContent("#twistBadge"), /^One stroke /);
+    await traceWithSlips(second.page, [], [50]);
+    assert.equal(await second.page.getAttribute("#sparks", "aria-label"), "2 sparks left");
+    assert.equal(await second.page.getAttribute("#gradeStars", "aria-label"), "2 of 3 stars");
+    assert.deepEqual(second.errors, []);
+  } finally { await second.context.close(); }
 });
