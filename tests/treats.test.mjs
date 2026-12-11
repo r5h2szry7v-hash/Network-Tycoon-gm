@@ -1,7 +1,7 @@
 // Treats payout rules (public/treats.js): first clears, capped repeat wins, Daily Pack bonuses, bad saves.
 import test from "node:test";
 import assert from "node:assert/strict";
-import {payout, normalizeWallet, FIRST_CLEAR, REPEAT_WIN, REPEAT_DAILY_CAP, PACK_SOLVE, PACK_GOLD, PACK_COMPLETE} from "../public/treats.js";
+import {payout, normalizeWallet, importOnce, IMPORT_CAP, FIRST_CLEAR, REPEAT_WIN, REPEAT_DAILY_CAP, PACK_SOLVE, PACK_GOLD, PACK_COMPLETE} from "../public/treats.js";
 
 const win = (wallet, game, level, extra = {}) => payout(wallet, {event: "level_complete", game, params: {level, ...extra}, date: "2026-12-10", ...extra.opts});
 
@@ -35,8 +35,17 @@ test("a replay flagged by the game pays the repeat rate even on an unseen level"
 });
 
 test("a broken save becomes a clean wallet", () => {
-  assert.deepEqual(normalizeWallet("junk"), {v: 1, total: 0, spent: 0, cleared: {}, day: {date: "", repeat: 0}});
+  assert.deepEqual(normalizeWallet("junk"), {v: 1, total: 0, spent: 0, cleared: {}, day: {date: "", repeat: 0}, imported: {}});
   const w = normalizeWallet({total: -4, cleared: {"flow:1": 1, "bad key": 1, "paws:2": "yes"}, day: {date: "x"}});
   assert.equal(w.total, 0);
   assert.deepEqual(w.cleared, {"flow:1": 1});
+});
+
+test("Twinkle Tangle's banked treats come over once, capped", () => {
+  const first = importOnce({total: 5}, "tangle", 40);
+  assert.equal(first.amount, 40); assert.equal(first.wallet.total, 45);
+  assert.equal(importOnce(first.wallet, "tangle", 40).amount, 0, "only once");
+  assert.equal(importOnce(null, "tangle", 1e9).amount, IMPORT_CAP);
+  assert.equal(importOnce(null, "tangle", "junk").amount, 0);
+  assert.deepEqual(importOnce(null, "tangle", 0).wallet.imported, {tangle: 1}, "an empty Tangle save still counts as done");
 });

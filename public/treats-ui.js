@@ -18,11 +18,11 @@ export function celebrate(amount, total, win = {}) {
     note.setAttribute("aria-live", "polite");
     document.body.append(note);
   }
-  note.textContent = "+" + amount + (amount === 1 ? " Treat" : " Treats") + " 🦴";
+  note.textContent = "+" + amount + (amount === 1 ? " Treat" : " Treats") + (win.note ? " " + win.note : "") + " 🦴";
   note.classList.add("show");
   clearTimeout(timer);
   timer = setTimeout(() => note.classList.remove("show"), 2600);
-  showWinStrip(amount, total, win);
+  if (!win.note) showWinStrip(amount, total, win); // a gift (like Tangle's treats coming over) is just the note
 }
 
 // Adds the shared styles once: the Treats note, the win strip and the try-again strip.

@@ -123,3 +123,7 @@ how many visits play a second game. Shares of the pack result (`daily_pack` `sha
   and tap Let's roll; the town and company names are picked at random and shown on the card. "Pick names" still walks
   the old steps (town, company and logo, summary), so `#setup-next` x3 then `#start-game` keeps working for the QA
   scripts.
+- 2026-12-11: Tycoon one-screen setup merged (#223). The closet opens to every player with the stand-in pieces (Gary:
+  "Merge with the stand-ins"): `CLOSET_LIVE = true`. On the first load after launch, Twinkle Tangle's banked treats
+  are added to the shared Treats once (`importOnce`, capped at 2,000; the wallet records `imported.tangle`). Tangle
+  keeps its own treats for its wardrobe until that folds into the closet.
