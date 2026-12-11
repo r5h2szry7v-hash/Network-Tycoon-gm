@@ -139,7 +139,7 @@ for (const [from, unlock, extra] of [[1, ""], [12, "Comet Dust palette and Auror
     // A sharp phone screen: there a touch on the first star of a closed picture used to land on its last.
     const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify(save)}, extra ? {deviceScaleFactor: 2} : {});
     try {
-      await page.evaluate(() => document.getElementById("playSelected").click());
+      await page.evaluate(() => document.getElementById("traceStart").click());
       await page.waitForTimeout(1500);
       assert.equal(await page.locator("#levelText").textContent(), `Shape ${from}`);
       await traceShape(page);
@@ -1222,7 +1222,7 @@ async function traceWithSlips(page, slipAt = [], liftAt = []) {
 test("Starlight: a clean trace earns 3 stars and Treats; three slips off the glow miss the shape", async () => {
   const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify({level: 20, highestLevel: 20, picturesFrom: 500})});
   try {
-    await page.evaluate(() => document.getElementById("playSelected").click());
+    await page.evaluate(() => document.getElementById("traceStart").click());
     await page.waitForTimeout(1500);
     assert.equal(await page.isVisible("#sparks"), true, "shape 20 gives sparks");
     await traceWithSlips(page);
@@ -1248,7 +1248,7 @@ test("Starlight: a clean trace earns 3 stars and Treats; three slips off the glo
 test("Starlight twists: Memory hides the path once tracing starts; One stroke charges a spark for lifting", async () => {
   const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify({level: 15, highestLevel: 45, picturesFrom: 500})});
   try {
-    await page.evaluate(() => document.getElementById("playSelected").click());
+    await page.evaluate(() => document.getElementById("traceStart").click());
     await page.waitForTimeout(1500);
     assert.match(await page.textContent("#twistBadge"), /^Memory /);
     const start = await page.evaluate(() => { const g = document.getElementById("guidePath"), p = g.getPointAtLength(0), m = g.getScreenCTM(); return {x: m.a * p.x + m.c * p.y + m.e, y: m.b * p.x + m.d * p.y + m.f}; });
@@ -1263,7 +1263,7 @@ test("Starlight twists: Memory hides the path once tracing starts; One stroke ch
   // Shape 45 is the first One stroke shape: a lift partway costs a spark, and the trace still finishes.
   const second = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify({level: 45, highestLevel: 45, picturesFrom: 500})});
   try {
-    await second.page.evaluate(() => document.getElementById("playSelected").click());
+    await second.page.evaluate(() => document.getElementById("traceStart").click());
     await second.page.waitForTimeout(1500);
     assert.match(await second.page.textContent("#twistBadge"), /^One stroke /);
     await traceWithSlips(second.page, [], [50]);
@@ -1276,7 +1276,7 @@ test("Starlight twists: Memory hides the path once tracing starts; One stroke ch
 test("Star Puzzles: a wrong start is caught, Undo fixes it, and drawing every line solves the picture", async () => {
   const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify({level: 3, highestLevel: 3})});
   try {
-    await page.evaluate(() => document.getElementById("playSelected").click());
+    await page.evaluate(() => document.getElementById("traceStart").click());
     await page.waitForTimeout(1000);
     await page.click("#puzzlesOpen");
     await page.waitForSelector("#puzzleScreen:not([hidden]) #pzSvg");
@@ -1292,7 +1292,8 @@ test("Star Puzzles: a wrong start is caught, Undo fixes it, and drawing every li
     await page.waitForSelector("#puzzleWin:not([hidden])");
     assert.equal(await page.getAttribute("#pzGrade", "aria-label"), "2 of 3 stars", "a restart costs the third star");
     assert.ok(await page.locator("#pzArt canvas").count(), "the solved picture is painted");
-    assert.ok(await page.isVisible("#puzzleWin .nt-win-strip"), "the shared win strip shows the Treats");
+    // The win strip is added once the shared Treats code has loaded, so wait for it rather than checking at once.
+    await page.waitForSelector("#puzzleWin .nt-win-strip", {state: "visible", timeout: 10000});
     assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("starlightTracer"))).puzzles, {level: 2, stars: {1: 2}});
     await page.click("#pzNextBtn");
     assert.equal(await page.textContent("#pzTitle"), "The Kite");
@@ -1303,7 +1304,7 @@ test("Star Puzzles: a wrong start is caught, Undo fixes it, and drawing every li
 test("Star Puzzles: the line follows the finger part-way along a line, and a fast swipe can't skip a star", async () => {
   const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify({level: 3, highestLevel: 3})});
   try {
-    await page.evaluate(() => document.getElementById("playSelected").click());
+    await page.evaluate(() => document.getElementById("traceStart").click());
     await page.waitForTimeout(1000);
     await page.click("#puzzlesOpen");
     await page.waitForSelector("#puzzleScreen:not([hidden]) #pzSvg");
@@ -1329,7 +1330,7 @@ test("Sky Atlas: finished regions pay once and show their constellation; a const
   const stars = Object.fromEntries(Array.from({length: 46}, (_, i) => [i + 1, 3]));
   const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify({level: 47, highestLevel: 47, unlockSeen: 47, stars})});
   try {
-    await page.evaluate(() => document.getElementById("playSelected").click());
+    await page.evaluate(() => document.getElementById("traceStart").click());
     await page.waitForTimeout(800);
     await page.click("#mapOpen");
     await page.waitForSelector(".at-region");
