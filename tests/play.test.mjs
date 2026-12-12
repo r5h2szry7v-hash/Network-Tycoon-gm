@@ -1032,6 +1032,25 @@ test("Home: a returning player gets a Welcome back card for the last game played
   } finally { await context.close(); }
 });
 
+// Brand intro preview: ?brand=a plays the Treat Medallion, ?brand=d the Cookie remaster; the pick is remembered,
+// only that mark shows, and the intro gets out of the way on its own.
+test("Home: brand intro previews A and D switch with ?brand and remember the pick", async () => {
+  const {context, page, errors} = await open("/");
+  try {
+    for (const [brand, shown, gone] of [["d", ".bi-d", ".bi-a"], ["a", ".bi-a", ".bi-d"]]) {
+      await page.goto(base + "/?brand=" + brand, {waitUntil: "load"});
+      assert.equal(await page.getAttribute("#portfolio-splash", "data-brand"), brand);
+      assert.equal(await page.isVisible(`#portfolio-splash ${shown} .bi-mark`), true);
+      assert.equal(await page.isHidden(`#portfolio-splash ${gone}`), true);
+      assert.equal(await page.evaluate(() => localStorage.getItem("nt-brand-preview")), brand);
+    }
+    await page.goto(base + "/?intro", {waitUntil: "load"});
+    assert.equal(await page.getAttribute("#portfolio-splash", "data-brand"), "a", "?intro replays the remembered mark");
+    await page.waitForSelector("#portfolio-splash", {state: "hidden", timeout: 9000});
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Daily Pack: once a puzzle is played, Share copies an emoji grid of today's medals (the share sheet is off here).
 test("Daily Pack: Share today's result copies a medal grid", async () => {
   const today = new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date());
