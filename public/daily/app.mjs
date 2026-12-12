@@ -19,7 +19,6 @@ const MOTION_KEY = "nt-daily-motion-v1";
 const CELEBRATION_KEY = "nt-daily-star-date";
 const SETTINGS_KEY = "portfolio.settings.v1";
 const RANK_DURATION = 1700;
-const ICONS = "/images/game-icons.svg";
 const NUMBERS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 const eastern = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/New_York", hourCycle: "h23", hour: "numeric", minute: "numeric", second: "numeric"
@@ -93,18 +92,28 @@ function renderStatus(progress) {
 
   avatarButton.innerHTML = avatarMarkup(AVATARS.find(avatar => avatar.id === progress.avatar)) + `<span class="dp-avatar-long">Choose avatar</span><span class="dp-avatar-short" aria-hidden="true">Avatar</span>`;
   const next = games.find(game => !progress.days[date]?.[game.id]?.won);
-  pack.querySelector("#daily-games").innerHTML = games.map(game => {
+  renderGo(next, progress.days[date]?.[next?.id]);
+  pack.querySelector("#daily-games").innerHTML = games.map((game, index) => {
     const result = progress.days[date]?.[game.id], count = streak(progress, date, game.id);
     const state = result?.won ? "is-won" : game === next ? "is-next" : "";
     const detail = result?.won ? `${result.score} points` : result ? "Retry available" : game.detail;
     const badge = result?.won ? `<span class="dp-medal is-${result.medal.toLowerCase()}"><span aria-hidden="true">✓ </span>${result.medal}</span>` :
       game === next ? `<span class="dp-up-next">Up next</span>` : "";
-    return `<a class="dp-game ${state}" data-game="${game.id}" href="/${game.id}/?pack=${date}">
-      <svg class="dp-game-icon" viewBox="0 0 48 48" aria-hidden="true"><use href="${ICONS}#${game.id}"/></svg><span class="dp-game-info">
+    return `<a class="dp-game ${state}" style="--i:${index}" data-game="${game.id}" href="/${game.id}/?pack=${date}">
+      <span class="dp-house" aria-hidden="true"><img src="/images/town/thumb/${game.id}-${result?.won ? "on" : "off"}.webp" alt="" width="200" height="300" decoding="async"></span><span class="dp-game-info">
         <strong>${game.name}</strong><span class="dp-game-detail">${detail}</span>
         ${count ? `<span class="dp-streak">${count}-day streak</span>` : ""}
       </span>${badge}</a>`;
   }).join("");
+}
+
+// The big green button at the bottom, like the home screen's: it opens the next unsolved puzzle, and hides once all are solved.
+function renderGo(next, tried) {
+  const bar = pack.querySelector("#daily-go-bar");
+  bar.hidden = !next;
+  if (!next) return;
+  pack.querySelector("#daily-go").href = `/${next.id}/?pack=${calendarDate}`;
+  pack.querySelector("#daily-go-text").textContent = `${tried ? "Try again:" : "Play"} ${next.name}`;
 }
 
 function renderAvatarChoices() {

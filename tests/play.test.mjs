@@ -1069,6 +1069,24 @@ test("Home: the corner buttons are one size and line up", async () => {
   } finally { await context.close(); }
 });
 
+// Daily Pack in the home look (Dec 12): every puzzle is its town house (lit once solved), and the big green button
+// opens the next unsolved puzzle.
+test("Daily Pack: puzzles are town houses and the big Play button opens the next one", async () => {
+  const today = new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date());
+  const save = {avatar: "fox", days: {[today]: {match: {attempts: 1, won: true, score: 950, medal: "Gold", cookies: 3}}}};
+  const {context, page, errors} = await open("/daily/", {"nt-daily-puzzle-pack-v1": JSON.stringify(save)});
+  try {
+    await page.locator(".dp-game[data-game=tinker]").waitFor();
+    assert.match(await page.getAttribute(".dp-game[data-game=match] .dp-house img", "src"), /thumb\/match-on\.webp$/);
+    assert.match(await page.getAttribute(".dp-game[data-game=tinker] .dp-house img", "src"), /thumb\/tinker-off\.webp$/);
+    assert.equal(await page.getAttribute("#daily-go", "href"), `/tinker/?pack=${today}`);
+    assert.equal(await page.textContent("#daily-go-text"), "Play Tinker Factory");
+    assert.equal(await page.isVisible("#daily-go"), true);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Daily Pack: once a puzzle is played, Share copies an emoji grid of today's medals (the share sheet is off here).
 test("Daily Pack: Share today's result copies a medal grid", async () => {
   const today = new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date());

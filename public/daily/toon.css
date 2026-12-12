@@ -1,0 +1,127 @@
+/* The Daily Pack in the home screen's look (Dec 2026): the painted town behind everything, candy corner buttons,
+   a ribbon banner over the painted key art, cream candy panels, each puzzle as its own town house (lit once solved),
+   and the big green Play button pinned to the bottom. Loaded after styles.css and only overrides it. */
+.dp-toon { --ink: #4a2c0c; --cream1: #fffdf6; --cream2: #ffe7bd; --edge: #e2ad5c; --hb: 50px; background: #8fd0ff; padding: 0 0 calc(96px + env(safe-area-inset-bottom)); font-family: "DM Sans", system-ui, sans-serif; }
+.dp-toon .dp-sky { position: fixed; inset: 0; z-index: 0; background: url(/images/town/backdrop-tall-day.webp) center 30% / cover no-repeat, linear-gradient(#7cc4ff, #ffe1b0); }
+.dp-toon .dp-sky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #ffffff00 0, #ffffff00 30%, #fff4dc66 70%, #ffe9c4b0 100%); }
+@media (min-aspect-ratio: 1/1) { .dp-toon .dp-sky { background-image: url(/images/town/backdrop-wide-day.webp), linear-gradient(#7cc4ff, #ffe1b0); } }
+html.dark-mode .dp-toon { background: #1c1838; }
+html.dark-mode .dp-toon .dp-sky { background-image: url(/images/town/backdrop-tall-night.webp), linear-gradient(#1c1838, #3a2a52); }
+@media (min-aspect-ratio: 1/1) { html.dark-mode .dp-toon .dp-sky { background-image: url(/images/town/backdrop-wide-night.webp), linear-gradient(#1c1838, #3a2a52); } }
+html.dark-mode .dp-toon .dp-sky::after { background: linear-gradient(180deg, #0000 0, #0000 30%, #120e2466 70%, #120e24b8 100%); }
+.dp-toon .daily-pack { max-width: 980px; padding: 0 clamp(10px, 3vw, 24px); }
+.dp-toon .daily-pack h1, .dp-toon .daily-pack h2, .dp-toon .daily-pack h3, .dp-toon .dp-game-info strong, .dp-toon .dp-completion-streak { font-family: "Lilita One", Outfit, system-ui, sans-serif; font-weight: 400; letter-spacing: .01em; }
+
+/* Corner buttons: the same candy circles as the home screen. */
+.dp-toon .dp-hud { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 10px) 0 0; }
+.dp-toon .dp-hud-right { display: flex; align-items: center; gap: 8px; }
+.dp-toon .dp-hud-right [data-cloud-slot] { display: flex; }
+.dp-toon .dp-hud-btn, .dp-toon .dp-hud button.nt-sync.nt-sync { box-sizing: border-box; position: relative; display: inline-grid; place-items: center; width: var(--hb); min-width: var(--hb); height: var(--hb); min-height: var(--hb); margin: 0; padding: 0; border: 2.5px solid #fff; border-radius: 50%; background: linear-gradient(180deg, var(--cream1), var(--cream2)); color: #2f7d72; text-decoration: none; cursor: pointer; font-size: 1.6rem; line-height: 1; box-shadow: inset 0 2px 0 #fff, inset 0 -4px 0 var(--edge), 0 4px 12px #2a1a0a55; -webkit-tap-highlight-color: transparent; }
+.dp-toon .dp-hud-btn:active { transform: translateY(2px); }
+.dp-toon .dp-hud-btn:focus-visible { outline: 3px solid #5b8def; outline-offset: 2px; }
+.dp-toon .dp-hud .nt-sync__text, .dp-toon .dp-hud .nt-sync__chev, .dp-toon .dp-avatar-long, .dp-toon .dp-avatar-short { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dp-toon .dp-hud .nt-sync__icon { width: 100% !important; height: 100% !important; border-radius: 50% !important; background: none !important; box-shadow: none !important; color: inherit; }
+.dp-toon .dp-hud .nt-sync__icon svg { width: 30px; height: 30px; }
+.dp-toon .dp-hud .nt-sync__icon svg path:first-child { fill: #2bb39b; }
+.dp-toon .dp-avatar-btn .dp-avatar { width: calc(var(--hb) - 10px); background: none; font-size: 1.55rem; }
+html.dark-mode .dp-toon :is(.dp-hud-btn, .dp-hud button.nt-sync.nt-sync) { border-color: #ffffff59; background: linear-gradient(180deg, #3d3656, #29233a); color: #9fe7d8; box-shadow: inset 0 2px 0 #ffffff26, inset 0 -4px 0 #15111f, 0 4px 12px #0009; }
+
+/* The painted key art with the ribbon banner across its foot. */
+.dp-toon .dp-hero { position: relative; z-index: 1; margin: 12px 0 0; padding-bottom: 34px; }
+.dp-toon .dp-scene { display: block; width: 100%; height: auto; max-height: min(36vh, 320px); aspect-ratio: 8 / 3; object-fit: cover; border: 4px solid #fff; border-radius: 26px; box-shadow: 0 6px 0 #e2ad5c, 0 14px 28px #2a1a0a55; }
+.dp-toon .dp-ribbon { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: max-content; max-width: calc(100% - 44px); padding: 8px 26px 10px; border: 3px solid #fff; border-radius: 18px; background: linear-gradient(180deg, var(--cream1), var(--cream2)); box-shadow: inset 0 -4px 0 var(--edge), 0 6px 16px #2a1a0a55; text-align: center; color: var(--ink); }
+.dp-toon .dp-ribbon::before, .dp-toon .dp-ribbon::after { content: ""; position: absolute; top: 12px; width: 26px; height: 34px; background: linear-gradient(180deg, #ff8a5c, #e0592e); z-index: -1; }
+.dp-toon .dp-ribbon::before { left: -18px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 34% 50%); }
+.dp-toon .dp-ribbon::after { right: -18px; clip-path: polygon(0 0, 100% 0, 66% 50%, 100% 100%, 0 100%); }
+.dp-toon .dp-ribbon h1 { margin: 0; font-size: clamp(1.45rem, 6vw, 2.1rem); line-height: 1.05; color: var(--ink); }
+.dp-toon .dp-ribbon p { margin: 2px 0 0; color: #8a5a22; font-weight: 700; font-size: .86rem; }
+html.dark-mode .dp-toon .dp-ribbon { border-color: #ffffff59; background: linear-gradient(180deg, #3d3656, #29233a); box-shadow: inset 0 -4px 0 #15111f, 0 6px 16px #0009; }
+html.dark-mode .dp-toon .dp-ribbon :is(h1, p) { color: #fff1da; }
+html.dark-mode .dp-toon .dp-scene { border-color: #ffffff59; box-shadow: 0 6px 0 #15111f, 0 14px 28px #0009; }
+
+/* Cream candy panels. */
+.dp-toon .dp-panel, .dp-toon .dp-leaders, .dp-toon .dp-pack-complete, .dp-toon .dp-result:not(:empty) { position: relative; z-index: 1; border: 3px solid #fff; border-radius: 24px; background: linear-gradient(180deg, #fffdf6f2, #fff3dcf2); box-shadow: inset 0 -5px 0 #f0c98a, 0 8px 22px #2a1a0a40; }
+.dp-toon .dp-panel { margin-top: 14px; padding: clamp(14px, 3vw, 24px); }
+html.dark-mode .dp-toon :is(.dp-panel, .dp-leaders, .dp-pack-complete, .dp-result:not(:empty)) { border-color: #ffffff40; background: linear-gradient(180deg, #2f2945f2, #241f36f2); box-shadow: inset 0 -5px 0 #15111f, 0 8px 22px #0009; }
+.dp-toon .dp-topbar h2 { color: var(--dp-ink); font-size: clamp(1.3rem, 4.6vw, 1.75rem); }
+.dp-toon #daily-summary { display: inline-block; margin-top: 8px; padding: 5px 12px; border-radius: 999px; background: #fff; box-shadow: inset 0 -2px 0 #f0c98a; font-weight: 800; }
+html.dark-mode .dp-toon #daily-summary { background: #ffffff14; box-shadow: none; }
+
+/* The week as candy beads: past days filled, today glowing gold. */
+.dp-toon .dp-week { height: auto; gap: 6px; margin: 10px 0 2px; }
+.dp-toon .dp-week li { width: 30px; height: 30px; place-items: center; align-content: center; border-radius: 50%; background: #ffffffb0; box-shadow: inset 0 -3px 0 #e8cfa4; color: #a07a4a; font: 400 .85rem/1 "Lilita One", system-ui, sans-serif; }
+.dp-toon .dp-week li::before { display: none; }
+.dp-toon .dp-week li.is-past { background: linear-gradient(180deg, #b4f08f, #5fcf63); box-shadow: inset 0 -3px 0 #2f9a3c; color: #fff; text-shadow: 0 1px 0 #1d6b2a; }
+.dp-toon .dp-week li.is-today { background: linear-gradient(180deg, #ffe27a, #ffb020); box-shadow: inset 0 -3px 0 #c97a00, 0 0 0 3px #fff, 0 0 16px #ffc94a; color: #5a3300; transform: scale(1.12); }
+html.dark-mode .dp-toon .dp-week li:not(.is-past, .is-today) { background: #ffffff1a; box-shadow: none; color: #d8c6ff; }
+
+/* Each puzzle is its own house from the town: dim until solved, lit once it is. */
+.dp-toon .dp-columns { margin-top: 20px; }
+.dp-toon .dp-game-list { gap: 14px 12px; padding-top: 10px; }
+.dp-toon .dp-game { flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; min-height: 0; padding: 10px 8px 12px; border: 3px solid #fff; border-radius: 22px; background: linear-gradient(180deg, #fffdf6, #ffeccc); box-shadow: inset 0 -5px 0 #e9bd78, 0 6px 14px #2a1a0a33; text-align: center; transition: transform .15s; }
+.dp-toon .dp-game:hover { border-color: #fff; box-shadow: inset 0 -5px 0 #e9bd78, 0 10px 20px #2a1a0a44; transform: translateY(-2px); }
+.dp-toon .dp-game:active { transform: translateY(2px); }
+.dp-toon .dp-game:focus-visible { outline: 3px solid #5b8def; outline-offset: 3px; }
+.dp-toon .dp-game:is(.is-won, .is-next) { padding-top: 10px; }
+.dp-toon .dp-house { position: relative; display: flex; justify-content: center; align-items: flex-end; flex: none; width: 100%; }
+.dp-toon .dp-house img { display: block; height: clamp(104px, 29vw, 140px); width: auto; max-width: 100%; object-fit: contain; filter: drop-shadow(0 6px 6px #5a2a0a40) saturate(.7) brightness(.96); transition: filter .3s; }
+.dp-toon .dp-game.is-won .dp-house img { filter: drop-shadow(0 6px 6px #5a2a0a40) drop-shadow(0 0 14px #ffd65a); }
+.dp-toon .dp-game.is-next .dp-house img { filter: drop-shadow(0 6px 6px #5a2a0a40); }
+.dp-toon .dp-game-info { justify-items: center; gap: 2px; }
+.dp-toon .dp-game-info strong { font-size: clamp(1rem, 4vw, 1.15rem); line-height: 1.05; color: var(--ink); }
+.dp-toon .dp-game-detail { color: #7a5a36; font-weight: 600; font-size: .8rem; }
+.dp-toon .dp-streak { justify-self: center; padding: 2px 8px; border-radius: 999px; background: #dff7d4; color: #1d6b2a; }
+.dp-toon .dp-game.is-won { background: linear-gradient(180deg, #f6fff0, #d9f6c8); box-shadow: inset 0 -5px 0 #7fcf6a, 0 6px 14px #2a1a0a33; }
+.dp-toon .dp-game.is-next { background: linear-gradient(180deg, #fffbe6, #ffe39a); box-shadow: inset 0 -5px 0 #e3a92a, 0 0 0 3px #ffc94a, 0 8px 22px #ffb02066; }
+html.dark-mode .dp-toon .dp-game { border-color: #ffffff40; background: linear-gradient(180deg, #3a3352, #2a2440); box-shadow: inset 0 -5px 0 #15111f, 0 6px 14px #0008; }
+html.dark-mode .dp-toon .dp-game.is-won { background: linear-gradient(180deg, #2f4a3a, #22382c); box-shadow: inset 0 -5px 0 #12241a, 0 6px 14px #0008; }
+html.dark-mode .dp-toon .dp-game.is-next { background: linear-gradient(180deg, #4a3f2a, #3a301c); box-shadow: inset 0 -5px 0 #1c160a, 0 0 0 3px #ffc94a99, 0 8px 22px #0008; }
+html.dark-mode .dp-toon :is(.dp-game-info strong, .dp-topbar h2) { color: #fff1da; }
+html.dark-mode .dp-toon .dp-game-detail { color: #e3d2bd; }
+html.dark-mode .dp-toon .dp-streak { background: #1d4a2c; color: #c8f5d2; }
+
+/* Medals are glossy coins; Up next is a gold tag that bobs. */
+.dp-toon :is(.dp-medal, .dp-up-next) { top: -12px; right: 50%; transform: translateX(50%); padding: 4px 12px 5px; border: 2.5px solid #fff; box-shadow: inset 0 -3px 0 #0003, 0 3px 8px #2a1a0a44; font: 400 .85rem/1 "Lilita One", system-ui, sans-serif; letter-spacing: .02em; overflow: hidden; }
+.dp-toon .dp-medal { background: linear-gradient(180deg, #ffe680, #f2b31c); color: #5a3a00; }
+.dp-toon .dp-medal.is-silver { background: linear-gradient(180deg, #f4f7fb, #b6c0cc); color: #33404d; }
+.dp-toon .dp-medal.is-bronze { background: linear-gradient(180deg, #ffc79a, #cf7a3c); color: #4a2408; }
+.dp-toon .dp-medal::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, #fff0 35%, #fffc 50%, #fff0 65%); transform: translateX(-120%); animation: dp-coin-shine 3.2s ease-in-out calc(1s + var(--i, 0) * .3s) infinite; }
+.dp-toon .dp-up-next { background: linear-gradient(180deg, #8ef06a, #2fbf4a); color: #fff; text-shadow: 0 1px 0 #0d5a1f; animation: dp-bob 1.6s ease-in-out infinite; }
+@keyframes dp-coin-shine { 0%, 60% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+@keyframes dp-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+
+/* Tiles pop in one after another when the pack opens, and the next house twinkles. */
+.dp-toon .dp-game { animation: dp-pop-in .5s cubic-bezier(.3, 1.5, .5, 1) calc(var(--i, 0) * 70ms) both; }
+.dp-toon .dp-game.is-next .dp-house::before, .dp-toon .dp-game.is-next .dp-house::after { content: ""; position: absolute; width: 14px; height: 14px; background: #fff6b0; clip-path: polygon(50% 0, 61% 38%, 100% 50%, 61% 62%, 50% 100%, 39% 62%, 0 50%, 39% 38%); filter: drop-shadow(0 0 4px #ffd65a); animation: dp-twinkle 1.8s ease-in-out infinite; }
+.dp-toon .dp-game.is-next .dp-house::before { left: 18%; top: 20%; }
+.dp-toon .dp-game.is-next .dp-house::after { right: 16%; top: 38%; width: 10px; height: 10px; animation-delay: .9s; }
+@keyframes dp-pop-in { from { opacity: 0; transform: translateY(18px) scale(.86); } }
+@keyframes dp-twinkle { 0%, 100% { opacity: 0; transform: scale(.4) rotate(0); } 50% { opacity: 1; transform: scale(1.2) rotate(45deg); } }
+
+/* Leaderboard, result and the gold star. */
+.dp-toon .dp-leaders { padding: 16px 14px 14px; }
+.dp-toon .dp-leaders h3 { font-size: 1.3rem; color: var(--dp-ink); }
+.dp-toon .dp-rival { border-radius: 14px; padding: 5px 8px 5px 5px; background: #fff; box-shadow: inset 0 -2px 0 #f0d6a8; font-size: .85rem; }
+.dp-toon .dp-rival.dp-cast { border-color: transparent; }
+.dp-toon .dp-rival.is-you { background: linear-gradient(180deg, #8ef06a, #2fbf4a); color: #fff; box-shadow: inset 0 -3px 0 #16802c, 0 4px 10px #2fbf4a55; text-shadow: 0 1px 0 #0d5a1f; }
+html.dark-mode .dp-toon .dp-rival:not(.is-you) { background: #ffffff12; box-shadow: none; }
+.dp-toon .dp-avatar { background: #fff3cf; }
+.dp-toon .dp-result:not(:empty) { color: var(--dp-ink); }
+.dp-toon .dp-pack-complete { color: #8a5a00; }
+.dp-toon .dp-settings { margin-top: 18px; justify-content: center; }
+.dp-toon .dp-settings select { border-radius: 12px; border: 2px solid #fff; box-shadow: inset 0 -2px 0 #f0c98a; font-weight: 700; }
+.dp-toon :is(.dp-leaders-toggle, .dp-avatar-option) { border: 2.5px solid #fff; border-radius: 16px; background: linear-gradient(180deg, var(--cream1), var(--cream2)); box-shadow: inset 0 -3px 0 var(--edge); color: var(--ink); font-weight: 700; }
+html.dark-mode .dp-toon :is(.dp-leaders-toggle, .dp-avatar-option) { border-color: #ffffff40; background: linear-gradient(180deg, #3d3656, #29233a); color: #fff1da; box-shadow: inset 0 -3px 0 #15111f; }
+.dp-toon .dp-avatar-option[aria-pressed="true"] { background: linear-gradient(180deg, #8ef06a, #2fbf4a); color: #fff; }
+.dp-toon .dp-avatar-dialog { border: 3px solid #fff; border-radius: 24px; background: linear-gradient(180deg, #fffdf6, #fff0d4); box-shadow: inset 0 -5px 0 #f0c98a, 0 20px 50px #0006; }
+html.dark-mode .dp-toon .dp-avatar-dialog { border-color: #ffffff40; background: linear-gradient(180deg, #2f2945, #241f36); box-shadow: 0 20px 50px #000a; }
+.dp-toon .dp-share { margin-top: 12px; }
+
+/* The big green Play button, pinned to the bottom like the home screen's. */
+.dp-toon .dp-go-bar { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; padding: 10px clamp(10px, 3vw, 24px) calc(env(safe-area-inset-bottom) + 12px); pointer-events: none; }
+.dp-toon .dp-go-bar[hidden] { display: none; }
+.dp-toon .dp-go { pointer-events: auto; width: min(100%, 560px); min-height: 56px; border-radius: 22px; font: 400 clamp(1.2rem, 5vw, 1.45rem)/1 "Lilita One", system-ui, sans-serif; letter-spacing: .01em; text-decoration: none; animation: dp-breathe 2.4s ease-in-out infinite; }
+@keyframes dp-breathe { 0%, 100% { scale: 1; } 50% { scale: 1.03; } }
+@media (max-width: 690px) { .dp-toon .dp-columns { gap: 16px; } }
+@media (max-width: 390px) { .dp-toon .dp-game { padding: 8px 6px 10px; } .dp-toon .dp-house img { height: 84px; } }
+@media (prefers-reduced-motion: reduce) { .dp-toon :is(.dp-game, .dp-up-next, .dp-go, .dp-medal::after, .dp-house::before, .dp-house::after) { animation: none !important; } }
