@@ -1109,7 +1109,7 @@ if (window.NTJuice) window.NTJuice.autoSound = false;
 function juicePlace(index) {
   const J = window.NTJuice, cell = document.querySelector('.cell[data-index="' + index + '"]');
   if (!J || !cell) return;
-  J.press(cell); J.burst(cell, {count: 5, power: 150, size: 6, hue: 40});
+  J.press(cell); J.burst(cell, {count: 5, power: 150, size: 6, hue: 40}); J.glow(cell, {hue: 40, small: true});
 }
 function playTone(kind = "tap") {
   if (!soundEnabled || window.NTJuice?.sound.on()===false) return;

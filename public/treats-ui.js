@@ -41,6 +41,9 @@ const PUPS = [["Mack", "/images/companions/mack-cheer.webp", 800, 800], ["Pooch"
 
 // The shared win strip: a painted Mack or Pooch cheering and the Treats just earned, at the top of the game's own
 // win card. Wins are announced just before most cards open, so it waits up to 8 s for the card to show.
+// The visible card around a win card's content: the nearest box with rounded corners and a background of its own.
+const panel = el => { for (let n = el; n && n !== document.body; n = n.parentElement) { const cs = getComputedStyle(n); if (parseFloat(cs.borderTopLeftRadius) > 8 && (cs.backgroundImage !== "none" || !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(cs.backgroundColor))) return n; } return el; };
+
 function showWinStrip(amount, total, win = {}) {
   const selector = WIN_CARDS[location.pathname.split("/").filter(Boolean)[0]];
   if (!selector) return;
@@ -57,6 +60,7 @@ function showWinStrip(amount, total, win = {}) {
     if (text) { const b = document.createElement("button"); b.type = "button"; b.className = "nt-win-share"; b.dataset.ntShare = ""; b.dataset.ntShareText = text; b.dataset.ntShareKind = "win"; b.setAttribute("aria-label", "Share this win"); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share'; strip.append(b); }
     card.prepend(strip);
     dress(strip);
+    setTimeout(() => window.NTJuice?.spotlight(panel(card)), 280); // light rays and sparkle around the win card
     return true;
   };
   if (place()) return;

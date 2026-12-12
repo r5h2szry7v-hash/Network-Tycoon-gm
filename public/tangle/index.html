@@ -974,6 +974,7 @@ function celebrate(paws,reward){
  burst();
  var bloom=el("rect",{class:"bloom",x:-60,y:-60,width:480,height:600,fill:"url(#ttBloom)"},fxG);
  board.classList.add("twinkle");
+ if(window.NTJuice)window.NTJuice.sparkle(board,{count:16,size:10,over:1.2});
  strandEls.forEach(function(s){s.list.forEach(function(b){b.style.setProperty("--tw",(-Math.random()*1.6).toFixed(2)+"s")})});
  $("pups").classList.add("dance");
  if(window.TangleConfetti){var c=theme.win.confetti;window.TangleConfetti.burst(lite()?{colors:c.colors,shapes:c.shapes,count:Math.round(c.count*.4)}:c)}
