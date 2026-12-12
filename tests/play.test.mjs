@@ -1416,3 +1416,20 @@ test("Juice: Match praise for pairs in a row, a bouncy town tap and one sound sw
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+// New look, phase 2: every game loads the feel kit. A reported win bursts on screen, games with their own sounds keep
+// them (no shared fanfare on top), and the main Next or Play button is a candy button.
+test("Juice: every game cheers a win, keeps its own sounds, and has a candy button", async () => {
+  const bad = [];
+  for (const [route, own, candy] of [["/flow/", false, "#test-button"], ["/paws/", true, "#play-button"], ["/rescue/", true, "#winNext"], ["/starlight/", true, "#nextBtn"], ["/tangle/", false, "#nextBtn"], ["/tinker/", true, "#win-next"], ["/tycoon/", false, null]]) {
+    const {context, page, errors} = await open(route);
+    try {
+      const got = await page.evaluate(sel => ({kit: !!window.NTJuice, own: window.NTJuice?.autoSound === false, candy: sel ? !!document.querySelector(sel + ".nt-candy") : true}), candy);
+      if (!got.kit || got.own !== own || !got.candy) bad.push(route + " " + JSON.stringify(got));
+      await page.evaluate(() => window.ntTrack("level_complete", {level: 1}));
+      await page.waitForSelector(".nt-juice-canvas", {state: "attached", timeout: 3000}).catch(() => bad.push(route + " no burst"));
+      if (errors.length) bad.push(route + " " + errors.join("; "));
+    } finally { await context.close(); }
+  }
+  assert.deepEqual(bad, []);
+});

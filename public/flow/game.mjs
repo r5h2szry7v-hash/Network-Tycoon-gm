@@ -1322,14 +1322,18 @@ function rotateTile(index){
   tile.open=!tile.open;tapped?.classList.toggle("gate-open",tile.open);tapped?.classList.toggle("gate-closed",!tile.open);
   refreshBoardFlow();updatePipeLabel(index);updateHud();save();
   if(tapped&&root.dataset.portfolioMotion!=="reduce")tapped.animate([{transform:"translateY(0)"},{transform:"translateY(2px)"},{transform:"translateY(-1px)"},{transform:"translateY(0)"}],{duration:280,easing:"cubic-bezier(.18,.85,.25,1.12)"});
-  const gatePath=connectedPath();if(gatePath.length>1)say("pooch");else say("mack");return;
+  const gatePath=connectedPath();juiceTurn(tapped,gatePath.length);if(gatePath.length>1)say("pooch");else say("mack");return;
  }
  const before=tile.rot,rotor=document.querySelector('.pipe[data-index="'+index+'"] .rotor');tile.rot=(before+1)%4;
  if(root.dataset.portfolioMotion==="reduce")renderBoard();else{animatePipeRotation(rotor,1);refreshBoardFlow();updatePipeLabel(index)}
  updateHud();save();
  if(tapped&&root.dataset.portfolioMotion!=="reduce")tapped.animate([{transform:"translateY(0)"},{transform:"translateY(2px)"},{transform:"translateY(-1px)"},{transform:"translateY(0)"}],{duration:280,easing:"cubic-bezier(.18,.85,.25,1.12)"});
- const path=connectedPath();if(path.length>1)say("pooch");else say("mack");
+ const path=connectedPath();juiceTurn(tapped,path.length);if(path.length>1)say("pooch");else say("mack");
 }
+// Juice (public/juice.js): a soft click for every turn, and a rising chime with a splash of sparkles when the turn
+// connects more pipe to the water.
+let juicePathLength=0;
+function juiceTurn(tile,length){const J=window.NTJuice;if(!J)return;J.play("flip");if(length>juicePathLength&&length>1){J.play("coin",Math.min(8,length-2));if(tile)J.burst(tile,{count:6,power:170,size:6,hue:190})}juicePathLength=length}
 function useBulbHint(){
  if(state.ended||state.awaitingRetry||state.bulbHints<=0)return;
  const solution=LEVELS[levelIndex].solution;const index=Object.keys(solution).map(Number).find(i=>tiles[i]&&(tiles[i].kind==="gate"?!tiles[i].open:tiles[i].rot!==solution[i]));
@@ -1352,7 +1356,7 @@ function testFlow(){
  const complete=flowIsComplete();
  if(complete){animateWin(complete);return}
  const hero=document.getElementById("hero-scene"),button=document.getElementById("test-button");
- hero.classList.remove("oops");void hero.offsetWidth;hero.classList.add("oops");showFlowCheck();
+ hero.classList.remove("oops");void hero.offsetWidth;hero.classList.add("oops");showFlowCheck();window.NTJuice?.play("miss");
  if(button&&root.dataset.portfolioMotion!=="reduce")button.animate([{transform:"translateX(0) rotate(0)"},{transform:"translateX(-5px) rotate(-2deg)"},{transform:"translateX(5px) rotate(2deg)"},{transform:"translateX(0) rotate(0)"}],{duration:380,easing:"ease-out"});
  say("pooch");
 }
