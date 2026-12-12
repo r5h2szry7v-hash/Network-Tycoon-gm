@@ -110,9 +110,9 @@
   // A miss: a soft blue halo breathes around the try-again card and a few cool twinkles drift by. Gentle, never red.
   const soothe = (el, opt = {}) => { if (!el?.getBoundingClientRect) return; add({...at(el, {hue: opt.hue ?? 205}), kind: "halo", blur: 26, ttl: reduced() ? .6 : 1.5}); sparkle(el, {count: 6, size: 8, hue: opt.hue ?? 205, over: 1.1}); run(); };
   // The win moment: light rays turn behind the card, a golden halo rims it, a light sweep crosses it, the earned
-  // stars and the main button twinkle, then a shower of sparkles. Plays once per card.
-  const spotlighted = new WeakSet();
-  const spotlight = (el, opt = {}) => { if (!el?.getBoundingClientRect || spotlighted.has(el)) return; spotlighted.add(el); const hue = opt.hue ?? 46;
+  // stars and the main button twinkle, then a shower of sparkles. Plays at most once every 3 s per card.
+  const spotlighted = new WeakMap(); // card -> time lit, so a reused dialog can shine again later
+  const spotlight = (el, opt = {}) => { if (!el?.getBoundingClientRect || performance.now() - (spotlighted.get(el) ?? -1e9) < 3000) return; spotlighted.set(el, performance.now()); const hue = opt.hue ?? 46;
     if (reduced()) { add({...at(el, {hue}), kind: "halo", ttl: 1.2}); run(); return; }
     add({...at(el, {hue}), kind: "vignette", ttl: (opt.ttl ?? 3.2) + .4}); add({...at(el, {hue}), kind: "rays", ttl: opt.ttl ?? 3.2}); add({...at(el, {hue}), kind: "halo", ttl: 1.6, delay: .1}); ring(el, {hue, ttl: .8}); glint(el, {delay: .45, ttl: .9});
     if (opt.sound !== false) setTimeout(() => play("shine"), 380);
