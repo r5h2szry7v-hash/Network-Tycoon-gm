@@ -1333,7 +1333,7 @@ function rotateTile(index){
 // Juice (public/juice.js): a soft click for every turn, and a rising chime with a splash of sparkles when the turn
 // connects more pipe to the water.
 let juicePathLength=0;
-function juiceTurn(tile,length){const J=window.NTJuice;if(!J)return;J.play("flip");if(length>juicePathLength&&length>1){J.play("coin",Math.min(8,length-2));if(tile)J.burst(tile,{count:6,power:170,size:6,hue:190})}juicePathLength=length}
+function juiceTurn(tile,length){const J=window.NTJuice;if(!J)return;J.play("flip");if(length>juicePathLength&&length>1){J.play("coin",Math.min(8,length-2));if(tile){J.burst(tile,{count:6,power:170,size:6,hue:190});J.glow(tile,{hue:190,small:true})}}juicePathLength=length}
 function useBulbHint(){
  if(state.ended||state.awaitingRetry||state.bulbHints<=0)return;
  const solution=LEVELS[levelIndex].solution;const index=Object.keys(solution).map(Number).find(i=>tiles[i]&&(tiles[i].kind==="gate"?!tiles[i].open:tiles[i].rot!==solution[i]));

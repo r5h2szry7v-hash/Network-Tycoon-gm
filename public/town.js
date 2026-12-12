@@ -338,7 +338,7 @@ export function mountTown(root) {
   const tapDoor = (e, a, id) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const J = window.NTJuice; if (!J) return;
-    const r = a.getBoundingClientRect(); J.play("pop"); J.burst({x: r.left + r.width / 2, y: r.top + r.height * .4}, {count: 14});
+    const r = a.getBoundingClientRect(); J.play("pop"); const p = {x: r.left + r.width / 2, y: r.top + r.height * .4}; J.burst(p, {count: 14}); J.ring?.(p, {r: Math.max(70, r.width * .6)}); J.sparkle?.(a, {count: 5, over: .4});
     if (J.reduced()) return;
     e.preventDefault(); pop = {id, t0: performance.now()}; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
     setTimeout(() => location.assign(a.href), 320);

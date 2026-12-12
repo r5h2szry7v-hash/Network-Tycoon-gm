@@ -654,7 +654,7 @@ function render(){
   for(const [id,icon] of itemNodes){const item=items.get(id),text=item||"";if(icon.dataset.shown===text)continue;icon.dataset.shown=text;icon.hidden=!item;icon.innerHTML=item?(sprite(item)||itemIcon(item)):"";icon.parentElement.classList.toggle("item",!!item)}
   if(pickupEffect&&pickupEffect.until>gameNow()){
     const id=key(pickupEffect.x,pickupEffect.y),tile=tileNodes.get(id);let burst=pickupNodes.get(id);
-    if(!burst&&tile){burst=document.createElement("span");burst.className=`pickup-burst${pickupEffect.kind==="treat"?" treat-eat":""}`;burst.innerHTML=sprite(pickupEffect.kind)||pickupEffect.icon;tile.append(burst);pickupNodes.set(id,burst);setTimeout(()=>{burst.remove();if(pickupNodes.get(id)===burst)pickupNodes.delete(id)},650)}
+    if(!burst&&tile){burst=document.createElement("span");burst.className=`pickup-burst${pickupEffect.kind==="treat"?" treat-eat":""}`;burst.innerHTML=sprite(pickupEffect.kind)||pickupEffect.icon;tile.append(burst);pickupNodes.set(id,burst);window.NTJuice?.glow(tile,{small:true});window.NTJuice?.sparkle(tile,{count:3,over:.2});setTimeout(()=>{burst.remove();if(pickupNodes.get(id)===burst)pickupNodes.delete(id)},650)}
   }
   updateActors();requestAnimationFrame(updateActors);refreshHelpers();updateTimer();
   setHud("objective-count",`${collected}/${required}`);setHud("goal-chip-count",`${collected}/${required}`,gates.size?`${collected}/${required} ${sprite(hasKey?"key":"lock","spr chip-spr")}`:null);setHud("goal-chip-icon",goalIcon(),sprite(goalKind()));setHud("goal-text",objectiveText());setHud("goal-icon",goalIcon(),sprite(goalKind()));

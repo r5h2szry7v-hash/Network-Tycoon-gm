@@ -382,7 +382,7 @@ if (closetLive()) {
   if (result.treats && window.NTJuice) {
     const J = window.NTJuice, cheer = () => {
       const stops = result.stops.filter(s => s.id.startsWith(ch.n + "-")).map(s => document.querySelector(`.road-stop[data-stop="${s.id}"]`)).filter(Boolean);
-      stops.forEach((li, i) => setTimeout(() => { J.burst(li, {count: 12}); J.play("match", i); J.popIn(li.querySelector("a")); }, 250 + i * 380));
+      stops.forEach((li, i) => setTimeout(() => { J.burst(li, {count: 12}); J.glow(li); J.play("match", i); J.popIn(li.querySelector("a")); }, 250 + i * 380));
       const at = 300 + stops.length * 380;
       setTimeout(() => { J.praise(result.chapters.length ? "Chapter complete!" : stops.length > 1 ? stops.length + " stops cleared!" : "Stop cleared!", el("road-title")); if (result.chapters.length) { J.play("win"); J.burst(el("road-title"), {big: true, count: 18, size: 12}); }
         J.fly(stops[stops.length - 1] || el("road-title"), el("road-treats"), {count: Math.min(10, 2 + stops.length * 2), onDone: () => J.countUp(treatsN, shown, result.total, 800)}); }, at);
