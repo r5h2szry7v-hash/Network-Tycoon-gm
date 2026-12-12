@@ -1017,7 +1017,7 @@ test("Match Garden: the level card is readable in dark mode", async () => {
 });
 
 // Home: after playing a game, the home page offers a Continue card for that game. The intro still plays once per fresh
-// launch of the site or app, even for returning players, and not again on reloads in the same visit.
+// launch of the site or app (30+ minutes since it last played), even for returning players and with Reduce Motion.
 test("Home: a returning player gets a Welcome back card for the last game played", async () => {
   const {context, page, errors} = await open("/tangle/");
   try {
@@ -1037,8 +1037,21 @@ test("Home: a returning player gets a Welcome back card for the last game played
     await page.goto(base + "/", {waitUntil: "load"});
     assert.equal(await page.isVisible("#portfolio-splash"), true, "the intro plays on every fresh launch, returning players too (Gary, Dec 12)");
     await page.reload({waitUntil: "load"});
-    assert.equal(await page.isHidden("#portfolio-splash"), true, "but only once per visit");
+    assert.equal(await page.isHidden("#portfolio-splash"), true, "but not again within 30 minutes");
+    // Back from 30+ minutes in the background (an iPhone home-screen app resuming), it plays again.
+    await page.evaluate(() => { let hidden = true; Object.defineProperty(document, "hidden", {configurable: true, get: () => hidden}); document.dispatchEvent(new Event("visibilitychange"));
+      const now = Date.now; Date.now = () => now() + 31 * 60000; hidden = false; document.dispatchEvent(new Event("visibilitychange")); });
+    assert.equal(await page.isVisible("#portfolio-splash"), true, "it plays again when the app comes back after a long break");
   } finally { await fresh.close(); }
+  // With Reduce Motion the intro still shows, as a still picture, and clears itself.
+  const calm = await browser.newContext({viewport: {width: 390, height: 844}, serviceWorkers: "block", reducedMotion: "reduce"});
+  try {
+    await calm.route(/^https:\/\//, r => r.abort());
+    const page = await calm.newPage();
+    await page.goto(base + "/", {waitUntil: "load"});
+    assert.equal(await page.getAttribute("#portfolio-splash", "class"), "splash-overlay bi bi-calm");
+    await page.waitForSelector("#portfolio-splash", {state: "hidden", timeout: 5000});
+  } finally { await calm.close(); }
 });
 
 // Brand intro: ?intro replays the cookie intro. A glowing fuse burns from chip to chip (SMIL started from the intro
