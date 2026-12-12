@@ -127,7 +127,7 @@ html:not(.dark-mode) body{background:radial-gradient(ellipse 80% 40% at 50% 0%,#
 .face.back{background:linear-gradient(180deg,#ffffff59 0,#ffffff1a 34%,transparent 35%),radial-gradient(120% 90% at 30% 15%,#ffffff40,transparent 45%),repeating-linear-gradient(45deg,#ffffff0a 0 3px,transparent 3px 7px),linear-gradient(160deg,var(--cardback-a),var(--cardback-b))}
 .face.front{border:2.5px solid #2a1a5c55;box-shadow:inset 0 2px 0 #fff,inset 0 -6px 0 #7a5fae1f,0 5px 0 #cbbbe6,0 9px 14px #3b235f2a}
 .card.matched .face.front{border-color:#1f8a5a88;box-shadow:inset 0 2px 0 #fff,inset 0 -6px 0 #2fbf7a2a,0 5px 0 #8fd9b5,0 0 0 3px #fff,0 0 22px #4fdc9a88}
-.card:not(.matched):not(.wildflower):hover .card-inner{transform:translateY(-3px)}
+@media(hover:hover){.card:not(.matched):not(.flipped):not(.wildflower):hover .card-inner{transform:translateY(-3px)}}
 .card.flipped:not(.matched) .face.front{box-shadow:inset 0 2px 0 #fff,inset 0 -6px 0 #7a5fae1f,0 5px 0 #cbbbe6,0 0 0 3px #ffd54a,0 0 18px #ffc53180}
 .hud .hudbox{position:relative;border:2.5px solid #00000026;border-radius:16px;background:linear-gradient(180deg,#fff 0 42%,var(--chip-b) 43%);box-shadow:inset 0 -4px 0 var(--chip-e),0 4px 0 #0000001a;--chip-b:#e4f3ff;--chip-e:#9ccaf2}
 .hud .hudbox:nth-child(2){--chip-b:#ffe6f3;--chip-e:#f4a3cb}.hud .hudbox:nth-child(3){--chip-b:#fff3c8;--chip-e:#f2cf68}
