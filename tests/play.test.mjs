@@ -1398,7 +1398,7 @@ test("Juice: Match praise for pairs in a row, a bouncy town tap and one sound sw
   const {context, page, errors} = await open("/match/", {matchGarden: JSON.stringify({completed: 0})});
   try {
     await page.evaluate(() => startGame(false));
-    await page.waitForFunction(() => window.NTJuice && deck.length && roundActive, null, {timeout: 8000});
+    await page.waitForFunction(() => window.NTJuice && document.querySelector("#board .card"), null, {timeout: 8000});
     const pairs = await page.evaluate(() => { const m = {}; for (const d of deck) if (!d.wildflower) (m[d.value] ||= []).push(d.id); return Object.values(m).filter(a => a.length === 2).slice(0, 2); });
     for (const pair of pairs) { for (const id of pair) await page.click(`#board .card[data-id="${id}"]`); await page.waitForTimeout(120); }
     await page.waitForSelector(".nt-juice-praise", {timeout: 2000});
