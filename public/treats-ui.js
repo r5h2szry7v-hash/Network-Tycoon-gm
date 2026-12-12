@@ -102,6 +102,7 @@ export function tryAgain() {
     strip.innerHTML = `<img class="nt-oops-pup" src="${src}" width="800" height="800" alt="${name}, cheering you on"><span>${OOPS_LINES[Math.floor(Math.random() * OOPS_LINES.length)]}</span>`;
     card.prepend(strip);
     dress(strip);
+    setTimeout(() => window.NTJuice?.soothe(panel(card)), 280); // a soft blue glow, never red
     return true;
   };
   if (place()) return;

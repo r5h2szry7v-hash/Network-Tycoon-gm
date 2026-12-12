@@ -9,3 +9,9 @@
 .nt-candy:is(#nt-candy,.nt-candy).pink{--c1:#ffa3d0;--c2:#ff5aa5;--edge:#c22f73;--ink:#fff;text-shadow:0 2px 0 #8c1d50}
 html.dark-mode .nt-candy:is(#nt-candy,.nt-candy){border-color:#000a;box-shadow:inset 0 2px 0 #fff7,inset 0 -5px 0 var(--edge),0 5px 0 #0006,0 8px 16px #0006}
 .nt-candy[hidden]{display:none!important}
+
+/* "Tap me": the main (green) candy button sends a light sweep across itself every few seconds while it waits. Paint only, no layout; still with reduced motion. */
+.nt-candy:is(#nt-candy,.nt-candy).green{background:linear-gradient(105deg,#fff0 38%,#ffffffc4 50%,#fff0 62%) 110% 0/260% 100% no-repeat,linear-gradient(180deg,var(--c1),var(--c2));animation:nt-shine 4.2s ease-in-out 1.6s infinite}
+@keyframes nt-shine{0%,72%{background-position:110% 0,0 0}100%{background-position:-10% 0,0 0}}
+html[data-portfolio-motion=reduce] .nt-candy.green{animation:none}
+@media (prefers-reduced-motion:reduce){html:not([data-portfolio-motion=full]) .nt-candy.green{animation:none}}
