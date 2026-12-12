@@ -24,9 +24,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The 41 tests are independent, so six machines each run every sixth one side by side (QA_SHARD in
+  # run_all.sh): about 10 to 12 minutes instead of about 38 run one after another.
   road-depot:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    name: road-depot (${{ matrix.shard }}/6)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,11 +54,13 @@ jobs:
         run: python3 scripts/build_site.py --channel preview --release "${{ github.event.pull_request.head.sha || github.sha }}"
       - name: Road + Depot regression (run_all.sh)
         run: bash tools/tycoon-road-depot/qa/run_all.sh
+        env:
+          QA_SHARD: ${{ matrix.shard }}/6
       - name: Keep logs and screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: tycoon-qa
+          name: tycoon-qa-${{ matrix.shard }}
           path: |
             .qa-work/logs/
             .qa-work/shots/
