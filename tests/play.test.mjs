@@ -1497,10 +1497,10 @@ test("Juice: the glow kit lights a card without errors, and stays still with red
   try {
     await page.evaluate(() => startGame(false));
     await page.waitForTimeout(600);
-    const lit = await page.evaluate(async () => { const J = window.NTJuice, card = document.querySelector(".card"); for (const k of ["sparkle", "ring", "glint", "glow", "spotlight"]) J[k](card); await new Promise(r => setTimeout(r, 300)); const cv = document.querySelector(".nt-juice-canvas"); return !!cv && cv.width > 0; });
+    const lit = await page.evaluate(async () => { const J = window.NTJuice, card = document.querySelector(".card"); for (const k of ["sparkle", "ring", "glint", "glow", "spotlight", "soothe"]) J[k](card); await new Promise(r => setTimeout(r, 300)); const cv = document.querySelector(".nt-juice-canvas"); return !!cv && cv.width > 0; });
     assert.ok(lit, "the light canvas drew");
     await page.evaluate(() => document.documentElement.dataset.portfolioMotion = "reduce");
-    await page.evaluate(() => { const J = window.NTJuice, card = document.querySelectorAll(".card")[1]; J.sparkle(card); J.ring(card); J.glint(card); J.glow(card); J.spotlight(card); });
+    await page.evaluate(() => { const J = window.NTJuice, card = document.querySelectorAll(".card")[1]; J.sparkle(card); J.ring(card); J.glint(card); J.glow(card); J.spotlight(card); J.soothe(card); });
     await page.waitForTimeout(300);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }

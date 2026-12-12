@@ -121,6 +121,8 @@ async def main():
                 pages = {}
                 page = await ctx.new_page(); logs = []; watch(page, logs)
                 await page.route(re.compile(r'.*/tycoon/js/app(\.v-[0-9a-f]+)?\.js(\?.*)?$'), patch)
+                # The feel kit's light layer (public/juice.js) is a fading overlay, not card text: keep it out of the contrast read.
+                await page.add_init_script("document.addEventListener('DOMContentLoaded',()=>{const st=document.createElement('style');st.textContent='.nt-juice-canvas{display:none!important}';document.head.append(st)})")
                 await page.add_init_script("window.__routeViewDay=0.4;if(!sessionStorage.getItem('q')){sessionStorage.setItem('q',1);localStorage.setItem(%s,%s);localStorage.setItem('network-tycoon-route-view-v1',JSON.stringify({speed:'relaxed',hintSeen:true}));localStorage.setItem(%s,%s)}" % (json.dumps(KEY), json.dumps(saves[save]), json.dumps(PREF), json.dumps(json.dumps({'darkMode': MODE == 'dark'}))))
                 await page.goto(BASE + '/tycoon/', wait_until='load'); await page.wait_for_timeout(1400)
                 await page.evaluate("()=>document.getElementById('resume-game').click()"); await page.wait_for_timeout(1200)

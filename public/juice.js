@@ -54,11 +54,14 @@
     if (p.kind === "rays" || p.kind === "halo") { const b = box(p.el); if (!b.w) return c.restore(); around(c, b);
       if (p.kind === "rays") { const R = Math.hypot(innerWidth, innerHeight) * .8, n = 14, rot = p.age * .32, g = c.createRadialGradient(b.cx, b.cy, Math.min(b.w, b.h) * .25, b.cx, b.cy, R); g.addColorStop(0, `hsl(${p.hue} 100% 72% / ${.5 * a})`); g.addColorStop(.45, `hsl(${p.hue} 100% 62% / ${.16 * a})`); g.addColorStop(1, `hsl(${p.hue} 100% 60% / 0)`); c.fillStyle = g; c.beginPath(); for (let i = 0; i < n; i++) { const a0 = rot + i / n * TAU; c.moveTo(b.cx, b.cy); c.arc(b.cx, b.cy, R, a0, a0 + TAU / n * .4); c.closePath(); } c.fill(); }
       c.shadowColor = `hsl(${p.hue} 100% 66% / ${.85 * a})`; c.shadowBlur = p.blur || 34; c.fillStyle = `hsl(${p.hue} 100% 70% / ${.5 * a})`; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, b.rad); c.fill(); c.fill(); }
+    else if (p.kind === "vignette") { const b = box(p.el); if (!b.w) return c.restore(); around(c, b); const R = Math.hypot(innerWidth, innerHeight) / 2, g = c.createRadialGradient(b.cx, b.cy, Math.max(b.w, b.h) * .55, b.cx, b.cy, R * 1.15);
+      c.globalCompositeOperation = "source-over"; g.addColorStop(0, "#0000"); g.addColorStop(1, `rgb(12 6 30 / ${.42 * a})`); c.fillStyle = g; c.fillRect(0, 0, innerWidth, innerHeight);
+      c.globalCompositeOperation = "lighter"; const w = c.createRadialGradient(b.cx, b.cy, 0, b.cx, b.cy, R); w.addColorStop(0, `hsl(${p.hue} 100% 70% / ${.22 * a})`); w.addColorStop(1, `hsl(${p.hue} 100% 60% / 0)`); c.fillStyle = w; c.fillRect(0, 0, innerWidth, innerHeight); }
     else if (p.kind === "glint") { const b = box(p.el); if (!b.w) return c.restore(); c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, b.rad); c.clip(); const e = 1 - Math.pow(1 - k, 2), w = Math.max(30, b.w * .28), x = b.x - w * 2 + (b.w + w * 4) * e, g = c.createLinearGradient(x - w, 0, x + w, 0); g.addColorStop(0, "#fff0"); g.addColorStop(.5, `rgb(255 255 255 / ${.55 * Math.sin(k * Math.PI)})`); g.addColorStop(1, "#fff0"); c.fillStyle = g; c.transform(1, 0, -.35, 1, b.cy * .35, 0); c.fillRect(b.x - w * 3, b.y, b.w + w * 6, b.h); }
     else if (p.kind === "ring") { const e = 1 - Math.pow(1 - k, 3), r = p.r0 + (p.r - p.r0) * e; c.lineWidth = 2 + 7 * (1 - k); c.strokeStyle = `hsl(${p.hue} 100% 78% / ${1 - k})`; c.shadowColor = `hsl(${p.hue} 100% 60%)`; c.shadowBlur = 16; c.beginPath(); c.arc(p.x, p.y, r, 0, TAU); c.stroke(); }
     else { const t = Math.sin(k * Math.PI), r = p.r * t; c.translate(p.x, p.y); c.rotate(p.rot + p.age * .8); const g = c.createRadialGradient(0, 0, 0, 0, 0, r * 1.7); g.addColorStop(0, "#fffef6"); g.addColorStop(.25, `hsl(${p.hue} 100% 75% / .8)`); g.addColorStop(1, `hsl(${p.hue} 100% 60% / 0)`); c.fillStyle = g; c.fillRect(-r * 1.7, -r * 1.7, r * 3.4, r * 3.4); c.fillStyle = "#fffdf0"; for (const [l, q] of [[r * 2.3, 0], [r * 1.5, Math.PI / 2]]) { c.rotate(q); c.beginPath(); c.moveTo(0, -l); c.lineTo(r * .13, 0); c.lineTo(0, l); c.lineTo(-r * .13, 0); c.fill(); } }
     c.restore(); };
-  const FX = ["rays", "halo", "glint", "ring", "twinkle"];
+  const FX = ["rays", "halo", "glint", "ring", "twinkle", "vignette"];
   const draw = p => { if (FX.includes(p.kind)) return fx(p); const c = cx, a = Math.max(0, Math.min(1, p.life / p.fade)); c.save(); c.globalAlpha = a; c.translate(p.x, p.y); c.rotate(p.rot); c.scale(p.s, p.s);
     if (p.kind === "star") star(c, p.r, p.hue); else if (p.kind === "bone") bone(c, p.r);
     else if (p.kind === "confetti") { c.fillStyle = p.color; c.beginPath(); c.roundRect(-p.r, -p.r * .45, p.r * 2, p.r * .9 * Math.abs(Math.cos(p.flip)), p.r * .3); c.fill(); }
@@ -104,12 +107,14 @@
   const glint = (el, opt = {}) => { if (!el?.getBoundingClientRect || reduced()) return; add({...at(el), kind: "glint", ttl: opt.ttl ?? .75, delay: opt.delay ?? 0}); run(); };
   // A soft halo of light around an element that swells and fades, with a ring and a few twinkles: "this just shone".
   const glow = (el, opt = {}) => { if (!el?.getBoundingClientRect) return; add({...at(el, {hue: opt.hue ?? 46}), kind: "halo", blur: opt.small ? 18 : 30, ttl: reduced() ? .5 : opt.ttl ?? .8}); if (!opt.small) { ring(el, {hue: opt.hue}); sparkle(el, {count: 4, hue: opt.hue, over: .3}); } run(); };
+  // A miss: a soft blue halo breathes around the try-again card and a few cool twinkles drift by. Gentle, never red.
+  const soothe = (el, opt = {}) => { if (!el?.getBoundingClientRect) return; add({...at(el, {hue: opt.hue ?? 205}), kind: "halo", blur: 26, ttl: reduced() ? .6 : 1.5}); sparkle(el, {count: 6, size: 8, hue: opt.hue ?? 205, over: 1.1}); run(); };
   // The win moment: light rays turn behind the card, a golden halo rims it, a light sweep crosses it, the earned
-  // stars and the main button twinkle, then a shower of sparkles. Plays once per card.
-  const spotlighted = new WeakSet();
-  const spotlight = (el, opt = {}) => { if (!el?.getBoundingClientRect || spotlighted.has(el)) return; spotlighted.add(el); const hue = opt.hue ?? 46;
+  // stars and the main button twinkle, then a shower of sparkles. Plays at most once every 3 s per card.
+  const spotlighted = new WeakMap(); // card -> time lit, so a reused dialog can shine again later
+  const spotlight = (el, opt = {}) => { if (!el?.getBoundingClientRect || performance.now() - (spotlighted.get(el) ?? -1e9) < 3000) return; spotlighted.set(el, performance.now()); const hue = opt.hue ?? 46;
     if (reduced()) { add({...at(el, {hue}), kind: "halo", ttl: 1.2}); run(); return; }
-    add({...at(el, {hue}), kind: "rays", ttl: opt.ttl ?? 3.2}); add({...at(el, {hue}), kind: "halo", ttl: 1.6, delay: .1}); ring(el, {hue, ttl: .8}); glint(el, {delay: .45, ttl: .9});
+    add({...at(el, {hue}), kind: "vignette", ttl: (opt.ttl ?? 3.2) + .4}); add({...at(el, {hue}), kind: "rays", ttl: opt.ttl ?? 3.2}); add({...at(el, {hue}), kind: "halo", ttl: 1.6, delay: .1}); ring(el, {hue, ttl: .8}); glint(el, {delay: .45, ttl: .9});
     if (opt.sound !== false) setTimeout(() => play("shine"), 380);
     setTimeout(() => { if (!el.isConnected) return; sparkle(el, {count: 16, size: 11, over: 1.6}); el.querySelectorAll(".nt-win-treats,.earned,.nt-candy.green,[class*=star].on,.primary").forEach((n, i) => { glint(n, {delay: .2 + i * .12}); sparkle(n, {count: 3, size: 8, over: .4}); }); }, 500); run(); };
 
@@ -144,5 +149,5 @@
     if (CHEER.includes(k)) setTimeout(() => { if (api.autoSound !== false) play("win"); burst({x: innerWidth / 2, y: innerHeight * .4}, {big: true, count: 16, size: 11}); }, 260);
     else if (k === "level_fail" && api.autoSound !== false) play("miss"); });
 
-  window.NTJuice = {burst, fly, press, hop, shake, popIn, countUp, praise, play, sparkle, ring, glint, glow, spotlight, sound: {on: soundOn, set: setSound}, reduced, auto: true, autoSound: true};
+  window.NTJuice = {burst, fly, press, hop, shake, popIn, countUp, praise, play, sparkle, ring, glint, glow, spotlight, soothe, sound: {on: soundOn, set: setSound}, reduced, auto: true, autoSound: true};
 })();
