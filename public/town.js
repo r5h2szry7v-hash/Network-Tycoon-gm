@@ -4,6 +4,7 @@
 // and the painted key art on each building's sign; real links sit over each building for taps and keyboards.
 // Progress is read on this device only (nt-visits-<game> from analytics.js, cleared levels from nt-treats).
 
+import {roadState} from "./road.js";
 const GAMES = {
   tycoon: {name: "Network Tycoon", short: "Tycoon", href: "/tycoon/", art: "/images/key-art/tycoon.webp", wall: ["#c9744f", "#9a4f35"], roof: ["#4b5d7a", "#2f3c55"], w: 150, h: 230, d: 60, kind: "tower", save: "networkTycoon"},
   flow: {name: "Great Flow", short: "Flow", href: "/flow/", art: "/flow/assets/intro-garden-v2.webp", wall: ["#e9dcc2", "#bfae8c"], roof: ["#3f8f8a", "#22615e"], w: 170, h: 130, d: 56, kind: "tank", save: "greatFlowExpedition"},
@@ -279,6 +280,27 @@ function pups(c, L, imgs, night) {
   c.save(); c.filter = "blur(5px)"; c.fillStyle = night ? "#0008" : "#2a1a0a44"; c.beginPath(); c.ellipse(cx, gy, size * .95, size * .13, 0, 0, 7); c.fill(); c.restore();
   for (const [key, off] of [["mack", -.5], ["pooch", .5]]) { const im = imgs[key]; if (im?.complete && im.naturalWidth) { if (night) c.filter = "brightness(.82) saturate(.9)"; const x = cx + off * size * .95 - size / 2, y = gy - size * .97; c.drawImage(im, x, y, size, size); if (dressing && imgs["wear-" + key]) dressing.drawWorn(c, key + "-wave", x, y, size, imgs["wear-" + key]); c.filter = "none"; } }
 }
+// The road (public/road.js) in town: which buildings have a stop up next (a bobbing flag on the door) and which have
+// cleared their stop in the current chapter (a glowing network wire from the roof to the Tycoon tower).
+function townRoad() { try { const ch = roadState().current; return {open: ch.open.map(s => s.game), wired: ch.stops.filter(s => s.done && s.game !== "tycoon").map(s => s.game)}; } catch { return {open: [], wired: []}; } }
+// A roof-top anchor for a building in layout units.
+function roofTop(L, id) { const spot = L.spots.find(s => s[0] === id); if (!spot) return null; const [, x, y, sc] = spot, g = GAMES[id]; return [x + (g.w + g.d * OX) * sc / 2, y - g.h * sc * (id === "tycoon" ? 1.08 : 1.15)]; }
+// Draws the network wires: a soft sagging cable from each wired building to the Tycoon tower, glowing gold, with bright
+// pulses running toward the tower (still when motion is reduced, so `now` is 0).
+function drawWires(c, L, wired, now, night) {
+  const hub = roofTop(L, "tycoon"); if (!hub || !wired.length) return;
+  c.save(); c.lineCap = "round";
+  for (const [i, id] of wired.entries()) {
+    const a = roofTop(L, id); if (!a) continue; const dx = a[0] - hub[0], mx = (a[0] + hub[0]) / 2 + (dx < 0 ? -1 : 1) * Math.max(0, 150 - Math.abs(dx)) * 1.3, my = Math.min(a[1], hub[1]) - 40 - Math.abs(a[0] - hub[0]) * .08;
+    const path = () => { c.beginPath(); c.moveTo(a[0], a[1]); c.quadraticCurveTo(mx, my, hub[0], hub[1]); };
+    path(); c.strokeStyle = night ? "#ffcf4d66" : "#ffb32a55"; c.lineWidth = 9; c.stroke();
+    path(); c.strokeStyle = night ? "#ffe28a" : "#ffd04a"; c.lineWidth = 3.2; c.stroke();
+    path(); c.strokeStyle = "#fffbe6"; c.lineWidth = 1.1; c.stroke();
+    for (const [x, y] of [a, hub]) { c.beginPath(); c.arc(x, y, 5, 0, 7); c.fillStyle = "#fff4c2"; c.fill(); c.lineWidth = 2; c.strokeStyle = "#b8791a"; c.stroke(); }
+    if (now) { c.globalCompositeOperation = "lighter"; for (let k = 0; k < 2; k++) { const t = (now / 1700 + i * .37 + k * .5) % 1, u = 1 - t, px = u * u * a[0] + 2 * u * t * mx + t * t * hub[0], py = u * u * a[1] + 2 * u * t * my + t * t * hub[1], g = c.createRadialGradient(px, py, 0, px, py, 14); g.addColorStop(0, "#fffbe8"); g.addColorStop(.4, "#ffd257cc"); g.addColorStop(1, "#ffd25700"); c.fillStyle = g; c.fillRect(px - 14, py - 14, 28, 28); } c.globalCompositeOperation = "source-over"; }
+  }
+  c.restore();
+}
 // Mack and Pooch's closet (public/closet.js), loaded only when it is open: what each pup wears in town.
 let dressing = null;
 
@@ -296,14 +318,15 @@ export function mountTown(root) {
   let pending = 0;
   const schedule = () => { cancelAnimationFrame(pending); pending = requestAnimationFrame(() => build()); };
   // Builds the links for the current layout, sized in percent so they track the canvas.
-  const links = (L, tiers) => {
+  const links = (L, tiers, road) => {
     stage.querySelectorAll(".town-door").forEach(a => a.remove());
     for (const [id, x, y, sc] of L.spots) {
       const g = GAMES[id], w = g.w * sc + g.d * sc * OX, h = g.h * sc + 70 * sc, below = 30 * sc, a = document.createElement("a");
       a.className = "town-door" + (tiers[id] ? "" : " is-new"); a.href = g.href; a.dataset.game = id;
-      a.setAttribute("aria-label", (g.name.includes(g.short) ? g.name : g.short + ", " + g.name) + ", " + TIER_TEXT[tiers[id]]); // the name starts with what the sign shows
+      a.setAttribute("aria-label", (g.name.includes(g.short) ? g.name : g.short + ", " + g.name) + ", " + TIER_TEXT[tiers[id]] + (road.open.includes(id) ? ", a road stop is up next here" : "")); // the name starts with what the sign shows
       Object.assign(a.style, {left: (x / L.W * 100) + "%", top: ((y - h) / L.H * 100) + "%", width: (w / L.W * 100) + "%", height: (Math.min(h + below, L.H - y + h) / L.H * 100) + "%"});
-      a.innerHTML = `<span class="town-name">${g.short}<i class="town-pips" aria-hidden="true">${[1, 2, 3].map(n => `<b class="${tiers[id] >= n ? "on" : ""}"></b>`).join("")}</i></span>`;
+      if (road.open.includes(id)) a.insertAdjacentHTML("beforeend", '<span class="town-stop-flag" aria-hidden="true">!</span>');
+      a.innerHTML += `<span class="town-name">${g.short}<i class="town-pips" aria-hidden="true">${[1, 2, 3].map(n => `<b class="${tiers[id] >= n ? "on" : ""}"></b>`).join("")}</i></span>`;
       a.addEventListener("click", e => tapDoor(e, a, id));
       stage.append(a);
     }
@@ -336,7 +359,7 @@ export function mountTown(root) {
     stage.style.aspectRatio = L.W + " / " + L.H; stage.dataset.layout = L === LAYOUTS.tall ? "tall" : "wide";
     canvas.width = Math.round(L.W * scale); canvas.height = Math.round(L.H * scale);
     built = {...renderStatic(L, tiers, night, scale, imgs), L, scale, night, tiers};
-    const key = (L === LAYOUTS.tall) + JSON.stringify(tiers); if (key !== layoutKey) { layoutKey = key; links(L, tiers); }
+    const road = townRoad(), key = (L === LAYOUTS.tall) + JSON.stringify(tiers) + JSON.stringify(road); built.road = road; if (key !== layoutKey) { layoutKey = key; links(L, tiers, road); }
     frame(performance.now(), true);
   };
   // One frame: the static town, then pulsing light blooms and fireflies (still frames when motion is reduced).
@@ -349,6 +372,7 @@ export function mountTown(root) {
     for (const [x, y, r, col, a, seed] of glows) { const p = a * (moving ? .85 + .15 * Math.sin(t * 2 + seed) : 1), g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col + Math.round(p * 255).toString(16).padStart(2, "0")); g.addColorStop(1, col + "00"); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
     if (night || moving) for (let i = 0; i < 14; i++) { const fx = (i * 97 % L.W) + Math.sin(t * .7 + i) * 18, fy = L.horizon + 70 + (i * 53 % (L.H - L.horizon - 90)) + Math.cos(t * .9 + i * 2) * 10, fa = (night ? .8 : .35) * (.5 + .5 * Math.sin(t * 3 + i * 1.7)); const g = c.createRadialGradient(fx, fy, 0, fx, fy, 7); g.addColorStop(0, "#fff6a8" + Math.round(fa * 255).toString(16).padStart(2, "0")); g.addColorStop(1, "#fff6a800"); c.fillStyle = g; c.fillRect(fx - 7, fy - 7, 14, 14); }
     c.globalCompositeOperation = "source-over";
+    drawWires(c, L, built.road.wired, moving ? now : 0, night);
     if (pop) drawPop(now, L, night);
     if ((moving || pop) && visible) raf = requestAnimationFrame(frame);
   };

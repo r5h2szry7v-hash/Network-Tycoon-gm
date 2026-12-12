@@ -1433,3 +1433,32 @@ test("Juice: every game cheers a win, keeps its own sounds, and has a candy butt
   }
   assert.deepEqual(bad, []);
 });
+
+// New look, phase 3: the road. A new player gets one clear first stop; cleared stops pay Treats once, turn gold, and
+// wire their building to the Tycoon tower; every stop is a link straight into its game.
+test("Road: chapter 1 stops pay once, show the next stops and link to every game", async () => {
+  const wallet = JSON.stringify({v: 1, total: 40, spent: 0, cleared: {"match:1": 1, "flow:1": 1, "flow:2": 1}, day: {date: "", repeat: 0}, imported: {tangle: 1}});
+  const {context, page, errors} = await open("/", {"nt-treats": wallet});
+  try {
+    await page.waitForSelector("#road:not([hidden])");
+    assert.equal(await page.$$eval(".road-stop", els => els.length), 8);
+    assert.deepEqual(await page.$$eval(".road-stop.done a", els => els.map(a => a.getAttribute("href"))), ["/match/", "/flow/"]);
+    assert.equal(await page.$$eval(".road-stop.open", els => els.length), 3);
+    assert.equal(await page.getAttribute("#road-go", "href"), "/paws/");
+    const paid = await page.evaluate(() => [JSON.parse(localStorage.getItem("nt-treats")).total, JSON.parse(localStorage.getItem("nt-road")).paid]);
+    assert.deepEqual(paid, [70, {"1-1": 1, "1-2": 1}]);
+    // The reload puts the 40-Treat wallet back (the test's start-up script runs again) but keeps nt-road: no second payout.
+    await page.reload(); await page.waitForSelector("#road:not([hidden])");
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).total), 40);
+    await page.locator("#town").scrollIntoViewIfNeeded();
+    await page.locator("#town.is-ready .town-door").first().waitFor({timeout: 8000});
+    assert.deepEqual((await page.$$eval(".town-door:has(.town-stop-flag)", els => els.map(a => a.dataset.game))).sort(), ["paws", "rescue", "tangle"]);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+  const fresh = await open("/");
+  try {
+    await fresh.page.waitForSelector("#road:not([hidden])");
+    assert.match(await fresh.page.textContent("#road-status"), /^Start here: Clear a Match Garden level/);
+    assert.equal(await fresh.page.getAttribute("#road-go", "href"), "/match/");
+  } finally { await fresh.context.close(); }
+});
