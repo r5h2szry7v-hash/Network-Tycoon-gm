@@ -1,7 +1,7 @@
 {
   "/index.html": {
-    "total": 72,
-    "first": 36
+    "total": 82,
+    "first": 41
   },
   "/daily/index.html": 45,
   "/tycoon/index.html": {
@@ -13,6 +13,6 @@
   "/paws/index.html": 119,
   "/starlight/index.html": 152,
   "/rescue/index.html": 96,
-  "/match/index.html": 88,
+  "/match/index.html": 97,
   "/tangle/index.html": 146
 }
