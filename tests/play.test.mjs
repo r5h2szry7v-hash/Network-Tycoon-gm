@@ -1378,7 +1378,7 @@ test("Every page keeps its top bar clear of the iPhone Dynamic Island", async ()
 // settings dialogs, and Mack and Pooch's closet from the home page.
 test("Pop-up screens stay clear of the iPhone Dynamic Island", async () => {
   const bad = [];
-  for (const [route, ...clicks] of [["/starlight/", "button:has-text('Star Puzzles')"], ["/starlight/", "#mapOpen"], ["/starlight/", "#settingsOpen"], ["/", "button:has-text('Dress up Mack and Pooch')"]]) {
+  for (const [route, ...clicks] of [["/starlight/", "button:has-text('Star Puzzles')"], ["/starlight/", "#mapOpen"], ["/starlight/", "#settingsOpen"], ["/", "#town-closet"]]) {
     const {context, page} = await open(route, {}, {isMobile: true, hasTouch: true, insets: {top: 59, bottom: 34}});
     try {
       for (const sel of clicks) { await page.locator(sel).filter({visible: true}).first().click(); await page.waitForTimeout(900); }
