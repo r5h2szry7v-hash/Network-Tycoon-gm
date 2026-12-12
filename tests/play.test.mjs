@@ -1462,3 +1462,13 @@ test("Road: chapter 1 stops pay once, show the next stops and link to every game
     assert.equal(await fresh.page.getAttribute("#road-go", "href"), "/match/");
   } finally { await fresh.context.close(); }
 });
+
+// Starlight: the candy class on Next shape once overrode its display:none, so the button sat on the board before a
+// shape was traced. It stays hidden until the shape is done.
+test("Starlight: Next shape stays hidden until the shape is traced", async () => {
+  const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1"});
+  try {
+    assert.equal(await page.isVisible("#nextBtn"), false);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
