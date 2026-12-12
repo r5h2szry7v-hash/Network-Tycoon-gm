@@ -33,7 +33,7 @@ export function payout(wallet, {event, game, params = {}, date, daily = false}) 
     if(!daily)amount+=STAR_BONUS*Math.max(0,Math.min(3,Math.floor(Number(params.newStars))||0));}
   else if(event==="daily_pack"&&params.kind==="solve")amount=PACK_SOLVE+(params.how==="gold"?PACK_GOLD:0);
   else if(event==="daily_pack"&&params.kind==="complete")amount=PACK_COMPLETE;
-  else if(event==="goal_reached"&&game==="tycoon")amount=TYCOON_GOAL;
+  else if(event==="goal_reached"&&game==="tycoon"){amount=TYCOON_GOAL;const m=/^chapter_(\d{1,3})$/.exec(String(params.goal));if(m&&+m[1]>0)w.cleared["tycoon:"+m[1]]=1;} // a Story chapter counts as a cleared level for the home road
   else if(event==="goal_reached"&&game==="starlight"&&/^atlas-[1-9]$/.test(String(params.goal)))amount=ATLAS_REGION; // a finished Sky Atlas region (sent once)
   w.total+=amount;return {amount,wallet:w};
 }

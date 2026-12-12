@@ -1188,8 +1188,8 @@ test("Town: the home page town links all eight games and lights the ones played"
     await page.locator("#town.is-ready .town-door").first().waitFor({timeout: 8000});
     const doors = await page.$$eval(".town-door", els => els.map(a => [a.getAttribute("href"), a.getAttribute("aria-label")]));
     assert.equal(doors.length, 8);
-    assert.equal(doors.find(d => d[0] === "/flow/")[1], "Great Flow, lit up");
-    assert.equal(doors.find(d => d[0] === "/tinker/")[1], "Tinker Factory, new to you");
+    assert.match(doors.find(d => d[0] === "/flow/")[1], /^Great Flow, lit up\. Trail stop 3: Clear 2 Great Flow levels\. Done\./);
+    assert.match(doors.find(d => d[0] === "/tinker/")[1], /^Tinker Factory, new to you\. Trail stop 5/);
     assert.match(await page.textContent(".town-note"), /1 of 8 buildings lit/);
     assert.ok(await page.$eval("#town canvas", c => c.width > 300 && c.getContext("2d").getImageData(c.width / 2, c.height / 2, 1, 1).data[3] === 255));
     assert.deepEqual(errors, []);
@@ -1434,32 +1434,37 @@ test("Juice: every game cheers a win, keeps its own sounds, and has a candy butt
   assert.deepEqual(bad, []);
 });
 
-// New look, phase 3: the road. A new player gets one clear first stop; cleared stops pay Treats once, turn gold, and
-// wire their building to the Tycoon tower; every stop is a link straight into its game.
-test("Road: chapter 1 stops pay once, show the next stops and link to every game", async () => {
-  const wallet = JSON.stringify({v: 1, total: 40, spent: 0, cleared: {"match:1": 1, "flow:1": 1, "flow:2": 1}, day: {date: "", repeat: 0}, imported: {tangle: 1}});
-  const {context, page, errors} = await open("/", {"nt-treats": wallet});
+// The road on the town map (new look, phase 3, storybook trail Dec 2026). A new player gets one clear first stop;
+// cleared stops pay Treats once (payouts saved under the first chapter order still count), Mack and Pooch walk the
+// trail to the first stop not yet done, each house wears its stop badge, and every house links to its game.
+test("Road: chapter stops on the town map pay once, walk the pups on and badge every house", async () => {
+  const wallet = JSON.stringify({v: 1, total: 40, spent: 0, cleared: {"starlight:1": 1, "paws:1": 1, "flow:1": 1, "flow:2": 1, "match:1": 1}, day: {date: "", repeat: 0}, imported: {tangle: 1}});
+  // Saved by the first version of the road, when stop 1 was Match Garden: it stays paid.
+  const {context, page, errors} = await open("/", {"nt-treats": wallet, "nt-road": JSON.stringify({paid: {"1-1": 1}})});
   try {
     await page.waitForSelector("#road:not([hidden])");
-    assert.equal(await page.$$eval(".road-stop", els => els.length), 8);
-    assert.deepEqual(await page.$$eval(".road-stop.done a", els => els.map(a => a.getAttribute("href"))), ["/match/", "/flow/"]);
-    assert.equal(await page.$$eval(".road-stop.open", els => els.length), 3);
-    assert.equal(await page.getAttribute("#road-go", "href"), "/paws/");
+    assert.equal(await page.getAttribute("#road-go", "href"), "/tinker/");
+    assert.match(await page.textContent("#road-status"), /^4 of 8 stops done\. Next: Solve a Tinker Factory puzzle/);
     const paid = await page.evaluate(() => [JSON.parse(localStorage.getItem("nt-treats")).total, JSON.parse(localStorage.getItem("nt-road")).paid]);
-    assert.deepEqual(paid, [70, {"1-1": 1, "1-2": 1}]);
-    // The reload puts the 40-Treat wallet back (the test's start-up script runs again) but keeps nt-road: no second payout.
-    await page.reload(); await page.waitForSelector("#road:not([hidden])");
-    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).total), 40);
+    assert.deepEqual(paid, [85, {"1-match": 1, "1-starlight": 1, "1-paws": 1, "1-flow": 1}]);
     await page.locator("#town").scrollIntoViewIfNeeded();
     await page.locator("#town.is-ready .town-door").first().waitFor({timeout: 8000});
-    assert.deepEqual((await page.$$eval(".town-door:has(.town-stop-flag)", els => els.map(a => a.dataset.game))).sort(), ["paws", "rescue", "tangle"]);
+    // The pups walk past the four cleared houses; once there, the badges show it and the walk is saved.
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("nt-road")).at === "1-4", null, {timeout: 15000});
+    const badges = await page.$$eval(".town-door", els => Object.fromEntries(els.map(a => [a.dataset.game, a.dataset.stop])));
+    assert.deepEqual(badges, {starlight: "done", paws: "done", flow: "done", match: "done", tinker: "next", rescue: "open", tangle: "open", tycoon: "later"});
+    assert.match(await page.getAttribute('.town-door[data-game="tinker"]', "aria-label"), /Trail stop 5: Solve a Tinker Factory puzzle\. Up next/);
+    await page.waitForFunction(() => document.getElementById("road-treats-n").textContent === "85", null, {timeout: 5000}); // rolled up when they arrive
+    // Settling again pays nothing: each stop pays once.
+    assert.equal(await page.evaluate(() => import("/road.js").then(m => m.settleRoad().treats)), 0);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
   const fresh = await open("/");
   try {
     await fresh.page.waitForSelector("#road:not([hidden])");
-    assert.match(await fresh.page.textContent("#road-status"), /^Start here: Clear a Match Garden level/);
-    assert.equal(await fresh.page.getAttribute("#road-go", "href"), "/match/");
+    assert.match(await fresh.page.textContent("#road-status"), /First stop: Trace a Starlight shape/);
+    assert.equal(await fresh.page.getAttribute("#road-go", "href"), "/starlight/");
+    assert.equal(await fresh.page.isVisible(".road-stop"), false, "the old chapter tile is gone");
   } finally { await fresh.context.close(); }
 });
 
