@@ -255,6 +255,21 @@ html.dark-mode .board .cell.animal::before{background:radial-gradient(circle,#ff
 #newGameTop{border:2.5px solid #00000030!important;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #0000001c,0 3px 0 #0000001a;transition:transform .08s}#newGameTop:active{transform:translateY(2px)}
 html.dark-mode .stats .stat{background:linear-gradient(180deg,#34375a 0 42%,#2a2c44 43%);box-shadow:inset 0 -4px 0 #16172a,0 3px 0 #0006;border-color:#0009}
 html.dark-mode #board .cell.open{border-color:#0007}
+</style><style id="rescue-clear">
+/* Board readability on phones (Gary, Dec 12): a wider board, flat dug-out open tiles, big outlined colour-coded clue numbers, bigger critters, and no repeated hazard icon on every clue. */
+#board .cell.open{background:#fffdf6!important;border-color:#c9b98f!important;box-shadow:inset 0 3px 5px #6b553024!important}
+#board .cell.open:nth-child(odd){background:#fff7e6!important}
+#board .cell.open{font-size:calc(var(--cell-size,52px)*.56);color:#3d4f63;paint-order:stroke fill;-webkit-text-stroke:3px #fff;line-height:1}
+#board .cell.num-1{color:#1f6fe0}#board .cell.num-2{color:#14954b}#board .cell.num-3{color:#e0452f}#board .cell.num-4{color:#7b3fe0}#board .cell.num-5,#board .cell.num-6,#board .cell.num-7,#board .cell.num-8{color:#b31d4a}
+#board .clue-mark{display:none}
+#board .cell.animal:not(.animal-with-clue){font-size:calc(var(--cell-size,52px)*.68)}
+#board .cell.animal-with-clue .animal-emoji{font-size:calc(var(--cell-size,52px)*.42);width:1.2em;height:1.2em;right:1px;bottom:1px}
+#board .cell.marked{font-size:calc(var(--cell-size,52px)*.5)}
+#board .cell.hazard{font-size:calc(var(--cell-size,52px)*.56)}
+.board{--cell-size:calc((min(100vw,500px) - 40px) / var(--cols))}
+@media(max-width:520px){.board-wrap{margin-inline:-14px;width:calc(100% + 28px)}.board{--cell-size:calc((100vw - 24px) / var(--cols));gap:3px;padding:5px}}
+html.dark-mode #board .cell.open{background:#f3ead4!important;border-color:#8c7a52!important}
+html.dark-mode #board .cell.open:nth-child(odd){background:#ece0c4!important}
 </style></head>
 <body>
 <!-- Loading cookie: one copy per game page, kept in step with scripts/cookie-loader.html by scripts/sync-page-includes.py. -->
