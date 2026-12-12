@@ -175,7 +175,31 @@ html.dark-mode .cloud-prompt{border-color:#465b64;background:#1c2d36;color:#e5ed
 <script src="/companion-art.js" defer></script><script src="/update-manager.js" defer></script><style id="town-style">
 /* Mack and Pooch's town (Phase 5): the stage keeps its shape before the canvas draws, and each building is a real link. */
 .town{margin:26px 0 8px}.town-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;margin:0 4px 10px}.town-head h2{margin:0;font:800 clamp(1.25rem,3vw,1.6rem)/1.1 Outfit,system-ui,sans-serif}.town-note{margin:0;font-size:.9rem;opacity:.78}
-/* The town's buttons are the shared candy buttons (juice.css). */.town-actions{display:inline-flex;align-items:center;gap:8px}.town-closet{font-size:1rem}.town-closet[hidden]{display:none}.town-sound{min-width:46px;padding:.5em .7em .6em}.town-sound[aria-pressed=false]{filter:saturate(.25) brightness(.95)}.town-head h2,.dp-banner-copy h2{font-family:'Lilita One',Outfit,system-ui,sans-serif!important;font-weight:400!important;letter-spacing:.01em}#daily-open{margin-top:4px}
+/* The road (public/road.js): a glossy chapter card above the town, stops snaking along a cobbled road in two rows, each a painted badge that opens its game. */
+.road{position:relative;margin:0 0 14px;padding:14px 14px 16px;border:3px solid #ffffffd0;border-radius:26px;background:linear-gradient(180deg,#fff9ec,#ffeccc 60%,#ffe2b4);box-shadow:inset 0 2px 0 #fff,inset 0 -5px 0 #e9b46a,0 10px 26px #8a5a1033}
+html.dark-mode .road{border-color:#ffffff22;background:linear-gradient(180deg,#2d2a40,#241f33);box-shadow:inset 0 2px 0 #ffffff1a,inset 0 -5px 0 #120f1c,0 10px 26px #0008}
+.road-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.road-titles{display:flex;flex-direction:column;min-width:0}
+.road-kicker{font:800 .72rem/1.2 "DM Sans",system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#b0602a}html.dark-mode .road-kicker{color:#ffb978}
+.road-title{font:400 clamp(1.35rem,4.6vw,1.8rem)/1.05 'Lilita One',Outfit,system-ui,sans-serif;color:#3a2410;letter-spacing:.01em}html.dark-mode .road-title{color:#fff1da}
+.road-treats{display:inline-flex;align-items:center;gap:4px;flex:none;padding:6px 12px;border-radius:999px;background:linear-gradient(180deg,#fff4d6,#ffd98a);color:#5a3a06;font:400 1.05rem/1 'Lilita One',system-ui,sans-serif;box-shadow:inset 0 1px 0 #fffc,inset 0 -3px 0 #e9b95c,0 3px 8px #8a5a1033}
+.road-track{position:relative;margin:10px 0 4px;aspect-ratio:400/160}.road-path{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.road-bed{fill:none;stroke:#8a5a2a55;stroke-width:30;stroke-linecap:round;transform:translateY(3px)}.road-top{fill:none;stroke:url(#road-g);stroke-width:26;stroke-linecap:round}
+.road-wire{fill:none;stroke:#ffcf4d;stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 0 4px #ffc23a);stroke-dasharray:var(--wire-done,0) 9999}
+html.dark-mode .road-bed{stroke:#0008}html.dark-mode .road-top{stroke:#5a4a63}
+.road-stops{position:absolute;inset:0;margin:0;padding:0;list-style:none}
+.road-stop{position:absolute;width:clamp(46px,14vw,64px);aspect-ratio:1;transform:translate(-50%,-50%)}
+.road-stop a{position:absolute;inset:0;display:block;border-radius:50%;background:var(--art) center/cover,#cfe2d6;border:4px solid #fff;box-shadow:0 0 0 2px #00000030,0 6px 12px #0000003a;text-decoration:none;filter:saturate(.35) brightness(.92)}
+.road-stop.open a{filter:none;border-color:#fff;box-shadow:0 0 0 3px #ffb53a,0 0 18px 4px #ffc85a,0 6px 12px #0000003a;animation:roadPulse 1.6s ease-in-out infinite}
+.road-stop.done a{filter:none;border-color:#ffd24a;box-shadow:0 0 0 2px #b8791a,0 6px 12px #0000003a}
+.road-stop .road-n{position:absolute;right:-6px;top:-6px;display:grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:999px;background:linear-gradient(180deg,#7fd8ff,#2f8dff);border:2px solid #fff;color:#fff;font:400 .8rem/1 'Lilita One',system-ui,sans-serif;text-shadow:0 1px 0 #12408f;box-shadow:0 2px 4px #0004;pointer-events:none}
+.road-stop.done .road-n{background:linear-gradient(180deg,#8ef06a,#2fbf4a);text-shadow:0 1px 0 #0d5a1f}
+.road-stop a:focus-visible{outline:3px solid #5b8def;outline-offset:3px}
+@keyframes roadPulse{50%{transform:scale(1.07)}}html[data-portfolio-motion=reduce] .road-stop.open a{animation:none}@media(prefers-reduced-motion:reduce){html:not([data-portfolio-motion=full]) .road-stop.open a{animation:none}}
+.road-status{margin:6px 2px 10px;font:600 .95rem/1.35 "DM Sans",system-ui,sans-serif;color:#5a3f22}html.dark-mode .road-status{color:#e9dcc6}
+.road-go{width:100%;box-sizing:border-box;font-size:1.15rem}
+.town-door .town-stop-flag{position:absolute;left:50%;top:6%;transform:translateX(-50%);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:linear-gradient(180deg,#ffe16a,#ffa51c);border:2.5px solid #fff;color:#5a2e00;font:400 1rem/1 'Lilita One',system-ui,sans-serif;box-shadow:0 3px 8px #0005;animation:roadBob 1.4s ease-in-out infinite;pointer-events:none}
+@keyframes roadBob{50%{transform:translate(-50%,-5px)}}html[data-portfolio-motion=reduce] .town-door .town-stop-flag{animation:none}
+/* The town's buttons are the shared candy buttons (juice.css). */.town-actions{display:inline-flex;align-items:center;gap:8px}.town-closet{font-size:clamp(.88rem,3.7vw,1rem);white-space:nowrap}.town-closet[hidden]{display:none}.town-sound{min-width:46px;padding:.5em .7em .6em}.town-sound[aria-pressed=false]{filter:saturate(.25) brightness(.95)}.town-head h2,.dp-banner-copy h2{font-family:'Lilita One',Outfit,system-ui,sans-serif!important;font-weight:400!important;letter-spacing:.01em}#daily-open{margin-top:4px}
 .town-stage{position:relative;aspect-ratio:1200/640;border-radius:24px;overflow:hidden;background:linear-gradient(#5d86cf,#ffd2a0 40%,#79ad6a 41%,#c9b38c);box-shadow:inset 0 0 0 1px #ffffff40,0 18px 40px #2a1a0a2e}.town-stage[data-layout=tall]{aspect-ratio:600/820}@media(max-width:639px){.town-stage{aspect-ratio:600/820}}
 .town-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 html.dark-mode .town-stage{background:linear-gradient(#070d26,#3a3466 40%,#173022 41%,#262636);box-shadow:inset 0 0 0 1px #ffffff1a,0 18px 40px #0007}
@@ -189,7 +213,7 @@ html[data-portfolio-motion=reduce] .town-name{transition:none}
 </style>
 <style id="game-list-style">
 /* The compact game list under the town (replaces the big game cards, Dec 2026): a painted thumbnail, the name and a short line. */
-.game-list{margin:22px 0 10px}.gl-heading{margin:0 4px 10px;font:800 clamp(1.1rem,2.6vw,1.35rem)/1.2 Outfit,system-ui,sans-serif}
+.game-list{margin:18px 0 10px;text-align:center}.gl-summary{list-style:none;margin:0 auto 12px;width:max-content}.gl-summary::-webkit-details-marker{display:none}.gl-more .gl-grid{text-align:left}.gl-heading{margin:0 4px 10px;font:800 clamp(1.1rem,2.6vw,1.35rem)/1.2 Outfit,system-ui,sans-serif}
 .gl-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}@media(max-width:900px){.gl-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
 .gl-row{display:flex;align-items:center;gap:10px;min-height:64px;padding:8px 10px 8px 8px;border-radius:16px;background:#fffffff2;color:#1f2f45;text-decoration:none;box-shadow:inset 0 0 0 1px #00000010,0 4px 14px #2a1a0a14;transition:transform .15s,box-shadow .15s}
 .gl-row:hover,.gl-row:focus-visible{transform:translateY(-2px);box-shadow:inset 0 0 0 1px #00000014,0 8px 20px #2a1a0a24}.gl-row:focus-visible{outline:3px solid #5b8def;outline-offset:2px}
@@ -261,13 +285,19 @@ html[data-portfolio-motion=reduce] .gl-row{transition:none}
 </section>
 <section id="town" class="town" aria-labelledby="town-title">
   <div class="town-head"><h2 id="town-title">Mack and Pooch’s town</h2><p class="town-note">Every game you play lights up a building. Tap one to start.</p><span class="town-actions"><button type="button" class="town-closet nt-candy pink" id="town-closet" hidden><span aria-hidden="true">🎀</span> Dress up Mack and Pooch</button><button type="button" class="town-sound nt-candy blue" id="town-sound" aria-pressed="true" aria-label="Sound effects" title="Sound on or off"><span aria-hidden="true">🔊</span></button></span></div>
+  <div class="road" id="road" hidden>
+    <div class="road-head"><div class="road-titles"><span class="road-kicker" id="road-kicker">Chapter 1</span><b class="road-title" id="road-title">Light up the town</b></div><span class="road-treats" id="road-treats" title="Treats"><span aria-hidden="true">🦴</span> <b id="road-treats-n">0</b></span></div>
+    <div class="road-track"><svg class="road-path" viewBox="0 0 400 160" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="road-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6dcae"/><stop offset="1" stop-color="#d9a964"/></linearGradient></defs><path class="road-bed" d="M50 40H350C398 40 398 120 350 120H50"/><path class="road-top" d="M50 40H350C398 40 398 120 350 120H50"/><path class="road-wire" id="road-wire" d="M50 40H350C398 40 398 120 350 120H50"/></svg><ol class="road-stops" id="road-stops"></ol></div>
+    <p class="road-status" id="road-status" role="status" aria-live="polite"></p>
+    <a class="road-go nt-candy green" id="road-go" href="/"><span id="road-go-text">Play</span></a>
+  </div>
   <div class="town-stage" data-layout="wide"><canvas aria-hidden="true"></canvas></div>
 </section>
 <script>
 /* Loads the rendered town (public/town.js) once its section is near the screen, so the first view stays light. */
 (()=>{const s=document.getElementById("town");if(!s)return;const go=()=>import("/town.js").then(m=>m.mountTown(s)).catch(()=>{});if(!("IntersectionObserver"in window))return go();const io=new IntersectionObserver(e=>{if(e.some(x=>x.isIntersecting)){io.disconnect();go()}},{rootMargin:"600px 0px"});io.observe(s)})();
 </script>
-<nav class="game-list" aria-labelledby="all-games"><h2 class="gl-heading" id="all-games">All games</h2><div class="gl-grid">
+<nav class="game-list" aria-label="All games"><details class="gl-more" id="all-games"><summary class="gl-summary nt-candy blue"><span aria-hidden="true">🎮</span> All games</summary><div class="gl-grid">
 <a class="gl-row tycoon" href="/tycoon/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/tycoon.webp')"></span><span class="gl-text"><b class="gl-name">Network Tycoon</b><span class="gl-label">Strategy · Build · Grow</span></span></a>
 <a class="gl-row paws" href="/paws/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/paws.webp')"></span><span class="gl-text"><b class="gl-name">Pawprint Pursuit</b><span class="gl-label">Dash · Dodge · Collect</span></span></a>
 <a class="gl-row flow" href="/flow/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/flow/assets/intro-garden-v2.webp')"></span><span class="gl-text"><b class="gl-name">Great Flow Expedition</b><span class="gl-label">Pipe Puzzle · Story · Flow</span></span></a>
@@ -276,7 +306,7 @@ html[data-portfolio-motion=reduce] .gl-row{transition:none}
 <a class="gl-row rescue" href="/rescue/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/rescue.webp')"></span><span class="gl-text"><b class="gl-name">Critter Rescue</b><span class="gl-label">Logic · Explore · Rescue</span></span></a>
 <a class="gl-row starlight" href="/starlight/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/starlight.webp')"></span><span class="gl-text"><b class="gl-name">Starlight Tracer</b><span class="gl-label">Space · Trace · Unwind</span></span></a>
 <a class="gl-row tangle" href="/tangle/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/tangle.webp')"></span><span class="gl-text"><b class="gl-name">Twinkle Tangle</b><span class="gl-label">Puzzle · Untangle · Glow</span></span></a>
-</div></nav><footer>Eight games, one place to play. <span>Choose your next adventure above.</span> <a class="footer-feedback" href="/feedback/?game=home">Send feedback</a> <a class="footer-feedback" href="/" role="button" data-nt-share aria-label="Share Network Tycoon Games">Share</a> <a class="footer-feedback" href="/privacy/">Privacy</a></footer>
+</div></details></nav><footer>Eight games, one place to play. <span>Choose your next adventure above.</span> <a class="footer-feedback" href="/feedback/?game=home">Send feedback</a> <a class="footer-feedback" href="/" role="button" data-nt-share aria-label="Share Network Tycoon Games">Share</a> <a class="footer-feedback" href="/privacy/">Privacy</a></footer>
 </main>
 <script>
 (()=>{const splash=document.getElementById('portfolio-splash');const skip=document.getElementById('splash-skip');if(!splash||!skip)return;const replay=new URLSearchParams(location.search).has('intro');let seen=false;try{seen=sessionStorage.getItem('nt-intro-seen')==='1'||!!localStorage.getItem('nt-last-game')}catch(_){}const calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(!replay&&(seen||calm))return;try{sessionStorage.setItem('nt-intro-seen','1')}catch(_){}splash.hidden=false;document.documentElement.classList.add('nt-splash-run');let done=false;let timer=0;const finish=()=>{if(done)return;done=true;window.clearTimeout(timer);document.removeEventListener('keydown',onKey);splash.classList.add('is-leaving');window.setTimeout(()=>{splash.hidden=true},500)};const onKey=event=>{if(event.key==='Escape'||event.key==='Enter'||event.key===' ')finish()};timer=window.setTimeout(finish,10500);skip.addEventListener('click',finish,{once:true});splash.addEventListener('pointerup',finish,{once:true});document.addEventListener('keydown',onKey)})();
@@ -293,6 +323,7 @@ if ("serviceWorker" in navigator) {
 import {dayKey, offsetDay} from "/daily/puzzles.mjs";
 import {SAVE_KEY, dayTotals, gamesOn, packStreak, readProgress} from "/daily/progress.mjs";
 import {closetLive, treatsTotal} from "/treats.js";
+import {GAME_NAMES, STOP_TREATS, settleRoad} from "/road.js";
 const NAMES = {tycoon: "Network Tycoon", paws: "Pawprint Pursuit", flow: "Great Flow Expedition", match: "Match Garden", tinker: "Tinker Factory", rescue: "Critter Rescue", starlight: "Starlight Tracer", tangle: "Twinkle Tangle"};
 const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
 let last = null; try { last = JSON.parse(read("nt-last-game")); } catch {}
@@ -320,6 +351,44 @@ if (closetLive()) {
 {
   const snd = document.getElementById("town-sound"), show = on => { snd.setAttribute("aria-pressed", String(on)); snd.firstElementChild.textContent = on ? "🔊" : "🔇"; };
   if (window.NTJuice) { show(window.NTJuice.sound.on()); snd.addEventListener("click", () => window.NTJuice.sound.set(snd.getAttribute("aria-pressed") !== "true")); window.addEventListener("nt:sound", e => show(!!e.detail?.on)); } else snd.hidden = true;
+}
+// The road (public/road.js): the current chapter's stops snake along a cobbled road, each a painted badge that opens its
+// game; the next few glow, cleared ones turn gold and the network wire grows along the road. Stops and chapters cleared
+// since the last visit pay Treats, celebrated when the card comes into view.
+{
+  const ART = {flow: "/flow/assets/intro-garden-v2.webp"}, art = g => ART[g] || "/images/key-art/" + g + ".webp";
+  const SPOTS = [[12.5, 25], [37.5, 25], [62.5, 25], [87.5, 25], [87.5, 75], [62.5, 75], [37.5, 75], [12.5, 75]];
+  const result = settleRoad(), ch = result.state.current, el = id => document.getElementById(id);
+  if (window.NTJuice) window.NTJuice.auto = false; // the home page stages its own cheers
+  el("road-kicker").textContent = "Chapter " + ch.n + (ch.complete ? " · complete" : "");
+  el("road-title").textContent = ch.title;
+  const treatsN = el("road-treats-n"), shown = result.total - result.treats; treatsN.textContent = String(result.treats ? shown : result.total);
+  el("road-stops").replaceChildren(...ch.stops.map((s, i) => {
+    const li = document.createElement("li"), state = s.done ? "done" : ch.open.some(o => o.id === s.id) ? "open" : "later";
+    li.className = "road-stop " + state; li.dataset.stop = s.id; li.style.left = SPOTS[i][0] + "%"; li.style.top = SPOTS[i][1] + "%";
+    const a = document.createElement("a"); a.href = "/" + s.game + "/"; a.style.setProperty("--art", `url('${art(s.game)}')`);
+    a.setAttribute("aria-label", `Stop ${s.n}: ${s.text}. ${s.done ? "Done" : state === "open" ? "Up next" : "Later"}. Opens ${GAME_NAMES[s.game]}.`);
+    const n = document.createElement("span"); n.className = "road-n"; n.setAttribute("aria-hidden", "true"); n.textContent = s.done ? "✓" : String(s.n);
+    li.append(a, n); return li;
+  }));
+  // The gold network wire runs along the road as far as the stops cleared so far (the path is about 960 units long).
+  const wire = el("road-wire"), len = wire.getTotalLength?.() || 960; wire.style.setProperty("--wire-done", Math.round(len * Math.max(0, ch.done - 1) / (ch.stops.length - 1) + (ch.done ? 2 : 0)) + "");
+  const next = ch.open[0], go = el("road-go");
+  el("road-status").textContent = ch.complete ? `Chapter complete! ${ch.prize} now light up the square. More chapters are on the way.` : result.state.fresh ? `Start here: ${next.text}. Every stop you clear pays ${STOP_TREATS} Treats.` : `${ch.done} of ${ch.stops.length} stops cleared. Tap any glowing stop, or: ${next.text}.`;
+  if (next) { go.href = "/" + next.game + "/"; el("road-go-text").textContent = "Play " + GAME_NAMES[next.game]; } else go.hidden = true;
+  el("road").hidden = false;
+  // Cheers for what was cleared since the last visit, once the card is on screen: a burst on each new stop, Treats
+  // flying into the counter, and a big finish for a whole chapter.
+  if (result.treats && window.NTJuice) {
+    const J = window.NTJuice, cheer = () => {
+      const stops = result.stops.filter(s => s.id.startsWith(ch.n + "-")).map(s => document.querySelector(`.road-stop[data-stop="${s.id}"]`)).filter(Boolean);
+      stops.forEach((li, i) => setTimeout(() => { J.burst(li, {count: 12}); J.play("match", i); J.popIn(li.querySelector("a")); }, 250 + i * 380));
+      const at = 300 + stops.length * 380;
+      setTimeout(() => { J.praise(result.chapters.length ? "Chapter complete!" : stops.length > 1 ? stops.length + " stops cleared!" : "Stop cleared!", el("road-title")); if (result.chapters.length) { J.play("win"); J.burst(el("road-title"), {big: true, count: 18, size: 12}); }
+        J.fly(stops[stops.length - 1] || el("road-title"), el("road-treats"), {count: Math.min(10, 2 + stops.length * 2), onDone: () => J.countUp(treatsN, shown, result.total, 800)}); }, at);
+    };
+    const io = new IntersectionObserver(e => { if (e.some(x => x.isIntersecting)) { io.disconnect(); setTimeout(cheer, 200); } }, {threshold: .6}); io.observe(el("road"));
+  }
 }
 const progress = readProgress(read(SAVE_KEY)), today = dayKey(), games = gamesOn(today), won = dayTotals(progress.days[today]).won;
 const done = won >= games.length, days = done ? packStreak(progress, today) : packStreak(progress, offsetDay(today, -1), {restStart: true});
