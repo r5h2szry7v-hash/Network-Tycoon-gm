@@ -1485,6 +1485,9 @@ test("Match Garden: a tapped card turns face up on a phone", async () => {
     await page.waitForTimeout(800);
     const turn = await card.evaluate(c => new DOMMatrix(getComputedStyle(c.querySelector(".card-inner")).transform).m11);
     assert.ok(turn < -0.9, `card turned face up (m11 ${turn})`);
+    // The back must not show through a turned card (iPhone Safari ignores backface-visibility on the back's own layers).
+    const faces = await page.evaluate(() => [...document.querySelectorAll(".card")].slice(0, 2).map(c => [getComputedStyle(c.querySelector(".face.back")).visibility, getComputedStyle(c.querySelector(".face.front")).visibility]));
+    assert.deepEqual(faces, [["hidden", "visible"], ["visible", "hidden"]], "turned card shows only its front; a face-down card only its back");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

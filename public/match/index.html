@@ -147,6 +147,9 @@ html.dark-mode .modal .stat{box-shadow:inset 0 -4px 0 #11121e!important}
 html.dark-mode .nt-candy:is(#nt-candy,.nt-candy){background:linear-gradient(180deg,var(--c1),var(--c2))!important;color:var(--ink)!important;border-color:#000a!important}
 .modal-actions .nt-candy{white-space:nowrap}@media(max-width:420px){.modal-actions .nt-candy:is(#nt-candy,.nt-candy){font-size:1.12rem;padding-inline:.6em}}
 html[data-portfolio-motion=reduce] .card:hover .card-inner{transform:none}
+
+/* iPhone Safari ignores backface-visibility on a face's own layers (the back's diamond and glow), so the card back showed through a turned card. Each face now also hides itself outright at the middle of the turn. */
+.face{-webkit-backface-visibility:hidden;backface-visibility:hidden;transition:visibility 0s .2s}.card:is(.flipped,.matched) .face.back,.card:not(.flipped):not(.matched) .face.front{visibility:hidden}
 </style>
 <style>/* iPhone landscape: keep the game clear of the notch / Dynamic Island side. */@media(orientation:landscape) and (max-height:500px){.shell.shell{padding-left:max(26px,env(safe-area-inset-left,0px));padding-right:max(26px,env(safe-area-inset-right,0px))}}</style>
 </head>
