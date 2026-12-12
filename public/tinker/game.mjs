@@ -1189,6 +1189,16 @@ function outputsFor(tile, travelDir, spinDirection = 0, flipArrow = null, magnet
   return ports.filter(side => side !== entrySide).map(dir => ({ dir, jump: 1 }));
 }
 // A marble or fuse moving into a tunnel mouth comes out of the partner mouth, still heading the same way.
+// Tunnel mouths the route as built so far comes out of, with the way the marble leaves (a tunnel keeps its direction),
+// so the far mouth can show a live arrow while the player builds.
+function tunnelExits() {
+  const current = level(), out = new Map();
+  if (!current.tunnels?.length || running) return out;
+  const size = current.size || gridSizeForLevel(levelIndex), path = findPath().path || [];
+  const dirBetween = (a, b) => DIRS.find(dir => a.row + VECTORS[dir][0] === b.row && a.col + VECTORS[dir][1] === b.col);
+  for (let i = 1; i + 1 < path.length; i++) if (path[i].tunnel && path[i + 1].tunnel) { const dir = dirBetween(path[i - 1], path[i]); if (dir) out.set(path[i + 1].row * size + path[i + 1].col, dir); }
+  return out;
+}
 function throughTunnel(current, size, row, col, dir) {
   if (row < 0 || row >= size || col < 0 || col >= size || !current.tunnels?.length) return null;
   const key = row * size + col, pair = current.tunnels.find(([a, b]) => a === key || b === key);
@@ -1424,6 +1434,7 @@ function render() {
   header.append(document.createElement("span"));
   board.append(header);
 
+  const exits = tunnelExits();
   for (let row = 0; row < size; row++) {
     const rowNode = document.createElement("div");
     rowNode.className = "board-row";
@@ -1451,6 +1462,12 @@ function render() {
         cell.dataset.tunnel = String(tunnelNumber);
         cell.innerHTML = '<span class="tunnel-mouth" aria-hidden="true">' + TUNNEL_MARKS[tunnelNumber] + '</span>';
         cell.setAttribute("aria-label", "Row " + (row + 1) + ", column " + (col + 1) + ", tunnel " + TUNNEL_MARKS[tunnelNumber] + ", comes out at row " + (Math.floor(other / size) + 1) + ", column " + (other % size + 1));
+        const outDir = exits.get(index);
+        if (outDir) { // the marble pops out here still rolling the way it went in
+          cell.classList.add("tunnel-out"); cell.dataset.out = outDir;
+          cell.insertAdjacentHTML("beforeend", '<span class="tunnel-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="ta-edge" d="M3 12h14M11 5.5l6.5 6.5-6.5 6.5"/><path d="M3 12h14M11 5.5l6.5 6.5-6.5 6.5"/></svg></span>');
+          cell.setAttribute("aria-label", cell.getAttribute("aria-label") + ". Your marble comes out here heading " + ({ N: "up", E: "right", S: "down", W: "left" })[outDir]);
+        }
       } else if (wall) {
         cell.classList.add("wall");
         cell.innerHTML = '<svg class="broken-circuit" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 14h9l5 5m12 0 6-5h2M8 34h7l5-5m12 0 7 5h3M24 7v8m0 18v8"/><circle cx="8" cy="14" r="2"/><circle cx="42" cy="14" r="2"/><circle cx="8" cy="34" r="2"/><circle cx="42" cy="34" r="2"/><path class="circuit-break" d="m20 21 3 3-2 3 4 3 3-4-2-3 3-3"/></svg>';

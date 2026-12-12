@@ -1543,7 +1543,12 @@ test("Tinker Factory: a failed run marks where the marble really stopped, not an
       await cell.click();
       for (let i = 0; i < turns; i++) await cell.click();
     };
-    await place(0, "belt", 0); await place(1, "ramp", 3); await place(8, "ramp", 1); await place(9, "ramp", 3); await place(16, "belt", 1);
+    await place(0, "belt", 0); await place(1, "ramp", 3); await place(8, "ramp", 1); await place(9, "ramp", 3);
+    assert.equal(await page.locator(".cell.tunnel-out").count(), 0, "no exit arrow before the route reaches the tunnel");
+    await place(16, "belt", 1);
+    // A tunnel keeps the marble's direction: the far mouth (row 6, column 1) shows it coming out heading down.
+    assert.equal(await page.locator(".cell.tunnel-out").getAttribute("data-index"), "35");
+    assert.equal(await page.locator(".cell.tunnel-out").getAttribute("data-out"), "S");
     await page.evaluate(() => { document.documentElement.dataset.portfolioMotion = "reduce"; });
     await page.click("#run-button");
     await page.locator(".cell.failure-stop").waitFor({timeout: 15000});
