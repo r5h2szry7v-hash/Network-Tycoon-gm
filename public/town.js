@@ -4,7 +4,7 @@
 // and the painted key art on each building's sign; real links sit over each building for taps and keyboards.
 // Progress is read on this device only (nt-visits-<game> from analytics.js, cleared levels from nt-treats).
 
-import {roadState} from "./road.js";
+import {readRoad, roadState, writeRoad} from "./road.js";
 const GAMES = {
   tycoon: {name: "Network Tycoon", short: "Tycoon", href: "/tycoon/", art: "/images/key-art/tycoon.webp", wall: ["#c9744f", "#9a4f35"], roof: ["#4b5d7a", "#2f3c55"], w: 150, h: 230, d: 60, kind: "tower", save: "networkTycoon"},
   flow: {name: "Great Flow", short: "Flow", href: "/flow/", art: "/flow/assets/intro-garden-v2.webp", wall: ["#e9dcc2", "#bfae8c"], roof: ["#3f8f8a", "#22615e"], w: 170, h: 130, d: 56, kind: "tank", save: "greatFlowExpedition"},
@@ -16,9 +16,12 @@ const GAMES = {
   tinker: {name: "Tinker Factory", short: "Tinker", href: "/tinker/", art: "/images/key-art/tinker.webp", wall: ["#8fa6a0", "#627a74"], roof: ["#7a5a3a", "#523a22"], w: 165, h: 126, d: 56, kind: "factory", save: "tinkerFactory"}
 };
 // Two layouts in virtual units: [game, x of the front-left ground corner, ground y, scale]. Back rows first.
+// Each lists the storybook trail too: a start point, waypoints ([x, y]) and stops (game ids, at each door) in road order.
 const LAYOUTS = {
-  wide: {W: 1200, H: 640, horizon: 250, pups: [600, 305, 150], lamps: [], frontLamps: [[304, 582], [603, 582], [901, 582]], spots: [["starlight", 40, 300, .9], ["tycoon", 250, 300, .9], ["tangle", 790, 300, .9], ["rescue", 1000, 300, .9], ["paws", 26, 576, 1.12], ["flow", 322, 576, 1.12], ["match", 624, 576, 1.12], ["tinker", 920, 576, 1.12]]},
-  tall: {W: 600, H: 820, horizon: 175, pups: [300, 470, 132], lamps: [[222, 585], [380, 585]], spots: [["starlight", 18, 260, .68], ["tycoon", 222, 260, .68], ["tangle", 420, 260, .68], ["rescue", 14, 520, .78], ["match", 400, 520, .78], ["paws", 8, 790, .86], ["flow", 205, 790, .86], ["tinker", 404, 790, .86]]}
+  wide: {W: 1200, H: 640, horizon: 250, pups: [600, 305, 150], walker: 118, lamps: [], frontLamps: [[304, 582], [603, 582], [901, 582]], spots: [["tycoon", 40, 300, .9], ["tangle", 250, 300, .9], ["rescue", 790, 300, .9], ["tinker", 1000, 300, .9], ["starlight", 26, 576, 1.12], ["paws", 322, 576, 1.12], ["flow", 624, 576, 1.12], ["match", 920, 576, 1.12]],
+    trail: [[18, 612], "starlight", "paws", "flow", "match", [1128, 606], [1184, 500], [1176, 372], "tinker", "rescue", [600, 336], "tangle", "tycoon"]},
+  tall: {W: 600, H: 820, horizon: 175, pups: [300, 470, 132], walker: 126, lamps: [[222, 585], [380, 585]], spots: [["rescue", 18, 260, .68], ["tangle", 222, 260, .68], ["tycoon", 420, 260, .68], ["tinker", 14, 520, .78], ["match", 400, 520, .78], ["starlight", 8, 790, .86], ["paws", 205, 790, .86], ["flow", 404, 790, .86]],
+    trail: [[18, 814], "starlight", "paws", "flow", [566, 808], [592, 690], [584, 570], "match", [270, 548], "tinker", [22, 500], [12, 362], [26, 292], "rescue", "tangle", "tycoon"]}
 };
 const OX = .62, OY = -.4; // oblique depth: up and to the right, like Network Tycoon's map
 // Painted pieces (spec: design/art/town-art-spec.md: four backdrops and each building with lights off and on, in /images/town/).
@@ -222,23 +225,38 @@ function drawPaintedBackdrop(c, L, img) { c.drawImage(img, 0, 0, L.W, L.H); }
 const ready = im => im?.complete && im.naturalWidth > 0;
 
 // Draws the whole town into an offscreen canvas; the animation pass only adds glow and fireflies on top.
-function renderStatic(L, tiers, night, scale, imgs) {
-  const cv = document.createElement("canvas"); cv.width = Math.round(L.W * scale); cv.height = Math.round(L.H * scale);
+function renderStatic(L, tiers, night, scale, imgs, done, box) {
+  const cv = document.createElement("canvas"); cv.width = Math.round(box.VW * scale); cv.height = Math.round(box.VH * scale);
   const c = cv.getContext("2d"); c.scale(scale, scale);
+  const bd = imgs["backdrop-" + (L === LAYOUTS.tall ? "tall" : "wide") + "-" + (night ? "night" : "day")];
+  const sky = extend(c, L, box, ready(bd) ? bd : null, night); c.translate(box.ox, box.oy);
   const glows = [], T = {grain: c.createPattern(grainTile(), "repeat"), plaster: c.createPattern(grainTile(160, 22), "repeat"), brick: c.createPattern(surfaceTile("brick"), "repeat"), plank: c.createPattern(surfaceTile("plank"), "repeat"), shingle: c.createPattern(surfaceTile("shingle"), "repeat"), cobble: c.createPattern(cobbleTile(night), "repeat")};
   const backdrop = imgs["backdrop-" + (L === LAYOUTS.tall ? "tall" : "wide") + "-" + (night ? "night" : "day")];
   if (ready(backdrop)) drawPaintedBackdrop(c, L, backdrop); else drawBackdrop(c, L, night, T);
+  if (box.oy > 0 && sky.startsWith("rgb")) { const f = c.createLinearGradient(0, 0, 0, L.H * .14); f.addColorStop(0, sky); f.addColorStop(1, sky.replace("rgb", "rgba").replace(")", ",0)")); c.fillStyle = f; c.fillRect(0, 0, L.W, L.H * .14); } // the painted sky fades into the colour above it
+  drawTrail(c, L, done, night);
   const building = (id, x, y, sc) => ready(imgs[id + "-off"]) && ready(imgs[id + "-on"]) ? drawPaintedBuilding(c, id, x, y, sc, tiers[id], night, imgs, glows) : drawBuilding(c, id, x, y, sc, tiers[id], night, T, imgs[id], glows);
   const spots = L.spots.slice().sort((a, b) => a[2] - b[2]);
   const back = spots.filter(s => s[2] < L.pups[1] + 20), front = spots.filter(s => s[2] >= L.pups[1] + 20);
   for (const [id, x, y, sc] of back) building(id, x, y, sc);
   if (!ready(backdrop)) hedge(c, L, back[0]?.[2] || L.horizon + 60, night);
-  pups(c, L, imgs, night);
   for (const [x, y] of L.lamps) lamp(c, x, y, night, glows);
   for (const [id, x, y, sc] of front) building(id, x, y, sc);
   for (const [x, y] of L.frontLamps || []) lamp(c, x, y, night, glows);
   light(c, L, night);
   return {cv, glows};
+}
+// The map fills the whole home screen: the town keeps its layout in the middle, and the space around it continues the
+// painted scene: the sky's own colour fades up above it, the ground is mirrored below it, the sides are mirrored.
+function extend(c, L, {VW, VH, ox, oy}, img, night) {
+  let sky = night ? "#1a2350" : "#7fb8ec";
+  if (img) { try { const t = document.createElement("canvas"); t.width = t.height = 1; const x = t.getContext("2d", {willReadFrequently: true}); x.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight * .03, 0, 0, 1, 1); const d = x.getImageData(0, 0, 1, 1).data; sky = `rgb(${d[0]},${d[1]},${d[2]})`; } catch {} }
+  const g = c.createLinearGradient(0, 0, 0, oy + 4); g.addColorStop(0, night ? "#0b1030" : "#5f9fe0"); g.addColorStop(1, sky); c.fillStyle = g; c.fillRect(0, 0, VW, oy + 4);
+  c.fillStyle = night ? "#262636" : "#c9a27a"; c.fillRect(0, oy + L.H - 4, VW, VH - oy - L.H + 4);
+  if (!img) return sky; const iw = img.naturalWidth, ih = img.naturalHeight, e = VH - oy - L.H, s = ox;
+  if (e > 0) { c.save(); c.translate(ox, oy + L.H); c.scale(1, -1); const h = Math.min(e, L.H * .45); c.drawImage(img, 0, ih * (1 - h / L.H), iw, ih * h / L.H, 0, -h, L.W, h); c.restore(); }
+  if (s > 0) for (const side of [0, 1]) { c.save(); c.translate(side ? ox + L.W : ox, oy); c.scale(-1, 1); const w = Math.min(s, L.W * .45); c.drawImage(img, side ? iw * (1 - w / L.W) : 0, 0, iw * w / L.W, ih, side ? -w : 0, 0, w, L.H); c.restore(); }
+  return sky;
 }
 // A row of shaded bushes along the back row's ground line, with gaps where the buildings' doors are.
 function hedge(c, L, y, night) {
@@ -274,15 +292,45 @@ function cobbleTile(night) {
   for (const [x, y, w] of [[1, 1, 21], [24, 1, 22], [-11, 13, 21], [12, 13, 22], [36, 13, 22]]) { c.beginPath(); c.roundRect(x, y, w, 10, 5); c.fillStyle = night ? "#ffffff0a" : "#ffffff1c"; c.fill(); c.strokeStyle = night ? "#00000033" : "#5a442a26"; c.lineWidth = 1.2; c.stroke(); }
   return t;
 }
-// Mack and Pooch, painted, waving from the middle of town with a soft shadow under them.
-function pups(c, L, imgs, night) {
-  const [cx, gy, size] = L.pups;
-  c.save(); c.filter = "blur(5px)"; c.fillStyle = night ? "#0008" : "#2a1a0a44"; c.beginPath(); c.ellipse(cx, gy, size * .95, size * .13, 0, 0, 7); c.fill(); c.restore();
-  for (const [key, off] of [["mack", -.5], ["pooch", .5]]) { const im = imgs[key]; if (im?.complete && im.naturalWidth) { if (night) c.filter = "brightness(.82) saturate(.9)"; const x = cx + off * size * .95 - size / 2, y = gy - size * .97; c.drawImage(im, x, y, size, size); if (dressing && imgs["wear-" + key]) dressing.drawWorn(c, key + "-wave", x, y, size, imgs["wear-" + key]); c.filter = "none"; } }
+// The storybook trail (the home road, public/road.js): the start, waypoints and doors of a layout smoothed into one
+// path (Catmull-Rom), sampled every few units, with the distance along it of each stop's door. Cached per layout.
+const doorOf = (L, id) => { const p = L.spots.find(q => q[0] === id); return p && [p[1] + GAMES[id].w * p[3] / 2, p[2] + 10 * p[3]]; };
+function trailOf(L) {
+  if (L.path) return L.path;
+  const P = L.trail.map(p => typeof p === "string" ? doorOf(L, p) : p), pts = [], at = {};
+  for (let i = 0; i < P.length - 1; i++) {
+    const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || p2, n = Math.max(4, Math.ceil(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 6));
+    if (typeof L.trail[i] === "string") at[L.trail[i]] = pts.length;
+    for (let k = 0; k < n; k++) { const t = k / n, t2 = t * t, t3 = t2 * t, f = j => .5 * (2 * p1[j] + (p2[j] - p0[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * t3); pts.push([f(0), f(1)]); }
+  }
+  pts.push(P[P.length - 1]); at[L.trail[L.trail.length - 1]] = pts.length - 1;
+  const d = [0]; for (let i = 1; i < pts.length; i++) d.push(d[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return (L.path = {pts, d, len: d[d.length - 1], stop: Object.fromEntries(Object.entries(at).map(([id, i]) => [id, d[i]])), k: L.W < 900 ? .85 : 1});
 }
-// The road (public/road.js) in town: which buildings have a stop up next (a bobbing flag on the door) and which have
-// cleared their stop in the current chapter (a glowing network wire from the roof to the Tycoon tower).
-function townRoad() { try { const ch = roadState().current; return {open: ch.open.map(s => s.game), wired: ch.stops.filter(s => s.done && s.game !== "tycoon").map(s => s.game)}; } catch { return {open: [], wired: []}; } }
+// A point on the trail and its heading, `dist` units from the start.
+function along(T, dist) { dist = Math.max(0, Math.min(T.len, dist)); let lo = 0, hi = T.d.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T.d[m] < dist) lo = m; else hi = m; } const a = T.pts[lo], b = T.pts[hi], k = (dist - T.d[lo]) / ((T.d[hi] - T.d[lo]) || 1); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, Math.atan2(b[1] - a[1], b[0] - a[0])]; }
+// Strokes the trail between two distances.
+function trailLine(c, T, from, to) { c.beginPath(); let on = false; for (let i = 0; i < T.pts.length; i++) { if (T.d[i] < from || T.d[i] > to) continue; if (on) c.lineTo(T.pts[i][0], T.pts[i][1]); else { c.moveTo(T.pts[i][0], T.pts[i][1]); on = true; } } }
+// A small pawprint (pad and four toes) at the origin, toes pointing up.
+function paw(c) { c.beginPath(); c.ellipse(0, 1.6, 3, 2.5, 0, 0, 7); for (const [tx, ty] of [[-3.2, -1.6], [-1.1, -3.5], [1.1, -3.5], [3.2, -1.6]]) { c.moveTo(tx + 1.15, ty); c.arc(tx, ty, 1.15, 0, 7); } c.fill(); }
+// Draws the trail under the buildings: a sandy storybook path stamped with pawprints, golden and glowing as far as
+// Mack and Pooch have walked (`done`, a distance).
+function drawTrail(c, L, done, night) {
+  if (!L.trail) return; const T = trailOf(L), k = T.k;
+  c.save(); c.lineCap = c.lineJoin = "round";
+  trailLine(c, T, 0, T.len); c.strokeStyle = night ? "#00000066" : "#7a4a1a45"; c.lineWidth = 31 * k; c.stroke();
+  trailLine(c, T, 0, T.len); c.strokeStyle = night ? "#6d6290" : "#efd3a0"; c.lineWidth = 25 * k; c.stroke();
+  trailLine(c, T, 0, T.len); c.strokeStyle = night ? "#8e83b0" : "#fff0cf"; c.lineWidth = 13 * k; c.stroke();
+  if (done > 0) { trailLine(c, T, 0, done); c.shadowColor = "#ffb81f"; c.shadowBlur = 16 * k; c.strokeStyle = "#ffd65a"; c.lineWidth = 15 * k; c.stroke(); c.shadowBlur = 0; trailLine(c, T, 0, done); c.strokeStyle = "#fff6cf"; c.lineWidth = 4.5 * k; c.stroke(); }
+  for (let dist = 16, i = 0; dist < T.len - 8; dist += 19 * k, i++) { const [x, y, a] = along(T, dist), side = i % 2 ? 1 : -1; c.save(); c.translate(x - Math.sin(a) * side * 4.6 * k, y + Math.cos(a) * side * 4.6 * k); c.rotate(a + Math.PI / 2); c.scale(k, k); c.fillStyle = dist <= done ? "#a45a08" : night ? "#3a3054b0" : "#a9804fa0"; paw(c); c.restore(); }
+  c.restore();
+}
+// A four-point sparkle, added as light.
+function twinkle(c, x, y, r, a, col = "255,246,200") {
+  if (r <= 0 || a <= 0) return; const g = c.createRadialGradient(x, y, 0, x, y, r * 1.4); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x - r * 1.4, y - r * 1.4, r * 2.8, r * 2.8);
+  c.fillStyle = `rgba(255,255,240,${a})`; c.beginPath(); c.moveTo(x, y - r); c.quadraticCurveTo(x, y, x + r, y); c.quadraticCurveTo(x, y, x, y + r); c.quadraticCurveTo(x, y, x - r, y); c.quadraticCurveTo(x, y, x, y - r); c.fill();
+}
+const hash = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 // A roof-top anchor for a building in layout units.
 function roofTop(L, id) { const spot = L.spots.find(s => s[0] === id); if (!spot) return null; const [, x, y, sc] = spot, g = GAMES[id]; return [x + (g.w + g.d * OX) * sc / 2, y - g.h * sc * (id === "tycoon" ? 1.08 : 1.15)]; }
 // Draws the network wires: a soft sagging cable from each wired building to the Tycoon tower, glowing gold, with bright
@@ -293,45 +341,89 @@ function drawWires(c, L, wired, now, night) {
   for (const [i, id] of wired.entries()) {
     const a = roofTop(L, id); if (!a) continue; const dx = a[0] - hub[0], mx = (a[0] + hub[0]) / 2 + (dx < 0 ? -1 : 1) * Math.max(0, 150 - Math.abs(dx)) * 1.3, my = Math.min(a[1], hub[1]) - 40 - Math.abs(a[0] - hub[0]) * .08;
     const path = () => { c.beginPath(); c.moveTo(a[0], a[1]); c.quadraticCurveTo(mx, my, hub[0], hub[1]); };
-    path(); c.strokeStyle = night ? "#ffcf4d66" : "#ffb32a55"; c.lineWidth = 9; c.stroke();
-    path(); c.strokeStyle = night ? "#ffe28a" : "#ffd04a"; c.lineWidth = 3.2; c.stroke();
-    path(); c.strokeStyle = "#fffbe6"; c.lineWidth = 1.1; c.stroke();
+    path(); c.strokeStyle = night ? "#ffcf4d33" : "#ffb32a2a"; c.lineWidth = 6; c.stroke();
+    path(); c.strokeStyle = night ? "#ffe28a99" : "#ffd04a99"; c.lineWidth = 1.8; c.stroke();
     for (const [x, y] of [a, hub]) { c.beginPath(); c.arc(x, y, 5, 0, 7); c.fillStyle = "#fff4c2"; c.fill(); c.lineWidth = 2; c.strokeStyle = "#b8791a"; c.stroke(); }
     if (now) { c.globalCompositeOperation = "lighter"; for (let k = 0; k < 2; k++) { const t = (now / 1700 + i * .37 + k * .5) % 1, u = 1 - t, px = u * u * a[0] + 2 * u * t * mx + t * t * hub[0], py = u * u * a[1] + 2 * u * t * my + t * t * hub[1], g = c.createRadialGradient(px, py, 0, px, py, 14); g.addColorStop(0, "#fffbe8"); g.addColorStop(.4, "#ffd257cc"); g.addColorStop(1, "#ffd25700"); c.fillStyle = g; c.fillRect(px - 14, py - 14, 28, 28); } c.globalCompositeOperation = "source-over"; }
   }
   c.restore();
 }
+// Chapter prizes, drawn over the town once won: lantern strings between neighbouring roofs (chapter 1), bunting
+// flags between the lanterns (chapter 2) and fireworks in the sky (chapter 3). They sway and burst while motion is on.
+const LANTERN = ["#ff6b5a", "#ffc93a", "#ff9a3a", "#7fd8ff"], FLAG = ["#ff5a7a", "#ffd23a", "#4ac8ff", "#7be06a", "#b07aff"], FIRE = ["255,130,160", "255,220,100", "130,215,255", "160,255,150", "215,160,255"];
+function strings(L) { const rows = {}, out = []; for (const p of L.spots) (rows[p[2]] ||= []).push(p); for (const r of Object.values(rows)) { r.sort((a, b) => a[1] - b[1]); for (let i = 0; i < r.length - 1; i++) out.push([roofTop(L, r[i][0]), roofTop(L, r[i + 1][0])]); } return out; }
+function drawPrizes(c, L, won, t, night) {
+  if (!won) return; const k = trailOf(L).k;
+  for (const [si, [a, b]] of strings(L).entries()) {
+    const mx = (a[0] + b[0]) / 2, my = Math.max(a[1], b[1]) + 22 + Math.abs(b[0] - a[0]) * .07, q = u => [(1 - u) ** 2 * a[0] + 2 * (1 - u) * u * mx + u * u * b[0], (1 - u) ** 2 * a[1] + 2 * (1 - u) * u * my + u * u * b[1]];
+    c.beginPath(); c.moveTo(a[0], a[1]); c.quadraticCurveTo(mx, my, b[0], b[1]); c.strokeStyle = night ? "#ffffff66" : "#5a3a1a99"; c.lineWidth = 1.5; c.stroke();
+    const n = Math.max(3, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / (won >= 2 ? 20 : 34)));
+    for (let i = 1; i < n; i++) { const [x0, y] = q(i / n), sway = Math.sin(t * 2.1 + i * .9 + si) * 2.6 * k, x = x0 + sway;
+      if (won >= 2 && i % 2) { c.fillStyle = FLAG[(i + si) % 5]; c.beginPath(); c.moveTo(x0 - 6.5 * k, y); c.lineTo(x0 + 6.5 * k, y); c.lineTo(x + sway, y + 16 * k); c.closePath(); c.fill(); c.fillStyle = "#ffffff55"; c.beginPath(); c.moveTo(x0 - 6.5 * k, y); c.lineTo(x0, y); c.lineTo(x + sway * .5, y + 9 * k); c.fill(); continue; }
+      const ly = y + 8 * k, col = LANTERN[(i + si) % 4], g = c.createRadialGradient(x, ly, 0, x, ly, 22 * k); g.addColorStop(0, col + (night ? "b0" : "70")); g.addColorStop(1, col + "00");
+      c.globalCompositeOperation = "lighter"; c.fillStyle = g; c.fillRect(x - 22 * k, ly - 22 * k, 44 * k, 44 * k); c.globalCompositeOperation = "source-over";
+      c.strokeStyle = "#5a3a1a"; c.lineWidth = 1; c.beginPath(); c.moveTo(x0, y); c.lineTo(x, ly - 7 * k); c.stroke();
+      c.fillStyle = col; c.beginPath(); c.roundRect(x - 5.5 * k, ly - 6.5 * k, 11 * k, 14 * k, 5 * k); c.fill(); c.fillStyle = "#fff9"; c.fillRect(x - 3 * k, ly - 4 * k, 2.2 * k, 9 * k); c.fillStyle = "#4a2e12"; c.fillRect(x - 3.5 * k, ly - 8.5 * k, 7 * k, 2.6 * k); c.fillRect(x - 3 * k, ly + 7 * k, 6 * k, 2 * k);
+    }
+  }
+  if (won < 3 || !t) return;
+  c.globalCompositeOperation = "lighter";
+  for (const lag of [0, .47]) { const cyc = t / 1.9 + lag, b = Math.floor(cyc), age = (cyc - b) * 1.9; if (age > 1.35) continue; const cx = L.W * (.12 + .76 * hash(b + lag * 7)), cy = L.horizon * (.28 + .42 * hash(b * 3 + lag)), col = FIRE[Math.floor(hash(b * 5 + lag) * 5)], sp = 1 - Math.exp(-age * 3.2), fade = 1 - age / 1.35;
+    if (age < .12) twinkle(c, cx, cy, 16 * k, 1 - age / .12, col);
+    for (let i = 0; i < 22; i++) { const an = i / 22 * Math.PI * 2; twinkle(c, cx + Math.cos(an) * 66 * k * sp, cy + Math.sin(an) * 66 * k * sp + 24 * age * age, 2.6 * k * fade + 1.2, fade, col); } }
+  c.globalCompositeOperation = "source-over";
+}
+// Mack and Pooch on the trail, `w.d` along it: a soft shadow, a hop in each step while they walk (facing the way they
+// go), a little bounce now and then while they wait at the next stop, and cheering poses when they arrive.
+function drawWalker(c, L, imgs, night, w, t) {
+  const T = trailOf(L), S = L.walker * (L === LAYOUTS.tall ? 1 : 1), [x0, y, a] = along(T, w.d), x = Math.max(S * .5, Math.min(L.W - S * .5, x0)), flip = w.moving && Math.cos(a) < -.2;
+  c.save(); c.filter = "blur(4px)"; c.fillStyle = night ? "#0009" : "#2a1a0a55"; c.beginPath(); c.ellipse(x, y, S * .5, S * .09, 0, 0, 7); c.fill(); c.restore();
+  for (const [key, off, ph] of [["mack", -.24, 0], ["pooch", .24, 1.7]]) {
+    const pose = w.cheer ? "cheer" : "wave", im = ready(imgs[key + "-" + pose]) ? imgs[key + "-" + pose] : imgs[key]; if (!ready(im)) continue;
+    const hop = (w.moving ? Math.abs(Math.sin(w.d / 15 + ph)) * 10 : t ? Math.max(0, Math.sin(t * 2.3 + ph)) ** 14 * 11 : 0) * T.k, sz = S * .64, px = x + off * S - sz / 2, py = y - sz * .96 - hop;
+    c.save(); if (flip) { c.translate(x * 2, 0); c.scale(-1, 1); } if (night) c.filter = "brightness(.86) saturate(.92)";
+    c.drawImage(im, px, py, sz, sz); c.filter = "none"; if (dressing && imgs["wear-" + key]) dressing.drawWorn(c, key + "-" + (im === imgs[key] ? "wave" : pose), px, py, sz, imgs["wear-" + key]); c.restore();
+  }
+}
 // Mack and Pooch's closet (public/closet.js), loaded only when it is open: what each pup wears in town.
 let dressing = null;
+const STATE_TEXT = {done: "Done", next: "Up next, Mack and Pooch are waiting here", open: "Open now", later: "Later on the trail"};
 
 // Mounts the town into `root` (a section holding .town-stage with a canvas and links).
 export function mountTown(root) {
   const stage = root.querySelector(".town-stage"), canvas = stage.querySelector("canvas"), c = canvas.getContext("2d");
-  const imgs = {}; let built = null, layoutKey = "", raf = 0, visible = false, last = 0, pop = null;
+  const imgs = {}; let built = null, layoutKey = "", raf = 0, visible = false, last = 0, pop = null, view = null, walk = null, plan = null;
   const load = (key, src) => { const im = new Image(); im.decoding = "async"; im.onload = im.onerror = () => schedule(); im.src = src; imgs[key] = im; };
   for (const [id, g] of Object.entries(GAMES)) load(id, g.art);
   if (PAINTED) { for (const id of Object.keys(GAMES)) for (const state of ["off", "on"]) load(id + "-" + state, "/images/town/" + id + "-" + state + ".webp"); for (const f of ["wide", "tall"]) for (const t of ["day", "night"]) load("backdrop-" + f + "-" + t, "/images/town/backdrop-" + f + "-" + t + ".webp"); }
-  load("mack", "/images/companions/mack-wave.webp"); load("pooch", "/images/companions/pooch-wave.webp");
+  load("mack", "/images/companions/mack-wave.webp"); load("pooch", "/images/companions/pooch-wave.webp"); load("mack-cheer", "/images/companions/mack-cheer.webp"); load("pooch-cheer", "/images/companions/pooch-cheer.webp");
   // The pups wear their closet picks; a change in the closet redraws the town.
   const dress = () => { if (!dressing) return; for (const pup of ["mack", "pooch"]) { const item = dressing.wornBy(pup); if (item) load("wear-" + pup, dressing.itemSrc(item.id)); else delete imgs["wear-" + pup]; } schedule(); };
   import("./treats.js").then(t => t.closetLive() && import("./closet.js")).then(m => { if (m) { dressing = m; dress(); addEventListener("nt:closet", dress); } }).catch(() => {});
   let pending = 0;
   const schedule = () => { cancelAnimationFrame(pending); pending = requestAnimationFrame(() => build()); };
+  // The road as the map shows it (public/road.js): the chapter on the trail, the stop Mack and Pooch stand before
+  // (pos; the chapter's length once they reach the tower), the first stop not yet done (target) and chapters won.
+  const roadView = () => { try { const st = roadState(), ch = st.current, target = ch.complete ? ch.stops.length : ch.stops.findIndex(s => !s.done); return {st, ch, target, pos: target, won: st.chapters.filter(x => x.complete).length}; } catch { return null; } };
+  const stateOf = (v, i) => { const s = v.ch.stops[i]; return s.done && (i < v.pos || i >= v.target) ? "done" : i === v.pos ? "next" : i < v.target || v.ch.open.some(o => o.game === s.game) ? "open" : "later"; };
+  const approach = (L, v, i) => { const T = trailOf(L); return i >= v.ch.stops.length ? T.len : T.stop[v.ch.stops[i].game] - 46 * T.k; };
+  // The stop badge on a house (its mark drawn by CSS from data-n, so the link's text stays its name): a gold check once done, a glowing number up next or open, a quiet number later.
+  const setStop = (a, v, i) => { const s = v.ch.stops[i], st = stateOf(v, i); a.dataset.stop = st; a.querySelector(".town-stop").dataset.n = st === "done" ? "✓" : String(s.n); a.setAttribute("aria-label", a.dataset.name + ". Trail stop " + s.n + ": " + s.text + (s.need > 1 && st !== "done" ? ` (${Math.min(s.count, s.need)} of ${s.need})` : "") + ". " + STATE_TEXT[st] + "."); };
   // Builds the links for the current layout, sized in percent so they track the canvas.
-  const links = (L, tiers, road) => {
+  const links = (L, tiers, {VW, VH, ox, oy}) => {
     stage.querySelectorAll(".town-door").forEach(a => a.remove());
     for (const [id, x, y, sc] of L.spots) {
       const g = GAMES[id], w = g.w * sc + g.d * sc * OX, h = g.h * sc + 70 * sc, below = 30 * sc, a = document.createElement("a");
       a.className = "town-door" + (tiers[id] ? "" : " is-new"); a.href = g.href; a.dataset.game = id;
-      a.setAttribute("aria-label", (g.name.includes(g.short) ? g.name : g.short + ", " + g.name) + ", " + TIER_TEXT[tiers[id]] + (road.open.includes(id) ? ", a road stop is up next here" : "")); // the name starts with what the sign shows
-      Object.assign(a.style, {left: (x / L.W * 100) + "%", top: ((y - h) / L.H * 100) + "%", width: (w / L.W * 100) + "%", height: (Math.min(h + below, L.H - y + h) / L.H * 100) + "%"});
-      if (road.open.includes(id)) a.insertAdjacentHTML("beforeend", '<span class="town-stop-flag" aria-hidden="true">!</span>');
-      a.innerHTML += `<span class="town-name">${g.short}<i class="town-pips" aria-hidden="true">${[1, 2, 3].map(n => `<b class="${tiers[id] >= n ? "on" : ""}"></b>`).join("")}</i></span>`;
+      a.dataset.name = (g.name.includes(g.short) ? g.name : g.short + ", " + g.name) + ", " + TIER_TEXT[tiers[id]]; a.setAttribute("aria-label", a.dataset.name); // the name starts with what the sign shows
+      Object.assign(a.style, {left: ((x + ox) / VW * 100) + "%", top: ((y - h + oy) / VH * 100) + "%", width: (w / VW * 100) + "%", height: (Math.min(h + below, L.H - y + h) / VH * 100) + "%"});
+      a.innerHTML = `<span class="town-stop" aria-hidden="true"></span><span class="town-name">${g.short}<i class="town-pips" aria-hidden="true">${[1, 2, 3].map(n => `<b class="${tiers[id] >= n ? "on" : ""}"></b>`).join("")}</i></span>`;
+      const i = view ? view.ch.stops.findIndex(s => s.game === id) : -1; if (i >= 0) setStop(a, view, i); else a.querySelector(".town-stop").remove();
       a.addEventListener("click", e => tapDoor(e, a, id));
       stage.append(a);
     }
     const n = Object.values(tiers).filter(Boolean).length, note = root.querySelector(".town-note");
-    if (note) note.textContent = n ? `${n} of 8 buildings lit. Play a game to light up more of the town.` : "Every game you play lights up a building. Tap one to start.";
+    if (note) note.textContent = n ? `${n} of 8 buildings lit. Follow the trail, or tap any house to play.` : "Follow the trail from house to house, or tap any house to play.";
   };
   // A tap on a building (feel kit, public/juice.js): the building springs up, sparkles burst and a pop plays, then the
   // game opens a moment later. Modified clicks, reduced motion and pages without the kit open the game straight away.
@@ -354,32 +446,98 @@ export function mountTown(root) {
   };
   // Renders the town for the current width, theme and progress.
   const build = () => {
-    const L = stage.clientWidth < 640 ? LAYOUTS.tall : LAYOUTS.wide, night = document.documentElement.classList.contains("dark-mode"), tiers = townProgress();
-    const cssW = stage.clientWidth || L.W, dpr = Math.min(3, window.devicePixelRatio || 1), scale = Math.min(cssW * dpr / L.W, 2400 / L.W);
-    stage.style.aspectRatio = L.W + " / " + L.H; stage.dataset.layout = L === LAYOUTS.tall ? "tall" : "wide";
-    canvas.width = Math.round(L.W * scale); canvas.height = Math.round(L.H * scale);
-    built = {...renderStatic(L, tiers, night, scale, imgs), L, scale, night, tiers};
-    const road = townRoad(), key = (L === LAYOUTS.tall) + JSON.stringify(tiers) + JSON.stringify(road); built.road = road; if (key !== layoutKey) { layoutKey = key; links(L, tiers, road); }
+    // The stage is the whole home screen: a tall town for portrait screens, a wide one otherwise, centered in a view box
+    // (VW x VH layout units) shaped like the stage.
+    const sw = stage.clientWidth || 1200, sh = stage.clientHeight || 640, L = sw / sh < 1.05 ? LAYOUTS.tall : LAYOUTS.wide, night = document.documentElement.classList.contains("dark-mode"), tiers = townProgress();
+    const asp = sw / sh, VW = Math.max(L.W, L.H * asp), VH = Math.max(L.H, L.W / asp), box = {VW, VH, ox: (VW - L.W) / 2, oy: (VH - L.H) * .42}; // a little more room below, for the Play button
+    const dpr = Math.min(3, window.devicePixelRatio || 1), scale = Math.min(sw * dpr / VW, 2400 / VW); stage.dataset.layout = L === LAYOUTS.tall ? "tall" : "wide";
+    if (!view) view = roadView();
+    canvas.width = Math.round(VW * scale); canvas.height = Math.round(VH * scale);
+    const done = view ? approach(L, view, view.pos) : 0;
+    built = {...renderStatic(L, tiers, night, scale, imgs, done, box), L, scale, night, tiers, done, box};
+    const key = Math.round(VW) + "x" + Math.round(VH) + (L === LAYOUTS.tall) + JSON.stringify(tiers) + (view ? view.ch.n + "-" + view.pos + "-" + view.target : ""); if (key !== layoutKey) { layoutKey = key; links(L, tiers, box); }
     frame(performance.now(), true);
   };
-  // One frame: the static town, then pulsing light blooms and fireflies (still frames when motion is reduced).
+  // Client position of a layout point, for the feel kit's bursts.
+  const client = (L, [x, y]) => { const r = stage.getBoundingClientRect(), b = built.box; return {x: r.left + (x + b.ox) / b.VW * r.width, y: r.top + (y + b.oy) / b.VH * r.height}; };
+  // One frame: the static town, then pulsing light blooms and fireflies, the trail's moving light, the next stop's
+  // glow, twinkles over finished houses, the chapter prizes and Mack and Pooch (still frames when motion is reduced).
   const frame = (now, force) => {
     if (!built) return;
-    if (!force && !pop && now - last < 45) { raf = requestAnimationFrame(frame); return; }
-    last = now; const {cv, glows, L, scale, night} = built, moving = motionOK(), t = moving ? now / 1000 : 0;
-    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cv, 0, 0); c.setTransform(scale, 0, 0, scale, 0, 0);
+    if (!force && !pop && !walk && now - last < 45) { raf = requestAnimationFrame(frame); return; }
+    last = now; const {cv, glows, L, scale, night} = built, moving = motionOK(), t = moving ? now / 1000 : 0, T = trailOf(L), k = T.k;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cv, 0, 0); c.setTransform(scale, 0, 0, scale, built.box.ox * scale, built.box.oy * scale);
     c.globalCompositeOperation = "lighter";
     for (const [x, y, r, col, a, seed] of glows) { const p = a * (moving ? .85 + .15 * Math.sin(t * 2 + seed) : 1), g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col + Math.round(p * 255).toString(16).padStart(2, "0")); g.addColorStop(1, col + "00"); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
     if (night || moving) for (let i = 0; i < 14; i++) { const fx = (i * 97 % L.W) + Math.sin(t * .7 + i) * 18, fy = L.horizon + 70 + (i * 53 % (L.H - L.horizon - 90)) + Math.cos(t * .9 + i * 2) * 10, fa = (night ? .8 : .35) * (.5 + .5 * Math.sin(t * 3 + i * 1.7)); const g = c.createRadialGradient(fx, fy, 0, fx, fy, 7); g.addColorStop(0, "#fff6a8" + Math.round(fa * 255).toString(16).padStart(2, "0")); g.addColorStop(1, "#fff6a800"); c.fillStyle = g; c.fillRect(fx - 7, fy - 7, 14, 14); }
+    if (moving) for (let i = 0; i < 9; i++) { const ph = (t / 3.4 + hash(i)) % 1; twinkle(c, L.W * hash(i * 7 + Math.floor(t / 3.4 + hash(i))), L.horizon * (.15 + .7 * hash(i * 3 + 1)), 5 * k * Math.sin(ph * Math.PI), .9 * Math.sin(ph * Math.PI)); } // sky glints
+    const v = view, wd = walk ? walk.d : v ? approach(L, v, v.pos) : 0;
+    if (v) {
+      // Light running up the golden trail toward the pups, and while they walk a fresh golden line with pawprints and sparkles.
+      if (walk && wd > built.done) { trailLine(c, T, built.done, wd); c.strokeStyle = "#ffd65acc"; c.lineWidth = 12 * k; c.lineCap = "round"; c.stroke(); for (let d = built.done; d < wd - 20; d += 19 * k) { const [x, y, a] = along(T, d); c.save(); c.translate(x, y); c.rotate(a + Math.PI / 2); c.scale(k, k); c.fillStyle = "#ffe9a0"; paw(c); c.restore(); } for (let i = 0; i < 6; i++) { const [x, y] = along(T, wd - 14 - hash(i + Math.floor(now / 90)) * 70); twinkle(c, x + (hash(i * 9 + Math.floor(now / 90)) - .5) * 26, y - hash(i * 5 + Math.floor(now / 90)) * 30, 6 * k, .9); } }
+      if (moving && wd > 30) for (let j = 0; j < 3; j++) { const [x, y] = along(T, (t * 140 * k + j * wd / 3) % wd); const g = c.createRadialGradient(x, y, 0, x, y, 13 * k); g.addColorStop(0, "#fffbe8ee"); g.addColorStop(.4, "#ffd257aa"); g.addColorStop(1, "#ffd25700"); c.fillStyle = g; c.fillRect(x - 13 * k, y - 13 * k, 26 * k, 26 * k); }
+      // The next stop glows: rings of light spread on the ground at its door and sparkles rise from it.
+      const next = !walk && v.pos < v.ch.stops.length ? doorOf(L, v.ch.stops[v.pos].game) : null;
+      if (next) { const [x, y] = next; for (const q of [0, .5]) { const ph = moving ? (t * .7 + q) % 1 : .35 + q * .3, rx = (16 + ph * 46) * k; c.beginPath(); c.ellipse(x, y, rx, rx * .3, 0, 0, 7); c.strokeStyle = `rgba(255,214,90,${(1 - ph) * .9})`; c.lineWidth = 3.5 * k; c.stroke(); }
+        const g = c.createRadialGradient(x, y - 30 * k, 0, x, y - 30 * k, 70 * k); g.addColorStop(0, "#ffe08a66"); g.addColorStop(1, "#ffe08a00"); c.fillStyle = g; c.fillRect(x - 70 * k, y - 100 * k, 140 * k, 140 * k);
+        if (moving) for (let i = 0; i < 6; i++) { const ph = (t * .55 + i / 6) % 1; twinkle(c, x + Math.sin(i * 2.4 + t * 1.3) * 26 * k, y - ph * 90 * k, 5.5 * k * Math.sin(ph * Math.PI), Math.sin(ph * Math.PI)); } }
+      // Twinkles wink over every house whose stop is done.
+      if (moving) v.ch.stops.forEach((s, i) => { if (stateOf(v, i) !== "done") return; const sp = L.spots.find(p => p[0] === s.game); if (!sp) return; const g = GAMES[s.game], fw = (g.w + g.d * OX) * sp[3], ht = g.h * sp[3]; for (let j = 0; j < 2; j++) { const cyc = t / 2.3 + hash(i * 4 + j), n = Math.floor(cyc), ph = cyc - n; if (ph < .4) twinkle(c, sp[1] + fw * (.1 + .8 * hash(n * 13 + i + j)), sp[2] - ht * (.15 + .9 * hash(n * 7 + j * 3 + i)), 8 * k * Math.sin(ph / .4 * Math.PI), Math.sin(ph / .4 * Math.PI)); } });
+    }
     c.globalCompositeOperation = "source-over";
-    drawWires(c, L, built.road.wired, moving ? now : 0, night);
+    if (v) drawPrizes(c, L, v.won, t, night);
+    drawWires(c, L, v ? (v.won ? Object.keys(GAMES).filter(g => g !== "tycoon") : v.ch.stops.filter((s, i) => s.game !== "tycoon" && stateOf(v, i) === "done").map(s => s.game)) : [], moving ? now : 0, night);
+    if (v) { if (walk) step(now, L); drawWalker(c, L, imgs, night, {d: walk ? walk.d : wd, moving: !!walk && walk.d < walk.d1 && now > walk.t0, cheer: walk?.cheer || (!walk && v.pos >= v.ch.stops.length)}, t); }
     if (pop) drawPop(now, L, night);
-    if ((moving || pop) && visible) raf = requestAnimationFrame(frame);
+    if ((moving || pop || walk) && visible) raf = requestAnimationFrame(frame);
   };
+  // ---- The walk: Mack and Pooch go from where they were last shown to the next stop, cheering at each house cleared
+  // on the way (a burst at the door, its badge turning gold, Treats flying to the chapter banner). ----
+  const J = () => window.NTJuice, el = id => document.getElementById(id);
+  const doorLink = id => stage.querySelector(`.town-door[data-game="${id}"]`);
+  // A stop cleared on screen: the badge flips to a gold check with sparkles, a chime, and a few Treats fly up.
+  const cheerStop = (L, i, n) => {
+    const s = view.ch.stops[i], a = doorLink(s.game), j = J(); if (a) setStop(a, view, i); if (!j) return;
+    const p = client(L, doorOf(L, s.game)); j.burst(p, {count: 16}); j.ring?.(p, {r: 70}); j.play("match", n); const b = a?.querySelector(".town-stop"); if (b) { j.popIn(b); j.glow?.(b, {small: true}); }
+    if (el("road-treats")) j.fly(b || p, el("road-treats"), {count: 3});
+  };
+  // Moves the walk on: eases along the trail, cheers each house as the pups reach its door, and ends the leg.
+  const step = (now, L) => {
+    const w = walk, k = Math.min(1, Math.max(0, (now - w.t0) / w.dur)), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2; w.d = w.d0 + (w.d1 - w.d0) * e;
+    const T = trailOf(L); while (w.next < w.leg.to && w.d >= T.stop[view.ch.stops[w.next].game] - 6) { view.pos = w.next + 1; cheerStop(L, w.next, w.cheered++); w.next++; }
+    if (k >= 1 && !w.ended) { w.ended = true; view.pos = w.leg.to; w.cheer = true; setTimeout(() => { walk = null; schedule(); legDone(w.leg); }, 700); }
+  };
+  const startLeg = leg => { view = {...view, ch: leg.ch, target: leg.to, pos: leg.from, won: leg.won}; schedule(); const L = built.L; requestAnimationFrame(() => { const d0 = approach(L, view, leg.from), d1 = approach(L, view, leg.to); walk = {leg, d: d0, d0, d1, t0: performance.now() + 350, dur: Math.max(1100, Math.min(6000, Math.abs(d1 - d0) / (230 * trailOf(L).k) * 1000)), next: leg.from, cheered: 0}; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }); };
+  // After a leg: a chapter fanfare at the tower (then the next chapter's banner and a fresh lap), or the final cheer.
+  const legDone = leg => {
+    const j = J(), L = built.L, rest = plan.legs.slice(plan.legs.indexOf(leg) + 1);
+    if (leg.to >= leg.ch.stops.length && leg.ch.complete && j) { const p = client(L, doorOf(L, "tycoon")); j.play("win"); j.burst(p, {big: true, count: 24, size: 12}); j.ring?.(p, {r: 120}); j.praise("Chapter complete!", el("road-title") || p); view.won = leg.won + 1; schedule(); }
+    if (rest.length) return setTimeout(() => { const nx = rest[0]; setBanner(nx.ch); const b = el("road"); if (j && b) { j.popIn(b); j.sparkle?.(b, {count: 10}); j.praise("Chapter " + nx.ch.n + "!", b); } startLeg(nx); }, 1900);
+    finish();
+  };
+  const setBanner = ch => { if (el("road-kicker")) el("road-kicker").textContent = "Chapter " + ch.n + (ch.complete ? " · complete" : ""); if (el("road-title")) el("road-title").textContent = ch.title; };
+  // The end of the show: praise for what was cleared and the Treats counter rolling up to the new total.
+  const finish = () => {
+    const j = J(), pay = window.__ntRoadPay, n = plan?.cheers || 0; plan = null; writeRoad({...readRoad(), at: view.ch.n + "-" + view.target});
+    if (!j || !pay) return; window.__ntRoadPay = null;
+    if (n) j.praise(n > 1 ? n + " stops cleared!" : "Stop cleared!", el("road-title"));
+    setTimeout(() => j.countUp(el("road-treats-n"), pay.from, pay.to, 900), 500);
+  };
+  // Plans the walk from the saved spot (road.at) to the first stop not yet done, across a finished chapter if need be.
+  const planWalk = () => {
+    const v = roadView(); if (!v) return; const m = /^(\d+)-(\d+)$/.exec(readRoad().at), from = m ? {n: +m[1], p: +m[2]} : {n: v.ch.n, p: 0}, legs = [];
+    if (from.n < v.ch.n && v.st.chapters[from.n - 1]) { const old = v.st.chapters[from.n - 1]; legs.push({ch: old, from: Math.min(from.p, old.stops.length), to: old.stops.length, won: from.n - 1}); legs.push({ch: v.ch, from: 0, to: v.target, won: v.won}); }
+    else if (from.n === v.ch.n && from.p < v.target) legs.push({ch: v.ch, from: from.p, to: v.target, won: v.won});
+    view = v; if (!legs.length || !motionOK() || !J()) { if (window.__ntRoadPay && J()) { plan = {legs: []}; return; } writeRoad({...readRoad(), at: v.ch.n + "-" + v.target}); return; }
+    view = {...v, ch: legs[0].ch, target: legs[0].to, pos: legs[0].from, won: legs[0].won}; if (legs[0].ch !== v.ch) setBanner(legs[0].ch);
+    plan = {legs, cheers: legs.reduce((n, l) => n + l.to - l.from, 0)};
+  };
+  const go = () => { if (!plan || walk || plan.started) return; plan.started = true; if (plan.legs.length) startLeg(plan.legs[0]); else finish(); };
   new ResizeObserver(() => schedule()).observe(stage);
   new MutationObserver(() => schedule()).observe(document.documentElement, {attributes: true, attributeFilter: ["class", "data-portfolio-motion"]});
-  new IntersectionObserver(entries => { visible = entries[0].isIntersecting; cancelAnimationFrame(raf); if (visible) raf = requestAnimationFrame(frame); }).observe(stage);
-  addEventListener("storage", () => schedule());
+  new IntersectionObserver(entries => { visible = entries[0].isIntersecting; cancelAnimationFrame(raf); if (visible) { raf = requestAnimationFrame(frame); if (plan && !plan.started) setTimeout(go, 500); } }, {threshold: .45}).observe(stage);
+  addEventListener("storage", () => { if (!walk) { view = null; schedule(); } });
+  planWalk();
   build();
   root.classList.add("is-ready");
 }
