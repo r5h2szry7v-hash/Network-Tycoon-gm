@@ -1016,20 +1016,29 @@ test("Match Garden: the level card is readable in dark mode", async () => {
   } finally { await context.close(); }
 });
 
-// Home: after playing a game, the home page skips the intro and offers a Continue card for that game.
+// Home: after playing a game, the home page offers a Continue card for that game. The intro still plays once per fresh
+// launch of the site or app, even for returning players, and not again on reloads in the same visit.
 test("Home: a returning player gets a Welcome back card for the last game played", async () => {
   const {context, page, errors} = await open("/tangle/");
   try {
     await page.goto(base + "/", {waitUntil: "load"});
-    await page.evaluate(() => sessionStorage.removeItem("nt-intro-seen"));
-    await page.reload({waitUntil: "load"});
     await page.waitForTimeout(500);
     assert.equal(await page.isVisible("#welcome-back"), true);
     assert.equal(await page.textContent("#welcome-back-name"), "Twinkle Tangle");
     assert.equal(await page.getAttribute("#welcome-back-link", "href"), "/tangle/");
-    assert.equal(await page.isHidden("#portfolio-splash"), true, "no intro for a returning player");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
+  // A fresh launch (new session) of a returning player still gets the intro, once.
+  const fresh = await browser.newContext({viewport: {width: 390, height: 844}, serviceWorkers: "block"});
+  try {
+    await fresh.route(/^https:\/\//, r => r.abort());
+    await fresh.addInitScript(() => localStorage.setItem("nt-last-game", JSON.stringify({game: "tangle", t: Date.now()})));
+    const page = await fresh.newPage();
+    await page.goto(base + "/", {waitUntil: "load"});
+    assert.equal(await page.isVisible("#portfolio-splash"), true, "the intro plays on every fresh launch, returning players too (Gary, Dec 12)");
+    await page.reload({waitUntil: "load"});
+    assert.equal(await page.isHidden("#portfolio-splash"), true, "but only once per visit");
+  } finally { await fresh.close(); }
 });
 
 // Brand intro: ?intro replays the cookie intro. A glowing fuse burns from chip to chip (SMIL started from the intro
