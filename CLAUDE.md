@@ -24,7 +24,7 @@ Shared files in `public/`: `portfolio-shell.js`, `companion-layer.*`, `tycoon-co
 - `npm run test:unit`: rules and level tests (about 180).
 - `npm run test:browser`: Playwright against `dist/` (smoke, a11y, caching, telemetry, color mode, and `tests/play.test.mjs`, which plays each game the way a player does). It takes several minutes, so run it in the background. `tests/helpers/site.mjs` serves `dist/`. Tests set `sessionStorage["nt-intro-seen"]="1"` to skip the site intro.
 - `npm run lint`: eslint. It reports 0 warnings and 0 errors (cleared in Dec 2026); keep it that way: remove unused names rather than disabling the rule.
-- CI on PRs: `test`, Firebase `preview` (a preview URL is posted as a comment), and, for Tycoon changes, **`road-depot`** (`.github/workflows/tycoon-qa.yml`), the full Tycoon regression suite. It takes **about 20 minutes**; wait for it before merging.
+- CI on PRs: `test`, Firebase `preview` (a preview URL is posted as a comment), and, for Tycoon changes, **`road-depot`** (`.github/workflows/tycoon-qa.yml`), the full Tycoon regression suite, split across six side-by-side jobs (`road-depot (1/6)` to `(6/6)`, `QA_SHARD` in `run_all.sh`). It takes **about 10 to 12 minutes**; wait for all six before merging.
 - If a preview deploy fails with **"channel quota reached"** (HTTP 429), the build is fine: Firebase allows 50 preview channels per site. Ask Gary to delete old `pr*` channels (Firebase console → Hosting → Preview channels), then re-run the job.
 
 ## How Gary works
