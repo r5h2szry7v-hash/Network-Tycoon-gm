@@ -1045,6 +1045,21 @@ test("Home: the cookie intro burns a fuse between the chips and then clears", as
   } finally { await context.close(); }
 });
 
+// Home buttons (Gary, Dec 12): every top corner button is the same size and sits on one centre line, and sound and dark
+// mode sit with the trail status at the bottom, matching that size.
+test("Home: the corner buttons are one size and line up", async () => {
+  const {context, page, errors} = await open("/", {}, {viewport: {width: 390, height: 844}});
+  try {
+    await page.locator("#road-go").waitFor({timeout: 8000});
+    const boxes = await page.evaluate(() => ["#all-games summary", "#daily-open", "#town-closet", "#town-sound", "#theme-switch"].map(sel => { const r = document.querySelector(sel).getBoundingClientRect(); return {sel, w: Math.round(r.width), h: Math.round(r.height), mid: Math.round(r.top + r.height / 2)}; }));
+    const top = boxes.slice(0, 3), bottom = boxes.slice(3);
+    for (const b of boxes) assert.ok(b.w === top[0].w && b.h === top[0].w && b.w >= 48, `${b.sel} is ${b.w}x${b.h}`);
+    assert.ok(top.every(b => Math.abs(b.mid - top[0].mid) <= 1), JSON.stringify(top));
+    assert.ok(Math.abs(bottom[0].mid - bottom[1].mid) <= 1 && bottom[0].mid > 600, JSON.stringify(bottom));
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Daily Pack: once a puzzle is played, Share copies an emoji grid of today's medals (the share sheet is off here).
 test("Daily Pack: Share today's result copies a medal grid", async () => {
   const today = new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date());
