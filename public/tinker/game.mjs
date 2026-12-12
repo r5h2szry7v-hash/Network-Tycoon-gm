@@ -2125,7 +2125,8 @@ function coversHintStep(existing, step, sides) {
 }
 function applyHint() {
   if (running || hintCredits < 1) return;
-  const blueprint = HINT_BLUEPRINTS[levelIndex] || level().solution || [];
+  // The Daily Pack builds its own workbench at a campaign level's number, so it takes its hints from that workbench's own solution.
+  const blueprint = (daily ? level().solution : HINT_BLUEPRINTS[levelIndex] || level().solution) || [];
   const size = gridSizeForLevel(levelIndex);
   const sides = blueprintSides(blueprint);
   let cursor = Math.max(0, Number(hintStepByLevel[levelIndex]) || 0);
@@ -2733,6 +2734,7 @@ if (daily) {
   nextButton.textContent = "Daily Pack";
   document.getElementById("workshops-button").hidden = true;
   levelIndex = dailyLevel;
+  if (!hintStepByLevel[levelIndex] && hintCredits < 1) hintCredits = 1; // every daily workbench comes with one free hint
   loadPlacementsFor(levelIndex);
   render();
   showGame();

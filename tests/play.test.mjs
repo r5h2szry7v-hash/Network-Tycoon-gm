@@ -1505,3 +1505,22 @@ test("Juice: the glow kit lights a card without errors, and stays still with red
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+test("Tinker Factory: every Daily Pack workbench comes with a free hint that points at its own machine", async () => {
+  for (const day of ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"]) {
+    const {context, page, errors} = await open("/tinker/?pack=" + day);
+    try {
+      const hint = page.locator("#hint-button");
+      await hint.waitFor();
+      assert.equal(await hint.isDisabled(), false, day + ": hint is ready");
+      await page.waitForTimeout(400);
+      await page.evaluate(() => document.querySelectorAll("[data-close-modal]").forEach(b => b.offsetParent && b.click())); // a new-part card may open first
+      await hint.click();
+      const target = page.locator(".cell.hint-target");
+      await target.first().waitFor({timeout: 3000});
+      assert.equal(await target.first().evaluate(c => c.classList.contains("wall")), false, day + ": hint is not on a wall");
+      assert.match(await page.locator("#status").textContent(), /^(Place|Turn|Replace) the /, day + ": hint names a step");
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
+});
