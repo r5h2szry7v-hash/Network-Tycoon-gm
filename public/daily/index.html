@@ -26,24 +26,23 @@
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="/daily/banner.css">
 <link rel="stylesheet" href="/daily/styles.css">
+<link rel="stylesheet" href="/daily/toon.css">
 <script type="module" src="/daily/app.mjs"></script>
 <script src="/companion-art.js" defer></script><script src="/update-manager.js" defer></script></head>
-<body class="dp-dashboard">
+<body class="dp-dashboard dp-toon">
 <!-- Google Tag Manager (noscript) -->
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TS2V39LR" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- End Google Tag Manager (noscript) -->
+<div class="dp-sky" aria-hidden="true"></div>
 <main id="daily-pack" class="daily-pack" aria-labelledby="daily-pack-title">
-  <div class="dp-banner">
-    <div class="dp-banner-copy">
-      <h1 id="daily-pack-title">Daily Puzzle Pack</h1>
-      <p id="daily-tagline">Six fresh puzzles every day.</p>
-      <a class="dp-button" href="/">All games</a>
-    </div>
-    <div class="dp-banner-art" aria-hidden="true">
-      <img class="dp-scene" src="/images/key-art/daily.webp" alt="" width="1600" height="600">
-    </div>
+  <div class="dp-hud">
+    <a class="dp-hud-btn" href="/" aria-label="All games" title="All games"><span aria-hidden="true">🏠</span></a>
+    <div class="dp-hud-right"><div data-cloud-slot></div><button id="daily-avatar" class="dp-hud-btn dp-avatar-btn" type="button" aria-haspopup="dialog">Choose avatar</button></div>
   </div>
-  <div data-cloud-slot></div>
+  <header class="dp-hero">
+    <img class="dp-scene" src="/images/key-art/daily.webp" alt="" width="1600" height="600">
+    <div class="dp-ribbon"><h1 id="daily-pack-title">Daily Puzzle Pack</h1><p id="daily-tagline">Six fresh puzzles every day.</p></div>
+  </header>
   <div id="daily-panel" class="dp-panel">
     <div class="dp-topbar">
       <div class="dp-today">
@@ -52,17 +51,8 @@
         <p id="daily-summary"></p>
         <p id="daily-pack-streak" class="dp-pack-streak" hidden></p>
         <p id="daily-next">New puzzles every day.</p>
-        <button id="daily-share" class="dp-button dp-share" type="button" hidden><span aria-hidden="true">📣</span> Share today’s result</button>
+        <button id="daily-share" class="nt-candy pink dp-share" type="button" hidden><span aria-hidden="true">📣</span> Share today’s result</button>
         <p id="daily-share-status" class="dp-share-status" role="status"></p>
-      </div>
-      <div class="dp-settings">
-        <button id="daily-avatar" class="dp-button" type="button" aria-haspopup="dialog">Choose avatar</button>
-        <label class="dp-motion-setting" for="daily-motion">Motion
-        <select id="daily-motion">
-          <option value="system">Follow settings</option>
-          <option value="reduce">Reduced</option>
-          <option value="full">Full animation</option>
-        </select></label>
       </div>
     </div>
     <div class="dp-columns">
@@ -90,11 +80,20 @@
         </aside>
       </div>
     </div>
+    <div class="dp-settings">
+      <label class="dp-motion-setting" for="daily-motion">Motion
+      <select id="daily-motion">
+        <option value="system">Follow settings</option>
+        <option value="reduce">Reduced</option>
+        <option value="full">Full animation</option>
+      </select></label>
+    </div>
   </div>
+  <div class="dp-go-bar" id="daily-go-bar" hidden><a class="nt-candy green dp-go" id="daily-go" href="/daily/"><span id="daily-go-text">Play</span></a></div>
   <dialog id="daily-avatar-dialog" class="dp-avatar-dialog" aria-labelledby="daily-avatar-title">
     <div class="dp-dialog-head">
       <h3 id="daily-avatar-title">Choose your avatar</h3>
-      <form method="dialog"><button type="submit" class="dp-button">Close</button></form>
+      <form method="dialog"><button type="submit" class="nt-candy">Close</button></form>
     </div>
     <div class="dp-avatar-choices"></div>
   </dialog>
