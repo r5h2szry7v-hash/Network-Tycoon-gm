@@ -285,7 +285,7 @@ let dressing = null;
 // Mounts the town into `root` (a section holding .town-stage with a canvas and links).
 export function mountTown(root) {
   const stage = root.querySelector(".town-stage"), canvas = stage.querySelector("canvas"), c = canvas.getContext("2d");
-  const imgs = {}; let built = null, layoutKey = "", raf = 0, visible = false, last = 0;
+  const imgs = {}; let built = null, layoutKey = "", raf = 0, visible = false, last = 0, pop = null;
   const load = (key, src) => { const im = new Image(); im.decoding = "async"; im.onload = im.onerror = () => schedule(); im.src = src; imgs[key] = im; };
   for (const [id, g] of Object.entries(GAMES)) load(id, g.art);
   if (PAINTED) { for (const id of Object.keys(GAMES)) for (const state of ["off", "on"]) load(id + "-" + state, "/images/town/" + id + "-" + state + ".webp"); for (const f of ["wide", "tall"]) for (const t of ["day", "night"]) load("backdrop-" + f + "-" + t, "/images/town/backdrop-" + f + "-" + t + ".webp"); }
@@ -304,10 +304,30 @@ export function mountTown(root) {
       a.setAttribute("aria-label", (g.name.includes(g.short) ? g.name : g.short + ", " + g.name) + ", " + TIER_TEXT[tiers[id]]); // the name starts with what the sign shows
       Object.assign(a.style, {left: (x / L.W * 100) + "%", top: ((y - h) / L.H * 100) + "%", width: (w / L.W * 100) + "%", height: (Math.min(h + below, L.H - y + h) / L.H * 100) + "%"});
       a.innerHTML = `<span class="town-name">${g.short}<i class="town-pips" aria-hidden="true">${[1, 2, 3].map(n => `<b class="${tiers[id] >= n ? "on" : ""}"></b>`).join("")}</i></span>`;
+      a.addEventListener("click", e => tapDoor(e, a, id));
       stage.append(a);
     }
     const n = Object.values(tiers).filter(Boolean).length, note = root.querySelector(".town-note");
     if (note) note.textContent = n ? `${n} of 8 buildings lit. Play a game to light up more of the town.` : "Every game you play lights up a building. Tap one to start.";
+  };
+  // A tap on a building (feel kit, public/juice.js): the building springs up, sparkles burst and a pop plays, then the
+  // game opens a moment later. Modified clicks, reduced motion and pages without the kit open the game straight away.
+  const tapDoor = (e, a, id) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const J = window.NTJuice; if (!J) return;
+    const r = a.getBoundingClientRect(); J.play("pop"); J.burst({x: r.left + r.width / 2, y: r.top + r.height * .4}, {count: 14});
+    if (J.reduced()) return;
+    e.preventDefault(); pop = {id, t0: performance.now()}; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+    setTimeout(() => location.assign(a.href), 320);
+  };
+  // Draws the tapped building again over the town, scaled up from its base with a springy wobble (never below full
+  // size, so the still picture underneath stays hidden).
+  const drawPop = (now, L, night) => {
+    const k = (now - pop.t0) / 420, spot = L.spots.find(s => s[0] === pop.id); if (k >= 1 || !spot) { pop = null; return; }
+    const [id, x, y, sc] = spot, g = GAMES[id], fw = (g.w + g.d * OX) * sc, a = Math.abs(Math.sin(k * Math.PI * 2.5)) * Math.exp(-2.6 * k) * .12;
+    if (!(ready(imgs[id + "-off"]) && ready(imgs[id + "-on"]))) return;
+    c.save(); c.translate(x + fw / 2, y); c.scale(1 + a * .7, 1 + a * 1.2); c.translate(-(x + fw / 2), -y);
+    drawPaintedBuilding(c, id, x, y, sc, built.tiers[id], night, imgs, []); c.restore();
   };
   // Renders the town for the current width, theme and progress.
   const build = () => {
@@ -315,21 +335,22 @@ export function mountTown(root) {
     const cssW = stage.clientWidth || L.W, dpr = Math.min(3, window.devicePixelRatio || 1), scale = Math.min(cssW * dpr / L.W, 2400 / L.W);
     stage.style.aspectRatio = L.W + " / " + L.H; stage.dataset.layout = L === LAYOUTS.tall ? "tall" : "wide";
     canvas.width = Math.round(L.W * scale); canvas.height = Math.round(L.H * scale);
-    built = {...renderStatic(L, tiers, night, scale, imgs), L, scale, night};
+    built = {...renderStatic(L, tiers, night, scale, imgs), L, scale, night, tiers};
     const key = (L === LAYOUTS.tall) + JSON.stringify(tiers); if (key !== layoutKey) { layoutKey = key; links(L, tiers); }
     frame(performance.now(), true);
   };
   // One frame: the static town, then pulsing light blooms and fireflies (still frames when motion is reduced).
   const frame = (now, force) => {
     if (!built) return;
-    if (!force && now - last < 45) { raf = requestAnimationFrame(frame); return; }
+    if (!force && !pop && now - last < 45) { raf = requestAnimationFrame(frame); return; }
     last = now; const {cv, glows, L, scale, night} = built, moving = motionOK(), t = moving ? now / 1000 : 0;
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cv, 0, 0); c.setTransform(scale, 0, 0, scale, 0, 0);
     c.globalCompositeOperation = "lighter";
     for (const [x, y, r, col, a, seed] of glows) { const p = a * (moving ? .85 + .15 * Math.sin(t * 2 + seed) : 1), g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col + Math.round(p * 255).toString(16).padStart(2, "0")); g.addColorStop(1, col + "00"); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
     if (night || moving) for (let i = 0; i < 14; i++) { const fx = (i * 97 % L.W) + Math.sin(t * .7 + i) * 18, fy = L.horizon + 70 + (i * 53 % (L.H - L.horizon - 90)) + Math.cos(t * .9 + i * 2) * 10, fa = (night ? .8 : .35) * (.5 + .5 * Math.sin(t * 3 + i * 1.7)); const g = c.createRadialGradient(fx, fy, 0, fx, fy, 7); g.addColorStop(0, "#fff6a8" + Math.round(fa * 255).toString(16).padStart(2, "0")); g.addColorStop(1, "#fff6a800"); c.fillStyle = g; c.fillRect(fx - 7, fy - 7, 14, 14); }
     c.globalCompositeOperation = "source-over";
-    if (moving && visible) raf = requestAnimationFrame(frame);
+    if (pop) drawPop(now, L, night);
+    if ((moving || pop) && visible) raf = requestAnimationFrame(frame);
   };
   new ResizeObserver(() => schedule()).observe(stage);
   new MutationObserver(() => schedule()).observe(document.documentElement, {attributes: true, attributeFilter: ["class", "data-portfolio-motion"]});

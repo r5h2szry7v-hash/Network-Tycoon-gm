@@ -1391,3 +1391,28 @@ test("Pop-up screens stay clear of the iPhone Dynamic Island", async () => {
   }
   assert.deepEqual(bad, []);
 });
+
+// New look, phase 1: the shared feel kit (public/juice.js). Pairs in a row in Match Garden pop praise and a burst,
+// tapping a town building bounces it before the game opens, and the sound switch is saved for the whole site.
+test("Juice: Match praise for pairs in a row, a bouncy town tap and one sound switch", async () => {
+  const {context, page, errors} = await open("/match/", {matchGarden: JSON.stringify({completed: 0})});
+  try {
+    await page.evaluate(() => startGame(false));
+    await page.waitForFunction(() => window.NTJuice && deck.length && roundActive, null, {timeout: 8000});
+    const pairs = await page.evaluate(() => { const m = {}; for (const d of deck) if (!d.wildflower) (m[d.value] ||= []).push(d.id); return Object.values(m).filter(a => a.length === 2).slice(0, 2); });
+    for (const pair of pairs) { for (const id of pair) await page.click(`#board .card[data-id="${id}"]`); await page.waitForTimeout(120); }
+    await page.waitForSelector(".nt-juice-praise", {timeout: 2000});
+    assert.equal(await page.textContent(".nt-juice-praise"), "Nice!");
+    await page.click(".portfolio-shell__toggle");
+    await page.selectOption("select[aria-label='Sound effects']", "off");
+    assert.equal(await page.evaluate(() => localStorage.getItem("nt-sound")), "off");
+    await page.goto(base + "/");
+    await page.locator("#town").scrollIntoViewIfNeeded();
+    await page.locator("#town.is-ready .town-door").first().waitFor({timeout: 8000});
+    assert.equal(await page.getAttribute("#town-sound", "aria-pressed"), "false");
+    await page.click("#town-sound");
+    assert.equal(await page.evaluate(() => localStorage.getItem("nt-sound")), "on");
+    await Promise.all([page.waitForURL(/\/tinker\/$/, {timeout: 5000}), page.click('.town-door[data-game="tinker"]')]);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});

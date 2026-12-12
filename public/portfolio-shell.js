@@ -119,13 +119,19 @@ function installStyles() {
 function mountTreatsNote(pill, count) {
   const label = total => total + " Treats" + (pill?.tagName === "BUTTON" ? ". Open Mack and Pooch's closet" : "");
   if (pill) pill.setAttribute("aria-label", label(count.textContent));
+  let ui = null, roll = 0;
+  // Sets the number now, stopping any roll-up still running (public/juice.js).
+  const setCount = total => { roll++; if (window.NTJuice) window.NTJuice.countUp(count, total, total); else count.textContent = String(total); };
   // A closet buy spends Treats: show the new balance.
-  window.addEventListener("nt:wallet", event => { const total = event.detail?.total ?? 0; count.textContent = String(total); if (pill) pill.setAttribute("aria-label", label(total)); });
-  let ui = null;
+  window.addEventListener("nt:wallet", event => { const total = event.detail?.total ?? 0; setCount(total); if (pill) pill.setAttribute("aria-label", label(total)); });
   window.addEventListener("nt:treats", event => {
     const { amount, total, ...win } = event.detail || {};
-    count.textContent = String(total);
-    if (pill) { pill.classList.remove("hop"); void pill.offsetWidth; pill.classList.add("hop"); pill.setAttribute("aria-label", label(total)); }
+    // With the feel kit (public/juice.js), the Treats fly up into the pill and the number rolls up as they land.
+    // A newer payout wins: an older flight that lands late doesn't roll the number back.
+    const J = window.NTJuice, before = Number(count.textContent) || 0, turn = ++roll;
+    if (pill) pill.setAttribute("aria-label", label(total));
+    if (J && pill && amount > 0) J.fly({x: innerWidth / 2, y: innerHeight * .55}, pill, {count: Math.min(8, Math.ceil(amount / 2)), onDone: () => { if (turn === roll) J.countUp(count, Number(count.textContent) || before, total, 700); }});
+    else { setCount(total); if (pill) { pill.classList.remove("hop"); void pill.offsetWidth; pill.classList.add("hop"); } }
     (ui ||= import("./treats-ui.js")).then(m => m.celebrate(amount, total, win)).catch(() => {});
   });
   // A missed level shows Mack or Pooch's painted "oops" pose in the game's own try-again card.
@@ -209,6 +215,8 @@ export async function mountPortfolioShell(options = {}) {
     modeSelect = addSelect("Color", "Color mode", [["system", "Device color mode"], ["light", "Light"], ["dark", "Dark"]]);
     motionSelect = addSelect("Motion", "Motion preference", [["system", "Device motion"], ["reduce", "Reduce motion"], ["full", "Full motion"]]);
     scaleSelect = addSelect("Text", "Text size", [["0.9", "90%"], ["1", "100%"], ["1.1", "110%"], ["1.25", "125%"]]);
+    // Sound for pages with the shared feel kit (public/juice.js): on by default, one switch for the whole site.
+    if (window.NTJuice) { const soundSelect = addSelect("Sound", "Sound effects", [["on", "Sound on"], ["off", "Sound off"]]); soundSelect.value = window.NTJuice.sound.on() ? "on" : "off"; soundSelect.addEventListener("change", () => window.NTJuice.sound.set(soundSelect.value === "on")); window.addEventListener("nt:sound", e => { soundSelect.value = e.detail?.on ? "on" : "off"; }); }
   }
   const status = element("span", { className: "portfolio-shell__status", role: "status", "aria-live": "polite" }, "Device settings");
   actions.append(status);
