@@ -1305,7 +1305,10 @@ function routeSearch(lit, stopAt = null) {
   const flipBit = new Map(placements.map((tile, i) => tile?.type === "flip" ? i : -1).filter(i => i >= 0).slice(0, 8).map((cell, bit) => [cell, bit]));
   const queue = [{ row: current.start, col: 0, dir: "E", gearSpin: 0, flips: 0, path: [] }];
   const seen = new Set();
+  // Where a failed run shows the marble stopping: the furthest it actually rolled (the longest route), and of equal
+  // routes the one nearest the bell. (Nearest-the-bell alone marked an early corner on routes that wind away first.)
   let best = { path: [], score: Infinity };
+  const further = (path, score) => path.length > best.path.length || (path.length === best.path.length && score < best.score);
   const searchLimit = size * size * 12 * (1 << (current.targets?.length || 0)) * (1 << flipBit.size);
   for (let q = 0; q < queue.length && q < searchLimit; q++) {
     const state = queue[q];
@@ -1320,7 +1323,7 @@ function routeSearch(lit, stopAt = null) {
     const path = state.path.concat([{ row: state.row, col: state.col, missing: !tile, spinDirection: tile?.type === "gear" ? spin : 0, ...(flipArrow ? { flipArrow } : {}) }]);
     if (index === stopAt) return { success: true, path };
     const stateScore = Math.abs(state.row - current.goal) + Math.max(0, size - 1 - state.col);
-    if (stateScore < best.score) best = { path, score: stateScore };
+    if (further(path, stateScore)) best = { path, score: stateScore };
     const checkpointMask = (current.targets || []).reduce((mask, target, i) =>
       path.some(point => point.row * size + point.col === target) ? mask | (1 << i) : mask, 0);
     const buttonMask = (current.gates || []).reduce((mask, gate, i) => path.some(point => point.row * size + point.col === gate.button) ? mask | (1 << i) : mask, 0);
@@ -1329,7 +1332,7 @@ function routeSearch(lit, stopAt = null) {
     seen.add(signature);
     if (!tile) {
       const score = Math.abs(state.row - current.goal) + (size - 1 - state.col);
-      if (score < best.score) best = { path, score };
+      if (further(path, score)) best = { path, score };
       continue;
     }
     for (const output of outputsFor(tile, state.dir, spin, flipArrow, tile.type === "magnet" ? lit.has(index) : null)) {
@@ -1352,7 +1355,7 @@ function routeSearch(lit, stopAt = null) {
       if (!placements[nextIndex]) {
         const partial = routed.concat([{ row, col, missing: true, spinDirection: 0 }]);
         const score = Math.abs(row - current.goal) + Math.max(0, size - 1 - col);
-        if (score < best.score) best = { path: partial, score };
+        if (further(partial, score)) best = { path: partial, score };
         continue;
       }
       queue.push({ row, col, dir: output.dir, gearSpin: spin, flips, path: routed });
