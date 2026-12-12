@@ -1472,3 +1472,19 @@ test("Starlight: Next shape stays hidden until the shape is traced", async () =>
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+// Match Garden: a tapped card must turn face up. A hover lift once overrode the flip, and on phones the tapped card
+// keeps :hover, so it stayed face down and the game felt frozen.
+test("Match Garden: a tapped card turns face up on a phone", async () => {
+  const {context, page, errors} = await open("/match/", {}, {isMobile: true, hasTouch: true});
+  try {
+    await page.evaluate(() => startGame(false));
+    await page.waitForTimeout(600);
+    const card = page.locator(".card").first();
+    await card.tap();
+    await page.waitForTimeout(800);
+    const turn = await card.evaluate(c => new DOMMatrix(getComputedStyle(c.querySelector(".card-inner")).transform).m11);
+    assert.ok(turn < -0.9, `card turned face up (m11 ${turn})`);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
