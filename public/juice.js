@@ -89,10 +89,18 @@
     el.animate([{transform: "translate(-50%,-50%) scale(.2) rotate(-12deg)", opacity: 0}, {transform: "translate(-50%,-50%) scale(1.3) rotate(4deg)", opacity: 1, offset: .22}, {transform: "translate(-50%,-50%) scale(1) rotate(-2deg)", opacity: 1, offset: .36}, {transform: "translate(-50%,-80%) scale(1)", opacity: 1, offset: .75}, {transform: "translate(-50%,-120%) scale(.9)", opacity: 0}], {duration: 1150, easing: "ease-out"}).onfinish = done; setTimeout(done, 1500); };
 
   // Shared styles live in juice.css; pages link it in <head>, and this adds it for any page that forgot.
-  if (!document.querySelector('link[href^="/juice.css"]')) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/juice.css"; (document.head || doc).append(l); }
+  if (!document.querySelector('link[href^="/juice"][href$=".css"]')) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/juice.css"; (document.head || doc).append(l); }
 
   // Every tap on a candy button squashes it and clicks.
   document.addEventListener("pointerdown", e => { const b = e.target.closest?.(".nt-candy"); if (b && !b.disabled) { press(b); play("tap"); } }, {passive: true});
 
-  window.NTJuice = {burst, fly, press, hop, shake, popIn, countUp, praise, play, sound: {on: soundOn, set: setSound}, reduced};
+  // Wins and misses any game reports (analytics.js sends "nt:progress" even with analytics off): a fanfare with a big
+  // burst, or a soft "oops". A page that stages its own win sets NTJuice.auto = false; one with its own win sounds sets
+  // NTJuice.autoSound = false and keeps just the burst.
+  const CHEER = ["level_complete", "goal_reached", "career_stage"];
+  window.addEventListener("nt:progress", e => { const api = window.NTJuice, k = e.detail?.event; if (!api || api.auto === false) return;
+    if (CHEER.includes(k)) setTimeout(() => { if (api.autoSound !== false) play("win"); burst({x: innerWidth / 2, y: innerHeight * .4}, {big: true, count: 16, size: 11}); }, 260);
+    else if (k === "level_fail" && api.autoSound !== false) play("miss"); });
+
+  window.NTJuice = {burst, fly, press, hop, shake, popIn, countUp, praise, play, sound: {on: soundOn, set: setSound}, reduced, auto: true, autoSound: true};
 })();

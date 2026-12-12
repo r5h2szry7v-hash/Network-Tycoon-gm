@@ -1,10 +1,11 @@
-/* Shared feel kit styles (public/juice.js): the pop-in praise text and the glossy candy buttons pages opt into with class "nt-candy" (plus green, blue or pink). Pages link this file in <head> so buttons never flash unstyled. */
+/* Shared feel kit styles (public/juice.js): the pop-in praise text and the glossy candy buttons pages opt into with class "nt-candy" (plus green, blue or pink). The :is(#nt-candy,...) part lifts the rules above each game's own button classes. Pages link this file in <head> so buttons never flash unstyled. */
 .nt-juice-praise{--h:46;position:fixed;z-index:2147483001;pointer-events:none;font:400 clamp(2rem,9vw,3.4rem)/1 'Lilita One','Bubblegum Sans',system-ui,sans-serif;letter-spacing:.01em;white-space:nowrap;color:hsl(var(--h) 100% 62%);-webkit-text-stroke:.09em hsl(calc(var(--h) - 25) 85% 22%);paint-order:stroke fill;text-shadow:0 .07em 0 hsl(calc(var(--h) - 25) 85% 22%),0 .14em .2em #0005;transform:translate(-50%,-50%)}
-.nt-candy{--c1:#ffd54a;--c2:#ff9f1c;--edge:#c46a00;--ink:#4a2600;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.4em;min-height:46px;padding:.55em 1.2em .65em;border:2.5px solid #00000059;border-radius:18px;background:linear-gradient(180deg,var(--c1),var(--c2));color:var(--ink);font:400 1.12rem/1.1 'Lilita One','Outfit',system-ui,sans-serif;letter-spacing:.02em;text-decoration:none;text-shadow:0 1px 0 #fff8;box-shadow:inset 0 2px 0 #fff9,inset 0 -5px 0 var(--edge),0 5px 0 #0000002e,0 8px 16px #0000002b;cursor:pointer;transition:transform .08s,box-shadow .08s;-webkit-tap-highlight-color:transparent}
-.nt-candy::before{content:'';position:absolute;left:10%;right:10%;top:4px;height:38%;border-radius:12px 12px 40px 40px;background:linear-gradient(180deg,#ffffffc0,#ffffff10);pointer-events:none}
-.nt-candy:active{transform:translateY(3px);box-shadow:inset 0 2px 0 #fff9,inset 0 -2px 0 var(--edge),0 2px 0 #0000002e,0 3px 8px #0000002b}
-.nt-candy:focus-visible{outline:3px solid #5b8def;outline-offset:3px}
-.nt-candy.green{--c1:#8ef06a;--c2:#2fbf4a;--edge:#16802c;--ink:#fff;text-shadow:0 2px 0 #0d5a1f}
-.nt-candy.blue{--c1:#7fd8ff;--c2:#2f8dff;--edge:#1b55c4;--ink:#fff;text-shadow:0 2px 0 #12408f}
-.nt-candy.pink{--c1:#ffa3d0;--c2:#ff5aa5;--edge:#c22f73;--ink:#fff;text-shadow:0 2px 0 #8c1d50}
-html.dark-mode .nt-candy{border-color:#000a;box-shadow:inset 0 2px 0 #fff7,inset 0 -5px 0 var(--edge),0 5px 0 #0006,0 8px 16px #0006}
+.nt-candy:is(#nt-candy,.nt-candy){--c1:#ffd54a;--c2:#ff9f1c;--edge:#c46a00;--ink:#4a2600;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.4em;min-height:46px;padding:.55em 1.2em .65em;border:2.5px solid #00000059;border-radius:18px;background:linear-gradient(180deg,var(--c1),var(--c2));color:var(--ink);font:400 1.12rem/1.1 'Lilita One','Outfit',system-ui,sans-serif;letter-spacing:.02em;text-decoration:none;text-shadow:0 1px 0 #fff8;box-shadow:inset 0 2px 0 #fff9,inset 0 -5px 0 var(--edge),0 5px 0 #0000002e,0 8px 16px #0000002b;cursor:pointer;transition:transform .08s,box-shadow .08s;-webkit-tap-highlight-color:transparent}
+.nt-candy:is(#nt-candy,.nt-candy)::before{content:'';position:absolute;left:10%;right:10%;top:4px;height:38%;border-radius:12px 12px 40px 40px;background:linear-gradient(180deg,#ffffffc0,#ffffff10);pointer-events:none}
+.nt-candy:is(#nt-candy,.nt-candy):active{transform:translateY(3px);box-shadow:inset 0 2px 0 #fff9,inset 0 -2px 0 var(--edge),0 2px 0 #0000002e,0 3px 8px #0000002b}
+.nt-candy:is(#nt-candy,.nt-candy):focus-visible{outline:3px solid #5b8def;outline-offset:3px}
+.nt-candy:is(#nt-candy,.nt-candy).green{--c1:#8ef06a;--c2:#2fbf4a;--edge:#16802c;--ink:#fff;text-shadow:0 2px 0 #0d5a1f}
+.nt-candy:is(#nt-candy,.nt-candy).blue{--c1:#7fd8ff;--c2:#2f8dff;--edge:#1b55c4;--ink:#fff;text-shadow:0 2px 0 #12408f}
+.nt-candy:is(#nt-candy,.nt-candy).pink{--c1:#ffa3d0;--c2:#ff5aa5;--edge:#c22f73;--ink:#fff;text-shadow:0 2px 0 #8c1d50}
+html.dark-mode .nt-candy:is(#nt-candy,.nt-candy){border-color:#000a;box-shadow:inset 0 2px 0 #fff7,inset 0 -5px 0 var(--edge),0 5px 0 #0006,0 8px 16px #0006}
+.nt-candy[hidden]{display:none!important}

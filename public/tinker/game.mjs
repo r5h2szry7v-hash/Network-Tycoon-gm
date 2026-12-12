@@ -1103,8 +1103,16 @@ function buildDailyTinker(index) {
 }
 function level() { return puzzleUnderTest || puzzleAt(levelIndex); }
 function keyOf(row, col) { return row * (puzzleUnderTest?.size || gridSizeForLevel(levelIndex)) + col; }
+// Juice (public/juice.js): a placed part lands with a squash and a few sparks. Tinker keeps its own sounds, so the
+// shared win and miss cheers skip theirs.
+if (window.NTJuice) window.NTJuice.autoSound = false;
+function juicePlace(index) {
+  const J = window.NTJuice, cell = document.querySelector('.cell[data-index="' + index + '"]');
+  if (!J || !cell) return;
+  J.press(cell); J.burst(cell, {count: 5, power: 150, size: 6, hue: 40});
+}
 function playTone(kind = "tap") {
-  if (!soundEnabled) return;
+  if (!soundEnabled || window.NTJuice?.sound.on()===false) return;
   try {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return;
@@ -1596,6 +1604,7 @@ board.addEventListener("click", event => {
     clearTrace();
     saveGame();
     render();
+    juicePlace(index);
     setStatus(remaining > 0
       ? PARTS[placingType].name + " placed. Tap another square to place more, or choose another part."
       : "Placed the last " + PARTS[placingType].name.toLowerCase() + ". Choose another part.");
