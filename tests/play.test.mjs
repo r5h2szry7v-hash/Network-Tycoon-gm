@@ -1032,20 +1032,14 @@ test("Home: a returning player gets a Welcome back card for the last game played
   } finally { await context.close(); }
 });
 
-// Brand intro preview: ?brand=a plays the Treat Medallion, ?brand=d the Cookie remaster; the pick is remembered,
-// only that mark shows, and the intro gets out of the way on its own.
-test("Home: brand intro previews A and D switch with ?brand and remember the pick", async () => {
+// Brand intro: ?intro replays the cookie intro. A glowing fuse burns from chip to chip (SMIL started from the intro
+// script), and the intro gets out of the way on its own.
+test("Home: the cookie intro burns a fuse between the chips and then clears", async () => {
   const {context, page, errors} = await open("/");
   try {
-    for (const [brand, shown, gone] of [["d", ".bi-d", ".bi-a"], ["a", ".bi-a", ".bi-d"]]) {
-      await page.goto(base + "/?brand=" + brand, {waitUntil: "load"});
-      assert.equal(await page.getAttribute("#portfolio-splash", "data-brand"), brand);
-      assert.equal(await page.isVisible(`#portfolio-splash ${shown} .bi-mark`), true);
-      assert.equal(await page.isHidden(`#portfolio-splash ${gone}`), true);
-      assert.equal(await page.evaluate(() => localStorage.getItem("nt-brand-preview")), brand);
-    }
     await page.goto(base + "/?intro", {waitUntil: "load"});
-    assert.equal(await page.getAttribute("#portfolio-splash", "data-brand"), "a", "?intro replays the remembered mark");
+    assert.equal(await page.isVisible("#portfolio-splash .bi-mark"), true);
+    await page.waitForFunction(() => { try { return document.getElementById("bi-fm").getStartTime() >= 0; } catch (_) { return false; } }, null, {timeout: 4000});
     await page.waitForSelector("#portfolio-splash", {state: "hidden", timeout: 9000});
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
