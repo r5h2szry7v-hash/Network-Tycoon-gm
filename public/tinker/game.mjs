@@ -1595,7 +1595,9 @@ board.addEventListener("click", event => {
       return;
     }
     const placingType = selectedPart;
-    placements[index] = { type: placingType, rotation: 0 };
+    // A part placed on the hinted square goes in turned the way the hint's step needs.
+    const hinted = hintCue?.index === index && hintCue.type === placingType;
+    placements[index] = { type: placingType, rotation: hinted ? hintCue.rotation || 0 : 0 };
     const remaining = (level().stock[placingType] || 0) - usedCount(placingType);
     if (remaining <= 0) selectedPart = "";
     hintCue = null;
@@ -1605,7 +1607,7 @@ board.addEventListener("click", event => {
     saveGame();
     render();
     juicePlace(index);
-    setStatus(remaining > 0
+    setStatus(hinted ? PARTS[placingType].name + " placed and turned to match the hint. Run the machine, or keep building." : remaining > 0
       ? PARTS[placingType].name + " placed. Tap another square to place more, or choose another part."
       : "Placed the last " + PARTS[placingType].name.toLowerCase() + ". Choose another part.");
   } else {
@@ -2140,14 +2142,14 @@ function applyHint() {
     removeMode = false;
     if (existing?.type === step.type) {
       const turns = (step.rotation - existing.rotation + 4) % 4;
-      hintCue = { index: step.index, type: step.type };
+      hintCue = { index: step.index, type: step.type, rotation: step.rotation };
       render();
       setStatus("Turn the " + PARTS[step.type].name.toLowerCase() + " at row " + (Math.floor(step.index / size) + 1) + ", column " + (step.index % size + 1) + " clockwise " + (turns === 1 ? "once" : turns + " times") + ".");
     } else {
-      hintCue = { index: step.index, type: step.type };
+      hintCue = { index: step.index, type: step.type, rotation: step.rotation };
       selectedPart = step.type;
       render();
-      setStatus((existing ? "Replace the part" : "Place the " + PARTS[step.type].name.toLowerCase()) + " at row " + (Math.floor(step.index / size) + 1) + ", column " + (step.index % size + 1) + ".");
+      setStatus((existing ? "Replace the part" : "Place the " + PARTS[step.type].name.toLowerCase()) + " at row " + (Math.floor(step.index / size) + 1) + ", column " + (step.index % size + 1) + ". It goes in already turned the right way.");
     }
     const companion = window.PortfolioCompanions?.announce(document.getElementById("companion-guide-slot"), {
       pup: "Mack", mood: "think", line: "Let’s work through this next machine step together."
@@ -2734,7 +2736,7 @@ if (daily) {
   nextButton.textContent = "Daily Pack";
   document.getElementById("workshops-button").hidden = true;
   levelIndex = dailyLevel;
-  if (!hintStepByLevel[levelIndex] && hintCredits < 1) hintCredits = 1; // every daily workbench comes with one free hint
+  if (!hintStepByLevel[levelIndex] && hintCredits < 3) hintCredits = 3; // every daily workbench comes with three free hints
   loadPlacementsFor(levelIndex);
   render();
   showGame();
