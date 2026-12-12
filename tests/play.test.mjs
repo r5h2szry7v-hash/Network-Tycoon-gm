@@ -1528,3 +1528,27 @@ test("Tinker Factory: every Daily Pack workbench comes with free hints that poin
     } finally { await context.close(); }
   }
 });
+
+test("Tinker Factory: a failed run marks where the marble really stopped, not an early corner near the bell", async () => {
+  // Dec 12 2026 Daily Pack: the route winds down and away from the bell, through a tunnel, before it runs out of parts.
+  const {context, page, errors} = await open("/tinker/?pack=2026-12-12");
+  try {
+    await page.locator("#hint-button").waitFor();
+    await page.waitForTimeout(400);
+    await page.evaluate(() => document.querySelectorAll("[data-close-modal]").forEach(b => b.offsetParent && b.click()));
+    const place = async (index, type, turns) => {
+      const part = page.locator(`.part[data-part="${type}"]`);
+      if (await part.getAttribute("aria-pressed") !== "true") await part.click();
+      const cell = page.locator(`.cell[data-index="${index}"]`);
+      await cell.click();
+      for (let i = 0; i < turns; i++) await cell.click();
+    };
+    await place(0, "belt", 0); await place(1, "ramp", 3); await place(8, "ramp", 1); await place(9, "ramp", 3); await place(16, "belt", 1);
+    await page.evaluate(() => { document.documentElement.dataset.portfolioMotion = "reduce"; });
+    await page.click("#run-button");
+    await page.locator(".cell.failure-stop").waitFor({timeout: 15000});
+    assert.equal(await page.locator(".cell.failure-stop").getAttribute("data-index"), "42", "marked below the tunnel exit (row 7, column 1)");
+    assert.match(await page.locator("#status").textContent(), /row 7, column 1/);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
