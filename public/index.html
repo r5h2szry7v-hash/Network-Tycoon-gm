@@ -234,8 +234,8 @@ html.dark-mode .story-foot .theme-switch{border-color:#ffffff59!important;backgr
 .hud .portfolio-account:has(button.nt-sync){position:relative;display:flex;height:var(--hb)}.hud .portfolio-account:has(button.nt-sync)::after{content:"Save";--t1:#4fd6bd;--t2:#1f9c86}
 #daily-open{--t1:#ff7d7d;--t2:#e0443e}#town-closet{--t1:#ff8fc8;--t2:#e0509a}
 .hud-cal{display:flex;flex-direction:column;width:34px;height:36px;overflow:hidden;border-radius:7px;background:#fff;box-shadow:0 2px 0 #d9c4a4,0 3px 5px #2a1a0a40;transform:rotate(-4deg)}
-.hud-cal i{display:block;padding:2px 0 1px;background:linear-gradient(180deg,#ff6b6b,#d9363e);color:#fff;font:400 .56rem/1 'Lilita One',Outfit,system-ui,sans-serif;letter-spacing:.06em;font-style:normal;text-align:center}
-.hud-cal b{flex:1;display:grid;place-items:center;color:#4a2c0c;font:400 1.15rem/1 'Lilita One',Outfit,system-ui,sans-serif}
+.hud-cal::before{content:attr(data-m);display:block;padding:2px 0 1px;background:linear-gradient(180deg,#ff6b6b,#d9363e);color:#fff;font:400 .56rem/1 'Lilita One',Outfit,system-ui,sans-serif;letter-spacing:.06em;font-style:normal;text-align:center}
+.hud-cal::after{content:attr(data-d);flex:1;display:grid;place-items:center;color:#4a2c0c;font:400 1.15rem/1 'Lilita One',Outfit,system-ui,sans-serif}
 html.dark-mode .hud-cal{background:#fff6e6}
 @media(max-width:639px){.story-banner.story-banner{top:calc(env(safe-area-inset-top) + 82px)}}
 .story-row{justify-content:center}.story-row .road-go{flex:0 1 460px;width:100%}
@@ -328,8 +328,8 @@ html[data-portfolio-motion=reduce] .gl-row{transition:none}
 <a class="gl-row rescue" href="/rescue/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/rescue.webp')"></span><span class="gl-text"><b class="gl-name">Critter Rescue</b><span class="gl-label">Logic · Explore · Rescue</span></span></a>
 <a class="gl-row starlight" href="/starlight/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/starlight.webp')"></span><span class="gl-text"><b class="gl-name">Starlight Tracer</b><span class="gl-label">Space · Trace · Unwind</span></span></a>
 <a class="gl-row tangle" href="/tangle/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/tangle.webp')"></span><span class="gl-text"><b class="gl-name">Twinkle Tangle</b><span class="gl-label">Puzzle · Untangle · Glow</span></span></a>
-</div></details><a class="hud-btn" id="daily-open" href="/daily/" title="Daily Puzzle Pack"><span class="hud-cal" aria-hidden="true"><i id="hud-cal-m">DAY</i><b id="hud-cal-d">1</b></span><span class="hud-label">Daily</span><b class="hud-badge" id="daily-home-status" hidden></b></a></nav>
-  <div class="hud hud-right"><div class="portfolio-account" data-cloud-slot></div><button type="button" class="hud-btn" id="town-closet" aria-label="Dress up Mack and Pooch" title="Dress up Mack and Pooch" hidden><span aria-hidden="true">🎀</span><span class="hud-label">Closet</span></button></div>
+</div></details><a class="hud-btn" id="daily-open" href="/daily/" title="Daily Puzzle Pack"><span class="hud-cal" id="hud-cal" aria-hidden="true" data-m="DAY" data-d="1"></span><span class="hud-label">Daily</span><b class="hud-badge" id="daily-home-status" hidden></b></a></nav>
+  <div class="hud hud-right"><div class="portfolio-account" data-cloud-slot></div><button type="button" class="hud-btn" id="town-closet" aria-label="Closet: dress up Mack and Pooch" title="Dress up Mack and Pooch" hidden><span aria-hidden="true">🎀</span><span class="hud-label">Closet</span></button></div>
   <div class="story-foot"><div class="story-status"><button type="button" class="hud-btn" id="town-sound" aria-pressed="true" aria-label="Sound effects" title="Sound on or off"><span aria-hidden="true">🔊</span></button><p class="road-status" id="road-status" role="status" aria-live="polite"></p><div class="theme-control"><span class="theme-label">Dark mode</span><button class="theme-switch" id="theme-switch" type="button" role="switch" aria-label="Dark mode" aria-checked="false"><span aria-hidden="true"></span></button><span class="theme-state" id="theme-state">Off</span></div></div><div class="story-row" id="road-foot" hidden><a class="road-go nt-candy green" id="road-go" href="/"><span id="road-go-text">Play</span></a></div></div>
 </section>
 <script>
@@ -359,7 +359,7 @@ import {closetLive} from "/treats.js";
 import {GAME_NAMES, STOP_TREATS, settleRoad} from "/road.js";
 const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
 // The Daily button's calendar shows today's date.
-{const now = new Date(); document.getElementById("hud-cal-m").textContent = now.toLocaleString("en-US", {month: "short"}).toUpperCase(); document.getElementById("hud-cal-d").textContent = now.getDate();}
+{const now = new Date(); const cal = document.getElementById("hud-cal"); cal.dataset.m = now.toLocaleString("en-US", {month: "short"}).toUpperCase(); cal.dataset.d = now.getDate();}
 // Mack and Pooch's closet (public/closet.js): the waving pup wears what was picked, and a button by the town opens it.
 if (closetLive()) {
   const btn = document.getElementById("town-closet");

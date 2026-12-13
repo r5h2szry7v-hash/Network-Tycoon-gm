@@ -1024,7 +1024,7 @@ test("Home: named top buttons, a centred Play button, and the intro for returnin
     await page.locator("#road-go").waitFor({timeout: 8000});
     assert.deepEqual(await page.locator(".hud-left .hud-label").allTextContents(), ["Games", "Daily"]);
     assert.equal(await page.isVisible(".hud-left .hud-label >> nth=0"), true, "the names show on a phone");
-    assert.equal(await page.textContent("#hud-cal-d"), String(new Date().getDate()));
+    assert.equal(await page.getAttribute("#hud-cal", "data-d"), String(new Date().getDate()));
     assert.equal(await page.locator("#welcome-back").count(), 0);
     const go = await page.locator("#road-go").boundingBox();
     assert.ok(Math.abs(go.x + go.width / 2 - 195) <= 2, "Play is centred: " + JSON.stringify(go));
