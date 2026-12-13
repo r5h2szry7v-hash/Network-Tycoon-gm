@@ -156,5 +156,9 @@
     run: (g, steps, opt) => window.NTCoach.owns(g) || opt?.replay ? import("/coach.js").then(m => m.run(g, steps, opt)).catch(() => false) : Promise.resolve(false),
     reset: g => { try { localStorage.removeItem(coachKey(g)); } catch {} }};
 
+  // A win that clears this game's stop on the storybook road gets its own celebration (public/stop-cleared.js), a beat
+  // after the game's win card appears. Loaded from here, not treats.js, so the modules don't import each other in a loop.
+  window.addEventListener("nt:treats", e => { const d = e.detail || {}; if (d.daily || !d.game || window.NTDaily || location.pathname.startsWith("/daily")) return; setTimeout(() => import("/stop-cleared.js").then(m => m.check(d.game)).catch(() => {}), 1500); });
+
   window.NTJuice = {burst, fly, press, hop, shake, popIn, countUp, praise, play, sparkle, ring, glint, glow, spotlight, soothe, sound: {on: soundOn, set: setSound}, reduced, auto: true, autoSound: true};
 })();

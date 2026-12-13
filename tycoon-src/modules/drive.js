@@ -260,12 +260,16 @@ const dvPrizeCover={house:560,tree:760,shop:600,barn:760,hay:260,silo:1150,tower
 // Prizes stay hidden until they are close enough to sit out to the left or right, then pop in (grow with a bounce),
 // so they are found across the sides of the screen instead of at the road's vanishing point.
 const DV_PRIZE_K=.07;
+// The painted dog-treat picture for road treats (the same one as the Treats pill); null until it has loaded.
+let dvTreatIm=null;function dvTreatImg(){if(!dvTreatIm){dvTreatIm=new Image();dvTreatIm.src='/images/icons/treat.webp';}return dvTreatIm.complete&&dvTreatIm.naturalWidth?dvTreatIm:null;}
+// Two small white glints that circle a road treat so it catches the eye.
+function dvTwinkle(x,y,s){if(rvStill)return;const c=rvCtx;c.fillStyle='rgba(255,255,255,.9)';for(let i=0;i<2;i++){const a=dvNow*1.8+i*Math.PI,r=s*.62,z=s*.07*(1+Math.sin(dvNow*6+i*2)*.5);c.beginPath();c.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r-z*2);c.lineTo(x+Math.cos(a)*r+z*.6,y+Math.sin(a)*r);c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r+z*2);c.lineTo(x+Math.cos(a)*r-z*.6,y+Math.sin(a)*r);c.closePath();c.fill();}}
 function dvGlint(x,y,k,lot){
  if(k<DV_PRIZE_K){lot.glint.pop0=null;return;}
  const g=lot.glint;g.pop0??=dvNow;const age=dvNow-g.pop0,grow=rvStill||age>=.45?1:(t=>1+2.7*Math.pow(t-1,3)+1.7*Math.pow(t-1,2))(age/.45);
- const s=Math.max(26,260*k),cy=y-(g.spot?.lift??200)*k-(rvStill?0:Math.sin(dvNow*3+lot.k)*20*k),c=rvCtx,pulse=rvStill?1:1+Math.sin(dvNow*5.5)*.12;
+ const tr=g.kind?.id==='treat'&&dvTreatImg(),s=Math.max(tr?46:34,(tr?420:320)*k),cy=y-(g.spot?.lift??200)*k-(rvStill?0:Math.sin(dvNow*3+lot.k)*20*k),c=rvCtx,pulse=rvStill?1:1+Math.sin(dvNow*5.5)*.12;
  c.fillStyle=dvGlowC([255,226,120],.35*(1-dvFog));dvEll(x,y,s*.5,s*.11);dvLight(x,cy,s*1.3,[255,220,110],.35+.3*dvNight);
- c.save();c.translate(x,cy);c.scale(pulse*grow,pulse*grow);c.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2,r=i%2?s*.17:s*.5;c.lineTo(Math.cos(a)*r,Math.sin(a)*r);}c.closePath();c.fillStyle='#fff3a6';c.fill();c.strokeStyle='#4b3a2f';c.lineWidth=Math.max(1.2,s*.05);c.lineJoin='round';c.stroke();c.fillStyle='#ffffff';dvCirc(0,0,s*.09);c.restore();
+ c.save();c.translate(x,cy);c.scale(pulse*grow,pulse*grow);if(tr){c.rotate(rvStill?-.2:-.2+Math.sin(dvNow*2.2+lot.k)*.18);c.drawImage(tr,-s*.5,-s*.5,s,s);c.restore();dvTwinkle(x,cy,s);g.sx=x;g.sy=cy;return;}c.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2,r=i%2?s*.17:s*.5;c.lineTo(Math.cos(a)*r,Math.sin(a)*r);}c.closePath();c.fillStyle='#fff3a6';c.fill();c.strokeStyle='#4b3a2f';c.lineWidth=Math.max(1.2,s*.05);c.lineJoin='round';c.stroke();c.fillStyle='#ffffff';dvCirc(0,0,s*.09);c.restore();
  g.sx=x;g.sy=cy;
 }
 

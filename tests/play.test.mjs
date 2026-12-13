@@ -1714,3 +1714,66 @@ test("Games: every game menu wears the storybook look", {timeout: 90000}, async 
     } finally { await context.close(); }
   }
 });
+
+// Chapter goals (Gary, Dec 13): the win that clears a game's stop on the storybook road celebrates in the game, once,
+// with Back to the map and Keep playing.
+test("Games: clearing a map stop celebrates in the game, once, and Keep playing returns to it", {timeout: 60000}, async () => {
+  const {context, page, errors} = await open("/flow/?road", {"nt-treats": JSON.stringify({v: 1, total: 30, spent: 0, cleared: {"starlight:1": 1, "paws:1": 1, "flow:1": 1}}), "nt-road": JSON.stringify({v: 2, paid: {"1-starlight": 1, "1-paws": 1}, at: "1-2"})});
+  try {
+    await page.evaluate(() => { const w = JSON.parse(localStorage.getItem("nt-treats")); w.cleared["flow:2"] = 1; localStorage.setItem("nt-treats", JSON.stringify(w)); window.ntTrack("level_complete", {level: 2}); });
+    await page.waitForSelector(".nt-stop", {timeout: 6000});
+    assert.equal(await page.textContent("#nt-stop-title"), "Stop 3 cleared!");
+    assert.equal(await page.getAttribute("#nt-stop-map", "href"), "/");
+    await page.waitForTimeout(1500);
+    await page.click("#nt-stop-stay");
+    await page.waitForSelector(".nt-stop", {state: "detached", timeout: 3000});
+    await page.evaluate(() => window.ntTrack("level_complete", {level: 3}));
+    await page.waitForTimeout(2500);
+    assert.equal(await page.locator(".nt-stop").count(), 0, "once per stop");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Tinker (Gary, Dec 13): bigger parts on the workbench and a bold part count in the tray.
+test("Tinker Factory: placed parts fill their square and the tray counts are easy to read", async () => {
+  const {context, page, errors} = await openTinker();
+  try {
+    await page.click(".part:not(:disabled)");
+    await page.click('.cell[aria-label$="empty"]');
+    await page.waitForTimeout(500);
+    const size = await page.evaluate(() => ({part: document.querySelector(".cell .part-orientation svg").getBoundingClientRect().width / document.querySelector(".cell .part-orientation").closest(".cell").getBoundingClientRect().width,
+      count: parseFloat(getComputedStyle(document.querySelector("#parts .part-count")).fontSize)}));
+    assert.ok(size.part >= .7, "part fills " + size.part);
+    assert.ok(size.count >= 15, "count is " + size.count + "px");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Network Tycoon: finished Story chapters pay Treats and count on the home road, older ones too", async () => {
+  const {context, page, errors} = await open("/tycoon/");
+  const wallet = () => page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats") || "null"));
+  try {
+    await page.evaluate(() => window.__ntNewGame("casual", "chapters"));
+    await page.waitForTimeout(1200);
+    // a save from before the fix: chapters 1 and 2 done, but the wallet never heard about them
+    const url = page.url();
+    await page.goto(new URL("/robots.txt", url).href);
+    await page.evaluate(() => { const k = "network-tycoon-prototype-v2", s = JSON.parse(localStorage.getItem(k)); s.storyCampaign = {...s.storyCampaign, chapter: 3, goalsTracked: [1, 2]}; localStorage.setItem(k, JSON.stringify(s)); localStorage.removeItem("nt-treats"); });
+    await page.goto(url);
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("nt-treats") || "null")?.cleared?.["tycoon:2"], null, {timeout: 8000});
+    let w = await wallet();
+    assert.ok(w.cleared["tycoon:1"] && w.cleared["tycoon:2"], "both finished chapters count");
+    assert.equal(w.total, 40);
+    // loading again pays nothing more
+    await page.reload();
+    await page.waitForTimeout(1500);
+    assert.equal((await wallet()).total, 40);
+    // a chapter finished live pays and clears through the page's own goal event
+    await page.evaluate(() => window.ntTrack("goal_reached", {goal: "chapter_3"}));
+    await page.waitForTimeout(300);
+    w = await wallet();
+    assert.ok(w.cleared["tycoon:3"]);
+    assert.equal(w.total, 60);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});

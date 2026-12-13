@@ -55,10 +55,16 @@ export function closetLive(){if(CLOSET_LIVE)return true;try{const q=new URLSearc
 // Brings Twinkle Tangle's banked treats over once, the first time any page loads with the closet open.
 function importTangle(){if(!closetLive())return;const w=readWallet();if(w.imported.tangle)return;let banked=0;try{banked=Number(JSON.parse(localStorage.getItem("twinkleTangle")||"null")?.treats)||0;}catch{}const r=importOnce(w,"tangle",banked);writeWallet(r.wallet);if(r.amount)window.dispatchEvent(new CustomEvent("nt:treats",{detail:{amount:r.amount,total:balance(r.wallet),note:"from Twinkle Tangle"}}));}
 
+// Network Tycoon Story chapters finished before its page loaded this module (it did not until Dec 2026) still count for
+// the home road: each finished chapter missing from the wallet pays and clears once, as a live chapter goal does.
+function syncTycoonChapters(){if(!location.pathname.startsWith("/tycoon"))return;let st=null;try{st=JSON.parse(localStorage.getItem("network-tycoon-prototype-v2")||"null")?.storyCampaign;}catch{}if(!st)return;
+  const done=new Set((st.goalsTracked||[]).map(Number)),upto=st.complete?18:Math.max(0,(Number(st.chapter)||1)-1);for(let n=1;n<=upto;n++)done.add(n);
+  let w=readWallet(),total=0;for(const n of [...done].filter(n=>n>0&&n<1000).sort((a,b)=>a-b)){if(w.cleared["tycoon:"+n])continue;const r=payout(w,{event:"goal_reached",game:"tycoon",params:{goal:"chapter_"+n},date:today()});w=r.wallet;total+=r.amount;}
+  if(!total)return;try{localStorage.setItem(TREATS_KEY,JSON.stringify(w));}catch{}window.dispatchEvent(new CustomEvent("nt:treats",{detail:{amount:total,total:balance(w),event:"goal_reached",daily:false,game:"tycoon"}}));}
 // Listens once per page; a module imported twice still pays each win once.
-if(typeof window!=="undefined"&&!window.__ntTreats){window.__ntTreats=true;const later=()=>setTimeout(importTangle,600);if(document.readyState==="complete")later();else addEventListener("load",later,{once:true});
+if(typeof window!=="undefined"&&!window.__ntTreats){window.__ntTreats=true;const later=()=>setTimeout(()=>{importTangle();syncTycoonChapters();},600);if(document.readyState==="complete")later();else addEventListener("load",later,{once:true});
   window.addEventListener("nt:progress",e=>{const d=e.detail||{};const daily=!!window.NTDaily;
     const {amount,wallet}=payout(readWallet(),{event:d.event,game:d.game,params:d.params,date:today(),daily});if(!amount)return;
     try{localStorage.setItem(TREATS_KEY,JSON.stringify(wallet));}catch{}
-    window.dispatchEvent(new CustomEvent("nt:treats",{detail:{amount,total:balance(wallet),event:d.event,level:d.params?.level,daily}}));});
+    window.dispatchEvent(new CustomEvent("nt:treats",{detail:{amount,total:balance(wallet),event:d.event,level:d.params?.level,daily,game:d.game}}));});
 }

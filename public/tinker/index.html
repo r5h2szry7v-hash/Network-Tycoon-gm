@@ -507,6 +507,14 @@ h1,.home-dialog h2,#level-number,.level-title,#level-title{font-family:'Lilita O
 html.dark-mode #board .cell:not(.wall):not(.is-lit):not(.is-missing):not(.entry-cell):not(.exit-cell){box-shadow:inset 0 2px 0 #ffffff1a,inset 0 -4px 0 #0005,0 4px 0 #0007}
 html.dark-mode #parts .part,html.dark-mode .dock-actions .button:not(#run-button){box-shadow:inset 0 2px 0 #ffffff1a,inset 0 -4px 0 #0005,0 3px 0 #0006;border-color:#0009}
 html[data-portfolio-motion=reduce] #parts .part:active,html[data-portfolio-motion=reduce] .dock-actions .button:active{transform:none}
+
+/* Bigger parts (Gary, Dec 13): a part on the workbench fills most of its square, and the tray shows larger part
+   pictures with a big, bold count bubble in the corner. */
+#game-screen .cell:has(>.part-orientation){padding:2px!important}#game-screen .cell .part-orientation{width:92%!important;height:92%!important}#game-screen .cell .part-orientation .part-icon,.cell .part-orientation .part-icon{width:100%;height:100%}
+#parts .part{min-height:64px!important;padding-top:7px!important}#parts .part .part-icon{width:36px;height:36px}
+#parts .part .part-count{top:-7px;right:-6px;min-width:24px;padding:3px 6px 2px;border:2px solid #fff;border-radius:12px;background:linear-gradient(180deg,#ffb347,#f07a1a);color:#fff;font-size:1rem;line-height:1;text-shadow:0 1px 0 #a8460a;box-shadow:0 2px 4px #2a1a0a40;z-index:1}
+#parts .part:disabled .part-count{background:#c9bba5;text-shadow:none}
+#parts{padding-top:8px;overflow:visible}
 </style>
 <style id="tinker-tunnel-arrow">
 /* A tunnel keeps the marble's direction: once the route reaches a tunnel, its far mouth shows a pulsing arrow the way the marble comes out. */
