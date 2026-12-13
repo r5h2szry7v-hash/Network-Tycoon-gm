@@ -1014,16 +1014,20 @@ test("Match Garden: the level card is readable in dark mode", async () => {
   } finally { await context.close(); }
 });
 
-// Home: after playing a game, the home page offers a Continue card for that game. The intro still plays once per fresh
-// launch of the site or app (30+ minutes since it last played), even for returning players and with Reduce Motion.
-test("Home: a returning player gets a Welcome back card for the last game played", async () => {
+// Home: the top buttons wear their names and the Play button stands alone, centred (Gary, Dec 13: the Continue medallion
+// is gone). The intro still plays once per fresh launch of the site or app (30+ minutes since it last played), even for
+// returning players and with Reduce Motion.
+test("Home: named top buttons, a centred Play button, and the intro for returning players", async () => {
   const {context, page, errors} = await open("/tangle/");
   try {
     await page.goto(base + "/", {waitUntil: "load"});
-    await page.waitForTimeout(500);
-    assert.equal(await page.isVisible("#welcome-back"), true);
-    assert.equal(await page.textContent("#welcome-back-name"), "Twinkle Tangle");
-    assert.equal(await page.getAttribute("#welcome-back-link", "href"), "/tangle/");
+    await page.locator("#road-go").waitFor({timeout: 8000});
+    assert.deepEqual(await page.locator(".hud-left .hud-label").allTextContents(), ["Games", "Daily"]);
+    assert.equal(await page.isVisible(".hud-left .hud-label >> nth=0"), true, "the names show on a phone");
+    assert.equal(await page.getAttribute("#hud-cal", "data-d"), String(new Date().getDate()));
+    assert.equal(await page.locator("#welcome-back").count(), 0);
+    const go = await page.locator("#road-go").boundingBox();
+    assert.ok(Math.abs(go.x + go.width / 2 - 195) <= 2, "Play is centred: " + JSON.stringify(go));
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
   // A fresh launch (new session) of a returning player still gets the intro, once.
@@ -1679,4 +1683,17 @@ test("Games: a new player gets the first-play guide once, and it moves on when t
     assert.equal(await page.locator(".ntc").count(), 0, "shown once");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
+});
+// Home on an iPhone with a Dynamic Island (Gary, Dec 13): the named top buttons never overlap the chapter banner.
+test("Home: the top buttons and the chapter banner don't overlap on phones", async () => {
+  for (const viewport of [{width: 320, height: 568}, {width: 393, height: 852}, {width: 430, height: 932}]) {
+    const {context, page, errors} = await open("/", {}, {viewport, insets: {top: 59, bottom: 34}});
+    try {
+      await page.locator(".story-banner").waitFor({timeout: 8000});
+      const clash = await page.evaluate(() => { const b = document.querySelector(".story-banner").getBoundingClientRect();
+        return [...document.querySelectorAll(".hud .hud-btn, .hud .hud-label")].filter(e => e.getClientRects().length).map(e => e.getBoundingClientRect()).filter(r => r.bottom > b.top + .5 && r.right > b.left && r.left < b.right).length; });
+      assert.equal(clash, 0, JSON.stringify(viewport));
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
 });
