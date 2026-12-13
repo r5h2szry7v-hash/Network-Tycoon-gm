@@ -1838,3 +1838,20 @@ test("Home: the soundtrack starts after the first tap, stops with the Sound butt
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+test("Critter Rescue: a flagged tile darkens its painted tile and shows the flag on a white disc", async () => {
+  const {context, page, errors} = await open("/rescue/", {"critterRescue.boardSize": "6"});
+  try {
+    await page.locator("#board .cell").nth(14).click();
+    await page.waitForTimeout(400);
+    await page.click("#markMode");
+    await page.evaluate(() => [...document.querySelectorAll("#board .cell")].find(c => !c.classList.contains("open") && !c.classList.contains("gate-target")).click());
+    await page.waitForTimeout(600);
+    const look = await page.evaluate(() => { const m = document.querySelector("#board .cell.marked"), s = getComputedStyle(m), f = getComputedStyle(m.querySelector(".danger-flag")); return {veil: s.backgroundImage.startsWith("linear-gradient(rgba(42, 18, 56"), blend: s.backgroundBlendMode, disc: f.backgroundImage.includes("rgb(255, 255, 255)"), size: m.querySelector(".danger-flag img").getBoundingClientRect().width / m.getBoundingClientRect().width}; });
+    assert.ok(look.veil, "the tile art sits under a dark veil");
+    assert.equal(look.blend.split(",")[0].trim(), "normal", "the veil is not blended away");
+    assert.ok(look.disc, "the flag stands on a white disc");
+    assert.ok(look.size > .4, `the flag is big on its tile (${look.size.toFixed(2)})`);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
