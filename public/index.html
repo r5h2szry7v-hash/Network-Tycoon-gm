@@ -225,6 +225,20 @@ html.dark-mode .story-foot .theme-switch{border-color:#ffffff59!important;backgr
 @media(max-width:520px){#town{--hb:50px}.hud{gap:8px}.hud-left{left:10px}.hud-right{right:10px}.story-status{gap:8px}.road-status{font-size:.8rem!important;padding:6px 12px!important}}
 .story-row{gap:10px}.story-foot .hud-continue{box-sizing:border-box;width:var(--hb)!important;min-width:var(--hb)!important;height:var(--hb)!important;padding:0!important;border-radius:50%!important;flex:none}.story-foot .hud-continue img{width:calc(var(--hb) - 10px);height:calc(var(--hb) - 10px)}.story-foot .hud-continue .hud-label{display:none}.story-row .road-go{min-height:var(--hb);box-sizing:border-box}
 @media(min-width:760px) and (min-aspect-ratio:1/1){.story-status{flex:1 1 auto;width:auto;justify-content:flex-start}}
+/* Top-row buttons with names (Gary, Dec 13: the little round medallions were hard to tell apart). Still one row, but
+   each is a candy tile with a bigger, clearer picture and its name on a coloured tag below: Games, Daily (a page-a-day
+   calendar showing today's date), Save (cloud sync) and Closet. The Play button stands alone, centred, at the bottom. */
+.hud .hud-btn,.hud button.nt-sync.nt-sync{border-radius:18px!important;overflow:visible}
+.hud .hud-btn>span[aria-hidden]{font-size:1.85rem}
+.hud .hud-label,.hud .portfolio-account:has(button.nt-sync)::after{display:block!important;position:absolute!important;left:50%;bottom:-11px;width:auto!important;height:auto!important;overflow:visible!important;clip:auto!important;z-index:2;padding:2px 8px 3px;border:2px solid #fff;border-radius:10px;background:linear-gradient(180deg,var(--t1,#ffb347),var(--t2,#f07a1a));color:#fff;font:400 .74rem/1 'Lilita One',Outfit,system-ui,sans-serif;letter-spacing:.03em;text-shadow:0 1px 0 #0005;white-space:nowrap;transform:translateX(-50%);box-shadow:0 2px 4px #2a1a0a40;pointer-events:none}
+.hud .portfolio-account:has(button.nt-sync){position:relative;display:flex;height:var(--hb)}.hud .portfolio-account:has(button.nt-sync)::after{content:"Save";--t1:#4fd6bd;--t2:#1f9c86}
+#daily-open{--t1:#ff7d7d;--t2:#e0443e}#town-closet{--t1:#ff8fc8;--t2:#e0509a}
+.hud-cal{display:flex;flex-direction:column;width:34px;height:36px;overflow:hidden;border-radius:7px;background:#fff;box-shadow:0 2px 0 #d9c4a4,0 3px 5px #2a1a0a40;transform:rotate(-4deg)}
+.hud-cal i{display:block;padding:2px 0 1px;background:linear-gradient(180deg,#ff6b6b,#d9363e);color:#fff;font:400 .56rem/1 'Lilita One',Outfit,system-ui,sans-serif;letter-spacing:.06em;font-style:normal;text-align:center}
+.hud-cal b{flex:1;display:grid;place-items:center;color:#4a2c0c;font:400 1.15rem/1 'Lilita One',Outfit,system-ui,sans-serif}
+html.dark-mode .hud-cal{background:#fff6e6}
+@media(max-width:639px){.story-banner{top:calc(env(safe-area-inset-top) + 86px)}}
+.story-row{justify-content:center}.story-row .road-go{flex:0 1 460px;width:100%}
 /* The road (public/road.js) lives on the town map: a storybook ribbon with the chapter and Treats over the sky, a stop
    badge on every house, and under the map the next step and a Play button. */
 .story-banner{position:absolute;left:50%;top:10px;z-index:2;display:flex;align-items:center;gap:10px;max-width:calc(100% - 20px);box-sizing:border-box;padding:7px 8px 8px 16px;border:3px solid #fff;border-radius:20px;background:linear-gradient(180deg,#fff9ec,#ffe6b8);box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #e9b46a,0 8px 20px #5a3a0a40;transform:translateX(-50%);pointer-events:none}
@@ -314,9 +328,9 @@ html[data-portfolio-motion=reduce] .gl-row{transition:none}
 <a class="gl-row rescue" href="/rescue/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/rescue.webp')"></span><span class="gl-text"><b class="gl-name">Critter Rescue</b><span class="gl-label">Logic · Explore · Rescue</span></span></a>
 <a class="gl-row starlight" href="/starlight/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/starlight.webp')"></span><span class="gl-text"><b class="gl-name">Starlight Tracer</b><span class="gl-label">Space · Trace · Unwind</span></span></a>
 <a class="gl-row tangle" href="/tangle/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/tangle.webp')"></span><span class="gl-text"><b class="gl-name">Twinkle Tangle</b><span class="gl-label">Puzzle · Untangle · Glow</span></span></a>
-</div></details><a class="hud-btn" id="daily-open" href="/daily/" title="Daily Puzzle Pack"><img src="/images/key-art/daily.webp" alt="" width="40" height="40"><span class="hud-label">Daily</span><b class="hud-badge" id="daily-home-status" hidden></b></a></nav>
-  <div class="hud hud-right"><div class="portfolio-account" data-cloud-slot></div><button type="button" class="hud-btn" id="town-closet" aria-label="Dress up Mack and Pooch" title="Dress up Mack and Pooch" hidden><span aria-hidden="true">🎀</span></button></div>
-  <div class="story-foot"><div class="story-status"><button type="button" class="hud-btn" id="town-sound" aria-pressed="true" aria-label="Sound effects" title="Sound on or off"><span aria-hidden="true">🔊</span></button><p class="road-status" id="road-status" role="status" aria-live="polite"></p><div class="theme-control"><span class="theme-label">Dark mode</span><button class="theme-switch" id="theme-switch" type="button" role="switch" aria-label="Dark mode" aria-checked="false"><span aria-hidden="true"></span></button><span class="theme-state" id="theme-state">Off</span></div></div><div class="story-row" id="road-foot" hidden><span class="welcome-back" id="welcome-back" hidden><a class="hud-btn hud-continue" id="welcome-back-link" href="/" title="Continue"><img id="welcome-back-thumb" src="/images/key-art/tycoon.webp" alt="" width="40" height="40"><span class="hud-label">Continue</span><span class="sr-only"> <span id="welcome-back-kicker">Welcome back</span>: <strong id="welcome-back-name">Network Tycoon</strong></span></a></span><a class="road-go nt-candy green" id="road-go" href="/"><span id="road-go-text">Play</span></a></div></div>
+</div></details><a class="hud-btn" id="daily-open" href="/daily/" title="Daily Puzzle Pack"><span class="hud-cal" aria-hidden="true"><i id="hud-cal-m">DAY</i><b id="hud-cal-d">1</b></span><span class="hud-label">Daily</span><b class="hud-badge" id="daily-home-status" hidden></b></a></nav>
+  <div class="hud hud-right"><div class="portfolio-account" data-cloud-slot></div><button type="button" class="hud-btn" id="town-closet" aria-label="Dress up Mack and Pooch" title="Dress up Mack and Pooch" hidden><span aria-hidden="true">🎀</span><span class="hud-label">Closet</span></button></div>
+  <div class="story-foot"><div class="story-status"><button type="button" class="hud-btn" id="town-sound" aria-pressed="true" aria-label="Sound effects" title="Sound on or off"><span aria-hidden="true">🔊</span></button><p class="road-status" id="road-status" role="status" aria-live="polite"></p><div class="theme-control"><span class="theme-label">Dark mode</span><button class="theme-switch" id="theme-switch" type="button" role="switch" aria-label="Dark mode" aria-checked="false"><span aria-hidden="true"></span></button><span class="theme-state" id="theme-state">Off</span></div></div><div class="story-row" id="road-foot" hidden><a class="road-go nt-candy green" id="road-go" href="/"><span id="road-go-text">Play</span></a></div></div>
 </section>
 <script>
 /* Loads the rendered town (public/town.js) once its section is near the screen, so the first view stays light. */
@@ -338,22 +352,14 @@ if ("serviceWorker" in navigator) {
 </script>
 <script type="module">import { startCloudSync } from "/cloud-save.js?v=portfolio-cloud-v1"; startCloudSync("portfolio");</script>
 <script type="module">
-// Home for returning players: a Continue button for the last game played (analytics.js keeps nt-last-game on each game page)
-// and today’s Daily Pack progress and streak on the Daily button.
+// Home for returning players: today’s Daily Pack progress and streak on the Daily button.
 import {dayKey, offsetDay} from "/daily/puzzles.mjs";
 import {SAVE_KEY, dayTotals, gamesOn, packStreak, readProgress} from "/daily/progress.mjs";
 import {closetLive} from "/treats.js";
 import {GAME_NAMES, STOP_TREATS, settleRoad} from "/road.js";
-const NAMES = {tycoon: "Network Tycoon", paws: "Pawprint Pursuit", flow: "Great Flow Expedition", match: "Match Garden", tinker: "Tinker Factory", rescue: "Critter Rescue", starlight: "Starlight Tracer", tangle: "Twinkle Tangle"};
 const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
-let last = null; try { last = JSON.parse(read("nt-last-game")); } catch {}
-if (last && NAMES[last.game]) {
-  document.getElementById("welcome-back-link").href = "/" + last.game + "/";
-  document.getElementById("welcome-back-thumb").src = last.game === "flow" ? "/flow/assets/intro-garden-v2.webp" : "/images/key-art/" + last.game + ".webp"; // the game's painted key art
-  document.getElementById("welcome-back-name").textContent = NAMES[last.game];
-  document.getElementById("welcome-back-link").title = "Continue " + NAMES[last.game];
-  document.getElementById("welcome-back").hidden = false;
-}
+// The Daily button's calendar shows today's date.
+{const now = new Date(); document.getElementById("hud-cal-m").textContent = now.toLocaleString("en-US", {month: "short"}).toUpperCase(); document.getElementById("hud-cal-d").textContent = now.getDate();}
 // Mack and Pooch's closet (public/closet.js): the waving pup wears what was picked, and a button by the town opens it.
 if (closetLive()) {
   const btn = document.getElementById("town-closet");
