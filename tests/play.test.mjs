@@ -1684,3 +1684,16 @@ test("Games: a new player gets the first-play guide once, and it moves on when t
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+// Home on an iPhone with a Dynamic Island (Gary, Dec 13): the named top buttons never overlap the chapter banner.
+test("Home: the top buttons and the chapter banner don't overlap on phones", async () => {
+  for (const viewport of [{width: 320, height: 568}, {width: 393, height: 852}, {width: 430, height: 932}]) {
+    const {context, page, errors} = await open("/", {}, {viewport, insets: {top: 59, bottom: 34}});
+    try {
+      await page.locator(".story-banner").waitFor({timeout: 8000});
+      const clash = await page.evaluate(() => { const b = document.querySelector(".story-banner").getBoundingClientRect();
+        return [...document.querySelectorAll(".hud .hud-btn, .hud .hud-label")].filter(e => e.getClientRects().length).map(e => e.getBoundingClientRect()).filter(r => r.bottom > b.top + .5 && r.right > b.left && r.left < b.right).length; });
+      assert.equal(clash, 0, JSON.stringify(viewport));
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
+});
