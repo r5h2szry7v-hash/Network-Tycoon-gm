@@ -1797,3 +1797,22 @@ test("Critter Rescue: painted critters, dangers and homes replace every emoji, a
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+test("Critter Rescue: each found critter springs up big and flies to the friends row, and home is a tagged, glowing tile", async () => {
+  const {context, page, errors} = await open("/rescue/", {"critterRescue.boardSize": "6"});
+  try {
+    await page.evaluate(() => { window.__heroes = 0; new MutationObserver(m => m.forEach(r => r.addedNodes.forEach(n => { if (n.classList?.contains("rx-hero")) window.__heroes++; }))).observe(document.body, {childList: true}); });
+    await page.locator("#board .cell").nth(14).click();
+    await page.waitForTimeout(300);
+    const home = await page.evaluate(() => { const g = document.querySelector("#board .gate-target, #board .gate-open"); return g && {tag: getComputedStyle(g, "::after").content, label: g.getAttribute("aria-label"), fill: g.querySelector(".gate-marker img")?.getBoundingClientRect().width / g.getBoundingClientRect().width}; });
+    assert.equal(home.tag, '"HOME"');
+    assert.match(home.label, /^Home, /);
+    assert.ok(home.fill > .7, "the home painting fills most of its tile");
+    const result = await solveRescue(page);
+    assert.equal(result.won, true);
+    assert.equal(await page.evaluate(() => window.__heroes), 3, "one big pop per critter");
+    await page.waitForTimeout(2300);
+    assert.equal(await page.locator("img.rx-hero").count(), 0, "the big critters clean up after landing");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
