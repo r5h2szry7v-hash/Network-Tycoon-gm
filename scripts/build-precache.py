@@ -123,6 +123,7 @@ for game, files in per_game.items():
 # pieces), which would quietly break that picture or script offline. Write the path out in full where
 # the page loads it, or add it here with the reason it stays online-only.
 ON_DEMAND = {
+    "/images/rescue/": "Critter Rescue painted art (art batch 5); pic() builds the paths, the browser caches them on first play",
     "/images/companions/mack-explain.webp": "first-play guide pose, loaded by coach.js only for new players",
     "/images/companions/pooch-explain.webp": "first-play guide pose, loaded by coach.js only for new players",
     "/flow/assets/banners/": "500 level banners (85 MB), each loaded when its level opens",
