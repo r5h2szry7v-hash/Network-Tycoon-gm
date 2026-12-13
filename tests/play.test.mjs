@@ -166,8 +166,7 @@ test("Starlight: the tracing screen, settings and Your Sky have no serious acces
     assert.deepEqual(found, [], `${where}: serious accessibility issues`);
   };
   try {
-    await page.click("#traceStart");
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(400); // every visit opens in play
     await serious("tracing screen");
     await page.click("#settingsOpen");
     await page.waitForTimeout(400);
@@ -799,7 +798,7 @@ test("Network Tycoon: road messages sit below the goal card, however tall it is"
 async function openFlowLevel(levelIndex) {
   const save = levelIndex ? {greatFlowExpedition: JSON.stringify({coins: 0, levelIndex, unlockedLevel: levelIndex, economyVersion: 3, claimedCookieRewards: [...Array(levelIndex).keys()]})} : {};
   const opened = await open("/flow/", save);
-  if (levelIndex) await opened.page.click("#resume-game-button"); // a first visit opens level 1 by itself
+  // Every visit lands in play: a first visit on level 1, a returning player on their saved level.
   await opened.page.waitForTimeout(800);
   return opened;
 }
@@ -852,7 +851,7 @@ test("Paws: level 1 shows how to play on a phone until the first step", async ()
 const TinkerQA = createRequire(import.meta.url)("../tools/tinker-factory/qa/tinker_alternates.js");
 async function openTinker(save) {
   const opened = await open("/tinker/", save ? {tinkerFactory: JSON.stringify(save)} : {});
-  if (save) await opened.page.click("#resume-game-button"); // a first visit opens puzzle 1 by itself
+  // Every visit lands in play: a first visit on puzzle 1, a returning player on their saved puzzle.
   await opened.page.waitForTimeout(800);
   for (let i = 0; i < 3; i++) await opened.page.evaluate(() => document.querySelectorAll(".home-modal:not([hidden]) [data-close-modal]").forEach(b => b.click()));
   await opened.page.waitForTimeout(300);
@@ -951,7 +950,6 @@ test("Tinker Factory: a new part's card plays a little demo of it, or a still pi
   for (const reduced of [false, true]) {
     const {context, page, errors} = await open("/tinker/", {tinkerFactory: JSON.stringify(save)}, reduced ? {reducedMotion: "reduce"} : {});
     try {
-      await page.click("#resume-game-button");
       await page.waitForSelector("#intro-modal:not([hidden]) #intro-demo .demo-grid", {timeout: 5000});
       assert.equal(await page.locator("#intro-demo .demo-cell").count(), 9);
       assert.equal(await page.isVisible("#intro-part"), false, "the demo replaces the still icon");
@@ -1643,6 +1641,42 @@ test("Tinker Factory: a failed run marks where the marble really stopped, not an
     await page.locator(".cell.failure-stop").waitFor({timeout: 15000});
     assert.equal(await page.locator(".cell.failure-stop").getAttribute("data-index"), "42", "marked below the tunnel exit (row 7, column 1)");
     assert.match(await page.locator("#status").textContent(), /row 7, column 1/);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// One way in for every game (new look, Dec 2026): a returning player lands in play, not on a menu card, and a new player
+// is taught on the board by the shared first-play guide (public/coach.js), once.
+test("Games: a returning player lands in play in every game", {timeout: 90000}, async () => {
+  const saves = {"/flow/": ["greatFlowExpedition", {coins: 0, levelIndex: 3, unlockedLevel: 3, economyVersion: 3, claimedCookieRewards: [0, 1, 2]}, "#flow-app", "#game-home"],
+    "/paws/": ["pawprintPursuit", {level: 2}, "#play-screen", "#home-screen"], "/match/": ["matchGarden", {roundNumber: 2}, "#game.active", "#home.active"],
+    "/starlight/": ["starlightTracer", {level: 3, highestLevel: 3}, "#traceSvg", null], "/tinker/": ["tinkerFactory", {schemaVersion: 9, puzzleGenerationVersion: 8, levelIndex: 2, solved: [0, 1], layouts: {}, seenMechanics: ["spring", "ramp", "switch"]}, "#game-screen", "#home-screen"]};
+  for (const [route, [key, save, play, menu]] of Object.entries(saves)) {
+    const {context, page, errors} = await open(route, {[key]: JSON.stringify(save)});
+    try {
+      await page.waitForTimeout(700);
+      assert.equal(await page.isVisible(play), true, route + " opens in play");
+      if (menu) assert.equal(await page.isVisible(menu), false, route + " skips the menu card");
+      assert.deepEqual(errors, [], route);
+    } finally { await context.close(); }
+  }
+});
+
+test("Games: a new player gets the first-play guide once, and it moves on when they do the step", {timeout: 60000}, async () => {
+  const {context, page, errors} = await open("/flow/?coach");
+  try {
+    await page.waitForSelector(".ntc-card", {timeout: 5000});
+    assert.equal(await page.textContent(".ntc-text"), "Tap a pipe to turn it.");
+    assert.equal(await page.isVisible("#flow-coach"), false, "the older how-to line steps aside");
+    await page.click("#pipe-grid button:not(:disabled) >> nth=0");
+    await page.waitForFunction(() => document.querySelector(".ntc-text")?.textContent.startsWith("Turn the pipes"));
+    await page.click(".ntc-ok");
+    await page.waitForFunction(() => document.querySelector(".ntc-text")?.textContent.startsWith("Then press Flow!"));
+    await page.click(".ntc-ok");
+    await page.waitForSelector(".ntc", {state: "detached", timeout: 5000});
+    assert.ok(await page.evaluate(() => localStorage.getItem("nt-coach-flow")), "remembered");
+    await page.reload({waitUntil: "load"}); await page.waitForTimeout(1200);
+    assert.equal(await page.locator(".ntc").count(), 0, "shown once");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

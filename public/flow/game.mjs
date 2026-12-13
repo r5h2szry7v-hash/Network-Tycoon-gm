@@ -1033,7 +1033,7 @@ function setCoach(text,kind,cell,reason){
  coach.style.left=Math.max(half+4,Math.min(box.width-half-4,at.left+at.width/2-box.left))+"px";
  coach.style.top=(below?at.bottom-box.top+6:at.top-box.top-6)+"px";
 }
-function showIntroCoach(){if(levelIsUntimed()&&state.moves===0)setCoach("Tap pipes to turn them. Then press Flow!","intro")}
+function showIntroCoach(){if(window.NTCoach?.owns("flow"))return;if(levelIsUntimed()&&state.moves===0)setCoach("Tap pipes to turn them. Then press Flow!","intro")}
 function clearFlowCheck(){
  flowCheckTimeouts.forEach(id=>window.clearTimeout(id));flowCheckTimeouts=[];flowCheckPauseUntil=0;
  document.querySelectorAll("#pipe-grid .water-preview,#pipe-grid .flow-stop").forEach(node=>{node.classList.remove("water-preview","flow-stop","flow-color-aqua","flow-color-azure","flow-color-rose","flow-horizontal-aqua","flow-horizontal-azure","flow-horizontal-rose","flow-vertical-aqua","flow-vertical-azure","flow-vertical-rose");node.style.removeProperty("--trickle-delay");delete node.dataset.spill;node.querySelectorAll(".flow-stop-fx").forEach(fx=>fx.remove())});
@@ -1477,5 +1477,9 @@ function showGameHome(){if(daily){daily.back();return}stopSuccessAnimalCelebrati
 
 
 document.getElementById("settings-button").addEventListener("click",()=>{const shellNode=document.querySelector(".portfolio-shell");if(shellNode)shellNode.hidden=false;document.querySelector(".portfolio-shell__toggle")?.click()});
-if(daily){homeAction.textContent="Daily Pack";startLevel(true)}else if(firstVisit)startNewCampaign();
+// Every visit lands in play (new look, Dec 2026): a first visit opens level 1, a returning player picks up where they
+// left off. The game menu is one tap away (the board's home button) instead of standing in the way.
+if(daily){homeAction.textContent="Daily Pack";startLevel(true)}else if(firstVisit)startNewCampaign();else{const r=document.getElementById("resume-game-button");if(r.disabled)startNewCampaign();else r.click()}
+// The shared first-play guide (public/coach.js) teaches a new player on level 1: turn a pipe, make a path, press Flow!
+if(!daily&&firstVisit)window.NTCoach?.run("flow",[{at:"#pipe-grid button:not(:disabled)",text:"Tap a pipe to turn it.",until:"tap"},{at:"#pipe-grid",text:"Turn the pipes until one path joins the water drop to the star.",pad:4},{at:"#test-button",text:"Then press Flow! and watch the water run."}]);
 window.addEventListener("pagehide",save);document.addEventListener("visibilitychange",()=>{if(document.hidden)save();else if(!state.ended&&state.started)updateHud()});

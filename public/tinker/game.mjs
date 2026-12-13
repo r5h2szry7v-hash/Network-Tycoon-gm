@@ -1840,6 +1840,12 @@ function stopFirstPuzzleDemo() {
 async function playFirstPuzzleDemo() {
   if (levelIndex !== 0 || solved.length || firstPuzzleDemoPlayed) return;
   firstPuzzleDemoPlayed = true;
+  // A new player gets the shared first-play guide (public/coach.js) in place of this walkthrough: same three steps,
+  // but each waits for the player to do it.
+  if (!daily && window.NTCoach?.owns("tinker")) {
+    window.NTCoach.run("tinker", [{ at: ".part:not(:disabled)", text: "Choose a part from the tray.", until: "tap" }, { at: "#marble-start-cell", text: "Tap an empty square to place it.", until: "tap", pup: "mack" }, { at: "#run-button", text: "Then press Run to test your machine. Ring the bell to win!" }]);
+    return;
+  }
   const token = ++firstPuzzleDemoToken;
   const reduced = document.documentElement.dataset.portfolioMotion === "reduce";
   const demo = document.getElementById("first-run-demo");
@@ -2761,5 +2767,7 @@ if (daily) {
   render();
   showGame();
 }
-// A first visit (no save yet) skips the menu and opens puzzle 1, whose new-part card and walkthrough teach the game.
+// Every visit lands in play (new look, Dec 2026): a first visit opens puzzle 1 (its new-part card, then the shared
+// first-play guide), a returning player their saved puzzle. The menu is behind the home button.
 else if (!hasSavedGame) startNewGame();
+else showGame();

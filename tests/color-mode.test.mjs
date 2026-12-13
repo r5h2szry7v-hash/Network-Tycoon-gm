@@ -58,10 +58,11 @@ test("with nothing saved, every page follows the phone", {timeout: 90000}, async
 });
 
 test("dark mode turned on in Match Garden carries to every page, and off on the home page clears it", {timeout: 90000}, async () => {
-  // A returning player (a save exists) lands on the menu; a first visit starts a round straight away.
+  // Every visit lands in play; Settings is on the menu, one tap away.
   const {context, page, errors} = await phone("light", {matchGarden: "{}"});
   try {
     await page.goto(base + "/match/", {waitUntil: "load"});
+    await page.click("#game .back");
     await page.getByRole("button", {name: /Settings/}).first().click();
     await page.locator('input[onchange^="setDarkMode"]').check();
     assert.ok(await page.evaluate(() => document.documentElement.classList.contains("dark-mode")));
@@ -78,12 +79,12 @@ test("the shell's Color setting in Great Flow reaches pages outside the shell", 
   const {context, page, errors} = await phone("dark", {greatFlowExpedition: "{}"});
   try {
     await page.goto(base + "/flow/", {waitUntil: "load"});
-    await page.locator("#settings-button").click();
+    await page.locator(".portfolio-shell__toggle").click(); // the game opens in play; settings are in the top bar
     await page.locator('select[aria-label="Color mode"]:visible').selectOption("light");
     assert.equal(await page.evaluate(() => document.documentElement.classList.contains("dark-mode")), false);
     await expectAll(page, false, "after Flow chose Light on a dark phone");
     await page.goto(base + "/flow/", {waitUntil: "load"});
-    await page.locator("#settings-button").click();
+    await page.locator(".portfolio-shell__toggle").click(); // the game opens in play; settings are in the top bar
     await page.locator('select[aria-label="Color mode"]:visible').selectOption("system");
     await expectAll(page, true, "after Flow chose Device on a dark phone");
     assert.deepEqual(errors, []);

@@ -92,7 +92,7 @@ for (const spec of PAGES) {
       await page.waitForFunction(route => caches.match(route).then(Boolean), spec.route, {timeout: 20000});
       await context.setOffline(true);
       await page.reload({waitUntil: "domcontentloaded"});
-      // A first visit auto-starts level 1 and a reload shows the menu, so compare the game name, not the place name after " · ".
+      // The place name after " · " can change between loads, so compare the game name, not the place name after " · ".
       const game = t => t.split(" · ")[0];
       assert.equal(game(await page.title()), game(title), "offline reload shows a different page");
       await page.locator("body").waitFor();

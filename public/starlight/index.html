@@ -668,6 +668,6 @@ if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("/service-worker.js", { scope: "/" }).catch(() => {}));
 }
 </script>
-<script>/* A first visit (no save yet) skips the menu and opens shape 1, which shows how to trace. */if(window.NTStarFirstVisit)document.getElementById("traceStart").click()</script>
+<script>/* Every visit lands in play (new look, Dec 2026): a first visit opens shape 1, a returning player their next shape; the menu is behind the ⌂ button. A new player gets the shared first-play guide (public/coach.js). */document.getElementById("traceStart").click();if(window.NTStarFirstVisit)window.NTCoach?.run("starlight",[{at:"#startRing",text:"Put your finger on the bright star, then trace the glowing line.",until:"drag",pad:14,to:"#traceSvg"},{at:"#gradeStars",text:"Stay close to the glow to earn all 3 stars."}])</script>
 </body>
 </html>
