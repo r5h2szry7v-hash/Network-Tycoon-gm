@@ -849,7 +849,9 @@ function drawHint(i,to){
  el("circle",{class:"hint-target",cx:to[0].toFixed(1),cy:to[1].toFixed(1),r:R.LANTERN_R+4},hintG);
  el("circle",{class:"hint-ring",cx:from[0].toFixed(1),cy:from[1].toFixed(1),r:R.HIT_R},hintG);
 }
-function showIntroHint(){var best=R.bestMove(pos,edges,rules);if(best)drawHint(best[0],best[1])}
+function showIntroHint(){var best=R.bestMove(pos,edges,rules);if(best)drawHint(best[0],best[1]);
+ /* A new player also gets the shared first-play guide (public/coach.js): drag the ringed lantern, then untangle the rest. */
+ if(!pack&&window.NTCoach)NTCoach.run("tangle",[{at:".hint-ring",text:"Drag the glowing lantern onto the ring.",until:"drag",to:".hint-target",pad:6},{at:"#board",text:"Keep moving lanterns until no strands cross.",pad:-20,pup:"mack"}])}
 /* Mack's hint: the most helpful next step (hints are free and never cost paws). */
 function giveHint(){
  if(!L||won||drag)return;

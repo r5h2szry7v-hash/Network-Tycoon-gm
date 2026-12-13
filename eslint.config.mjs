@@ -7,7 +7,7 @@ import globals from "globals";
 import html from "eslint-plugin-html";
 
 // Globals the shared scripts define for pages: public/color-mode.js, public/daily/native.js, Starlight.
-const portfolioGlobals = {NTColorMode: "readonly", NTDaily: "readonly"};
+const portfolioGlobals = {NTColorMode: "readonly", NTDaily: "readonly", NTCoach: "readonly"};
 
 export default [
   {ignores: ["dist/**", "node_modules/**", ".qa-work/**", "archive/**", "public/**/*.min.js"]},
@@ -36,7 +36,7 @@ export default [
   },
   // Browser ES modules: pages import these, and Network Tycoon embeds tycoon-src/modules.
   {
-    files: ["public/**/*.mjs", "public/cloud-save.js", "public/portfolio-shell.js", "public/treats.js", "public/treats-ui.js", "public/town.js", "public/road.js", "public/closet.js", "public/closet-ui.js", "public/game-entry.js", "tycoon-src/modules/**/*.js"],
+    files: ["public/**/*.mjs", "public/cloud-save.js", "public/portfolio-shell.js", "public/treats.js", "public/treats-ui.js", "public/town.js", "public/road.js", "public/closet.js", "public/closet-ui.js", "public/game-entry.js", "public/coach.js", "tycoon-src/modules/**/*.js"],
     languageOptions: {sourceType: "module", globals: {...globals.browser, ...portfolioGlobals}},
   },
   // The service worker.

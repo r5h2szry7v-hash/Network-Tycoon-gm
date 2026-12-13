@@ -533,7 +533,10 @@ if(packDaily){
  document.getElementById("winNext").textContent="Daily Pack";
  document.getElementById("winHome").textContent="Close";
 }
-makeBoard();renderJournal();try{if(!packDaily&&localStorage.getItem("critterRescue.tutorialSeen")!=="yes")showTutorial()}catch(_){}
+makeBoard();renderJournal();try{if(!packDaily&&localStorage.getItem("critterRescue.tutorialSeen")!=="yes"){if(window.NTCoach?.owns("rescue"))rescueCoach();else showTutorial()}}catch(_){}
+// A new player learns on the board itself with the shared first-play guide (public/coach.js) instead of the rules card
+// (still in Settings): a safe first tap, reading a number, marking danger, then the way home.
+function rescueCoach(){const w=worlds[worldKey],q=s=>()=>document.querySelector(s);NTCoach.run("rescue",[{at:"#board .cell:not(.open)",text:"Tap any tile. Your first step is always safe.",until:"tap"},{at:()=>document.querySelector('#board [class*="num-"]')?.closest(".cell"),text:"A number counts the "+w.hazardPlural+" touching that tile, corners too.",pup:"mack"},{at:"#markMode",text:"Sure a tile hides one? Switch to Mark danger, then tap it."},{at:q("#board .gate-target, #board .gate-open"),text:"Find all three friends, then clear a safe trail to the glowing home.",pup:"mack"}],{done:"You've got it. Let's rescue!"}).then(()=>{try{localStorage.setItem("critterRescue.tutorialSeen","yes")}catch(_){}})}
 })();
 </script>
 <script type="module">/* The shared top bar (Home, game name, one menu), settings and cloud save through the portfolio shell. Daily Pack play keeps the pack's own frame. */if(!window.NTDaily)import("/portfolio-shell.js").then(({mountPortfolioShell})=>mountPortfolioShell({gameId:"critterRescue",title:"Critter Rescue"})).catch(()=>{})</script>
