@@ -34,6 +34,12 @@
     shine: () => [4, 6, 7, 8].forEach((i, k) => bell(SCALE[i] * 2, k * .055, .14, .4))
   };
   const play = (name, n) => { if (!soundOn()) return; try { SOUNDS[name]?.(n); } catch {} };
+  // Phones (iOS above all) only let audio start inside a tap: the first tap or key press wakes the sound engine with a
+  // silent blip, so sounds that come later from timers (a pup arriving, the soundtrack) are heard too.
+  const unlock = () => { if (!soundOn()) return; const a = audio(); if (!a) return; try { const s = a.createBufferSource(); s.buffer = a.createBuffer(1, 1, 22050); s.connect(a.destination); s.start(0); } catch {} if (a.state === "running") { removeEventListener("pointerdown", unlock, true); removeEventListener("keydown", unlock, true); } };
+  addEventListener("pointerdown", unlock, true); addEventListener("keydown", unlock, true);
+  // The shared mixer for longer sounds (the home soundtrack, public/music.js): the audio context and the master volume.
+  const mixer = () => { const a = audio(); return a ? {ctx: a, out: master} : null; };
 
   // ---- Particles: one fixed canvas over the page. ----
   let cv = null, cx = null, parts = [], raf = 0, last = 0;
@@ -160,5 +166,5 @@
   // after the game's win card appears. Loaded from here, not treats.js, so the modules don't import each other in a loop.
   window.addEventListener("nt:treats", e => { const d = e.detail || {}; if (d.daily || !d.game || window.NTDaily || location.pathname.startsWith("/daily")) return; setTimeout(() => import("/stop-cleared.js").then(m => m.check(d.game)).catch(() => {}), 1500); });
 
-  window.NTJuice = {burst, fly, press, hop, shake, popIn, countUp, praise, play, sparkle, ring, glint, glow, spotlight, soothe, sound: {on: soundOn, set: setSound}, reduced, auto: true, autoSound: true};
+  window.NTJuice = {burst, fly, press, hop, shake, popIn, countUp, praise, play, sparkle, ring, glint, glow, spotlight, soothe, sound: {on: soundOn, set: setSound}, mixer, reduced, auto: true, autoSound: true};
 })();

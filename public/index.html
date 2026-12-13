@@ -379,6 +379,21 @@ if (closetLive()) {
   const snd = document.getElementById("town-sound"), show = on => { snd.setAttribute("aria-pressed", String(on)); snd.classList.toggle("is-muted", !on); };
   if (window.NTJuice) { show(window.NTJuice.sound.on()); snd.addEventListener("click", () => window.NTJuice.sound.set(snd.getAttribute("aria-pressed") !== "true")); window.addEventListener("nt:sound", e => show(!!e.detail?.on)); } else snd.hidden = true;
 }
+// The home soundtrack (public/music.js, played live by the sound kit): it starts with the first tap or key press while
+// sound is on (browsers allow audio only after one), stops with the Sound button or when the page is hidden, and fades
+// out when a game opens. The town's top and bottom buttons click too. Automated test browsers skip it unless ?music.
+{
+  const J = () => window.NTJuice, auto = navigator.webdriver && !location.search.includes("music"); let m = null;
+  const want = () => !auto && J()?.sound.on() && document.visibilityState === "visible";
+  const go = () => { if (!want()) return; (m ? Promise.resolve(m) : import("/music.js").then(x => (m = x))).then(x => { if (want()) x.start(); }).catch(() => {}); };
+  const first = () => { removeEventListener("click", first, true); removeEventListener("keydown", first, true); setTimeout(go, 60); };
+  addEventListener("click", first, true); addEventListener("keydown", first, true);
+  addEventListener("nt:sound", e => e.detail?.on ? go() : m?.stop());
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" ? m && go() : m?.stop(true));
+  addEventListener("pagehide", () => m?.stop(true));
+  document.addEventListener("click", e => { const a = e.target.closest?.("a[href]"); if (a && !a.target && a.origin === location.origin && a.pathname !== location.pathname) m?.stop(true); }, true);
+  document.addEventListener("pointerdown", e => { const b = e.target.closest?.(".hud-btn, .portfolio-account button, #all-games summary"); if (b && b.id !== "town-sound") J()?.play("tap"); }, true);
+}
 // The road (public/road.js) on the town map: the chapter banner, the next step and a Play button. Stops and chapters
 // cleared since the last visit pay Treats now; the town (public/town.js) walks Mack and Pooch to each cleared house and
 // rolls the Treats counter up when they arrive (window.__ntRoadPay), or the counter just shows the total.

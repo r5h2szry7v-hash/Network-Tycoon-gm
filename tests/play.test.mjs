@@ -1784,7 +1784,7 @@ test("Critter Rescue: painted critters, dangers and homes replace every emoji, a
     const result = await solveRescue(page);
     assert.equal(result.won, true);
     const check = await page.evaluate(() => {
-      const emoji = /\p{Extended_Pictographic}/u, text = [...document.querySelectorAll("#board, #creatureList, .board-legend, .board-actions, #winDialog, #journalButton")].map(e => e.textContent).join(" ");
+      const text = [...document.querySelectorAll("#board, #creatureList, .board-legend, .board-actions, #winDialog, #journalButton")].map(e => e.textContent).join(" ");
       const imgs = [...document.querySelectorAll("img.rx")].filter(i => i.offsetParent);
       return {emoji: (text.match(/\p{Extended_Pictographic}/gu) || []).filter(c => !"★✦✧⚙".includes(c)), avatar: document.querySelector("#winAvatar img")?.getAttribute("src"), rescued: document.querySelectorAll("#rescuedAnimals img").length, broken: imgs.filter(i => i.complete && !i.naturalWidth).map(i => i.src), shown: imgs.length, tile: getComputedStyle(document.documentElement).getPropertyValue("--rx-tile")};
     });
@@ -1813,6 +1813,28 @@ test("Critter Rescue: each found critter springs up big and flies to the friends
     assert.equal(await page.evaluate(() => window.__heroes), 3, "one big pop per critter");
     await page.waitForTimeout(2300);
     assert.equal(await page.locator("img.rx-hero").count(), 0, "the big critters clean up after landing");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Home: the soundtrack starts after the first tap, stops with the Sound button and comes back with it", async () => {
+  const {context, page, errors} = await open("/?music");
+  try {
+    await page.evaluate(() => { window.__notes = 0; const s = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function (...a) { window.__notes++; return s.apply(this, a); }; });
+    await page.waitForTimeout(800);
+    assert.equal(await page.evaluate(() => window.__notes), 0, "silent until the player taps");
+    await page.keyboard.press("Shift");
+    await page.waitForTimeout(1500);
+    const playing = await page.evaluate(() => window.__notes);
+    assert.ok(playing > 8, `the tune is playing (${playing} notes)`);
+    await page.click("#town-sound");
+    await page.waitForTimeout(400);
+    const after = await page.evaluate(() => window.__notes);
+    await page.waitForTimeout(1200);
+    assert.ok(await page.evaluate(() => window.__notes) - after < 3, "Sound off stops the tune");
+    await page.click("#town-sound");
+    await page.waitForTimeout(1200);
+    assert.ok(await page.evaluate(() => window.__notes) - after > 8, "Sound on brings it back");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
