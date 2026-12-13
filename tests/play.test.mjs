@@ -1697,3 +1697,20 @@ test("Home: the top buttons and the chapter banner don't overlap on phones", asy
     } finally { await context.close(); }
   }
 });
+
+// Game menus in the storybook look (Dec 2026): each game's own menu has the painted town behind, its lit house on the
+// card, and Resume as the green candy button.
+test("Games: every game menu wears the storybook look", {timeout: 90000}, async () => {
+  const menus = {"/flow/": [{greatFlowExpedition: JSON.stringify({coins: 0, levelIndex: 3, unlockedLevel: 3, economyVersion: 3, claimedCookieRewards: [0, 1, 2]})}, p => p.evaluate(() => document.querySelector(".portfolio-shell__game-home").click()), "#game-home .home-shell", "#resume-game-button"],
+    "/match/": [{matchGarden: JSON.stringify({roundNumber: 2})}, p => p.click("#game .back"), "#home .hero", "#resumeBtn"],
+    "/starlight/": [{starlightTracer: JSON.stringify({level: 3, highestLevel: 3})}, p => p.click("#landingOpen"), "#landingScreen .landing-card", "#traceStart"]};
+  for (const [route, [save, open_, card, resume]] of Object.entries(menus)) {
+    const {context, page, errors} = await open(route, save);
+    try {
+      await page.waitForTimeout(600); await open_(page); await page.waitForTimeout(700);
+      const look = await page.evaluate(([card, resume]) => ({house: getComputedStyle(document.querySelector(card), "::before").backgroundImage.includes("/images/town/thumb/"), green: document.querySelector(resume).classList.contains("green")}), [card, resume]);
+      assert.deepEqual(look, {house: true, green: true}, route);
+      assert.deepEqual(errors, [], route);
+    } finally { await context.close(); }
+  }
+});

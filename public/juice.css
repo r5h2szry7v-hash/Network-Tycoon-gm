@@ -15,3 +15,36 @@ html.dark-mode .nt-candy:is(#nt-candy,.nt-candy){border-color:#000a;box-shadow:i
 @keyframes nt-shine{0%,72%{background-position:110% 0,0 0}100%{background-position:-10% 0,0 0}}
 html[data-portfolio-motion=reduce] .nt-candy.green{animation:none}
 @media (prefers-reduced-motion:reduce){html:not([data-portfolio-motion=full]) .nt-candy.green{animation:none}}
+/* Game menus in the storybook look (new look, Dec 2026). Each game's own menu (reached from inside the game, since every
+visit now lands in play) becomes the same thing: the painted town behind, a cream candy card that pops in, the game's
+lit house dropping onto its top edge, the name in Lilita One, a green candy Play button and cream candy buttons for the
+rest, each bouncing in a beat apart. One rule per part, listing each game's own element. Night (dark mode, and
+Starlight always) uses the night town and a plum card. */
+.nt-candy:is(#nt-candy,.nt-candy).cream{--c1:#fffdf6;--c2:#ffe2b4;--edge:#d39a4c;--ink:#5a3410;text-shadow:0 1px 0 #fff}
+html.dark-mode .nt-candy:is(#nt-candy,.nt-candy).cream,#landingScreen .nt-candy:is(#nt-candy,.nt-candy).cream{--c1:#4b4268;--c2:#332b4a;--edge:#1c1730;--ink:#fff1da;text-shadow:0 1px 0 #0006}
+:is(#game-home,#home,#landingScreen,.home-screen#home-screen){--ntm-day:url(/images/town/backdrop-tall-day.webp);--ntm-night:url(/images/town/backdrop-tall-night.webp)}
+#game-home{--ntm-house:url(/images/town/thumb/flow-on.webp)}#home{--ntm-house:url(/images/town/thumb/match-on.webp)}#landingScreen{--ntm-house:url(/images/town/thumb/starlight-on.webp)}.home-screen#home-screen{--ntm-house:url(/images/town/thumb/tinker-on.webp)}.home-card#home-screen{--ntm-house:url(/images/town/thumb/paws-on.webp)}
+html body :is(#game-home,#home.screen,#landingScreen,.home-screen#home-screen){box-sizing:border-box;min-height:100dvh;background:linear-gradient(#fff0 40%,#2a1a0a40),var(--ntm-day) center 35%/cover fixed,#8fd0ff;padding-top:calc(env(safe-area-inset-top,0px) + 96px)!important}
+html.dark-mode body :is(#game-home,#home.screen,.home-screen#home-screen),html body #landingScreen#landingScreen{background:linear-gradient(#fff0 40%,#0008),var(--ntm-night) center 35%/cover fixed,#1c1838}
+html body:not(.playing):has(.home-card#home-screen:not([hidden])){background:linear-gradient(#fff0 40%,#2a1a0a40),url(/images/town/backdrop-tall-day.webp) center 35%/cover fixed,#8fd0ff}
+html.dark-mode body:not(.playing):has(.home-card#home-screen:not([hidden])){background:linear-gradient(#fff0 40%,#0008),url(/images/town/backdrop-tall-night.webp) center 35%/cover fixed,#1c1838}
+@media (min-aspect-ratio:1/1){:is(#game-home,#home,#landingScreen,.home-screen#home-screen){--ntm-day:url(/images/town/backdrop-wide-day.webp);--ntm-night:url(/images/town/backdrop-wide-night.webp)}}
+html body :is(#game-home .home-shell,#home .hero,#landingScreen .landing-card,.home-screen#home-screen .home-card,.home-card#home-screen){position:relative;overflow:visible!important;margin-top:56px;border:4px solid #fff!important;border-radius:32px!important;background:linear-gradient(180deg,#fffdf6,#ffeccb)!important;box-shadow:inset 0 -6px 0 #e8b86a,0 14px 34px #2a1a0a66!important;color:#4a2c0c;animation:ntm-pop .5s cubic-bezier(.3,1.5,.5,1) both}
+html.dark-mode body :is(#game-home .home-shell,#home .hero,.home-screen#home-screen .home-card,.home-card#home-screen),html body #landingScreen.landing-screen .landing-card.landing-card{border-color:#ffffff59!important;background:linear-gradient(180deg,#3d3656,#29233a)!important;box-shadow:inset 0 -6px 0 #15111f,0 14px 34px #000a!important;color:#fff1da}
+:is(#game-home .home-shell,#home .hero,#landingScreen .landing-card,.home-screen#home-screen .home-card,.home-card#home-screen)::before{content:"";position:absolute;z-index:3;left:50%;top:-104px;width:140px;height:130px;margin-left:-70px;background:var(--ntm-house) center bottom/contain no-repeat;filter:drop-shadow(0 10px 10px #2a1a0a59) drop-shadow(0 0 18px #ffd65a99);pointer-events:none;animation:ntm-drop .7s cubic-bezier(.3,1.4,.5,1) .12s both}
+:is(#game-home #home-title,#home .hero h1,#landingScreen #landingTitle,.home-screen#home-screen #home-title,.home-card#home-screen #home-title){margin-top:26px!important;font-family:'Lilita One',Outfit,system-ui,sans-serif!important;font-weight:400!important;letter-spacing:.01em!important;color:#4a2c0c!important;-webkit-text-fill-color:currentColor;background:none!important;text-shadow:0 2px 0 #fff,0 4px 0 #e8b86a}
+html.dark-mode :is(#game-home #home-title,#home .hero h1,.home-screen#home-screen #home-title,.home-card#home-screen #home-title),#landingScreen#landingScreen #landingTitle{color:#fff1da!important;text-shadow:0 2px 0 #15111f,0 0 18px #ffd65a66}
+:is(#home .hero h1,.home-card#home-screen #home-title) span{color:#e0592e!important;-webkit-text-fill-color:currentColor;background:none!important}
+:is(#game-home .home-actions,#home .actions,#landingScreen .landing-actions,.home-screen#home-screen .home-actions,.home-card#home-screen .home-actions)>*{animation:ntm-in .45s cubic-bezier(.3,1.5,.5,1) both}
+:is(#game-home .home-actions,#home .actions,#landingScreen .landing-actions,.home-screen#home-screen .home-actions,.home-card#home-screen .home-actions)>:nth-child(1){animation-delay:.3s}
+:is(#game-home .home-actions,#home .actions,#landingScreen .landing-actions,.home-screen#home-screen .home-actions,.home-card#home-screen .home-actions)>:nth-child(2){animation-delay:.38s}
+:is(#game-home .home-actions,#home .actions,#landingScreen .landing-actions,.home-screen#home-screen .home-actions,.home-card#home-screen .home-actions)>:nth-child(3){animation-delay:.46s}
+:is(#game-home .home-actions,#home .actions,#landingScreen .landing-actions,.home-screen#home-screen .home-actions,.home-card#home-screen .home-actions)>:nth-child(n+4){animation-delay:.54s}
+#home .below,#home .footer-note,#home .hero-art,#game-home .home-art .home-sparkle,.home-card#home-screen .home-bottom>span,#landingScreen .landing-emblem{display:none!important}
+#landingScreen .landing-action.nt-candy{justify-content:flex-start;text-align:left;width:100%}#landingScreen .landing-action.nt-candy small{display:block;font:700 .78rem/1.2 'DM Sans',system-ui,sans-serif;opacity:.85}
+@keyframes ntm-pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.03)}100%{transform:none}}
+@keyframes ntm-drop{0%{transform:translateY(-60vh) scale(.8)}60%{transform:translateY(0) scale(1.08,.9)}80%{transform:translateY(-8px) scale(.98,1.03)}100%{transform:none}}
+@keyframes ntm-in{0%{transform:translateY(16px) scale(.8);opacity:0}100%{transform:none;opacity:1}}
+html[data-portfolio-motion=reduce] :is(#game-home,#home,#landingScreen,#home-screen) *,html[data-portfolio-motion=reduce] :is(#game-home,#home,#landingScreen,#home-screen),html[data-portfolio-motion=reduce] :is(#game-home .home-shell,#home .hero,#landingScreen .landing-card,.home-screen#home-screen .home-card,.home-card#home-screen)::before{animation:none!important}
+.home-card#home-screen{margin-top:110px!important}
+body:not(.playing):has(.home-card#home-screen:not([hidden])) header.brand{display:none}body:not(.playing) .home-card#home-screen{margin-top:150px!important}
