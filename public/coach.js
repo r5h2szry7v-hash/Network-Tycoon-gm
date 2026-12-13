@@ -9,9 +9,9 @@ const CSS = `.ntc{position:fixed;inset:0;z-index:2147482000;pointer-events:none;
 .ntc-shade{position:fixed;inset:0;background:#1a0f2e59;opacity:0;transition:opacity .3s}.ntc.has-shade .ntc-shade{opacity:1}.ntc.has-spot .ntc-shade{opacity:0}
 .ntc-spot{position:fixed;left:0;top:0;border-radius:18px;box-shadow:0 0 0 3px #ffe17a,0 0 22px 6px #ffd65acc,0 0 0 200vmax #1a0f2e59;opacity:0;transition:opacity .3s,width .35s cubic-bezier(.3,1.3,.5,1),height .35s cubic-bezier(.3,1.3,.5,1),transform .35s cubic-bezier(.3,1.3,.5,1)}
 .ntc.has-spot .ntc-spot{opacity:1;animation:ntc-glow 1.4s ease-in-out infinite}
-.ntc-hand{position:fixed;left:0;top:0;width:64px;height:64px;margin:-6px 0 0 -22px;font-size:54px;line-height:64px;text-align:center;opacity:0;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 6px 6px #2a1a0a66);transition:opacity .25s}
-.ntc.has-spot .ntc-hand{opacity:1}.ntc-hand i{display:block;font-style:normal;transform-origin:50% 20%;animation:ntc-tap 1.1s ease-in-out infinite}
-.ntc-hand b{position:absolute;left:22px;top:6px;width:44px;height:44px;margin:-22px;border-radius:50%;border:3px solid #fff;opacity:0;animation:ntc-ripple 1.1s ease-out infinite}
+.ntc-hand{position:fixed;left:0;top:0;width:76px;height:76px;margin:-2px 0 0 -24px;opacity:0;filter:drop-shadow(0 6px 6px #2a1a0a66);transition:opacity .25s}.ntc-hand img{display:block;width:76px;height:76px}
+.ntc.has-spot .ntc-hand{opacity:1}.ntc-hand i{display:block;transform-origin:30% 5%;animation:ntc-tap 1.1s ease-in-out infinite}
+.ntc-hand b{position:absolute;left:24px;top:2px;width:44px;height:44px;margin:-22px;border-radius:50%;border:3px solid #fff;opacity:0;animation:ntc-ripple 1.1s ease-out infinite}
 .ntc.is-drag .ntc-hand i{animation:none}.ntc.is-drag .ntc-hand b{display:none}
 .ntc-card{position:fixed;left:50%;width:min(92vw,430px);display:flex;align-items:flex-end;gap:10px;padding:12px 14px 12px 10px;border:3px solid #fff;border-radius:24px;background:linear-gradient(180deg,#fffdf6,#ffeccb);box-shadow:inset 0 -4px 0 #e8b86a,0 10px 26px #2a1a0a59;color:#4a2c0c;pointer-events:auto;transform:translateX(-50%);animation:ntc-pop .45s cubic-bezier(.3,1.5,.5,1) both}
 .ntc-card.is-top{top:calc(env(safe-area-inset-top,0px) + 66px)}.ntc-card.is-bottom{bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
@@ -55,7 +55,7 @@ export async function run(game, steps, opt = {}) {
   await wait(opt.delay ?? 350);
   const style = document.createElement("style"); style.textContent = CSS; document.head.append(style);
   const root = document.createElement("div"); root.className = "ntc";
-  root.innerHTML = `<div class="ntc-shade"></div><div class="ntc-spot"></div><div class="ntc-hand" aria-hidden="true"><b></b><i>👆</i></div>
+  root.innerHTML = `<div class="ntc-shade"></div><div class="ntc-spot"></div><div class="ntc-hand" aria-hidden="true"><b></b><i><img src="/images/companions/paw-point.webp" alt="" width="76" height="76"></i></div>
 <div class="ntc-card" role="dialog" aria-label="How to play"><img class="ntc-pup" alt="" width="74" height="74"><div class="ntc-body"><div class="ntc-kick"><span>How to play</span><span class="ntc-n"></span></div>
 <p class="ntc-text" role="status" aria-live="polite"></p><div class="ntc-row"><button class="ntc-skip" type="button">Skip</button><span class="ntc-dots" aria-hidden="true">${steps.map(() => "<i></i>").join("")}</span><button class="ntc-ok nt-candy green" type="button">Got it</button></div></div></div>`;
   document.body.append(root);
@@ -86,7 +86,7 @@ export async function run(game, steps, opt = {}) {
     $(".ntc-n").textContent = steps.length > 1 ? `${i + 1} of ${steps.length}` : "";
     $(".ntc-text").textContent = step.text;
     root.querySelectorAll(".ntc-dots i").forEach((d, k) => d.classList.toggle("on", k <= i));
-    pup.src = `/images/companions/${step.pup || (i % 2 ? "mack" : "pooch")}-wave.webp`;
+    pup.src = `/images/companions/${step.pup || (i % 2 ? "mack" : "pooch")}-explain.webp`;
     root.classList.toggle("is-drag", step.until === "drag");
     ok.hidden = !!step.until && step.until !== "ok";
     card.style.animation = "none"; void card.offsetWidth; card.style.animation = "";
