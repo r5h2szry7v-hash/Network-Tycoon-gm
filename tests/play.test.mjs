@@ -1100,6 +1100,22 @@ test("Daily Pack: puzzles are town houses and the big Play button opens the next
   } finally { await context.close(); }
 });
 
+// Storybook arrival (Dec 12): opening a game plays a short arrival with the game's lit house and its name ribbon, then
+// clears itself. Tests skip it unless ?entry is set; it plays once per game per visit.
+test("Games: the storybook arrival shows the game's house and name, then gets out of the way", async () => {
+  const {context, page, errors} = await open("/paws/?entry");
+  try {
+    await page.locator(".nt-entry").waitFor({timeout: 8000});
+    assert.match(await page.getAttribute(".nt-entry-house img", "src"), /thumb\/paws-on\.webp$/);
+    assert.equal(await page.textContent(".nt-entry-ribbon b"), "Pawprint Pursuit");
+    await page.locator(".nt-entry").waitFor({state: "detached", timeout: 4000});
+    await page.goto(base + "/paws/", {waitUntil: "load"});
+    await page.waitForTimeout(600);
+    assert.equal(await page.locator(".nt-entry").count(), 0, "not again in the same visit, and never under automation without ?entry");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Daily Pack: once a puzzle is played, Share copies an emoji grid of today's medals (the share sheet is off here).
 test("Daily Pack: Share today's result copies a medal grid", async () => {
   const today = new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date());

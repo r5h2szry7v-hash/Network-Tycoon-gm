@@ -216,6 +216,36 @@ html.dark-mode #home.nh .nh-tip{background:#3a3424;color:#f3d48a}
 html.dark-mode #home.nh .nh-tip strong{color:#f8e2a6}
 @media(max-width:360px){#home.nh .nh-title{font-size:1.9rem}#home.nh .nh-how small{font-size:.66rem}}
 </style>
+<style id="nt-home-toon">
+/* New look (Dec 2026): Tycoon's title screen in the home screen's look. The painted town and the lit Tycoon tower with
+   Mack and Pooch cheering replace the flat drawing; cream candy card, chunky title, candy buttons and tiles. */
+#home.nh{background:#8fd0ff url(/images/town/backdrop-tall-day.webp) center 30%/cover fixed!important}
+html.dark-mode #home.nh{background:#1c1838 url(/images/town/backdrop-tall-night.webp) center 30%/cover fixed!important}
+#home.nh .home-card{border:3px solid #fff;background:linear-gradient(180deg,#fffdf6f5,#fff3dcf5)!important;box-shadow:inset 0 -5px 0 #f0c98a,0 14px 34px #2a1a0a55}
+html.dark-mode #home.nh .home-card{border-color:#ffffff40;background:linear-gradient(180deg,#2f2945f5,#241f36f5)!important;box-shadow:inset 0 -5px 0 #15111f,0 14px 34px #000a}
+#home.nh .nh-paint{position:absolute;inset:0;overflow:hidden;background:#8fd0ff url(/images/town/backdrop-wide-day.webp) center 62%/cover}
+html.dark-mode #home.nh .nh-paint{background-image:url(/images/town/backdrop-wide-night.webp)}
+#home.nh .nh-paint img{position:absolute;bottom:4%;height:auto;filter:drop-shadow(0 8px 8px #2a1a0a55)}
+#home.nh .nh-tower{left:50%;width:30%;transform:translateX(-50%);bottom:2%!important;filter:drop-shadow(0 8px 8px #2a1a0a55) drop-shadow(0 0 16px #ffd65a)!important}
+#home.nh .nh-pup{width:36%;animation:nh-pup-bob 1.4s ease-in-out infinite}#home.nh .nh-pup-mack{left:-2%}#home.nh .nh-pup-pooch{right:-2%;animation-delay:.35s}
+@keyframes nh-pup-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+#home.nh .nh-kicker{display:inline-block;padding:3px 12px;border-radius:999px;background:linear-gradient(180deg,#ff9a6c,#e0592e);color:#fff!important;letter-spacing:.12em;box-shadow:inset 0 -2px 0 #b8401c}
+#home.nh .nh-title{font:400 2.6rem/1 'Lilita One',Outfit,system-ui,sans-serif!important;letter-spacing:.01em;color:#4a2c0c!important;text-shadow:0 3px 0 #f0c98a}
+#home.nh .nh-title span{color:#13a06a}
+html.dark-mode #home.nh .nh-title{color:#fff1da!important;text-shadow:0 3px 0 #15111f}html.dark-mode #home.nh .nh-title span{color:#7fe0a8}
+#home.nh .nh-tag{color:#7a5a36;font-weight:700}html.dark-mode #home.nh .nh-tag{color:#e3d2bd}
+#home.nh .nh-go,#home.nh:not(.nh-has-save) .nh-new{position:relative;min-height:58px;border:2.5px solid #00000040!important;border-radius:20px!important;background:linear-gradient(180deg,#8ef06a,#2fbf4a)!important;color:#fff!important;font:400 1.35rem/1 'Lilita One',Outfit,system-ui,sans-serif!important;letter-spacing:.01em;text-shadow:0 2px 0 #0d5a1f;box-shadow:inset 0 3px 0 #ffffff99,inset 0 -5px 0 #16802c,0 6px 0 #00000033,0 8px 16px #2fbf4a55!important}
+#home.nh .nh-go:active,#home.nh:not(.nh-has-save) .nh-new:active{transform:translateY(3px)}
+#home.nh .nh-new{border:2.5px solid #fff!important;border-radius:18px!important;background:linear-gradient(180deg,#fffdf6,#ffe7bd)!important;color:#4a2c0c!important;box-shadow:inset 0 -4px 0 #e2ad5c,0 4px 10px #2a1a0a33!important;font:400 1.1rem 'Lilita One',Outfit,system-ui,sans-serif!important}
+#home.nh .nh-how li,#home.nh .nh-tools button{border:2.5px solid #fff!important;border-radius:18px!important;background:linear-gradient(180deg,#fffdf6,#ffecc8)!important;box-shadow:inset 0 -4px 0 #e9bd78,0 4px 10px #2a1a0a26}
+#home.nh .nh-how strong,#home.nh .nh-tools button{font-family:'Lilita One',Outfit,system-ui,sans-serif!important;font-weight:400!important;letter-spacing:.01em;color:#4a2c0c!important}
+#home.nh .nh-tools button{font-size:.9rem!important}
+html.dark-mode #home.nh .nh-how li,html.dark-mode #home.nh .nh-tools button,html.dark-mode #home.nh .nh-new{border-color:#ffffff40!important;background:linear-gradient(180deg,#3d3656,#29233a)!important;box-shadow:inset 0 -4px 0 #15111f,0 4px 10px #0008!important;color:#fff1da!important}
+html.dark-mode #home.nh .nh-how strong,html.dark-mode #home.nh .nh-tools button{color:#fff1da!important}
+#home.nh .cross-game-links a{border:2.5px solid #fff!important;border-radius:999px!important;background:linear-gradient(180deg,#fffdf6,#ffe7bd)!important;color:#4a2c0c!important;font-family:'Lilita One',Outfit,system-ui,sans-serif;font-weight:400;box-shadow:inset 0 -3px 0 #e2ad5c,0 3px 8px #2a1a0a40}
+html.pref-reduced-motion #home.nh .nh-pup{animation:none!important}
+</style>
+<script type="module">/* Storybook arrival from the journey map (public/game-entry.js). */if(!navigator.webdriver||location.search.includes("entry"))import("/game-entry.js").then(m=>m.playEntry("tycoon")).catch(()=>{});</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","@id":"https://networktycoongames.com/tycoon/#game","name":"Network Tycoon","url":"https://networktycoongames.com/tycoon/","description":"Drive your service truck through town, light up neighborhoods, plan big moves at the Depot and outsmart rivals. A free strategy game in your browser.","image":"https://networktycoongames.com/og/tycoon.jpg","genre":["Strategy","Simulation"],"gamePlatform":"Web browser","applicationCategory":"GameApplication","operatingSystem":"Any","playMode":"SinglePlayer","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","@id":"https://networktycoongames.com/#org","name":"Network Tycoon Games","url":"https://networktycoongames.com/","logo":"https://networktycoongames.com/icons/network-tycoon-512-v6.png","email":"info@networktycoongames.com"},"isPartOf":{"@type":"WebSite","@id":"https://networktycoongames.com/#website"}}</script>
 <script src="/companion-art.js" defer></script><link rel="stylesheet" href="/disable-text-selection.css"><style>
 .cross-game-links{display:flex;justify-content:flex-end;gap:8px;margin:0 0 10px}
@@ -338,7 +368,7 @@ html.dark-mode #home.nh .nh-tip strong{color:#f8e2a6}
             <rect class="nh-plate" x="170" y="206" width="20" height="9" rx="2"/><text class="nh-platetext" x="180" y="213" text-anchor="middle">NT</text>
             <rect class="nh-bumper" x="126" y="216" width="108" height="8" rx="4"/>
           </g>
-        </svg></div>
+        </svg><div class="nh-paint"><img class="nh-tower" src="/images/town/thumb/tycoon-on.webp" alt="" width="147" height="300"><img class="nh-pup nh-pup-mack" src="/images/companions/mack-cheer.webp" alt="" width="600" height="600"><img class="nh-pup nh-pup-pooch" src="/images/companions/pooch-cheer.webp" alt="" width="600" height="600"></div></div>
         <div class="nh-copy">
           <p class="nh-kicker">A road trip tycoon</p>
           <h1 class="nh-title">Network <span>Tycoon</span></h1>
