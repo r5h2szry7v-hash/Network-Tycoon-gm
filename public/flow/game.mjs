@@ -1473,7 +1473,7 @@ applyCookieBoardSkin();
 document.getElementById("tutorial-button").addEventListener("click",()=>document.getElementById("tutorial-modal").hidden=false);
 document.getElementById("tutorial-close").addEventListener("click",()=>document.getElementById("tutorial-modal").hidden=true);
 document.getElementById("tutorial-modal").addEventListener("click",event=>{if(event.target.id==="tutorial-modal")event.currentTarget.hidden=true});
-function showGameHome(){if(daily){daily.back();return}stopSuccessAnimalCelebration();if(timerInterval){clearInterval(timerInterval);timerInterval=0}state.started=false;state.awaitingRetry=false;document.getElementById("result-modal").hidden=true;save();document.getElementById("flow-app").hidden=true;document.getElementById("game-home").hidden=false;const shellNode=document.querySelector(".portfolio-shell");if(shellNode)shellNode.hidden=true;document.getElementById("new-game-button").focus()}
+function showGameHome(){if(daily){daily.back();return}stopSuccessAnimalCelebration();if(timerInterval){clearInterval(timerInterval);timerInterval=0}state.started=false;state.awaitingRetry=false;document.getElementById("result-modal").hidden=true;save();document.getElementById("flow-app").hidden=true;document.getElementById("game-home").hidden=false;const r=document.getElementById("resume-game-button");(r.disabled?document.getElementById("new-game-button"):r).focus()}
 
 
 document.getElementById("settings-button").addEventListener("click",()=>{const shellNode=document.querySelector(".portfolio-shell");if(shellNode)shellNode.hidden=false;document.querySelector(".portfolio-shell__toggle")?.click()});

@@ -1,18 +1,18 @@
 {
   "/index.html": {
-    "total": 102,
-    "first": 46
+    "total": 104,
+    "first": 48
   },
-  "/daily/index.html": 63,
+  "/daily/index.html": 65,
   "/tycoon/index.html": {
-    "total": 429,
+    "total": 431,
     "first": 389
   },
-  "/flow/index.html": 201,
-  "/tinker/index.html": 147,
-  "/paws/index.html": 139,
-  "/starlight/index.html": 166,
-  "/rescue/index.html": 116,
-  "/match/index.html": 109,
-  "/tangle/index.html": 165
+  "/flow/index.html": 203,
+  "/tinker/index.html": 149,
+  "/paws/index.html": 141,
+  "/starlight/index.html": 168,
+  "/rescue/index.html": 118,
+  "/match/index.html": 111,
+  "/tangle/index.html": 167
 }
