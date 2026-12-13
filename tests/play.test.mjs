@@ -1777,3 +1777,23 @@ test("Network Tycoon: finished Story chapters pay Treats and count on the home r
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+test("Critter Rescue: painted critters, dangers and homes replace every emoji, and old emoji avatars carry over", async () => {
+  const {context, page, errors} = await open("/rescue/", {"critterRescue.avatar": JSON.stringify("🐙"), "critterRescue.boardSize": "6"});
+  try {
+    const result = await solveRescue(page);
+    assert.equal(result.won, true);
+    const check = await page.evaluate(() => {
+      const emoji = /\p{Extended_Pictographic}/u, text = [...document.querySelectorAll("#board, #creatureList, .board-legend, .board-actions, #winDialog, #journalButton")].map(e => e.textContent).join(" ");
+      const imgs = [...document.querySelectorAll("img.rx")].filter(i => i.offsetParent);
+      return {emoji: (text.match(/\p{Extended_Pictographic}/gu) || []).filter(c => !"★✦✧⚙".includes(c)), avatar: document.querySelector("#winAvatar img")?.getAttribute("src"), rescued: document.querySelectorAll("#rescuedAnimals img").length, broken: imgs.filter(i => i.complete && !i.naturalWidth).map(i => i.src), shown: imgs.length, tile: getComputedStyle(document.documentElement).getPropertyValue("--rx-tile")};
+    });
+    assert.deepEqual(check.emoji, [], "no emoji left on the board, its buttons or the win card");
+    assert.equal(check.avatar, "/images/rescue/critter-octopus.webp", "the old octopus avatar became the painted octopus");
+    assert.equal(check.rescued, 3);
+    assert.deepEqual(check.broken, []);
+    assert.ok(check.shown >= 5);
+    assert.match(check.tile, /tile-moon\.webp/);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
