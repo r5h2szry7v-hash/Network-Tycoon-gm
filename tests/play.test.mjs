@@ -1748,3 +1748,32 @@ test("Tinker Factory: placed parts fill their square and the tray counts are eas
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+test("Network Tycoon: finished Story chapters pay Treats and count on the home road, older ones too", async () => {
+  const {context, page, errors} = await open("/tycoon/");
+  const wallet = () => page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats") || "null"));
+  try {
+    await page.evaluate(() => window.__ntNewGame("casual", "chapters"));
+    await page.waitForTimeout(1200);
+    // a save from before the fix: chapters 1 and 2 done, but the wallet never heard about them
+    const url = page.url();
+    await page.goto(new URL("/robots.txt", url).href);
+    await page.evaluate(() => { const k = "network-tycoon-prototype-v2", s = JSON.parse(localStorage.getItem(k)); s.storyCampaign = {...s.storyCampaign, chapter: 3, goalsTracked: [1, 2]}; localStorage.setItem(k, JSON.stringify(s)); localStorage.removeItem("nt-treats"); });
+    await page.goto(url);
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("nt-treats") || "null")?.cleared?.["tycoon:2"], null, {timeout: 8000});
+    let w = await wallet();
+    assert.ok(w.cleared["tycoon:1"] && w.cleared["tycoon:2"], "both finished chapters count");
+    assert.equal(w.total, 40);
+    // loading again pays nothing more
+    await page.reload();
+    await page.waitForTimeout(1500);
+    assert.equal((await wallet()).total, 40);
+    // a chapter finished live pays and clears through the page's own goal event
+    await page.evaluate(() => window.ntTrack("goal_reached", {goal: "chapter_3"}));
+    await page.waitForTimeout(300);
+    w = await wallet();
+    assert.ok(w.cleared["tycoon:3"]);
+    assert.equal(w.total, 60);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
