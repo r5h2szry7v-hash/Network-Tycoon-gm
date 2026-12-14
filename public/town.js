@@ -430,18 +430,22 @@ export function mountTown(root) {
   const tapDoor = (e, a, id) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const J = window.NTJuice; if (!J) return;
-    const r = a.getBoundingClientRect(); J.play("pop"); const p = {x: r.left + r.width / 2, y: r.top + r.height * .4}; J.burst(p, {count: 14}); J.ring?.(p, {r: Math.max(70, r.width * .6)}); J.sparkle?.(a, {count: 5, over: .4});
+    // A ripple of light rolls out across the ground from the door, a soft puff of stars lifts off the roof and a few
+    // twinkles linger, while the building itself squashes and springs (drawPop).
+    const r = a.getBoundingClientRect(), d = built && doorOf(built.L, id), door = d ? client(built.L, d) : {x: r.left + r.width / 2, y: r.bottom - r.height * .1}; J.play("pop");
+    J.ring?.(door, {r: Math.max(64, r.width * .62), r0: 8, squash: .34, ttl: .8, echo: true}); J.burst({x: r.left + r.width / 2, y: r.top + r.height * .35}, {count: 8, power: 210, size: 8}); J.sparkle?.(a, {count: 6, size: 8, over: .5});
     if (J.reduced()) return;
     e.preventDefault(); pop = {id, t0: performance.now()}; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
-    setTimeout(() => location.assign(a.href), 320);
+    setTimeout(() => location.assign(a.href), 380);
   };
   // Draws the tapped building again over the town, scaled up from its base with a springy wobble (never below full
   // size, so the still picture underneath stays hidden).
   const drawPop = (now, L, night) => {
-    const k = (now - pop.t0) / 420, spot = L.spots.find(s => s[0] === pop.id); if (k >= 1 || !spot) { pop = null; return; }
-    const [id, x, y, sc] = spot, g = GAMES[id], fw = (g.w + g.d * OX) * sc, a = Math.abs(Math.sin(k * Math.PI * 2.5)) * Math.exp(-2.6 * k) * .12;
+    const k = (now - pop.t0) / 460, spot = L.spots.find(s => s[0] === pop.id); if (k >= 1 || !spot) { pop = null; return; }
+    // A smooth spring: a quick wide squash (k < .14), a tall stretch up, then a damped settle that never dips below 0.
+    const [id, x, y, sc] = spot, g = GAMES[id], fw = (g.w + g.d * OX) * sc, sq = k < .14 ? Math.sin(k / .14 * Math.PI) * .07 : 0, u = Math.max(0, k - .1), a = Math.max(0, Math.sin(Math.min(1, u / .22) * Math.PI / 2) * Math.exp(-4.2 * Math.max(0, u - .22)) * Math.cos(Math.max(0, u - .22) * 11)) * .11;
     if (!(ready(imgs[id + "-off"]) && ready(imgs[id + "-on"]))) return;
-    c.save(); c.translate(x + fw / 2, y); c.scale(1 + a * .7, 1 + a * 1.2); c.translate(-(x + fw / 2), -y);
+    c.save(); c.translate(x + fw / 2, y); c.scale(1 + a * .55 + sq, 1 + a * 1.25); c.translate(-(x + fw / 2), -y); if ("filter" in c) c.filter = `brightness(${1 + .22 * Math.exp(-5 * k)})`;
     drawPaintedBuilding(c, id, x, y, sc, built.tiers[id], night, imgs, []); c.restore();
   };
   // Renders the town for the current width, theme and progress.
@@ -476,9 +480,9 @@ export function mountTown(root) {
       // Light running up the golden trail toward the pups, and while they walk a fresh golden line with pawprints and sparkles.
       if (walk && wd > built.done) { trailLine(c, T, built.done, wd); c.strokeStyle = "#ffd65acc"; c.lineWidth = 12 * k; c.lineCap = "round"; c.stroke(); for (let d = built.done; d < wd - 20; d += 19 * k) { const [x, y, a] = along(T, d); c.save(); c.translate(x, y); c.rotate(a + Math.PI / 2); c.scale(k, k); c.fillStyle = "#ffe9a0"; paw(c); c.restore(); } for (let i = 0; i < 6; i++) { const [x, y] = along(T, wd - 14 - hash(i + Math.floor(now / 90)) * 70); twinkle(c, x + (hash(i * 9 + Math.floor(now / 90)) - .5) * 26, y - hash(i * 5 + Math.floor(now / 90)) * 30, 6 * k, .9); } }
       if (moving && wd > 30) for (let j = 0; j < 3; j++) { const [x, y] = along(T, (t * 140 * k + j * wd / 3) % wd); const g = c.createRadialGradient(x, y, 0, x, y, 13 * k); g.addColorStop(0, "#fffbe8ee"); g.addColorStop(.4, "#ffd257aa"); g.addColorStop(1, "#ffd25700"); c.fillStyle = g; c.fillRect(x - 13 * k, y - 13 * k, 26 * k, 26 * k); }
-      // The next stop glows: rings of light spread on the ground at its door and sparkles rise from it.
+      // The next stop glows: soft waves of light roll out on the ground at its door and sparkles rise from it.
       const next = !walk && v.pos < v.ch.stops.length ? doorOf(L, v.ch.stops[v.pos].game) : null;
-      if (next) { const [x, y] = next; for (const q of [0, .5]) { const ph = moving ? (t * .7 + q) % 1 : .35 + q * .3, rx = (16 + ph * 46) * k; c.beginPath(); c.ellipse(x, y, rx, rx * .3, 0, 0, 7); c.strokeStyle = `rgba(255,214,90,${(1 - ph) * .9})`; c.lineWidth = 3.5 * k; c.stroke(); }
+      if (next) { const [x, y] = next; for (const q of [0, .5]) { const ph = moving ? (t * .55 + q) % 1 : .35 + q * .3, e = 1 - Math.pow(1 - ph, 3), rx = (14 + e * 50) * k, w = (14 - ph * 8) * k, f = Math.sin(Math.min(1, ph / .15) * Math.PI / 2) * Math.pow(1 - ph, 1.3); c.save(); c.translate(x, y); c.scale(1, .3); const gr = c.createRadialGradient(0, 0, Math.max(0, rx - w), 0, 0, rx + w * .4); gr.addColorStop(0, "rgba(255,214,90,0)"); gr.addColorStop(.55, `rgba(255,214,90,${.45 * f})`); gr.addColorStop(.8, `rgba(255,246,206,${.8 * f})`); gr.addColorStop(1, "rgba(255,214,90,0)"); c.fillStyle = gr; c.beginPath(); c.arc(0, 0, rx + w * .4, 0, 7); c.fill(); c.restore(); }
         const g = c.createRadialGradient(x, y - 30 * k, 0, x, y - 30 * k, 70 * k); g.addColorStop(0, "#ffe08a66"); g.addColorStop(1, "#ffe08a00"); c.fillStyle = g; c.fillRect(x - 70 * k, y - 100 * k, 140 * k, 140 * k);
         if (moving) for (let i = 0; i < 6; i++) { const ph = (t * .55 + i / 6) % 1; twinkle(c, x + Math.sin(i * 2.4 + t * 1.3) * 26 * k, y - ph * 90 * k, 5.5 * k * Math.sin(ph * Math.PI), Math.sin(ph * Math.PI)); } }
       // Twinkles wink over every house whose stop is done.
