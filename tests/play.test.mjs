@@ -1940,3 +1940,18 @@ test("Great Flow: the board never covers the timer on phones", {timeout: 90000},
     }
   }
 });
+
+// Great Flow new look (Dec 2026): chunky outlined pipes, the middle chip is a Shop button (the biscuit count already
+// sits in the top bar), and the Garden shop heading shows no focus box when the dialog opens.
+test("Great Flow: chunky toy pipes, a Shop button and a clean Garden shop heading", async () => {
+  const {context, page, errors} = await openFlowLevel(3);
+  try {
+    const look = await page.evaluate(() => { const w = e => parseFloat(getComputedStyle(document.querySelector("#pipe-grid " + e)).strokeWidth);
+      return {base: w(".pipe-base"), outline: w(".pipe-shadow"), shade: !!document.querySelector("#pipe-grid .pipe-shade"), shop: document.querySelector("#cookie-wallet .shop-label").textContent, count: getComputedStyle(document.getElementById("coin-count")).display}; });
+    assert.deepEqual(look, {base: 34, outline: 41, shade: true, shop: "Shop", count: "none"});
+    await page.evaluate(() => document.getElementById("cookie-wallet").click());
+    await page.locator("#cookie-shop-modal[open]").waitFor();
+    assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("cookie-shop-title")).outlineStyle), "none");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});

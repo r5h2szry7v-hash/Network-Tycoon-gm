@@ -920,6 +920,55 @@ html.dark-mode #pipe-grid .tile{border-color:#000a;box-shadow:inset 0 2px 0 #fff
 html.dark-mode #pipe-grid .tile.empty{box-shadow:inset 0 3px 7px #0008}
 html.dark-mode #location-title{color:#1f4f6e;text-shadow:0 2px 0 #fff9}
 html.dark-mode #move-counter,html.dark-mode #level-counter,html.dark-mode .coin-pill,html.dark-mode #timer-bottom,html.dark-mode .lives,html.dark-mode .hint-tile{border-color:#0009!important;box-shadow:inset 0 2px 0 #ffffff1a,inset 0 -4px 0 #0005,0 3px 0 #0006!important}
+
+/* Batch 6 board (Dec 2026): chunky toy pipes. A thick dark outline, a glossy green tube with a shine stripe, a dark
+   empty channel that fills with bright glowing water, and a gold collar at each joint. Skins still recolour them. */
+#pipe-grid .rotor-wrap>svg{overflow:visible;filter:drop-shadow(0 2.5px 0 #0b2e2c40)}
+#pipe-grid .pipe-shadow{stroke:#123f3c;stroke-width:41!important;opacity:1}
+#pipe-grid .pipe-base{stroke:#2fc08f;stroke-width:34!important}
+#pipe-grid .pipe-core{stroke:#0f514d;stroke-width:15!important;filter:none}
+#pipe-grid .pipe-glint{stroke:#ffffffc0;stroke-width:5!important;transform:translate(-9px,-9px)}
+.pipe-shade{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke:#0d3d3a;stroke-width:6;opacity:.28;transform:translate(9px,9px)}
+#pipe-grid .tile.empty{background:radial-gradient(circle at 35% 28%,#b9ef8e,#78cf66 60%,#56b257);border-color:#2f7d3a80;box-shadow:inset 0 4px 8px #1f5a2a55,inset 0 -2px 0 #ffffff55}
+#pipe-grid .tile.pipe{background:linear-gradient(160deg,#fffdf4,#f3f7ea 55%,#e2eedb)}
+/* The tray hugs the grid itself (the wrap can be wider than the board on desktops): teal candy rings drawn with shadows. */
+.board-wrap{border-color:transparent!important;background:none!important;box-shadow:none!important}
+#pipe-grid{border-radius:14px;background:linear-gradient(160deg,#7fdcc8,#4fbfae 55%,#3aa69a);box-shadow:0 0 0 5px #4fbfae,0 0 0 8px #1d4a45,0 7px 0 8px #1d4a4555,0 12px 22px 8px #0b2e2c2e}
+html.dark-mode #pipe-grid{background:linear-gradient(160deg,#1f5a55,#16433f);box-shadow:0 0 0 5px #1f5a55,0 0 0 8px #000,0 7px 0 8px #0008}
+html.dark-mode #pipe-grid .tile.empty{background:radial-gradient(circle at 35% 28%,#3f7a4a,#2a5a37 65%,#1f4a2c)}
+/* The biscuit count already sits in the top bar, so the middle chip is now a pink candy Shop button. */
+#cookie-wallet{gap:6px;background:linear-gradient(180deg,#ff9bcb,#f0569f 60%,#de3f8b)!important;border:2.5px solid #7a1f4b!important;box-shadow:inset 0 3px 0 #ffffff8c,inset 0 -4px 0 #a32a6555,0 4px 0 #7a1f4b66!important;color:#fff}
+#cookie-wallet #coin-count{display:none}
+#cookie-wallet .shop-label{font:400 1.15rem/1 'Lilita One',Outfit,system-ui,sans-serif;letter-spacing:.03em;color:#fff;text-shadow:0 2px 0 #a32a65}
+#cookie-wallet .biscuit-icon{filter:drop-shadow(0 2px 0 #a32a6588)}
+html.dark-mode #cookie-wallet{border-color:#000!important}
+@media(min-width:375px){.board-actions .helper-actions .hint-tile{width:38px;height:38px;min-width:38px;font-size:1.08rem}}
+/* Garden shop in the home look: bubbly title (no focus box on the heading the dialog focuses), candy cards and buttons,
+   and chunky outlined pipe previews that match the board. */
+#cookie-shop-title:focus{outline:none}
+#cookie-shop-title{font-family:'Lilita One',Outfit,system-ui,sans-serif;font-weight:400;letter-spacing:.02em;color:#1f4f6e;text-shadow:0 2px 0 #fff}
+#cookie-shop-modal .cookie-shop-section{font-family:'Lilita One',Outfit,system-ui,sans-serif;font-weight:400;letter-spacing:.02em;color:#2b6b5f}
+#cookie-shop-modal .board-skin-card,#cookie-shop-modal .cookie-shop-card{border:2.5px solid #1d4a4526;border-radius:18px;background:linear-gradient(180deg,#fffef8,#f3f6ea);box-shadow:inset 0 2px 0 #fff,0 4px 0 #1d4a4522}
+#cookie-shop-modal .board-skin-card button,#cookie-shop-modal .cookie-shop-card button{font:400 1rem/1 'Lilita One',Outfit,system-ui,sans-serif;letter-spacing:.03em;color:#fff;text-shadow:0 2px 0 #1f7a2c;border:2.5px solid #1f6b2a;border-radius:14px;background:linear-gradient(180deg,#8df07a,#3fc24a 55%,#2ea83b);box-shadow:inset 0 3px 0 #ffffff88,inset 0 -4px 0 #1f7a2c55,0 4px 0 #1f6b2a66}
+#cookie-shop-modal .board-skin-card button:disabled,#cookie-shop-modal .cookie-shop-card button:disabled{color:#4f5868;text-shadow:0 1px 0 #fff8;border-color:#8a94a3;background:linear-gradient(180deg,#d9dee6,#b7bfcc);box-shadow:inset 0 3px 0 #ffffff88,0 3px 0 #8a94a355;opacity:1}
+#cookie-shop-modal .board-skin-card button[aria-pressed=true]{text-shadow:0 2px 0 #5b3f9a;border-color:#5b3f9a;background:linear-gradient(180deg,#c9b2ff,#9c7cf0);color:#fff}
+#cookie-shop-modal .board-skin-preview{height:58px;border:2.5px solid #123f3c;box-shadow:inset 0 3px 0 #ffffff8a,0 3px 0 #123f3c33}
+#cookie-shop-modal .board-skin-preview:before{content:"";position:absolute;left:50%;top:50%;width:62%;transform:translate(-50%,-50%);border-radius:99px;background:var(--skin-core);height:16px;box-shadow:0 0 0 6px var(--skin-shell),0 0 0 9px #123f3c,0 0 12px 9px var(--skin-glow)}
+#cookie-shop-modal .board-skin-preview:after{width:16px;height:16px;border:3.5px solid #123f3c;background:#ffcf3f}
+#cookie-shop-modal .board-skin-preview.board-skin-original{--skin-tile:linear-gradient(160deg,#fffdf4,#e2eedb);--skin-shell:#2fc08f;--skin-core:#0f514d;--skin-glow:transparent}
+html.dark-mode #cookie-shop-modal .cookie-shop-card{color:#1f3b38}
+html.dark-mode #cookie-shop-modal .cookie-shop-card :is(p,.shop-state){color:#4d6660}
+html.dark-mode #cookie-shop-modal .cookie-shop-card .shop-price{color:#8a5a00}
+#cookie-shop-close{font:400 1.1rem/1 'Lilita One',Outfit,system-ui,sans-serif;letter-spacing:.03em;color:#fff;text-shadow:0 2px 0 #1f7a2c;border:2.5px solid #1f6b2a;border-radius:16px;background:linear-gradient(180deg,#8df07a,#3fc24a 55%,#2ea83b);box-shadow:inset 0 3px 0 #ffffff88,inset 0 -4px 0 #1f7a2c55,0 4px 0 #1f6b2a66}
+#pipe-grid .pipe-rim{fill:#ffcf3f;stroke:#123f3c;stroke-width:3.5!important}
+#pipe-grid .pipe-center{fill:#fff6cf;stroke:none}
+#pipe-grid .tile.flowing .pipe-base{stroke:#38d4a0}
+#pipe-grid .tile.flowing .pipe-core{stroke:#4cf0ff;stroke-width:19!important;filter:drop-shadow(0 0 5px #7ff6ff)}
+#pipe-grid .tile.water-running .pipe-core{stroke-width:19!important}
+#pipe-grid .source-outlet-bed,#pipe-grid .finish-inlet-shadow{stroke:#123f3c;stroke-width:30}
+#pipe-grid .source-outlet-water,#pipe-grid .finish-inlet-water{stroke-width:17}
+#pipe-grid .tile.source .source-outlet-water,#pipe-grid .tile.source.water-running .source-outlet-water{stroke-width:17}
+html.dark-mode #pipe-grid .pipe-shadow{stroke:#020d0c}
 </style></head>
 <body>
 <!-- Loading cookie: one copy per game page, kept in step with scripts/cookie-loader.html by scripts/sync-page-includes.py. -->
@@ -1047,7 +1096,7 @@ html.dark-mode #move-counter,html.dark-mode #level-counter,html.dark-mode .coin-
  <button class="floating-pet mack-float" type="button" data-avatar="mack" aria-label="Mack"><img src="/images/companions/mack.svg" alt=""></button>
  <button class="floating-pet pooch-float" type="button" data-avatar="pooch" aria-label="Pooch"><img src="/images/companions/pooch.svg" alt=""></button>
 </div>
-  <div class="board-top"><div class="move-counter" id="move-counter" aria-label="0 moves"><span class="move-label">MOVES</span><span class="move-glyph" aria-hidden="true">↻</span><span class="move-count" id="move-count">00</span></div><h1 class="visually-hidden" id="level-title">The Thirsty Fountain</h1><button class="coin-pill cookie-center" id="cookie-wallet" type="button" aria-label="Garden shop, 0 biscuits" aria-haspopup="dialog" aria-controls="cookie-shop-modal" title="Open Garden shop"><span class="coin cookie-icon" aria-hidden="true"><img class="biscuit-icon" src="/images/icons/treat.webp" alt="" width="28" height="28"></span><span id="coin-count">0</span></button><div class="level-counter" aria-label="Level 1 of 6" id="level-counter"><span class="level-current" id="level-current">01</span><span class="level-progress" aria-hidden="true"><i></i></span><span class="level-total" id="level-total">06</span></div></div>
+  <div class="board-top"><div class="move-counter" id="move-counter" aria-label="0 moves"><span class="move-label">MOVES</span><span class="move-glyph" aria-hidden="true">↻</span><span class="move-count" id="move-count">00</span></div><h1 class="visually-hidden" id="level-title">The Thirsty Fountain</h1><button class="coin-pill cookie-center" id="cookie-wallet" type="button" aria-label="Garden shop, 0 biscuits" aria-haspopup="dialog" aria-controls="cookie-shop-modal" title="Open Garden shop"><span class="coin cookie-icon" aria-hidden="true"><img class="biscuit-icon" src="/images/icons/treat.webp" alt="" width="28" height="28"></span><span id="coin-count">0</span><b class="shop-label" aria-hidden="true">Shop</b></button><div class="level-counter" aria-label="Level 1 of 6" id="level-counter"><span class="level-current" id="level-current">01</span><span class="level-progress" aria-hidden="true"><i></i></span><span class="level-total" id="level-total">06</span></div></div>
   <div class="board-wrap"><div class="pipe-grid" id="pipe-grid" role="group" aria-label="Pipe puzzle board"></div><div class="confetti-burst" id="confetti-burst" aria-hidden="true"></div><p class="flow-coach" id="flow-coach" role="status" aria-live="polite" hidden></p></div>
   <div class="timer-bottom" id="timer-bottom" role="timer" aria-label="90 seconds remaining"><span class="timer-icon" id="timer-icon" aria-hidden="true">◷</span><span id="timer-count">01:30</span></div>
   <p class="visually-hidden" id="guide-copy" aria-live="polite"></p><div class="board-actions"><div class="lives" id="lives" aria-label="3 lives remaining"><span class="heart">♥</span><span class="heart">♥</span><span class="heart">♥</span></div>
