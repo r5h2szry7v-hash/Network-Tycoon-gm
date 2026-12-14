@@ -1842,10 +1842,18 @@ test("Home: the soundtrack starts after the first tap, stops with the Sound butt
 test("Critter Rescue: a flagged tile slams its paw badge down, darkens its painted tile and shows the badge big", async () => {
   const {context, page, errors} = await open("/rescue/", {"critterRescue.boardSize": "6"});
   try {
-    await page.locator("#board .cell").nth(14).click();
-    await page.waitForTimeout(400);
+    // Some boards open all the way home on the first tap (the walk home then locks the board): deal a new trail until one leaves tiles to mark.
+    for (let tries = 0; tries < 10; tries++) {
+      await page.locator("#board .cell").nth(14).click();
+      await page.waitForTimeout(400);
+      if (await page.evaluate(() => !document.querySelector("#board .cell").disabled && !document.getElementById("winDialog").open)) break;
+      await page.waitForTimeout(3000);
+      await page.evaluate(() => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); document.getElementById("newGameTop").click(); });
+      await page.waitForTimeout(300);
+    }
     await page.click("#markMode");
     await page.evaluate(() => [...document.querySelectorAll("#board .cell")].find(c => !c.classList.contains("open") && !c.classList.contains("gate-target")).click());
+    await page.waitForSelector("#board .cell.marked", {timeout: 3000});
     const slam = await page.evaluate(() => { const m = document.querySelector("#board .cell.marked"); return {plant: m.classList.contains("flag-plant"), anim: getComputedStyle(m.querySelector(".danger-flag img")).animationName}; });
     assert.ok(slam.plant, "a freshly marked tile plays the slam");
     assert.equal(slam.anim, "badgeSlam", "the badge itself slams down onto the tile");
