@@ -1923,3 +1923,20 @@ test("Biscuits: old Flow cookies come over once and the Garden shop sells a hint
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+// Great Flow on an iPhone 15 Pro (Gary, Dec 14): the tall 7x8 boards of the last levels spilled over the timer. Every
+// board shape fits above the timer, and the timer above the hearts and Flow! button, on phones with and without safe areas.
+test("Great Flow: the board never covers the timer on phones", {timeout: 90000}, async () => {
+  for (const [viewport, insets] of [[{width: 393, height: 852}, {top: 59, bottom: 34}], [{width: 393, height: 659}, null], [{width: 320, height: 568}, null], [{width: 430, height: 932}, {top: 59, bottom: 34}]]) {
+    for (const level of [4, 300, 500]) {
+      const {context, page, errors} = await open("/flow/", {greatFlowExpedition: JSON.stringify({coins: 0, levelIndex: level - 1, unlockedLevel: level, economyVersion: 3, claimedCookieRewards: [0, 1, 2]})}, {viewport, isMobile: true, hasTouch: true, insets});
+      try {
+        await page.waitForTimeout(800);
+        const box = await page.evaluate(() => { const r = e => e.getBoundingClientRect(), tiles = [...document.querySelectorAll("#pipe-grid .tile")].map(r), timer = r(document.getElementById("timer-bottom")), actions = r(document.querySelector(".board-actions")), counters = [...document.querySelectorAll("#move-counter, #level-counter")].map(r);
+          return {tiles: tiles.length, boardOverTimer: Math.max(...tiles.map(t => t.bottom)) > timer.top + .5, boardUnderCounters: Math.min(...tiles.map(t => t.top)) < Math.max(...counters.map(c => c.bottom)) - .5, timerOverActions: timer.bottom > actions.top + .5, actionsOffScreen: actions.bottom > innerHeight + .5}; });
+        assert.deepEqual(box, {tiles: box.tiles, boardOverTimer: false, boardUnderCounters: false, timerOverActions: false, actionsOffScreen: false}, JSON.stringify({viewport, level}));
+        assert.deepEqual(errors, []);
+      } finally { await context.close(); }
+    }
+  }
+});

@@ -898,7 +898,7 @@ html[data-portfolio-motion=reduce] .gate-tile .gate-leaf,html[data-portfolio-mot
 @media(max-width:760px) and (orientation:portrait){
  .board-panel{grid-template-rows:auto auto minmax(0,1fr) auto auto}
  .board-top{margin-bottom:0}
- .board-wrap{width:min(calc(100vw - 40px),calc(100dvh - 340px));height:auto;aspect-ratio:1;max-height:none;min-width:0;max-width:100%;margin:0 auto;align-self:center}
+ .board-wrap{width:min(calc(100vw - 40px),calc((100dvh - 340px) * var(--board-ar,1)));height:auto;aspect-ratio:1;max-height:100%;min-width:0;max-width:100%;margin:0 auto;align-self:center}
  .pipe-grid{width:100%;height:100%;aspect-ratio:1}
 }
 </style>
