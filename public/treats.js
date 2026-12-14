@@ -6,7 +6,7 @@ export const TREATS_KEY = "nt-treats";
 export const FIRST_CLEAR = 10, REPEAT_WIN = 3, REPEAT_DAILY_CAP = 30, PACK_SOLVE = 10, PACK_GOLD = 5, PACK_COMPLETE = 25, TYCOON_GOAL = 20, STAR_BONUS = 2, ATLAS_REGION = 30;
 
 // A clean wallet, or a stored one repaired so a bad save never breaks a game.
-export function normalizeWallet(value) {const v=value&&typeof value==="object"?value:{};const total=Math.max(0,Math.floor(Number(v.total)||0));const cleared=v.cleared&&typeof v.cleared==="object"&&!Array.isArray(v.cleared)?Object.fromEntries(Object.entries(v.cleared).filter(([k,x])=>/^[a-z]+:\d{1,4}$/.test(k)&&x===1)):{};const day=v.day&&typeof v.day==="object"&&/^\d{4}-\d{2}-\d{2}$/.test(v.day.date)?{date:v.day.date,repeat:Math.max(0,Math.floor(Number(v.day.repeat)||0))}:{date:"",repeat:0};const spent=Math.min(total,Math.max(0,Math.floor(Number(v.spent)||0)));const imported=Object.fromEntries(Object.keys(v.imported&&typeof v.imported==="object"?v.imported:{}).filter(k=>/^[a-z]+$/.test(k)&&v.imported[k]===1).map(k=>[k,1]));return {v:1,total,spent,cleared,day,imported};}
+export function normalizeWallet(value) {const v=value&&typeof value==="object"?value:{};const total=Math.max(0,Math.floor(Number(v.total)||0));const cleared=v.cleared&&typeof v.cleared==="object"&&!Array.isArray(v.cleared)?Object.fromEntries(Object.entries(v.cleared).filter(([k,x])=>/^[a-z]+:\d{1,4}$/.test(k)&&x===1)):{};const day=v.day&&typeof v.day==="object"&&/^\d{4}-\d{2}-\d{2}$/.test(v.day.date)?{date:v.day.date,repeat:Math.max(0,Math.floor(Number(v.day.repeat)||0)),gift:Math.max(0,Math.floor(Number(v.day.gift)||0))}:{date:"",repeat:0,gift:0};const spent=Math.min(total,Math.max(0,Math.floor(Number(v.spent)||0)));const imported=Object.fromEntries(Object.keys(v.imported&&typeof v.imported==="object"?v.imported:{}).filter(k=>/^[a-z]+$/.test(k)&&v.imported[k]===1).map(k=>[k,1]));return {v:1,total,spent,cleared,day,imported};}
 
 // One-time welcome gift when the closet opens: Twinkle Tangle's own banked treats are added to the shared Treats once
 // (Tangle keeps its own for its wardrobe until that folds into the closet). Pure; capped so a damaged save can't flood it.
@@ -50,7 +50,12 @@ export function writeWallet(w){try{localStorage.setItem(TREATS_KEY,JSON.stringif
 // helpers. Games call window.NTBiscuits.spend(n, what) when a helper is used: it takes n from the wallet and returns true,
 // or returns false and announces "nt:short" (the top bar shows a "you need N more" note) when the balance is short. balance() reads what can be spent.
 export function spendNow(n,what=""){const w=readWallet(),r=spend(w,n);if(r.ok){writeWallet(r.wallet);return true;}const need=Math.max(0,Math.floor(Number(n))-balance(w));if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("nt:short",{detail:{need,what}}));return false;}
-if(typeof window!=="undefined"&&!window.NTBiscuits)window.NTBiscuits={balance:()=>balance(readWallet()),can:n=>balance(readWallet())>=n,spend:spendNow};
+// A small find outside a level (a biscuit picked up on Network Tycoon's road): adds n, at most GIFT_DAILY_CAP a day so
+// driving never outpays playing. Pure; returns how many were added.
+export const GIFT_DAILY_CAP = 20;
+export function gift(wallet,n,date){const w=normalizeWallet(wallet);if(w.day.date!==date)w.day={date,repeat:0,gift:0};const add=Math.min(Math.max(0,Math.floor(Number(n)||0)),GIFT_DAILY_CAP-w.day.gift);w.day.gift+=add;w.total+=add;return {amount:add,wallet:w};}
+function giftNow(n,note=""){const r=gift(readWallet(),n,today());try{localStorage.setItem(TREATS_KEY,JSON.stringify(r.wallet));}catch{}if(r.amount)window.dispatchEvent(new CustomEvent("nt:treats",{detail:{amount:r.amount,total:balance(r.wallet),note}}));return r.amount;}
+if(typeof window!=="undefined"&&!window.NTBiscuits)window.NTBiscuits={balance:()=>balance(readWallet()),can:n=>balance(readWallet())>=n,spend:spendNow,gift:giftNow};
 
 // Mack and Pooch's closet (public/closet.js) is open to every player (Gary, Dec 10: launch with the stand-in pieces).
 // Set this to false to hide it again; ?closet=1 then still shows it on one device (?closet=0 forgets that).

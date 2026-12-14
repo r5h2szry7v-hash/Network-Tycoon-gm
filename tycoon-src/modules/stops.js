@@ -59,9 +59,10 @@ function jdHarvest(s,open,type){
 // Who is asking: a neighbor's portrait, the rival's badge, or Mack or Pooch.
 // The face for a stop (Phase 3: neighbors, the named rivals, Mack or Pooch; see acts.js).
 function jdFace(s){return jdFaceFor(s);}
-// ----- Ask Mack: a dog treat buys his advice. He marks the choice he'd make and says why in one line. -------------
-// Treats are road prizes; a new town starts with 2. Advice is kept per stop, so opening the stop again is free.
-function mkTreats(){return game?.shop?.treats??0;}
+// ----- Ask Mack: MK_PRICE biscuits buy his advice. He marks the choice he'd make and says why in one line. -------
+// Biscuits are the shared wallet every game uses (window.NTBiscuits, public/treats.js; Dec 2026); the road drops a few.
+// Advice is kept per stop, so opening the stop again is free.
+const MK_PRICE=3;function mkTreats(){return window.NTBiscuits?.balance()??0;}
 // A choice's price in dollars from its label ("$12,500", "$1.2k", "$2M"), or 0 when it's free.
 function mkPrice(c){const m=String(c.cost??'').match(/\$([\d,.]+)\s*([kKM]?)/);if(!m)return 0;const n=Number(m[1].replace(/,/g,''));return Math.round(n*(m[2]==='M'?1e6:/k/i.test(m[2])?1e3:1));}
 // Mack's advice for a list of choices ({label, cost, disabled, acted, pick, effect}). type: the stop kind or decision
@@ -90,10 +91,10 @@ function mkAdvise(choices,type){
 function mkModalChoices(){const type=game.pendingDecision?.type;return [...document.querySelectorAll('#modal-choices button.decision-button,#modal-content button[data-community-choice]')].filter(b=>!/selected amount/i.test(b.textContent)).map((b,i)=>{const attr=b.dataset.response??b.dataset.strategy??b.dataset.world??b.dataset.communityChoice??(b.dataset.crisisPlan!==undefined?String(i):b.classList.contains('positive-choice')?'positive':b.classList.contains('negative-choice')?'negative':null),t=b.textContent;return {b,label:b.querySelector('strong')?.textContent??t,effect:t,cost:t.match(/[−-]?\$[\d,.]+[kKM]?/)?.[0]?.replace(/^[−-]/,'')??null,disabled:b.disabled,acted:!/^(hold|pass|ignore|decline|negative|delay|steady)$/.test(attr??''),pick:attr};});}
 function mkModalMark(guide,a){const list=mkModalChoices(),c=list[a?.i];guide.querySelector('[data-mk-ask]')?.remove();guide.querySelector('.mk-why')?.remove();guide.insertAdjacentHTML('beforeend',mkAskHtml(a));if(c){c.b.classList.add('mk-picked');c.b.insertAdjacentHTML('afterbegin','<em class="jd-mack jd-says">🐾 Mack says</em>');}}
 function mkModalAsk(guide){const key=guide.dataset.guideActionId,j=jdState(game);j.asked??={};const done=j.asked[key];if(done){mkModalMark(guide,done);return;}guide.insertAdjacentHTML('beforeend',mkAskHtml(null));guide.querySelector('[data-mk-ask]')?.addEventListener('click',()=>{if(!mkSpend())return;const type=game.pendingDecision?.type==='crisis'?'crisis':game.pendingDecision?.type,a=mkAdvise(mkModalChoices(),type);j.asked[key]=a;save();mkModalMark(guide,a);});}
-// Spends one treat; false when there are none.
-function mkSpend(){if(!game.shop||mkTreats()<1)return false;game.shop.treats--;save();return true;}
+// Spends MK_PRICE biscuits; false (and a "more needed" note) when the wallet is short.
+function mkSpend(){return !!window.NTBiscuits?.spend(MK_PRICE,'Ask Mack');}
 // The "Ask Mack" row for a stop or a decision pop-up: a button while unasked, Mack's line once asked.
-function mkAskHtml(advice){if(advice)return `<p class="mk-why" role="status">🐾 <b>Mack:</b> ${escapeHtml(advice.why)}</p>`;const n=mkTreats();return `<button type="button" class="mk-ask" data-mk-ask${n<1?' disabled':''}><span>🦴 Ask Mack · 1 treat</span><small>${n<1?'Find dog treats on the road':`You have ${n} treat${n===1?'':'s'}`}</small></button>`;}
+function mkAskHtml(advice){if(advice)return `<p class="mk-why" role="status">🐾 <b>Mack:</b> ${escapeHtml(advice.why)}</p>`;const n=mkTreats();return `<button type="button" class="mk-ask" data-mk-ask${n<MK_PRICE?' disabled':''}><span>🦴 Ask Mack · ${MK_PRICE} biscuits</span><small>${n<MK_PRICE?'Win levels or find biscuits on the road':`You have ${n} biscuits`}</small></button>`;}
 // The scene's words and choices for a stop. Returns {place, line, quotes, choices, driveLabel}.
 function jdSceneInfo(s){
  const place=s.districtId?byId(s.districtId)?.name??'':'',e=game.pendingDecision,quotes=(s.letters??[]).map(l=>({who:tfPerson(l.who),t:tfLine(l)}));

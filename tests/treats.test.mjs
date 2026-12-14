@@ -35,7 +35,7 @@ test("a replay flagged by the game pays the repeat rate even on an unseen level"
 });
 
 test("a broken save becomes a clean wallet", () => {
-  assert.deepEqual(normalizeWallet("junk"), {v: 1, total: 0, spent: 0, cleared: {}, day: {date: "", repeat: 0}, imported: {}});
+  assert.deepEqual(normalizeWallet("junk"), {v: 1, total: 0, spent: 0, cleared: {}, day: {date: "", repeat: 0, gift: 0}, imported: {}});
   const w = normalizeWallet({total: -4, cleared: {"flow:1": 1, "bad key": 1, "paws:2": "yes"}, day: {date: "x"}});
   assert.equal(w.total, 0);
   assert.deepEqual(w.cleared, {"flow:1": 1});
@@ -92,4 +92,13 @@ test("old game coins come over to biscuits once, at each game's rate, capped", a
   assert.equal(first.wallet.total, 5 + 99 + 20 + LEGACY_CAP);
   assert.equal(importLegacy(first.wallet, saves).amount, 0, "never twice");
   assert.equal(importLegacy(normalizeWallet(null), {}).amount, 0, "a new player gets nothing extra");
+});
+
+test("road finds add biscuits, but never more than GIFT_DAILY_CAP a day", async () => {
+  const {gift, GIFT_DAILY_CAP} = await import("../public/treats.js");
+  let w = normalizeWallet(null), got = 0;
+  for (let i = 0; i < GIFT_DAILY_CAP + 5; i++) { const r = gift(w, 1, "2026-12-14"); w = r.wallet; got += r.amount; }
+  assert.equal(got, GIFT_DAILY_CAP);
+  assert.equal(gift(w, 1, "2026-12-15").amount, 1, "a new day starts again");
+  assert.equal(normalizeWallet(JSON.parse(JSON.stringify(w))).day.gift, GIFT_DAILY_CAP, "the count survives a save");
 });

@@ -706,12 +706,13 @@ test("Network Tycoon: on the road a new season is a small header tag, not a bann
   } finally { await context.close(); }
 });
 
-// Story stops and pop-ups offer "Ask Mack" for one dog treat: it marks his pick with a reason, and asking again is free.
-// Nothing marks his pick before you ask.
-// Treats are road prizes: a new town starts with 2, and tapping a sparkle can add one, with a +1 splash.
-// The "Dog treat! Trade it at a stop" message shows only on the first find of each kind; later finds just splash.
-test("Network Tycoon: Ask Mack costs a dog treat and marks his pick; treats are road prizes", async () => {
-  const {context, page, errors} = await open("/tycoon/");
+// Story stops and pop-ups offer "Ask Mack" for 3 biscuits (the shared wallet): it marks his pick with a reason, and asking
+// again is free. Nothing marks his pick before you ask.
+// Biscuits are also road prizes: tapping a sparkle can add one to the wallet, with a +1 splash.
+// The "Biscuit! Into your biscuit jar" message shows only on the first find of each kind; later finds just splash.
+test("Network Tycoon: Ask Mack costs 3 biscuits and marks his pick; biscuits are road prizes", async () => {
+  const {context, page, errors} = await open("/tycoon/", {"nt-treats": JSON.stringify({total: 10, cleared: {}})});
+  const wallet = () => page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")));
   const save = () => page.evaluate(() => JSON.parse(localStorage.getItem("network-tycoon-prototype-v2")));
   const drivePast = () => page.evaluate(() => { document.querySelector(".rv-hint button")?.click(); for (const b of document.querySelectorAll("button")) if (/^(Got it|Close|Continue)/.test(b.textContent.trim()) && b.offsetParent) b.click(); });
   try {
@@ -720,7 +721,6 @@ test("Network Tycoon: Ask Mack costs a dog treat and marks his pick; treats are 
     await page.waitForTimeout(800);
     await page.evaluate(() => window.__ntNewGame("casual", "chapters"));
     await page.waitForTimeout(1200);
-    assert.equal((await save()).shop.treats, 2);
     // a storm hits a connected neighborhood
     const url = page.url();
     await page.goto(new URL("/robots.txt", url).href);
@@ -741,10 +741,10 @@ test("Network Tycoon: Ask Mack costs a dog treat and marks his pick; treats are 
     }
     assert.ok(scene, "the storm became a stop");
     assert.equal(await page.locator(".jd-scene .jd-mack, .jd-scene .jd-picked").count(), 0, "nothing gives Mack's pick away before you ask");
-    assert.match(await page.textContent(".jd-scene [data-mk-ask]"), /Ask Mack · 1 treat/);
+    assert.match(await page.textContent(".jd-scene [data-mk-ask]"), /Ask Mack · 3 biscuits/);
     await page.click(".jd-scene [data-mk-ask]");
     await page.waitForTimeout(400);
-    assert.equal((await save()).shop.treats, 1);
+    assert.equal((await wallet()).spent, 3);
     assert.match(await page.textContent(".jd-scene .jd-picked"), /Mack says.*Fix it for good/s);
     assert.match(await page.textContent(".jd-scene .mk-why"), /Mack: Fix it for good/);
     assert.equal(await page.locator(".jd-scene [data-mk-ask]").count(), 0, "asking again is free: the advice stays");
@@ -1056,14 +1056,15 @@ test("Home: named top buttons, a centred Play button, and the intro for returnin
   } finally { await calm.close(); }
 });
 
-// Brand intro: ?intro replays the cookie intro. A glowing fuse burns from chip to chip (SMIL started from the intro
+// Brand intro: ?intro replays the Network biscuit intro (Dec 2026). A glowing fuse burns along the biscuit's network lines (SMIL started from the intro
 // script), and the intro gets out of the way on its own.
-test("Home: the cookie intro burns a fuse between the chips and then clears", async () => {
+test("Home: the biscuit intro burns a fuse along the network, takes a bite and then clears", async () => {
   const {context, page, errors} = await open("/");
   try {
     await page.goto(base + "/?intro", {waitUntil: "load"});
     assert.equal(await page.isVisible("#portfolio-splash .bi-mark"), true);
     await page.waitForFunction(() => { try { return document.getElementById("bi-fm").getStartTime() >= 0; } catch (_) { return false; } }, null, {timeout: 4000});
+    await page.waitForFunction(() => getComputedStyle(document.querySelector(".bi-bitten")).opacity === "1", null, {timeout: 4000});
     await page.waitForSelector("#portfolio-splash", {state: "hidden", timeout: 9000});
     assert.deepEqual(errors, []);
   } finally { await context.close(); }

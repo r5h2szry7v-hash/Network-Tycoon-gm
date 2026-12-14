@@ -35,9 +35,9 @@ GAME_PAGES = {
 }
 # Always installed, even if no page references them directly.
 CORE_EXTRAS = [
-    "/manifest.webmanifest?v=icons-6", "/favicon.svg", "/favicon-32-v6.png",
-    "/icons/network-tycoon-192-v6.png", "/icons/network-tycoon-512-v6.png",
-    "/icons/network-tycoon-maskable-512-v6.png", "/icons/apple-touch-icon-v6.png",
+    "/manifest.webmanifest?v=icons-7", "/favicon.svg", "/favicon-32-v7.png",
+    "/icons/network-tycoon-192-v7.png", "/icons/network-tycoon-512-v7.png",
+    "/icons/network-tycoon-maskable-512-v7.png", "/icons/apple-touch-icon-v7.png",
     "/images/game-icons.svg",  # pages use it as <use href="...svg#id">, which REF does not see
     "/fonts/fonts.css", "/cloud-save.js", "/portfolio-shell.js", "/update-manager.js",
 ]
