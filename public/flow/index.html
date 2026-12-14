@@ -971,9 +971,12 @@ html[data-flow-region="08-icefalls"]{--flow-region:url("/flow/assets/toon/region
 html[data-flow-region="09-canyon"]{--flow-region:url("/flow/assets/toon/region-09-canyon.webp");--flow-ground:url("/flow/assets/toon/ground-09.webp")}
 html[data-flow-region="10-crown"]{--flow-region:url("/flow/assets/toon/region-10-crown.webp");--flow-ground:url("/flow/assets/toon/ground-10.webp")}
 #flow-app{position:relative;isolation:isolate}
-#flow-app:before,#flow-app:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--flow-region,none) center/cover no-repeat #8fd6c8}
+#flow-app:before,#flow-app:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--flow-shade),var(--flow-region,none) center/cover no-repeat #8fd6c8}
+/* Gary (Dec 14): a soft dark fade at the foot of the screen so the timer, hearts, helpers and Flow! read over busy art. */
+#flow-app{--flow-shade:linear-gradient(0deg,#0a1b26c4 0,#0a1b2699 13%,#0a1b2640 25%,#0a1b2600 36%)}
+#timer-bottom,.board-actions .lives{background:linear-gradient(180deg,#fffef6,#f3ead2)!important;border-color:#00000059!important}
 #flow-app:after{display:none}
-@media(min-aspect-ratio:4/5){#flow-app:before{filter:blur(18px) saturate(1.1);transform:scale(1.1)}#flow-app:after{display:block;background-size:auto 100%;background-color:transparent}}
+@media(min-aspect-ratio:4/5){#flow-app:before{filter:blur(18px) saturate(1.1);transform:scale(1.1)}#flow-app:after{display:block;background-size:100% 100%,auto 100%;background-color:transparent}}
 html[data-flow-region] .board-panel{background:none!important;border-color:transparent!important;box-shadow:none!important}
 html[data-flow-region] .hero-scene{background:none!important;border-color:transparent!important;box-shadow:none!important}
 /* Gary (Dec 14): the pup strip took too much room on phones, so it is gone and the board gets the space. */
