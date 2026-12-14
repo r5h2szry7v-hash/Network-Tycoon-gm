@@ -31,6 +31,7 @@
     star: n => { bell(SCALE[(n | 0) * 2 % 9], 0, .5, .6); tone("sine", 2400, 3200, .12, .06, .02); },
     win: () => [0, 2, 4, 5].forEach((i, k) => bell(SCALE[i], k * .09, .42, k === 3 ? .9 : .35)),
     whoosh: () => tone("sawtooth", 180, 900, .18, .05),
+    slam: () => { tone("sine", 170, 46, .22, .6); tone("triangle", 1500, 420, .045, .14); tone("square", 90, 60, .08, .06, .01); },
     shine: () => [4, 6, 7, 8].forEach((i, k) => bell(SCALE[i] * 2, k * .055, .14, .4))
   };
   const play = (name, n) => { if (!soundOn()) return; try { SOUNDS[name]?.(n); } catch {} };
