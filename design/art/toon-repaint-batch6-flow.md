@@ -1,5 +1,9 @@
 # New look repaint, batch 6: Great Flow (17 pictures, plus 10 optional)
 
+**Status (Dec 14):** all 27 pieces plus the menu picture landed on `art/p3-og-painted-previews` `toon-flow/` (7db7cd4) and
+are wired in from `public/flow/assets/toon/` (regions 720 x 1080, ground 192, icons 128, start and finish 256). The
+500 level banners and their guidelines doc are gone.
+
 Great Flow shows a painted banner above the board for each of its 500 levels, in the older storybook style. Gary chose
 (Dec 14) to replace them with **10 region backdrops**, one per 50 levels, that fill the screen behind the board, the way
 Critter Rescue's worlds work. The board, pipes and water stay drawn in code (glossy pipes, glowing water, juice); these

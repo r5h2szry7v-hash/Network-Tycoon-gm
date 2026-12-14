@@ -326,38 +326,10 @@ LEVELS.push(...buildPrismLevels());
 const FLOW_TUNING={"13":{"d":[]},"14":{"r":[[18,19,20,14,8,2,3,9,15,21,27,28,29,23]],"d":[]},"15":{"d":[[0,"elbow",1],[3,"straight",0],[4,"elbow",2],[5,"straight",1]]},"16":{"r":[[10,11,12,13,18,17,22,23,24,19,14]],"d":[[0,"elbow",2],[3,"straight",0],[5,"elbow",3],[7,"straight",1],[16,"elbow",0],[20,"straight",0],[4,"elbow",0]]},"17":{"d":[[0,"elbow",1],[4,"straight",0],[6,"elbow",3]]},"18":{"d":[[0,"elbow",1],[2,"straight",0]]},"19":{"d":[[0,"straight",1],[1,"elbow",2],[12,"straight",0]]},"20":{"d":[[0,"elbow",2],[2,"straight",1],[4,"elbow",0],[15,"straight",0],[17,"elbow",3],[19,"straight",1]]},"21":{"d":[[0,"elbow",1],[1,"straight",0],[4,"elbow",2]]},"22":{"d":[[0,"elbow",2],[2,"straight",0],[5,"elbow",3],[7,"straight",1],[16,"elbow",0],[20,"straight",0],[21,"elbow",2],[1,"elbow",3],[9,"elbow",0],[18,"elbow",0],[3,"straight",0],[15,"elbow",1]]},"23":{"d":[[0,"elbow",1],[1,"straight",0],[6,"elbow",3]]},"24":{"d":[[0,"elbow",1],[2,"straight",0]]},"25":{"d":[[3,"straight",0],[4,"elbow",2],[6,"straight",1],[7,"elbow",3],[12,"straight",0],[13,"elbow",1]]},"26":{"d":[[0,"elbow",2],[2,"straight",1],[4,"elbow",0]]},"27":{"d":[[0,"elbow",1],[2,"straight",0],[6,"straight",1]]},"28":{"r":[[10,11,16,17,12,13,18,23,24,19,14]],"d":[[0,"elbow",2],[2,"straight",0],[5,"elbow",3],[7,"straight",1],[20,"straight",0],[21,"elbow",2],[15,"straight",1],[8,"straight",1]]},"29":{"d":[[0,"elbow",1],[4,"straight",0],[6,"elbow",3]]},"30":{"d":[[0,"elbow",1],[2,"straight",0]]},"31":{"d":[[0,"straight",1],[4,"elbow",2],[12,"straight",0]]},"32":{"d":[[0,"elbow",1],[2,"straight",0],[6,"elbow",3]]},"33":{"d":[[0,"elbow",2],[2,"straight",0],[4,"elbow",1]]},"34":{"r":[[10,11,16,21,22,17,18,23,24,19,14]],"d":[[0,"elbow",1],[2,"straight",0],[5,"elbow",2],[7,"straight",1],[13,"elbow",3],[20,"elbow",1],[15,"straight",1],[12,"elbow",1],[8,"elbow",2]]},"35":{"d":[[0,"straight",1],[1,"elbow",2],[2,"straight",0]]},"36":{"d":[[0,"elbow",1],[2,"straight",0]]},"37":{"d":[[0,"elbow",1],[4,"straight",0],[6,"elbow",3]]},"38":{"d":[[0,"elbow",2],[2,"straight",0],[4,"elbow",1],[6,"straight",1],[12,"elbow",0],[16,"straight",0],[18,"elbow",2],[24,"straight",1],[17,"elbow",3]]},"39":{"d":[[0,"elbow",1],[2,"straight",0],[6,"elbow",3]]},"40":{"d":[[0,"elbow",2],[2,"straight",0],[4,"elbow",1],[5,"straight",1],[8,"elbow",0],[16,"straight",0],[20,"elbow",2],[22,"straight",1],[3,"straight",1]]},"41":{"d":[[0,"elbow",1],[4,"straight",0],[6,"elbow",3]]},"42":{"d":[[0,"elbow",1],[2,"straight",0]]},"43":{"d":[[0,"straight",0],[1,"elbow",2],[2,"straight",1],[3,"elbow",3]]},"44":{"d":[[0,"elbow",1],[2,"straight",0],[4,"elbow",3],[15,"straight",1]]},"45":{"d":[[0,"elbow",1],[1,"straight",0],[4,"elbow",2],[6,"straight",1],[7,"elbow",3],[12,"straight",0]]},"46":{"r":[[10,11,12,13,18,17,16,21,22,23,24,19,14]],"d":[[0,"elbow",2],[2,"straight",0],[5,"elbow",1],[7,"straight",1],[20,"elbow",2]]},"47":{"d":[[0,"elbow",1],[1,"straight",0],[4,"elbow",2]]},"48":{"d":[[0,"elbow",1],[2,"straight",0]]},"50":{"d":[[0,"elbow",2],[2,"straight",0],[4,"elbow",1],[6,"straight",1],[8,"elbow",3],[12,"straight",0],[14,"elbow",2],[18,"straight",0],[20,"elbow",1],[30,"straight",1],[23,"elbow",1]]},"51":{"d":[[0,"elbow",1],[1,"straight",0],[4,"elbow",2]]},"52":{"r":[[10,11,6,7,2,3,4,9,8,13,18,19,14]],"d":[[15,"straight",1],[22,"elbow",3]]},"53":{"d":[[2,"elbow",2],[3,"elbow",2],[21,"elbow",1],[6,"straight",1],[10,"elbow",2],[16,"straight",1],[20,"elbow",2]]},"54":{"d":[[0,"elbow",1],[2,"straight",0],[5,"elbow",3],[11,"straight",1],[16,"elbow",2]]},"55":{"d":[[6,"straight",2],[23,"straight",2]]},"56":{"d":[[0,"straight",1],[1,"elbow",2],[5,"straight",0]]},"57":{"d":[[0,"elbow",2],[1,"straight",0],[11,"elbow",1]]},"58":{"r":[[6,7,8,9,15,16,22,21,20,19,18],[6,7,13,19,25,31]],"v":[8],"d":[[17,"elbow",3],[5,"straight",0],[24,"elbow",2]]},"60":{"d":[[24,"straight",0],[4,"elbow",1],[20,"elbow",2],[0,"straight",3],[21,"elbow",3],[9,"elbow",0]]},"61":{"d":[[0,"elbow",0],[1,"straight",1],[10,"elbow",3]]},"62":{"r":[[6,7,8,9,3,4,5],[6,7,13,12,18,19,25,31]],"d":[[0,"straight",0],[1,"elbow",2],[10,"straight",1],[16,"straight",0],[20,"elbow",1],[28,"straight",1]]},"63":{"r":[[6,7,8,9,15,21,27,26,20,19,18],[6,7,13,19,25,31]],"d":[[0,"elbow",1],[1,"straight",0],[4,"elbow",3],[5,"straight",1],[10,"elbow",2],[11,"straight",0],[16,"elbow",1],[22,"straight",1]]},"64":{"v":[23],"d":[[0,"straight",0],[12,"elbow",1],[20,"elbow",0],[7,"elbow",2],[5,"elbow",1],[15,"straight",0],[13,"elbow",3],[2,"elbow",3],[21,"straight",1],[3,"elbow",0],[6,"elbow",2],[18,"straight",3]]},"65":{"d":[[8,"elbow",1],[21,"elbow",2],[10,"elbow",0],[0,"straight",2],[19,"elbow",1],[6,"elbow",3],[1,"straight",1],[7,"elbow",0]]},"68":{"r":[[11,10,9,15,21,27,26,25,19,20,14,8,7,6,0]],"d":[[33,"elbow",0],[22,"straight",2],[35,"elbow",3],[24,"straight",1],[28,"elbow",0]]},"69":{"d":[[4,"elbow",1],[6,"elbow",0],[8,"elbow",0],[14,"straight",3],[9,"elbow",1],[7,"elbow",0],[15,"elbow",1],[19,"straight",2],[12,"straight",2],[13,"elbow",2],[3,"elbow",1],[23,"elbow",2],[18,"elbow",0]]},"70":{"r":[[29,28,27,26,32,31,30],[29,28,22,23,17,16,10,4]],"d":[[12,"straight",2],[2,"elbow",0],[15,"straight",1],[6,"elbow",2],[35,"elbow",1]]},"71":{"d":[[21,"elbow",3],[34,"elbow",0],[23,"elbow",2],[0,"elbow",3],[12,"straight",0],[35,"elbow",1],[22,"elbow",3],[27,"elbow",3],[29,"elbow",2]]},"72":{"r":[[30,31,32,26,20,14,8,7,1,2,3,9,10,11,5]]},"73":{"v":[15],"d":[[1,"straight",1],[14,"elbow",2],[9,"straight",3],[17,"straight",0],[13,"straight",1],[4,"elbow",3],[18,"elbow",2],[24,"elbow",1],[12,"straight",2],[23,"straight",0],[0,"elbow",0],[8,"elbow",1],[19,"elbow",3]]},"74":{"d":[[9,"elbow",2],[22,"elbow",3],[35,"straight",0],[11,"elbow",1]]},"75":{"v":[],"d":[[17,"elbow",3],[30,"straight",0],[20,"elbow",2],[33,"straight",3]]},"76":{"v":[15,25,8],"d":[[26,"straight",0],[2,"elbow",1],[28,"straight",3],[4,"elbow",0],[17,"elbow",1],[30,"straight",2],[22,"elbow",2]]},"77":{"d":[[34,"elbow",1],[0,"elbow",0],[12,"elbow",1],[26,"straight",2]]},"78":{"d":[[5,"elbow",2],[18,"straight",3],[17,"elbow",3],[21,"elbow",0],[16,"straight",2],[12,"straight",3],[8,"straight",0],[23,"elbow",2],[22,"elbow",0],[24,"elbow",3],[1,"straight",3]]},"79":{"d":[[14,"straight",3],[3,"elbow",1],[16,"straight",2],[8,"elbow",3],[21,"straight",0],[34,"elbow",1],[10,"elbow",2],[31,"elbow",1],[30,"elbow",3]]},"80":{"v":[],"d":[[22,"elbow",0],[11,"straight",2],[24,"elbow",3],[1,"elbow",0],[14,"straight",1],[27,"elbow",2],[16,"straight",0],[15,"straight",1]]},"81":{"r":[[4,10,16,17,23,22,21,20,19,13,14,8,2],[4,10,9,8,7,6]],"d":[[30,"elbow",1],[33,"elbow",0],[35,"elbow",3],[11,"straight",0],[24,"elbow",1],[1,"elbow",2]]},"82":{"d":[[2,"straight",2],[4,"straight",1],[17,"elbow",2],[6,"straight",0]]},"83":{"d":[[10,"elbow",3],[23,"elbow",0],[8,"elbow",0],[5,"straight",0],[20,"elbow",2],[7,"elbow",0],[21,"elbow",3],[1,"straight",0],[15,"straight",3],[0,"elbow",3]]},"85":{"d":[[3,"elbow",2],[5,"elbow",1],[18,"elbow",2],[8,"elbow",0],[21,"elbow",1],[10,"elbow",3],[0,"straight",1],[2,"straight",0],[7,"elbow",1],[13,"elbow",0],[14,"elbow",0]]},"86":{"d":[[35,"elbow",2],[11,"elbow",3],[24,"straight",0],[1,"elbow",1],[3,"elbow",0],[5,"elbow",3],[18,"elbow",0],[32,"straight",1],[8,"elbow",0],[34,"elbow",3],[33,"elbow",1],[25,"elbow",2]]},"87":{"d":[[6,"elbow",3],[20,"straight",0],[33,"elbow",1],[9,"elbow",2],[22,"straight",3],[35,"elbow",0]]},"88":{"d":[[15,"straight",0],[4,"elbow",2],[20,"elbow",0],[9,"elbow",0],[12,"elbow",2],[1,"elbow",2],[21,"elbow",3],[6,"elbow",3],[7,"elbow",3],[8,"straight",3],[18,"elbow",2],[0,"straight",1],[3,"elbow",3]]},"89":{"v":[],"d":[[0,"elbow",2],[26,"elbow",0],[15,"straight",2],[28,"elbow",3],[17,"straight",1]]},"90":{"d":[[8,"straight",3],[34,"elbow",1],[12,"straight",1],[26,"elbow",2],[15,"straight",0],[28,"elbow",1],[17,"straight",3],[30,"elbow",0],[6,"elbow",1],[18,"straight",2],[5,"straight",0],[13,"straight",1],[20,"elbow",3]]},"91":{"d":[[16,"elbow",0],[29,"elbow",1],[5,"straight",2],[18,"elbow",3]]},"92":{"d":[[11,"elbow",0],[24,"elbow",1],[3,"straight",1],[1,"elbow",0],[6,"elbow",0],[23,"elbow",0],[2,"straight",2],[5,"elbow",0]]},"93":{"d":[[33,"straight",2],[35,"straight",1],[11,"elbow",2],[24,"elbow",3],[1,"straight",0],[27,"elbow",2],[3,"straight",3]]},"94":{"v":[],"d":[[17,"elbow",0],[6,"elbow",2],[20,"elbow",3],[33,"straight",0],[9,"elbow",1],[35,"straight",3],[11,"elbow",0],[24,"elbow",1]]},"95":{"d":[[0,"elbow",3],[12,"elbow",0],[26,"straight",1],[28,"straight",0],[17,"elbow",2],[6,"elbow",0],[20,"elbow",1]]},"96":{"d":[[8,"elbow",0],[21,"straight",1],[6,"straight",2],[2,"straight",3],[13,"straight",1],[9,"straight",2],[1,"elbow",3],[15,"elbow",2],[7,"elbow",3],[12,"elbow",3],[3,"elbow",1],[0,"straight",1]]},"97":{"v":[],"d":[[5,"elbow",3],[32,"elbow",1],[21,"straight",3],[34,"elbow",0]]},"98":{"d":[[24,"elbow",2],[14,"straight",0],[29,"elbow",0],[5,"elbow",1],[18,"straight",2],[8,"elbow",0],[34,"elbow",2],[12,"elbow",2],[26,"straight",3],[7,"elbow",1],[35,"straight",2]]},"99":{"r":[[31,25,19,18,12,13,14,15,21,27,33],[31,25,26,27,28,29]],"v":[14,28,13]},"100":{"d":[[17,"elbow",1],[30,"elbow",2],[20,"elbow",0],[22,"elbow",3],[11,"straight",1]]},"101":{"v":[7]},"102":{"r":[[31,25,19,13,7,8,14,15,9,3],[35,29,23,17,11,5]],"d":[[22,"straight",3],[30,"elbow",0],[2,"elbow",1],[10,"straight",2],[20,"elbow",0]]},"103":{"v":[25],"d":[[11,"elbow",2],[20,"straight",3],[28,"elbow",0],[8,"straight",2],[18,"straight",2],[7,"elbow",2]]},"104":{"r":[[4,10,9,15,16,22,21,20,26,32],[0,6,12,18,24,30]],"d":[[17,"straight",3],[34,"elbow",1],[5,"straight",2],[14,"elbow",3],[2,"elbow",2],[27,"straight",1],[11,"straight",2],[33,"elbow",1]]},"105":{"r":[[6,7,8,9,15,16,22,28,27,21,20,19,18],[32,26,20,14]],"d":[[23,"elbow",0],[3,"straight",2],[11,"elbow",3],[0,"elbow",2]]},"106":{"d":[[29,"elbow",1],[26,"straight",1],[34,"elbow",2],[5,"elbow",3],[22,"elbow",1],[0,"straight",0],[4,"elbow",1],[23,"elbow",3],[35,"elbow",0],[27,"elbow",1]]},"107":{"r":[[29,28,27,26,20,14,13,12],[5,4,3,2,8,7,1,0]],"d":[[35,"straight",2],[6,"elbow",3],[15,"elbow",0],[23,"straight",1],[32,"elbow",2],[11,"straight",0],[24,"straight",0]]},"108":{"d":[[29,"elbow",2],[1,"elbow",3],[9,"straight",0],[17,"elbow",1],[26,"elbow",2],[34,"straight",3],[5,"elbow",3],[18,"elbow",3],[24,"elbow",2],[35,"elbow",0],[27,"elbow",1],[0,"elbow",1]]},"109":{"r":[[11,10,9,8,14,13,12,18,19,20,21,22,23],[33,27,21,15]],"v":[10,13],"d":[[35,"elbow",3],[6,"straight",0],[32,"straight",3],[3,"elbow",0],[28,"elbow",3],[17,"elbow",3]]},"110":{"r":[[31,25,19,13,14,20,21,15,9,3],[35,29,23,22,16,17,11,5]],"d":[[24,"elbow",2],[33,"elbow",3],[4,"straight",0],[12,"elbow",1],[1,"elbow",0],[0,"straight",0],[27,"elbow",2]]},"111":{"r":[[29,28,27,33,32,31,25,26,20,19,13,14,15,16,17],[3,9,15,21]]},"112":{"d":[[0,"straight",0],[8,"elbow",1],[24,"straight",3],[33,"elbow",0],[4,"elbow",1],[12,"straight",2],[29,"elbow",0],[11,"elbow",1],[13,"elbow",0],[9,"elbow",1],[27,"straight",0],[1,"elbow",3],[6,"elbow",3]]},"113":{"v":[8,21]},"114":{"v":[7,14,10,20]},"115":{"v":[],"d":[[9,"elbow",2],[17,"straight",3],[34,"elbow",1],[5,"straight",2],[16,"elbow",0]]},"116":{"v":[10]},"117":{"d":[[21,"elbow",0],[29,"elbow",1],[1,"straight",2],[9,"elbow",3],[26,"straight",1],[20,"elbow",0]]},"118":{"v":[]},"119":{"d":[[33,"straight",2],[4,"elbow",3],[12,"elbow",0],[29,"elbow",2],[9,"straight",0],[17,"elbow",1],[11,"elbow",1],[18,"elbow",3]]},"120":{"d":[[2,"elbow",3],[10,"elbow",0],[18,"straight",1],[35,"elbow",3],[6,"straight",0],[3,"elbow",0],[9,"straight",3],[11,"straight",2]]},"121":{"d":[[8,"elbow",0],[24,"elbow",2],[12,"elbow",1],[29,"straight",3],[1,"elbow",0],[9,"elbow",1],[35,"elbow",1],[6,"elbow",3],[0,"elbow",2],[11,"elbow",0],[18,"elbow",2]]},"122":{"v":[31],"d":[[22,"elbow",2],[18,"elbow",2],[27,"straight",3],[35,"elbow",0],[6,"elbow",1],[15,"straight",2]]},"125":{"v":[16,20],"d":[[3,"elbow",1],[11,"elbow",2],[28,"elbow",0],[0,"elbow",1],[6,"straight",2]]},"126":{"v":[10,15,28,14],"d":[[1,"elbow",1],[9,"elbow",2],[17,"straight",3],[26,"elbow",0],[7,"elbow",1]]},"127":{"v":[],"d":[[23,"elbow",0],[32,"elbow",1],[11,"elbow",3],[28,"straight",1],[18,"straight",2]]},"128":{"v":[28,21]},"129":{"v":[4,9,15]},"130":{"v":[26,15,9]},"131":{"d":[[30,"straight",2],[2,"elbow",3],[18,"straight",1],[35,"elbow",3],[23,"elbow",2],[32,"straight",3],[22,"elbow",2]]},"132":{"v":[18],"d":[[16,"straight",1],[33,"elbow",3],[4,"straight",0],[29,"straight",3],[17,"straight",2]]},"133":{"d":[[5,"elbow",0],[22,"elbow",2],[30,"elbow",3],[2,"straight",0],[10,"elbow",1],[15,"straight",2],[17,"elbow",3],[34,"elbow",3],[31,"straight",3],[16,"elbow",3]]},"134":{"v":[6,13],"d":[[11,"straight",1],[20,"elbow",2],[8,"elbow",1],[24,"straight",3],[33,"elbow",0]]},"135":{"d":[[26,"elbow",3],[34,"straight",0],[14,"elbow",2],[30,"elbow",0],[2,"elbow",1],[27,"elbow",0]]},"136":{"v":[7,14],"d":[[23,"elbow",3],[32,"straight",0],[3,"elbow",1],[11,"elbow",2],[28,"elbow",0]]},"137":{"d":[[29,"straight",0],[1,"elbow",1],[9,"elbow",2],[17,"straight",3],[30,"straight",2],[8,"straight",1],[32,"elbow",2]]},"138":{"d":[[35,"elbow",1],[6,"elbow",2],[15,"straight",3],[23,"elbow",0],[9,"straight",3],[11,"straight",2],[25,"straight",1],[18,"straight",1],[22,"elbow",2],[7,"straight",2]]},"139":{"v":[28],"d":[[4,"elbow",2],[12,"straight",3],[29,"elbow",1],[1,"straight",2],[30,"straight",2]]},"141":{"v":[25],"d":[[16,"elbow",0],[24,"elbow",1],[4,"elbow",3],[12,"elbow",0],[29,"elbow",2],[0,"straight",0],[6,"elbow",3],[35,"elbow",3]]},"143":{"v":[10],"d":[[28,"straight",2],[0,"elbow",3],[24,"elbow",2],[33,"elbow",3],[29,"straight",3],[1,"elbow",0],[5,"elbow",3],[27,"elbow",2],[25,"straight",1],[19,"elbow",0],[35,"straight",1]]},"144":{"d":[[5,"elbow",0],[14,"straight",1],[2,"straight",0],[10,"elbow",1],[18,"elbow",2],[27,"straight",3],[13,"elbow",3]]},"145":{"v":[7],"d":[[11,"straight",1],[28,"elbow",3],[0,"straight",0],[8,"elbow",1],[24,"straight",3],[33,"elbow",0],[31,"elbow",1],[30,"elbow",3],[35,"elbow",3],[34,"elbow",1],[18,"elbow",2],[26,"elbow",3],[23,"elbow",3]]},"146":{"r":[[29,28,27,26,20,14,15,9,8,7,13,12],[5,4,3,2,1,0]],"d":[[17,"elbow",2],[34,"straight",0],[22,"straight",3],[30,"elbow",0],[10,"straight",2],[18,"elbow",3]]},"147":{"v":[10],"d":[[23,"elbow",3],[32,"straight",0],[3,"elbow",1],[11,"elbow",2],[28,"elbow",0],[0,"elbow",1],[24,"elbow",0],[31,"elbow",1],[5,"straight",0],[17,"elbow",1],[9,"straight",2],[25,"elbow",3],[26,"elbow",3]]},"148":{"r":[[11,10,9,8,14,20,26,25,19,18],[35,34,33,32,31,30]],"d":[[21,"elbow",3],[29,"straight",0],[1,"elbow",1],[17,"straight",3],[5,"straight",2],[22,"elbow",0],[4,"elbow",0],[13,"elbow",0],[27,"elbow",3],[24,"straight",3],[3,"elbow",1],[15,"elbow",2],[7,"elbow",3]]},"149":{"r":[[6,7,8,9,15,21,27,28,22,23],[30,31,32,33,34,35]],"d":[[0,"straight",0],[10,"elbow",1],[5,"elbow",0],[16,"elbow",1],[26,"elbow",2],[11,"straight",2],[12,"elbow",2],[19,"elbow",0]]},"150":{"r":[[31,25,19,13,14,15,16,10,9,3],[35,29,23,17,11,5]],"d":[[8,"elbow",1],[18,"elbow",2],[24,"straight",2],[20,"straight",1],[33,"straight",3],[7,"elbow",2],[22,"straight",0],[1,"elbow",2],[12,"elbow",0]]},"151":{"r":[[24,25,26,32,33,27,21,15,14,13,12],[2,8,14,20]],"v":[25],"d":[[16,"elbow",2],[1,"elbow",0],[11,"elbow",1],[22,"straight",2],[35,"elbow",1],[30,"elbow",3],[9,"elbow",1],[19,"elbow",0],[23,"straight",1]]},"152":{"d":[[35,"elbow",0],[9,"elbow",1],[15,"straight",1],[5,"straight",3],[27,"elbow",1],[29,"elbow",3],[34,"elbow",3],[1,"straight",1]]},"153":{"r":[[6,7,8,9,3,4,10,16,15,21,20,19,18],[32,26,20,14]],"d":[[33,"elbow",0],[17,"straight",2],[28,"elbow",3],[2,"elbow",0],[12,"straight",1],[1,"elbow",3],[22,"elbow",3]]},"154":{"r":[[1,7,13,19,20,21,22,28,27,33],[5,11,10,16,17,23,29,35]],"d":[[4,"elbow",1],[15,"straight",2],[26,"elbow",3],[0,"elbow",0],[34,"elbow",2],[9,"elbow",0]]},"155":{"r":[[29,28,34,33,27,26,20,14,13,12],[5,4,3,2,1,0]],"d":[[23,"elbow",3],[8,"straight",1],[18,"elbow",2],[24,"elbow",2],[35,"straight",3],[19,"elbow",1],[32,"straight",1],[10,"straight",0],[25,"elbow",2],[16,"elbow",0],[6,"elbow",3]]},"156":{"d":[[32,"elbow",0],[5,"straight",1],[27,"elbow",3],[1,"straight",0],[11,"elbow",1],[33,"straight",3],[30,"straight",2],[34,"elbow",3],[31,"straight",3],[6,"straight",1],[18,"elbow",2],[9,"elbow",0],[25,"elbow",1]]},"157":{"r":[[11,10,4,3,9,8,14,20,19,18],[35,34,33,32,26,25,31,30]],"d":[[29,"elbow",0],[24,"elbow",3],[15,"elbow",1],[28,"elbow",0],[6,"elbow",3]]},"158":{"d":[[1,"straight",1],[11,"elbow",2],[6,"elbow",1],[17,"elbow",2],[28,"straight",3],[2,"elbow",0],[12,"elbow",1],[8,"elbow",0],[7,"elbow",2],[10,"straight",0],[29,"elbow",2],[9,"elbow",3],[18,"elbow",3]]},"159":{"r":[[29,28,27,26,20,21,22,16,15,14,8,7,13,12],[5,4,3,2,1,0]],"d":[[9,"elbow",2],[30,"straight",0],[10,"elbow",1],[32,"elbow",3],[19,"elbow",1],[18,"elbow",3],[24,"elbow",2],[31,"elbow",0]]},"160":{"r":[[34,28,22,23,17,16,15,14,8,2],[30,24,25,19,18,12,13,7,6,0]],"d":[[29,"elbow",3],[3,"elbow",0],[35,"elbow",3],[9,"straight",0],[20,"elbow",1]]},"161":{"r":[[6,7,1,2,8,9,10,16,15,21,20,19,18],[32,26,20,14]],"v":[9,26],"d":[[0,"elbow",1],[5,"elbow",1],[27,"elbow",3],[11,"straight",1],[22,"elbow",2],[3,"straight",1],[29,"straight",0],[24,"elbow",2],[31,"elbow",0],[28,"elbow",0],[13,"straight",0]]},"162":{"v":[15],"d":[[8,"elbow",2],[18,"straight",3],[14,"elbow",2],[12,"elbow",1],[23,"elbow",3],[3,"straight",0],[0,"elbow",0],[13,"straight",0],[9,"straight",1],[1,"elbow",2],[24,"elbow",0],[5,"elbow",0],[19,"elbow",3]]},"163":{"v":[19,15],"d":[[27,"elbow",0],[1,"elbow",1],[33,"elbow",0],[6,"straight",1],[29,"elbow",3]]},"164":{"v":[],"d":[[24,"elbow",0],[35,"elbow",1],[9,"straight",2],[4,"straight",1],[6,"straight",2]]},"165":{"v":[],"d":[[6,"straight",2],[17,"elbow",3],[2,"straight",1],[12,"elbow",2],[8,"elbow",1],[18,"straight",2]]},"166":{"d":[[30,"elbow",1],[15,"elbow",3],[26,"elbow",0],[0,"straight",1],[21,"elbow",3],[27,"straight",1],[32,"straight",1],[25,"straight",1],[3,"straight",0],[11,"straight",1],[2,"elbow",3],[20,"elbow",2],[19,"elbow",0]]},"167":{"d":[[2,"straight",2],[12,"elbow",3],[5,"elbow",3],[24,"elbow",1],[7,"straight",3],[3,"straight",0],[6,"elbow",2],[4,"straight",1],[23,"elbow",3],[1,"elbow",2],[11,"elbow",1],[19,"elbow",2],[9,"elbow",1]]},"168":{"v":[27,14,8,2,1,21],"d":[[10,"elbow",3],[32,"straight",1],[5,"elbow",2],[16,"elbow",3],[11,"elbow",2],[22,"straight",3],[35,"elbow",1],[28,"elbow",1]]},"169":{"r":[[29,28,27,21,15,9,3,2,1,7,8,14,20,26,25,24,30]],"d":[[18,"elbow",0],[35,"elbow",1],[4,"elbow",1],[0,"elbow",0],[10,"straight",1],[33,"straight",3]]},"170":{"d":[[1,"elbow",2],[11,"elbow",3],[6,"elbow",2],[2,"elbow",1],[12,"straight",2],[34,"elbow",0],[26,"elbow",2],[25,"elbow",0],[24,"elbow",2],[18,"straight",1],[19,"elbow",1]]},"171":{"v":[8,25,4],"d":[[35,"elbow",2],[20,"straight",0],[30,"elbow",1],[15,"straight",3],[26,"elbow",0],[0,"elbow",1],[10,"straight",2],[14,"elbow",2],[23,"straight",2],[22,"straight",0],[11,"elbow",0],[24,"elbow",0],[34,"straight",3]]},"172":{"d":[[6,"elbow",3],[12,"straight",3],[5,"elbow",3],[20,"straight",1],[8,"elbow",2],[7,"elbow",0],[16,"elbow",0],[19,"straight",2],[24,"straight",2],[21,"elbow",2],[11,"elbow",1],[15,"straight",2],[10,"elbow",0]]},"173":{"d":[[26,"elbow",1],[0,"elbow",2],[10,"straight",3],[32,"elbow",1],[5,"straight",2],[1,"straight",1],[11,"elbow",2],[31,"elbow",1],[7,"elbow",2],[30,"elbow",0],[9,"straight",2],[25,"elbow",3],[20,"elbow",1]]},"174":{"r":[[4,10,16,15,14,13,19,25,31,32,33,27,26,20,21,22,28,34,35]]},"175":{"v":[1],"d":[[16,"elbow",0],[11,"elbow",3],[17,"elbow",3],[3,"elbow",2],[20,"elbow",2],[15,"straight",0],[9,"elbow",3],[19,"straight",2],[4,"elbow",2],[12,"elbow",3],[23,"elbow",1],[6,"straight",3],[24,"elbow",2]]},"176":{"d":[[3,"straight",3],[24,"elbow",1],[9,"elbow",3],[30,"straight",1],[10,"elbow",2],[7,"elbow",2]]},"177":{"v":[],"d":[[11,"elbow",0],[22,"elbow",1],[33,"straight",2],[17,"elbow",0],[26,"elbow",2],[24,"elbow",1]]},"178":{"d":[[30,"straight",2],[4,"elbow",3],[15,"elbow",0],[26,"straight",1],[10,"elbow",3],[3,"straight",1],[33,"elbow",0],[14,"elbow",0],[34,"elbow",1]]},"179":{"v":[],"d":[[12,"elbow",0],[34,"elbow",2],[8,"elbow",3],[18,"straight",0],[14,"straight",3],[9,"straight",3]]},"180":{"d":[[21,"straight",1],[6,"straight",2],[23,"elbow",1],[3,"elbow",2],[13,"straight",1],[20,"elbow",3],[9,"elbow",3],[24,"elbow",1],[7,"elbow",3],[4,"elbow",3],[19,"straight",1],[14,"elbow",3],[12,"elbow",2]]},"181":{"v":[19,15,16,17],"d":[[8,"elbow",0],[29,"elbow",2],[14,"straight",0],[24,"elbow",1],[35,"elbow",2],[30,"elbow",1],[1,"elbow",3]]},"182":{"v":[19,28,26],"d":[[16,"straight",1],[1,"elbow",3],[11,"straight",0],[22,"elbow",1],[33,"elbow",2],[17,"elbow",0],[8,"elbow",0],[21,"elbow",0],[35,"elbow",3],[23,"elbow",0],[34,"elbow",2],[14,"elbow",3],[30,"straight",0]]},"183":{"d":[[24,"elbow",2],[9,"straight",0],[30,"elbow",2],[4,"straight",3],[15,"elbow",0],[10,"elbow",3],[13,"elbow",3],[25,"elbow",0],[11,"elbow",3],[3,"straight",0],[23,"straight",1],[16,"straight",1],[22,"elbow",0]]},"185":{"d":[[4,"straight",0],[15,"elbow",1],[8,"elbow",0],[1,"elbow",0],[7,"straight",3],[6,"straight",1],[18,"elbow",2],[12,"elbow",1],[3,"straight",3],[21,"elbow",2],[13,"straight",3],[5,"elbow",0],[2,"straight",0]]},"186":{"r":[[3,9,15,21,20,19,18,24,25,26,27,28,34,33,32,31,30]],"v":[9,20,26,32,31,15,27],"d":[[12,"elbow",1],[23,"elbow",2],[8,"elbow",0],[29,"straight",2],[14,"elbow",0],[35,"elbow",2],[17,"elbow",3],[11,"straight",2],[6,"elbow",0],[7,"elbow",0]]},"187":{"d":[[21,"elbow",2],[5,"elbow",0],[1,"elbow",3],[11,"elbow",0],[33,"elbow",2],[6,"elbow",3],[17,"straight",0],[2,"elbow",2],[7,"elbow",1],[24,"elbow",1],[34,"straight",0],[20,"elbow",3],[8,"straight",0]]},"188":{"d":[[24,"straight",2],[20,"straight",1],[30,"elbow",2],[4,"elbow",3],[27,"straight",1],[26,"straight",3],[0,"elbow",2],[7,"elbow",0],[21,"elbow",3],[1,"straight",0],[12,"straight",2],[10,"elbow",1]]},"189":{"v":[28],"d":[[1,"elbow",0],[11,"elbow",1],[22,"straight",2],[33,"elbow",3],[13,"elbow",3],[8,"straight",1],[6,"elbow",0]]},"190":{"d":[[9,"elbow",1],[20,"straight",2],[4,"elbow",0],[26,"elbow",2],[19,"elbow",1],[21,"elbow",0]]},"191":{"r":[[6,7,8,9,15,21,27,28,22,23],[30,31,32,33,34,35]],"d":[[17,"straight",2],[2,"elbow",0],[12,"straight",1],[18,"elbow",1],[19,"elbow",1],[16,"elbow",1],[4,"straight",2],[3,"straight",0],[0,"elbow",0],[5,"elbow",0]]},"192":{"d":[[26,"elbow",3],[0,"elbow",0],[10,"straight",1],[32,"elbow",3],[5,"straight",0],[4,"elbow",0],[24,"elbow",1],[34,"straight",0],[7,"elbow",0],[28,"elbow",0]]},"193":{"r":[[24,25,26,27,21,15,9,10,16,17],[0,1,2,3,4,5]],"v":[25,1],"d":[[34,"elbow",0],[8,"straight",1],[18,"elbow",2],[29,"elbow",3],[14,"elbow",1],[19,"elbow",1]]},"194":{"r":[[4,10,16,22,21,20,26,32],[0,6,12,18,19,25,24,30]],"v":[10],"d":[[5,"straight",1],[27,"elbow",3],[1,"straight",0],[11,"elbow",1],[33,"straight",3],[17,"elbow",1],[3,"straight",1],[2,"straight",3],[29,"elbow",1],[8,"elbow",3]]},"195":{"v":[7],"d":[[24,"elbow",3],[35,"straight",0],[30,"straight",3],[4,"elbow",0],[0,"elbow",3],[10,"elbow",0],[17,"elbow",3],[28,"elbow",1],[12,"elbow",2],[3,"straight",0],[34,"elbow",2],[11,"elbow",2],[25,"elbow",1]]},"196":{"d":[[22,"elbow",3],[6,"elbow",1],[28,"straight",3],[2,"elbow",0],[12,"elbow",1],[34,"elbow",3],[31,"elbow",1],[9,"elbow",0],[18,"elbow",0],[24,"straight",3],[0,"elbow",0]]},"197":{"r":[[29,28,27,33,32,26,20,14,13,12],[5,4,3,2,8,7,1,0]],"v":[28],"d":[[30,"straight",0],[15,"elbow",2],[10,"elbow",1],[21,"straight",2],[16,"straight",1],[11,"straight",0]]},"198":{"d":[[23,"straight",3],[34,"elbow",0],[18,"straight",2],[29,"elbow",3],[3,"elbow",0],[24,"elbow",2],[35,"elbow",3],[6,"straight",2],[27,"elbow",2],[17,"elbow",1],[25,"elbow",2],[19,"elbow",1],[30,"elbow",3]]},"199":{"r":[[11,10,9,3,2,8,14,20,19,18],[35,34,33,32,26,25,31,30]],"v":[10],"d":[[21,"straight",3],[5,"elbow",1],[16,"straight",2],[27,"elbow",3],[1,"elbow",0],[22,"elbow",2],[6,"straight",0],[12,"straight",0],[28,"elbow",1]]},"200":{"r":[[31,25,19,13,14,15,21,27,28,22,16,10,9,3],[35,29,23,17,11,5]],"d":[[18,"straight",3],[24,"elbow",3],[20,"elbow",2],[30,"elbow",3],[4,"straight",0],[26,"elbow",2],[0,"straight",3],[34,"elbow",2],[32,"straight",1],[1,"straight",1],[8,"elbow",3]]}};
 for(const [n,t] of Object.entries(FLOW_TUNING)){const cfg=LEVELS[n-1];if(t.r){if(cfg.routes)cfg.routes=t.r;else cfg.path=t.r[0]}if(t.v)cfg.valves=t.v;if(t.d)cfg.decoys=t.d}
 
-const EARLY_LEVEL_BANNER_ART={1:"/flow/assets/banners/level-001.webp",2:"/flow/assets/banners/level-002.webp",3:"/flow/assets/banners/level-003.webp",4:"/flow/assets/banners/level-004.webp",5:"/flow/assets/banners/level-005.webp",6:"/flow/assets/banners/level-006.webp",7:"/flow/assets/banners/level-007.webp",8:"/flow/assets/banners/level-008.webp",9:"/flow/assets/banners/level-009.webp",10:"/flow/assets/banners/level-010.webp",11:"/flow/assets/banners/level-011.webp",12:"/flow/assets/banners/level-012.webp",13:"/flow/assets/banners/level-013.webp",14:"/flow/assets/banners/level-014.webp",15:"/flow/assets/banners/level-015.webp",16:"/flow/assets/banners/level-016.webp",17:"/flow/assets/banners/level-017.webp",18:"/flow/assets/banners/level-018.webp",19:"/flow/assets/banners/level-019.webp",20:"/flow/assets/banners/level-020.webp",21:"/flow/assets/banners/level-021.webp",22:"/flow/assets/banners/level-022.webp",23:"/flow/assets/banners/level-023.webp",24:"/flow/assets/banners/level-024.webp",25:"/flow/assets/banners/level-025.webp",26:"/flow/assets/banners/level-026.webp",27:"/flow/assets/banners/level-027.webp",28:"/flow/assets/banners/level-028.webp",29:"/flow/assets/banners/level-029.webp",30:"/flow/assets/banners/level-030.webp",31:"/flow/assets/banners/level-031.webp",32:"/flow/assets/banners/level-032.webp",33:"/flow/assets/banners/level-033.webp",34:"/flow/assets/banners/level-034.webp",35:"/flow/assets/banners/level-035.webp",36:"/flow/assets/banners/level-036.webp",37:"/flow/assets/banners/level-037.webp",38:"/flow/assets/banners/level-038.webp",39:"/flow/assets/banners/level-039.webp",40:"/flow/assets/banners/level-040.webp",41:"/flow/assets/banners/level-041.webp",42:"/flow/assets/banners/level-042.webp",43:"/flow/assets/banners/level-043.webp",44:"/flow/assets/banners/level-044.webp",45:"/flow/assets/banners/level-045.webp",46:"/flow/assets/banners/level-046.webp",47:"/flow/assets/banners/level-047.webp",48:"/flow/assets/banners/level-048.webp",49:"/flow/assets/banners/level-049.webp",50:"/flow/assets/banners/level-050.webp",51:"/flow/assets/banners/level-051.webp",52:"/flow/assets/banners/level-052.webp",53:"/flow/assets/banners/level-053.webp",54:"/flow/assets/banners/level-054.webp",55:"/flow/assets/banners/level-055.webp",56:"/flow/assets/banners/level-056.webp",57:"/flow/assets/banners/level-057.webp",58:"/flow/assets/banners/level-058.webp",59:"/flow/assets/banners/level-059.webp",60:"/flow/assets/banners/level-060.webp",61:"/flow/assets/banners/level-061.webp",62:"/flow/assets/banners/level-062.webp",63:"/flow/assets/banners/level-063.webp",64:"/flow/assets/banners/level-064.webp",65:"/flow/assets/banners/level-065.webp",66:"/flow/assets/banners/level-066.webp",67:"/flow/assets/banners/level-067.webp",68:"/flow/assets/banners/level-068.webp",69:"/flow/assets/banners/level-069.webp",70:"/flow/assets/banners/level-070.webp",71:"/flow/assets/banners/level-071.webp",72:"/flow/assets/banners/level-072.webp",73:"/flow/assets/banners/level-073.webp",74:"/flow/assets/banners/level-074.webp"};
-for(const [number,path] of Object.entries(EARLY_LEVEL_BANNER_ART)){const cfg=LEVELS[Number(number)-1];if(cfg){cfg.bannerArt=path;cfg.art=""}}
-
-const LEVEL_BANNER_ART={75:"/flow/assets/banners/level-075.webp",76:"/flow/assets/banners/level-076.webp",77:"/flow/assets/banners/level-077.webp",78:"/flow/assets/banners/level-078.webp",79:"/flow/assets/banners/level-079.webp",80:"/flow/assets/banners/level-080.webp",81:"/flow/assets/banners/level-081.webp",82:"/flow/assets/banners/level-082.webp",83:"/flow/assets/banners/level-083.webp",84:"/flow/assets/banners/level-084.webp",85:"/flow/assets/banners/level-085.webp",86:"/flow/assets/banners/level-086.webp",87:"/flow/assets/banners/level-087.webp",88:"/flow/assets/banners/level-088.webp",89:"/flow/assets/banners/level-089.webp",90:"/flow/assets/banners/level-090.webp",91:"/flow/assets/banners/level-091.webp",92:"/flow/assets/banners/level-092.webp",93:"/flow/assets/banners/level-093.webp",94:"/flow/assets/banners/level-094.webp",95:"/flow/assets/banners/level-095.webp",96:"/flow/assets/banners/level-096.webp",97:"/flow/assets/banners/level-097.webp",98:"/flow/assets/banners/level-098.webp",99:"/flow/assets/banners/level-099.webp",100:"/flow/assets/banners/level-100.webp"};
-for(const [number,path] of Object.entries(LEVEL_BANNER_ART)){const cfg=LEVELS[Number(number)-1];if(cfg){cfg.bannerArt=path;cfg.art=""}}
-
-const NEXT_LEVEL_BANNER_ART={101:"/flow/assets/banners/level-101.webp",102:"/flow/assets/banners/level-102.webp",103:"/flow/assets/banners/level-103.webp",104:"/flow/assets/banners/level-104.webp",105:"/flow/assets/banners/level-105.webp",106:"/flow/assets/banners/level-106.webp",107:"/flow/assets/banners/level-107.webp",108:"/flow/assets/banners/level-108.webp",109:"/flow/assets/banners/level-109.webp",110:"/flow/assets/banners/level-110.webp",111:"/flow/assets/banners/level-111.webp",112:"/flow/assets/banners/level-112.webp"};
-for(const [number,path] of Object.entries(NEXT_LEVEL_BANNER_ART)){const cfg=LEVELS[Number(number)-1];if(cfg){cfg.bannerArt=path;cfg.art=""}}
 
 
-const NEXT_COPPERLEAF_BANNER_ART={113:"/flow/assets/banners/level-113.webp",114:"/flow/assets/banners/level-114.webp",115:"/flow/assets/banners/level-115.webp",116:"/flow/assets/banners/level-116.webp",117:"/flow/assets/banners/level-117.webp",118:"/flow/assets/banners/level-118.webp",119:"/flow/assets/banners/level-119.webp",120:"/flow/assets/banners/level-120.webp",121:"/flow/assets/banners/level-121.webp",122:"/flow/assets/banners/level-122.webp",123:"/flow/assets/banners/level-123.webp"};
-for(const [number,path] of Object.entries(NEXT_COPPERLEAF_BANNER_ART)){const cfg=LEVELS[Number(number)-1];if(cfg){cfg.bannerArt=path;cfg.art=""}}
-const NEXT_RAINSHADOW_BANNER_ART={124:"/flow/assets/banners/level-124.webp",125:"/flow/assets/banners/level-125.webp",126:"/flow/assets/banners/level-126.webp",127:"/flow/assets/banners/level-127.webp",128:"/flow/assets/banners/level-128.webp",129:"/flow/assets/banners/level-129.webp",130:"/flow/assets/banners/level-130.webp",131:"/flow/assets/banners/level-131.webp",132:"/flow/assets/banners/level-132.webp",133:"/flow/assets/banners/level-133.webp",134:"/flow/assets/banners/level-134.webp",135:"/flow/assets/banners/level-135.webp"};
-for(const [number,path] of Object.entries(NEXT_RAINSHADOW_BANNER_ART)){const cfg=LEVELS[Number(number)-1];if(cfg){cfg.bannerArt=path;cfg.art=""}}
-const NEXT_CONFLUENCE_BANNER_ART={136:"/flow/assets/banners/level-136.webp",137:"/flow/assets/banners/level-137.webp",138:"/flow/assets/banners/level-138.webp",139:"/flow/assets/banners/level-139.webp",140:"/flow/assets/banners/level-140.webp",141:"/flow/assets/banners/level-141.webp",142:"/flow/assets/banners/level-142.webp",143:"/flow/assets/banners/level-143.webp",144:"/flow/assets/banners/level-144.webp",145:"/flow/assets/banners/level-145.webp",146:"/flow/assets/banners/level-146.webp",147:"/flow/assets/banners/level-147.webp"};
-for(const [number,path] of Object.entries(NEXT_CONFLUENCE_BANNER_ART)){const cfg=LEVELS[Number(number)-1];if(cfg){cfg.bannerArt=path;cfg.art=""}}
-const NEXT_MOONSTONE_BANNER_ART={148:"/flow/assets/banners/level-148.webp",149:"/flow/assets/banners/level-149.webp",150:"/flow/assets/banners/level-150.webp",151:"/flow/assets/banners/level-151.webp",152:"/flow/assets/banners/level-152.webp",153:"/flow/assets/banners/level-153.webp",154:"/flow/assets/banners/level-154.webp",155:"/flow/assets/banners/level-155.webp",156:"/flow/assets/banners/level-156.webp",157:"/flow/assets/banners/level-157.webp",158:"/flow/assets/banners/level-158.webp",159:"/flow/assets/banners/level-159.webp",160:"/flow/assets/banners/level-160.webp"};
-for(const [number,path] of Object.entries(NEXT_MOONSTONE_BANNER_ART)){const cfg=LEVELS[Number(number)-1];if(cfg){cfg.bannerArt=path;cfg.art=""}}
-const NEXT_RUSTGLASS_BANNER_ART={161:"/flow/assets/banners/level-161.webp",162:"/flow/assets/banners/level-162.webp",163:"/flow/assets/banners/level-163.webp",164:"/flow/assets/banners/level-164.webp",165:"/flow/assets/banners/level-165.webp",166:"/flow/assets/banners/level-166.webp",167:"/flow/assets/banners/level-167.webp",168:"/flow/assets/banners/level-168.webp",169:"/flow/assets/banners/level-169.webp",170:"/flow/assets/banners/level-170.webp",171:"/flow/assets/banners/level-171.webp",172:"/flow/assets/banners/level-172.webp",173:"/flow/assets/banners/level-173.webp"};
-for(const [number,path] of Object.entries(NEXT_RUSTGLASS_BANNER_ART)){const cfg=LEVELS[Number(number)-1];if(cfg){cfg.bannerArt=path;cfg.art=""}}
-const NEXT_CLOUDBREAK_BANNER_ART={174:"/flow/assets/banners/level-174.webp",175:"/flow/assets/banners/level-175.webp",176:"/flow/assets/banners/level-176.webp",177:"/flow/assets/banners/level-177.webp",178:"/flow/assets/banners/level-178.webp",179:"/flow/assets/banners/level-179.webp",180:"/flow/assets/banners/level-180.webp",181:"/flow/assets/banners/level-181.webp",182:"/flow/assets/banners/level-182.webp",183:"/flow/assets/banners/level-183.webp",184:"/flow/assets/banners/level-184.webp",185:"/flow/assets/banners/level-185.webp",186:"/flow/assets/banners/level-186.webp"};
-for(const [number,path] of Object.entries(NEXT_CLOUDBREAK_BANNER_ART)){const cfg=LEVELS[Number(number)-1];if(cfg){cfg.bannerArt=path;cfg.art=""}}
-const NEXT_EVERCURRENT_BANNER_ART={187:"/flow/assets/banners/level-187.webp",188:"/flow/assets/banners/level-188.webp",189:"/flow/assets/banners/level-189.webp",190:"/flow/assets/banners/level-190.webp",191:"/flow/assets/banners/level-191.webp",192:"/flow/assets/banners/level-192.webp",193:"/flow/assets/banners/level-193.webp",194:"/flow/assets/banners/level-194.webp",195:"/flow/assets/banners/level-195.webp",196:"/flow/assets/banners/level-196.webp",197:"/flow/assets/banners/level-197.webp",198:"/flow/assets/banners/level-198.webp",199:"/flow/assets/banners/level-199.webp"};
-for(const [number,path] of Object.entries(NEXT_EVERCURRENT_BANNER_ART)){const cfg=LEVELS[Number(number)-1];if(cfg){cfg.bannerArt=path;cfg.art=""}}
-const NEXT_PRISMGLASS_BANNER_ART={200:"/flow/assets/banners/level-200.webp",201:"/flow/assets/banners/level-201.webp",202:"/flow/assets/banners/level-202.webp",203:"/flow/assets/banners/level-203.webp",204:"/flow/assets/banners/level-204.webp",205:"/flow/assets/banners/level-205.webp",206:"/flow/assets/banners/level-206.webp",207:"/flow/assets/banners/level-207.webp",208:"/flow/assets/banners/level-208.webp",209:"/flow/assets/banners/level-209.webp",210:"/flow/assets/banners/level-210.webp",211:"/flow/assets/banners/level-211.webp",212:"/flow/assets/banners/level-212.webp"};
-for(const [number,path] of Object.entries(NEXT_PRISMGLASS_BANNER_ART)){const cfg=LEVELS[Number(number)-1];if(cfg){cfg.bannerArt=path;cfg.art=""}}
-const NEXT_TIDEGLASS_BANNER_ART={213:"/flow/assets/banners/level-213.webp",214:"/flow/assets/banners/level-214.webp",215:"/flow/assets/banners/level-215.webp",216:"/flow/assets/banners/level-216.webp",217:"/flow/assets/banners/level-217.webp",218:"/flow/assets/banners/level-218.webp",219:"/flow/assets/banners/level-219.webp",220:"/flow/assets/banners/level-220.webp",221:"/flow/assets/banners/level-221.webp",222:"/flow/assets/banners/level-222.webp",223:"/flow/assets/banners/level-223.webp",224:"/flow/assets/banners/level-224.webp",225:"/flow/assets/banners/level-225.webp"};
-for(const [number,path] of Object.entries(NEXT_TIDEGLASS_BANNER_ART)){const cfg=LEVELS[Number(number)-1];if(cfg){cfg.bannerArt=path;cfg.art=""}}
-const NEXT_EVERCOLOR_BANNER_ART={226:"/flow/assets/banners/level-226.webp",227:"/flow/assets/banners/level-227.webp",228:"/flow/assets/banners/level-228.webp",229:"/flow/assets/banners/level-229.webp",230:"/flow/assets/banners/level-230.webp",231:"/flow/assets/banners/level-231.webp",232:"/flow/assets/banners/level-232.webp",233:"/flow/assets/banners/level-233.webp",234:"/flow/assets/banners/level-234.webp",235:"/flow/assets/banners/level-235.webp",236:"/flow/assets/banners/level-236.webp",237:"/flow/assets/banners/level-237.webp",238:"/flow/assets/banners/level-238.webp"};
-for(const [number,path] of Object.entries(NEXT_EVERCOLOR_BANNER_ART)){const cfg=LEVELS[Number(number)-1];if(cfg){cfg.bannerArt=path;cfg.art=""}}
-const FINAL_CAMPAIGN_BANNER_ART={200:"/flow/assets/banners/level-200-glassspan.webp",201:"/flow/assets/banners/level-200.webp",202:"/flow/assets/banners/level-201.webp",203:"/flow/assets/banners/level-202.webp",204:"/flow/assets/banners/level-203.webp",205:"/flow/assets/banners/level-204.webp",206:"/flow/assets/banners/level-205.webp",207:"/flow/assets/banners/level-206.webp",208:"/flow/assets/banners/level-207.webp",209:"/flow/assets/banners/level-208.webp",210:"/flow/assets/banners/level-209.webp",211:"/flow/assets/banners/level-210.webp",212:"/flow/assets/banners/level-211.webp",213:"/flow/assets/banners/level-212.webp",214:"/flow/assets/banners/level-213.webp",215:"/flow/assets/banners/level-214.webp",216:"/flow/assets/banners/level-215.webp",217:"/flow/assets/banners/level-216.webp",218:"/flow/assets/banners/level-217.webp",219:"/flow/assets/banners/level-218.webp",220:"/flow/assets/banners/level-219.webp",221:"/flow/assets/banners/level-220.webp",222:"/flow/assets/banners/level-221.webp",223:"/flow/assets/banners/level-222.webp",224:"/flow/assets/banners/level-223.webp",225:"/flow/assets/banners/level-224.webp",226:"/flow/assets/banners/level-225.webp",227:"/flow/assets/banners/level-226.webp",228:"/flow/assets/banners/level-227.webp",229:"/flow/assets/banners/level-228.webp",230:"/flow/assets/banners/level-229.webp",231:"/flow/assets/banners/level-230.webp",232:"/flow/assets/banners/level-231.webp",233:"/flow/assets/banners/level-232.webp",234:"/flow/assets/banners/level-233.webp",235:"/flow/assets/banners/level-234.webp",236:"/flow/assets/banners/level-235.webp",237:"/flow/assets/banners/level-236.webp",238:"/flow/assets/banners/level-237.webp",239:"/flow/assets/banners/level-238.webp",240:"/flow/assets/banners/level-240.webp",241:"/flow/assets/banners/level-241.webp",242:"/flow/assets/banners/level-242.webp",243:"/flow/assets/banners/level-243.webp",244:"/flow/assets/banners/level-244.webp",245:"/flow/assets/banners/level-245.webp",246:"/flow/assets/banners/level-246.webp",247:"/flow/assets/banners/level-247.webp",248:"/flow/assets/banners/level-248.webp",249:"/flow/assets/banners/level-249.webp",250:"/flow/assets/banners/level-250.webp"};
-for(const [number,path] of Object.entries(FINAL_CAMPAIGN_BANNER_ART)){const cfg=LEVELS[Number(number)-1];if(cfg){cfg.bannerArt=path;cfg.art=""}}
+
+
 // Levels 251–500: 7x7 boards (251–375, 75 s), then 7 wide x 8 tall (376–500, 90 s).
 // Generated by qa/analysis/flow_500_gen.js; each chapter climbs and the next restarts a little higher.
 const FLOW_500_CHAPTERS=[{"name":"Lanternwick Heights","titles":["The Lamplighter’s Climb","Valves on the Ridge","A Quiet Ledge","The Wick and the Well","Switchback Lanterns","The Seven-Turn Stair","A Gentle Rest Stop","Glow Along the Gutter","The Lantern Keeper’s Route","Arrows in the Dark","Evening Lamps","The Highest Wick"]},{"name":"Willowfork Delta","titles":["Where the River Forks","Two Pools, One Spring","Willow Shade","The Reed Splitter","Left Bank, Right Bank","The Heron’s Choice","A Lazy Branch","Forked Creek","The Twin Lily Ponds","Roots and Runnels","Drifting Leaves","The Great Fork","Every Branch Home"]},{"name":"Opal Tide Basin","titles":["Azure Meets Rose","The Two-Tone Tide","Shell Pools","Crossing Currents","The Opal Bridge","Rose Lane, Blue Lane","Sandbar Stroll","Tidepool Twins","Under and Over","The Pearl Crossing","Low Tide","The Opal Heart"]},{"name":"Millrace Hollow","titles":["The First Millgate","Sluice by the Wheel","Flour Dust","The Miller’s Locks","Two Gates Upstream","The Turning Stone","Hollow Breeze","Gates on Both Branches","The Waterwheel Run","The Millpond Weir","Lunch at the Mill","Three Gates Deep","The Grand Millrace"]},{"name":"Drizzlestone Gorge","titles":["Drip, Drip, Drop","The Leaky Ledge","Mossy Steps","Seal the Gorge","Rainstone Run","The Patchwork Pipe","Dry Shelter","Echoes and Leaks","The Split Seep","Plugging the Falls","Clear Skies","The Gorge Repaired"]},{"name":"Coralgate Harbor","titles":["Harbor Colors","The Coral Lock","Calm Moorings","Rose at the Gate","Seal the Seawall","The Lighthouse Crossing","Gull’s Rest","Two Fleets Home","Locks and Leaks","The Harbor Master’s Puzzle","Sunset Pier","The Coral Crown","Every Ship in Port"]},{"name":"Sunprism Terraces","titles":["Sunlight in the Stream","The Rose Terrace","A Warm Step","Valve and Prism","The Glass Garden Gate","Rainbow Steps","A Shady Bench","The Prism Stair","Leak Below the Lens","The Terrace Fountains","Golden Hour","The Sunprism Summit"]},{"name":"Brasswheel Waterworks","titles":["The Pump House","Brass and Branches","Oil the Wheels","The Pressure Gauge","Twin Turbines","The Boiler Bypass","Tea Break","Gears and Gates","The Steam Valve Maze","The Foreman’s Test","A Quiet Shift","The Great Brasswheel","Full Pressure"]},{"name":"Twinlight Lagoon","titles":["Two Lights, Two Prisms","The Swapping Tide","Lagoon Lullaby","The Twinlight Bridge","Rose Becomes Blue","The Glimmering Cross","Moonlit Shallows","Prisms in the Reeds","The Lagoon Locks","Mirror and Glass","Starlit Calm","The Twinlight Crown"]},{"name":"Meridian Springs","titles":["All Roads Meet","The Meridian Fork","A Spring Picnic","Colors at Noon","The Sundial Sluices","Leaks at the Meridian","Shade at Noon","The Equinox Bridge","Every Mechanism","The Meridian Prism","A Breath of Spring","The Twin Meridians","Heart of the Springs"]},{"name":"Highcascade Ridge","titles":["Cascade Climb","Valves Above the Clouds","Ridge Rest","The Long Cascade","Mountain Arrows","The Eagle’s Path","Alpine Pause","The Nine-Bend Falls","Thin Air Channel","The Summit Switchbacks","Snow Shelter","The Highcascade"]},{"name":"Fernbranch Valley","titles":["Fern Forks","The Valley Splitter","Fiddlehead Rest","Three Ways Down","The Mossy Fork","Branching Brooks","Dewdrop Glade","The Fernbranch Run","Twin Valley Pools","The Long Divide","Sleepy Hollow Ferns","The Great Fernfork","Every Valley Watered"]},{"name":"Glimmerreef Shoals","titles":["Glimmer and Glow","The Shoal Crossing","Quiet Reef","Two Currents Deep","The Reef Bridge","Blue Below, Rose Above","Sea Turtle Nap","The Glimmer Lanes","Over the Coral Arch","The Shoals at Dusk","Gentle Swell","The Glimmerreef Heart"]},{"name":"Ironlock Canal","titles":["The Iron Lock","Canal Gates","Towpath Stroll","The Lockkeeper’s Day","Barges and Branches","Four Locks Down","Canal-Side Tea","The Swing Bridge Sluice","Iron and Water","The Flight of Locks","Still Water","The Grand Canal","Ironlock Unlocked"]},{"name":"Mistveil Caverns","titles":["Into the Mist","Drips in the Dark","Glowworm Grotto","The Hidden Seep","The Misty Fork","Stalactite Leaks","Cave Pool Rest","Echoing Channels","The Underground River","Seal the Veil","Crystal Quiet","Out of the Mist"]},{"name":"Rosewater Quays","titles":["Rose on the Quay","Blue Boats, Pink Sails","Dockside Calm","The Quay Bridge","Locked Moorings","The Rosewater Crossing","Harbor Lanterns","Leaks Along the Pier","Two Tides Meet","The Quaymaster’s Ledger","Evening Gulls","The Rosewater Crown","All Hands Ashore"]},{"name":"Rainbowfall Steppes","titles":["Where Rainbows Fall","The Rose Steppe","Grassland Breeze","Prism and Valve","Rainbow Gate","The Seven-Color Stair","Wildflower Rest","The Long Prism Run","Gates of Color","The Steppe Fountains","Rainbow’s End","The Rainbowfall"]},{"name":"Gearspring Citadel","titles":["Citadel Gates","Gears and Gushes","Courtyard Rest","The Tower Splitter","The Clockwork Seal","The Watchtower Run","Bell Tower Pause","Springs Under the Keep","The Armory Aqueduct","The King’s Waterworks","A Quiet Rampart","The Gearspring Heart","The Citadel Fountains"]},{"name":"Aurora Prism Isles","titles":["Aurora Shores","Two Prisms, One Night","Island Hammock","The Northern Bridge","Green Sky, Blue Sea","The Shimmering Swap","Driftwood Rest","Prisms Across the Strait","The Aurora Locks","Starlight and Glass","Polar Calm","The Aurora Crown"]},{"name":"The Wellspring Summit","titles":["The Last Ascent","Every River Joins","Summit Picnic","The Wellspring Fork","Colors of the Peak","Gates Above the Clouds","Final Rest","The Grand Crossing","Every Leak Sealed","The Wellspring Prism","One Last Breath","The Summit Waterworks","The Wellspring"]}];
@@ -614,260 +586,6 @@ const FLOW_500_LEVELS=[
 {"c":19,"f":"cross","r":[[48,55,54,47,40,39,46,45,44,43,36,29,28],[1,8,15,22,23,30,37,36,35,42,49,50,51]],"b":[36],"v":[30,44,42],"g":[50,47],"l":[8,45],"d":[[31,"elbow",3],[18,"elbow",1],[52,"straight",2],[32,"straight",2],[2,"elbow",3],[6,"elbow",2],[11,"straight",2],[25,"elbow",3],[13,"straight",0],[9,"straight",3]]},
 {"c":19,"f":"prism","r":[[4,3,2,1,8,7,14,21,22,29,28,35,36,37,44,51,52,45,38,31,32,33,26]],"p":[44],"v":[2,14,3],"g":[38,45],"l":[36,32],"d":[[47,"elbow",1],[16,"elbow",2],[49,"elbow",0],[39,"elbow",2],[50,"straight",3],[54,"elbow",2],[6,"straight",3],[43,"elbow",1],[9,"elbow",1],[5,"straight",0],[15,"straight",1],[24,"elbow",0],[53,"elbow",0],[27,"elbow",2],[12,"elbow",0]]}
 ];
-// Painted banners for 251–500 go here as level number: path, e.g. 251:"/flow/assets/banners/level-251.webp".
-// Until a level has one, it shows its chapter's drawn scene.
-const FLOW_500_BANNERS={
- 251:"/flow/assets/banners/level-251.webp",
- 252:"/flow/assets/banners/level-252.webp",
- 253:"/flow/assets/banners/level-253.webp",
- 254:"/flow/assets/banners/level-254.webp",
- 255:"/flow/assets/banners/level-255.webp",
- 256:"/flow/assets/banners/level-256.webp",
- 257:"/flow/assets/banners/level-257.webp",
- 258:"/flow/assets/banners/level-258.webp",
- 259:"/flow/assets/banners/level-259.webp",
- 260:"/flow/assets/banners/level-260.webp",
- 261:"/flow/assets/banners/level-261.webp",
- 262:"/flow/assets/banners/level-262.webp",
- 263:"/flow/assets/banners/level-263.webp",
- 264:"/flow/assets/banners/level-264.webp",
- 265:"/flow/assets/banners/level-265.webp",
- 266:"/flow/assets/banners/level-266.webp",
- 267:"/flow/assets/banners/level-267.webp",
- 268:"/flow/assets/banners/level-268.webp",
- 269:"/flow/assets/banners/level-269.webp",
- 270:"/flow/assets/banners/level-270.webp",
- 271:"/flow/assets/banners/level-271.webp",
- 272:"/flow/assets/banners/level-272.webp",
- 273:"/flow/assets/banners/level-273.webp",
- 274:"/flow/assets/banners/level-274.webp",
- 275:"/flow/assets/banners/level-275.webp",
- 276:"/flow/assets/banners/level-276.webp",
- 277:"/flow/assets/banners/level-277.webp",
- 278:"/flow/assets/banners/level-278.webp",
- 279:"/flow/assets/banners/level-279.webp",
- 280:"/flow/assets/banners/level-280.webp",
- 281:"/flow/assets/banners/level-281.webp",
- 282:"/flow/assets/banners/level-282.webp",
- 283:"/flow/assets/banners/level-283.webp",
- 284:"/flow/assets/banners/level-284.webp",
- 285:"/flow/assets/banners/level-285.webp",
- 286:"/flow/assets/banners/level-286.webp",
- 287:"/flow/assets/banners/level-287.webp",
- 288:"/flow/assets/banners/level-288.webp",
- 289:"/flow/assets/banners/level-289.webp",
- 290:"/flow/assets/banners/level-290.webp",
- 291:"/flow/assets/banners/level-291.webp",
- 292:"/flow/assets/banners/level-292.webp",
- 293:"/flow/assets/banners/level-293.webp",
- 294:"/flow/assets/banners/level-294.webp",
- 295:"/flow/assets/banners/level-295.webp",
- 296:"/flow/assets/banners/level-296.webp",
- 297:"/flow/assets/banners/level-297.webp",
- 298:"/flow/assets/banners/level-298.webp",
- 299:"/flow/assets/banners/level-299.webp",
- 300:"/flow/assets/banners/level-300.webp",
- 301:"/flow/assets/banners/level-301.webp",
- 302:"/flow/assets/banners/level-302.webp",
- 303:"/flow/assets/banners/level-303.webp",
- 304:"/flow/assets/banners/level-304.webp",
- 305:"/flow/assets/banners/level-305.webp",
- 306:"/flow/assets/banners/level-306.webp",
- 307:"/flow/assets/banners/level-307.webp",
- 308:"/flow/assets/banners/level-308.webp",
- 309:"/flow/assets/banners/level-309.webp",
- 310:"/flow/assets/banners/level-310.webp",
- 311:"/flow/assets/banners/level-311.webp",
- 312:"/flow/assets/banners/level-312.webp",
- 313:"/flow/assets/banners/level-313.webp",
- 314:"/flow/assets/banners/level-314.webp",
- 315:"/flow/assets/banners/level-315.webp",
- 316:"/flow/assets/banners/level-316.webp",
- 317:"/flow/assets/banners/level-317.webp",
- 318:"/flow/assets/banners/level-318.webp",
- 319:"/flow/assets/banners/level-319.webp",
- 320:"/flow/assets/banners/level-320.webp",
- 321:"/flow/assets/banners/level-321.webp",
- 322:"/flow/assets/banners/level-322.webp",
- 323:"/flow/assets/banners/level-323.webp",
- 324:"/flow/assets/banners/level-324.webp",
- 325:"/flow/assets/banners/level-325.webp",
- 326:"/flow/assets/banners/level-326.webp",
- 327:"/flow/assets/banners/level-327.webp",
- 328:"/flow/assets/banners/level-328.webp",
- 329:"/flow/assets/banners/level-329.webp",
- 330:"/flow/assets/banners/level-330.webp",
- 331:"/flow/assets/banners/level-331.webp",
- 332:"/flow/assets/banners/level-332.webp",
- 333:"/flow/assets/banners/level-333.webp",
- 334:"/flow/assets/banners/level-334.webp",
- 335:"/flow/assets/banners/level-335.webp",
- 336:"/flow/assets/banners/level-336.webp",
- 337:"/flow/assets/banners/level-337.webp",
- 338:"/flow/assets/banners/level-338.webp",
- 339:"/flow/assets/banners/level-339.webp",
- 340:"/flow/assets/banners/level-340.webp",
- 341:"/flow/assets/banners/level-341.webp",
- 342:"/flow/assets/banners/level-342.webp",
- 343:"/flow/assets/banners/level-343.webp",
- 344:"/flow/assets/banners/level-344.webp",
- 345:"/flow/assets/banners/level-345.webp",
- 346:"/flow/assets/banners/level-346.webp",
- 347:"/flow/assets/banners/level-347.webp",
- 348:"/flow/assets/banners/level-348.webp",
- 349:"/flow/assets/banners/level-349.webp",
- 350:"/flow/assets/banners/level-350.webp",
- 351:"/flow/assets/banners/level-351.webp",
- 352:"/flow/assets/banners/level-352.webp",
- 353:"/flow/assets/banners/level-353.webp",
- 354:"/flow/assets/banners/level-354.webp",
- 355:"/flow/assets/banners/level-355.webp",
- 356:"/flow/assets/banners/level-356.webp",
- 357:"/flow/assets/banners/level-357.webp",
- 358:"/flow/assets/banners/level-358.webp",
- 359:"/flow/assets/banners/level-359.webp",
- 360:"/flow/assets/banners/level-360.webp",
- 361:"/flow/assets/banners/level-361.webp",
- 362:"/flow/assets/banners/level-362.webp",
- 363:"/flow/assets/banners/level-363.webp",
- 364:"/flow/assets/banners/level-364.webp",
- 365:"/flow/assets/banners/level-365.webp",
- 366:"/flow/assets/banners/level-366.webp",
- 367:"/flow/assets/banners/level-367.webp",
- 368:"/flow/assets/banners/level-368.webp",
- 369:"/flow/assets/banners/level-369.webp",
- 370:"/flow/assets/banners/level-370.webp",
- 371:"/flow/assets/banners/level-371.webp",
- 372:"/flow/assets/banners/level-372.webp",
- 373:"/flow/assets/banners/level-373.webp",
- 374:"/flow/assets/banners/level-374.webp",
- 375:"/flow/assets/banners/level-375.webp",
- 376:"/flow/assets/banners/level-376.webp",
- 377:"/flow/assets/banners/level-377.webp",
- 378:"/flow/assets/banners/level-378.webp",
- 379:"/flow/assets/banners/level-379.webp",
- 380:"/flow/assets/banners/level-380.webp",
- 381:"/flow/assets/banners/level-381.webp",
- 382:"/flow/assets/banners/level-382.webp",
- 383:"/flow/assets/banners/level-383.webp",
- 384:"/flow/assets/banners/level-384.webp",
- 385:"/flow/assets/banners/level-385.webp",
- 386:"/flow/assets/banners/level-386.webp",
- 387:"/flow/assets/banners/level-387.webp",
- 388:"/flow/assets/banners/level-388.webp",
- 389:"/flow/assets/banners/level-389.webp",
- 390:"/flow/assets/banners/level-390.webp",
- 391:"/flow/assets/banners/level-391.webp",
- 392:"/flow/assets/banners/level-392.webp",
- 393:"/flow/assets/banners/level-393.webp",
- 394:"/flow/assets/banners/level-394.webp",
- 395:"/flow/assets/banners/level-395.webp",
- 396:"/flow/assets/banners/level-396.webp",
- 397:"/flow/assets/banners/level-397.webp",
- 398:"/flow/assets/banners/level-398.webp",
- 399:"/flow/assets/banners/level-399.webp",
- 400:"/flow/assets/banners/level-400.webp",
- 401:"/flow/assets/banners/level-401.webp",
- 402:"/flow/assets/banners/level-402.webp",
- 403:"/flow/assets/banners/level-403.webp",
- 404:"/flow/assets/banners/level-404.webp",
- 405:"/flow/assets/banners/level-405.webp",
- 406:"/flow/assets/banners/level-406.webp",
- 407:"/flow/assets/banners/level-407.webp",
- 408:"/flow/assets/banners/level-408.webp",
- 409:"/flow/assets/banners/level-409.webp",
- 410:"/flow/assets/banners/level-410.webp",
- 411:"/flow/assets/banners/level-411.webp",
- 412:"/flow/assets/banners/level-412.webp",
- 413:"/flow/assets/banners/level-413.webp",
- 414:"/flow/assets/banners/level-414.webp",
- 415:"/flow/assets/banners/level-415.webp",
- 416:"/flow/assets/banners/level-416.webp",
- 417:"/flow/assets/banners/level-417.webp",
- 418:"/flow/assets/banners/level-418.webp",
- 419:"/flow/assets/banners/level-419.webp",
- 420:"/flow/assets/banners/level-420.webp",
- 421:"/flow/assets/banners/level-421.webp",
- 422:"/flow/assets/banners/level-422.webp",
- 423:"/flow/assets/banners/level-423.webp",
- 424:"/flow/assets/banners/level-424.webp",
- 425:"/flow/assets/banners/level-425.webp",
- 426:"/flow/assets/banners/level-426.webp",
- 427:"/flow/assets/banners/level-427.webp",
- 428:"/flow/assets/banners/level-428.webp",
- 429:"/flow/assets/banners/level-429.webp",
- 430:"/flow/assets/banners/level-430.webp",
- 431:"/flow/assets/banners/level-431.webp",
- 432:"/flow/assets/banners/level-432.webp",
- 433:"/flow/assets/banners/level-433.webp",
- 434:"/flow/assets/banners/level-434.webp",
- 435:"/flow/assets/banners/level-435.webp",
- 436:"/flow/assets/banners/level-436.webp",
- 437:"/flow/assets/banners/level-437.webp",
- 438:"/flow/assets/banners/level-438.webp",
- 439:"/flow/assets/banners/level-439.webp",
- 440:"/flow/assets/banners/level-440.webp",
- 441:"/flow/assets/banners/level-441.webp",
- 442:"/flow/assets/banners/level-442.webp",
- 443:"/flow/assets/banners/level-443.webp",
- 444:"/flow/assets/banners/level-444.webp",
- 445:"/flow/assets/banners/level-445.webp",
- 446:"/flow/assets/banners/level-446.webp",
- 447:"/flow/assets/banners/level-447.webp",
- 448:"/flow/assets/banners/level-448.webp",
- 449:"/flow/assets/banners/level-449.webp",
- 450:"/flow/assets/banners/level-450.webp",
- 451:"/flow/assets/banners/level-451.webp",
- 452:"/flow/assets/banners/level-452.webp",
- 453:"/flow/assets/banners/level-453.webp",
- 454:"/flow/assets/banners/level-454.webp",
- 455:"/flow/assets/banners/level-455.webp",
- 456:"/flow/assets/banners/level-456.webp",
- 457:"/flow/assets/banners/level-457.webp",
- 458:"/flow/assets/banners/level-458.webp",
- 459:"/flow/assets/banners/level-459.webp",
- 460:"/flow/assets/banners/level-460.webp",
- 461:"/flow/assets/banners/level-461.webp",
- 462:"/flow/assets/banners/level-462.webp",
- 463:"/flow/assets/banners/level-463.webp",
- 464:"/flow/assets/banners/level-464.webp",
- 465:"/flow/assets/banners/level-465.webp",
- 466:"/flow/assets/banners/level-466.webp",
- 467:"/flow/assets/banners/level-467.webp",
- 468:"/flow/assets/banners/level-468.webp",
- 469:"/flow/assets/banners/level-469.webp",
- 470:"/flow/assets/banners/level-470.webp",
- 471:"/flow/assets/banners/level-471.webp",
- 472:"/flow/assets/banners/level-472.webp",
- 473:"/flow/assets/banners/level-473.webp",
- 474:"/flow/assets/banners/level-474.webp",
- 475:"/flow/assets/banners/level-475.webp",
- 476:"/flow/assets/banners/level-476.webp",
- 477:"/flow/assets/banners/level-477.webp",
- 478:"/flow/assets/banners/level-478.webp",
- 479:"/flow/assets/banners/level-479.webp",
- 480:"/flow/assets/banners/level-480.webp",
- 481:"/flow/assets/banners/level-481.webp",
- 482:"/flow/assets/banners/level-482.webp",
- 483:"/flow/assets/banners/level-483.webp",
- 484:"/flow/assets/banners/level-484.webp",
- 485:"/flow/assets/banners/level-485.webp",
- 486:"/flow/assets/banners/level-486.webp",
- 487:"/flow/assets/banners/level-487.webp",
- 488:"/flow/assets/banners/level-488.webp",
- 489:"/flow/assets/banners/level-489.webp",
- 490:"/flow/assets/banners/level-490.webp",
- 491:"/flow/assets/banners/level-491.webp",
- 492:"/flow/assets/banners/level-492.webp",
- 493:"/flow/assets/banners/level-493.webp",
- 494:"/flow/assets/banners/level-494.webp",
- 495:"/flow/assets/banners/level-495.webp",
- 496:"/flow/assets/banners/level-496.webp",
- 497:"/flow/assets/banners/level-497.webp",
- 498:"/flow/assets/banners/level-498.webp",
- 499:"/flow/assets/banners/level-499.webp",
- 500:"/flow/assets/banners/level-500.webp"
-};
 function buildFlow500Levels(){
  const recipes=["valves","branches","colors","gates","leaks","colorlocks","prisms","waterworks","twinprisms","grand"],hues=["azure","rose"],swap={azure:"rose",rose:"azure"},within={};
  return FLOW_500_LEVELS.map((d,i)=>{
@@ -882,7 +600,6 @@ function buildFlow500Levels(){
  })
 }
 LEVELS.push(...buildFlow500Levels());
-for(const [number,path] of Object.entries(FLOW_500_BANNERS)){const cfg=LEVELS[Number(number)-1];if(cfg){cfg.bannerArt=path;cfg.art=""}}
 let levelIndex=0,unlockedLevel=0,tiles={},sources=[],goalColors={},prisms=[];
 function buildPuzzle(index){
  const cfg=LEVELS[index],solution={},routes=cfg.routes||[cfg.path],transitions=new Map();
@@ -933,9 +650,13 @@ wideHeroQuery.addEventListener?.("change",fitHeroScene);
 function fitBoard(){const grid=document.getElementById("pipe-grid"),wrap=grid?.closest(".board-wrap");if(!grid||!wrap)return;const cs=getComputedStyle(wrap),w=wrap.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),h=wrap.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom),gap=parseFloat(getComputedStyle(grid).columnGap)||0,tile=Math.floor(Math.min((w-gap*(cols-1))/cols,(h-gap*(rows-1))/rows));if(!(tile>0))return;const width=(tile*cols+gap*(cols-1))+"px",height=(tile*rows+gap*(rows-1))+"px";if(grid.style.width!==width||grid.style.height!==height){grid.style.width=width;grid.style.height=height;grid.style.margin="0 auto"}}
 if(window.ResizeObserver){const boardArea=document.getElementById("pipe-grid")?.closest(".board-wrap");if(boardArea)new ResizeObserver(()=>fitBoard()).observe(boardArea)}
 
+// The painted region backdrop (art batch 6, Dec 2026): one of ten, a new one every 50 levels, filling the screen behind
+// the board. The Daily Pack puzzle picks one by date so each day looks a little different.
+const FLOW_REGIONS=["gardens","harbor","marsh","mill","clouds","caverns","jungle","icefalls","canyon","crown"];
+function flowRegion(index){const n=daily?Math.floor(Date.now()/864e5)%10:Math.min(9,Math.floor(index/50));return String(n+1).padStart(2,"0")+"-"+FLOW_REGIONS[n]}
 function installLevel(){
  const cfg=LEVELS[levelIndex],hero=document.getElementById("hero-scene");rows=cfg.rows||5;cols=cfg.cols||5;start=cfg.start??10;goals=cfg.goals||[cfg.goal??14];sourcePorts=cfg.sourcePorts||["E"];goalPorts=cfg.goalPorts||Object.fromEntries(goals.map(cell=>[cell,"S"]));sources=cfg.sources?.length?cfg.sources:[{cell:start,port:sourcePorts[0],ports:sourcePorts,color:"aqua"}];goalColors=cfg.goalColors||{};prisms=cfg.prisms||[];const grid=document.getElementById("pipe-grid");grid.style.setProperty("--pipe-cols",cols);grid.style.setProperty("--pipe-rows",rows);grid.style.aspectRatio=cols+"/"+rows;const boardWrap=grid.closest(".board-wrap");if(boardWrap){boardWrap.style.aspectRatio=cols+"/"+rows;boardWrap.style.setProperty("--board-ar",cols/rows)}grid.style.width="";grid.style.height="";requestAnimationFrame(fitBoard);grid.setAttribute("aria-label",sources.length>1?"Pipe puzzle board; connect each colored source to its matching fountain without mixing":"Pipe puzzle board; "+(goals.length===1?"connect the source to the fountain":"connect the source to all "+goals.length+" fountains"));buildPuzzle(levelIndex);
- document.title="Great Flow Expedition · "+cfg.location;document.getElementById("location-title").textContent=cfg.location;document.querySelector(".flow-header").setAttribute("aria-label",cfg.location);
+ document.documentElement.dataset.flowRegion=flowRegion(levelIndex);document.title="Great Flow Expedition · "+cfg.location;document.getElementById("location-title").textContent=cfg.location;document.querySelector(".flow-header").setAttribute("aria-label",cfg.location);
  hero.setAttribute("aria-label","Illustrated "+cfg.location+" scene");document.getElementById("level-title").textContent=cfg.title;
  document.getElementById("level-current").textContent=String(daily?1:levelIndex+1).padStart(2,"0");document.getElementById("level-total").textContent=String(daily?1:LEVELS.length).padStart(2,"0");
  document.getElementById("level-counter").setAttribute("aria-label",daily?"Daily puzzle":"Level "+(levelIndex+1)+" of "+LEVELS.length);document.querySelector(".level-progress i").style.width=((levelIndex+1)/LEVELS.length*100)+"%";
@@ -1112,7 +833,7 @@ function sourceTileHtml(source){
   +outlets
   +'<g class="source-drop-float"><g class="source-drop-squish"><path d="'+SOURCE_DROP+'" class="source-drop-glass"/><g clip-path="url(#'+id+'-clip)"><g class="source-drop-level"><path class="source-drop-wave" d="M-60 38Q-50 33 -40 38T-20 38T0 38T20 38T40 38T60 38T80 38T100 38T120 38T140 38V96H-60Z" fill="url(#'+id+'-fill)"/></g><circle class="source-drop-bubble one" cx="43" cy="68" r="2"/><circle class="source-drop-bubble two" cx="57" cy="63" r="1.4"/><circle class="source-drop-bubble three" cx="50" cy="73" r="1.2"/></g>'
   +'<path class="source-drop-outline" d="'+SOURCE_DROP+'"/><path class="source-drop-glitter" d="'+SOURCE_DROP+'"/><path class="source-drop-shine" d="M36 52Q36 41 44 31"/></g></g>'
-  +'<path class="source-sparkle one" d="m84 18 2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path class="source-sparkle two" d="m17 20 1.5 3.5 3.5 1.5-3.5 1.5L17 30l-1.5-3.5L12 25l3.5-1.5z"/><circle class="source-sparkle three" cx="18" cy="80" r="1.8"/></svg></span></div>';
+  +'</svg><img class="source-paint" src="/flow/assets/toon/source-spring.webp" alt="" width="256" height="256" draggable="false"><svg class="source-art source-art-sparkles" viewBox="0 0 100 100" aria-hidden="true">'+'<path class="source-sparkle one" d="m84 18 2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path class="source-sparkle two" d="m17 20 1.5 3.5 3.5 1.5-3.5 1.5L17 30l-1.5-3.5L12 25l3.5-1.5z"/><circle class="source-sparkle three" cx="18" cy="80" r="1.8"/></svg></span></div>';
 }
 function svgFor(tile){
  // The crossing: the north-south lane runs underneath, the east-west lane rides over it on a raised deck. Both lanes use
@@ -1132,7 +853,7 @@ function tileMarkup(index){
   const color=goalColors[index]||"aqua",wobbleId="finish-wobble-"+index;
   const starPath="M62 24 69.05 40.29 86.73 41.97 73.41 53.71 77.28 71.03 62 62 46.72 71.03 50.59 53.71 37.27 41.97 54.95 40.29Z";
   const label=goalColors[index]?color+" star goal for matching "+color+" water":"Water star goal";
-  return `<div class="tile goal" role="img" aria-label="${label}" data-goal-port="${goalPorts[index]||"S"}" data-goal-color="${color}"><span class="endpoint goal"><svg class="finish-art" viewBox="0 0 100 100" aria-hidden="true"><defs><filter id="${wobbleId}" x="34" y="21" width="57" height="58" filterUnits="userSpaceOnUse"><feTurbulence type="turbulence" baseFrequency=".08 .12" numOctaves="1" seed="5" result="wave"/><feDisplacementMap in="SourceGraphic" in2="wave" scale="1.25" xChannelSelector="R" yChannelSelector="G"/></filter></defs><path class="finish-inlet-shadow" d="M-5 50H39"/><path class="finish-inlet-water" d="M-5 50H39"/><g class="finish-star-float"><g class="finish-star-spin"><path class="finish-wavy-outline" d="${starPath}" filter="url(#${wobbleId})"/><path class="finish-outline-glitter" d="${starPath}" filter="url(#${wobbleId})"/><path class="finish-star" d="${starPath}"/></g></g><path class="finish-sparkle one" d="m88 25 2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path class="finish-sparkle two" d="m49 18 1.5 3.5 3.5 1.5-3.5 1.5L49 28l-1.5-3.5L44 23l3.5-1.5z"/><circle class="finish-sparkle" cx="88" cy="73" r="1.8"/></svg></span></div>`
+  return `<div class="tile goal" role="img" aria-label="${label}" data-goal-port="${goalPorts[index]||"S"}" data-goal-color="${color}"><span class="endpoint goal"><svg class="finish-art" viewBox="0 0 100 100" aria-hidden="true"><defs><filter id="${wobbleId}" x="34" y="21" width="57" height="58" filterUnits="userSpaceOnUse"><feTurbulence type="turbulence" baseFrequency=".08 .12" numOctaves="1" seed="5" result="wave"/><feDisplacementMap in="SourceGraphic" in2="wave" scale="1.25" xChannelSelector="R" yChannelSelector="G"/></filter></defs><path class="finish-inlet-shadow" d="M-5 50H39"/><path class="finish-inlet-water" d="M-5 50H39"/><g class="finish-star-float"><g class="finish-star-spin"><path class="finish-wavy-outline" d="${starPath}" filter="url(#${wobbleId})"/><path class="finish-outline-glitter" d="${starPath}" filter="url(#${wobbleId})"/><path class="finish-star" d="${starPath}"/></g></g></svg><img class="goal-paint goal-bud" src="/flow/assets/toon/goal-bud.webp" alt="" width="256" height="256" draggable="false"><img class="goal-paint goal-bloom" src="/flow/assets/toon/goal-bloom.webp" alt="" width="256" height="256" draggable="false"><svg class="finish-art finish-art-sparkles" viewBox="0 0 100 100" aria-hidden="true"><path class="finish-sparkle one" d="m88 25 2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path class="finish-sparkle two" d="m49 18 1.5 3.5 3.5 1.5-3.5 1.5L49 28l-1.5-3.5L44 23l3.5-1.5z"/><circle class="finish-sparkle" cx="88" cy="73" r="1.8"/></svg></span></div>`
  }
  if(!tiles[index])return '<div class="tile empty" aria-hidden="true"></div>';
  const tile=tiles[index];

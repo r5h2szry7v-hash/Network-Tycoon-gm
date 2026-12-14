@@ -1967,3 +1967,20 @@ test("Great Flow: winning water bounces each pipe and the goal gushes", async ()
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+// Great Flow art batch 6 (Gary, Dec 2026): a painted region backdrop every 50 levels in place of the 500 level banners,
+// painted ground on empty squares, a stone spring start, a flower-pot goal that blooms, and painted helper icons.
+test("Great Flow: each 50 levels has its own painted region, and the old banners are gone", async () => {
+  for (const [level, region] of [[1, "01-gardens"], [120, "03-marsh"], [500, "10-crown"]]) {
+    const {context, page, errors} = await openFlowLevel(level - 1);
+    try {
+      const seen = await page.evaluate(() => ({region: document.documentElement.dataset.flowRegion, backdrop: getComputedStyle(document.getElementById("flow-app"), "::before").backgroundImage,
+        spring: !!document.querySelector("#pipe-grid .tile.source img.source-paint"), bud: !!document.querySelector("#pipe-grid .tile.goal img.goal-bud"), helpers: document.querySelectorAll(".board-actions img.helper-paint").length,
+        banner: performance.getEntriesByType("resource").some(e => e.name.includes("/banners/"))}));
+      assert.equal(seen.region, region);
+      assert.match(seen.backdrop, new RegExp("region-" + region + "\\.webp"));
+      assert.deepEqual({spring: seen.spring, bud: seen.bud, helpers: seen.helpers, banner: seen.banner}, {spring: true, bud: true, helpers: 4, banner: false});
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
+});
