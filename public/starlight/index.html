@@ -187,8 +187,8 @@ html.pref-reduced-motion:not(.motion-override) .board.twist-spin .trace-svg,html
 /* Phase 5 new look (design/art/toon-style-guide.md), kept calm for a relaxing night game: bubbly titles, glassy buttons with a soft lip that press.
    Also: the candy class on Next shape overrode its display:none, so the button showed on the board before a shape was done. */
 #nextBtn:not(.show){display:none!important}
-#nextBtn.nt-candy.show{position:absolute;left:50%;bottom:20px;z-index:5;transform:translateX(-50%);white-space:nowrap}
-#nextBtn.nt-candy.show:active{transform:translate(-50%,3px)}
+#nextBtn.nt-candy.show{position:absolute;left:0;right:0;margin:0 auto;width:max-content;bottom:20px;z-index:5;transform:none;white-space:nowrap}
+#nextBtn.nt-candy.show:active{transform:translateY(3px)}
 .headline,#landingTitle,#completionTitle{font-family:'Lilita One',Outfit,system-ui,sans-serif!important;font-weight:400!important;letter-spacing:.01em}
 .restart-btn,.settings-btn{border:2px solid #ffffff26!important;box-shadow:inset 0 1px 0 #ffffff2e,inset 0 -4px 0 #00000059,0 3px 0 #00000066;transition:transform .08s,box-shadow .08s}
 .restart-btn:active,.settings-btn:active{transform:translateY(2px);box-shadow:inset 0 1px 0 #ffffff2e,inset 0 -2px 0 #00000059,0 1px 0 #00000066}

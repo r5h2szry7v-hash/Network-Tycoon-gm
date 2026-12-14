@@ -1565,6 +1565,18 @@ test("Starlight: Next shape stays hidden until the shape is traced", async () =>
   } finally { await context.close(); }
 });
 
+// Starlight: pressing Next shape once jumped it sideways (the press squash replaced its centring transform), so on a
+// phone the finger lifted off beside it and the tap was lost. The button stays put while it squashes.
+test("Starlight: Next shape stays under the finger while it is pressed", async () => {
+  const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1"}, {isMobile: true, hasTouch: true});
+  try {
+    const moved = await page.evaluate(async () => { const b = document.getElementById("nextBtn"); b.classList.add("show"); const mid = () => { const r = b.getBoundingClientRect(); return r.left + r.width / 2; }, x0 = mid(); b.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true, clientX: x0, clientY: 10})); let most = 0; for (let i = 0; i < 6; i++) { await new Promise(r => setTimeout(r, 40)); most = Math.max(most, Math.abs(mid() - x0)); } return {most, x0, vw: innerWidth}; });
+    assert.ok(moved.most < 3, `Next shape moved ${moved.most}px while pressed`);
+    assert.ok(Math.abs(moved.x0 - moved.vw / 2) < 30, "Next shape is centred on the board");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Match Garden: a tapped card must turn face up. A hover lift once overrode the flip, and on phones the tapped card
 // keeps :hover, so it stayed face down and the game felt frozen.
 test("Match Garden: a tapped card turns face up on a phone", async () => {
