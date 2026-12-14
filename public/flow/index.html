@@ -945,6 +945,16 @@ html.dark-mode #cookie-wallet{border-color:#000!important}
 @media(min-width:375px){.board-actions .helper-actions .hint-tile{width:38px;height:38px;min-width:38px;font-size:1.08rem}}
 /* Garden shop in the home look: bubbly title (no focus box on the heading the dialog focuses), candy cards and buttons,
    and chunky outlined pipe previews that match the board. */
+/* Water juice: a squash when a pipe turns, a bounce as the winning water reaches each tile, and a fountain gush on the goal. */
+#pipe-grid .tile.turn-squash{animation:flow-squash .22s ease-out}
+#pipe-grid .tile.water-pop{animation:flow-pop .42s cubic-bezier(.3,1.6,.5,1)}
+#pipe-grid .tile.goal-gush{animation:flow-pop .6s cubic-bezier(.3,1.6,.5,1);overflow:visible;z-index:3}
+#pipe-grid .tile.goal-gush:before{content:"";position:absolute;left:50%;bottom:45%;width:34%;height:0;transform:translateX(-50%);border-radius:40% 40% 8px 8px;background:linear-gradient(180deg,#fff,#8ff6ff 30%,#2fd3f0);box-shadow:0 0 14px #7ff6ff;animation:flow-gush 1.1s ease-out forwards;pointer-events:none}
+@keyframes flow-squash{0%{transform:scale(1)}40%{transform:scale(.9,.94)}100%{transform:scale(1)}}
+@keyframes flow-pop{0%{transform:scale(1);filter:brightness(1)}35%{transform:scale(1.12);filter:brightness(1.25)}100%{transform:scale(1);filter:brightness(1)}}
+@keyframes flow-gush{0%{height:0;opacity:1}35%{height:150%;opacity:1}100%{height:110%;opacity:0}}
+html[data-portfolio-motion=reduce] #pipe-grid .tile.turn-squash,html[data-portfolio-motion=reduce] #pipe-grid .tile.water-pop,html[data-portfolio-motion=reduce] #pipe-grid .tile.goal-gush{animation:none}
+html[data-portfolio-motion=reduce] #pipe-grid .tile.goal-gush:before{display:none}
 #cookie-shop-title:focus{outline:none}
 #cookie-shop-title{font-family:'Lilita One',Outfit,system-ui,sans-serif;font-weight:400;letter-spacing:.02em;color:#1f4f6e;text-shadow:0 2px 0 #fff}
 #cookie-shop-modal .cookie-shop-section{font-family:'Lilita One',Outfit,system-ui,sans-serif;font-weight:400;letter-spacing:.02em;color:#2b6b5f}

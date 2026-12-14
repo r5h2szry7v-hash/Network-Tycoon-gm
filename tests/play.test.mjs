@@ -1955,3 +1955,15 @@ test("Great Flow: chunky toy pipes, a Shop button and a clean Garden shop headin
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+// Great Flow juice (Dec 2026): when the winning water runs, each pipe it reaches bounces and the goal gushes up.
+test("Great Flow: winning water bounces each pipe and the goal gushes", async () => {
+  const {context, page, errors} = await openFlowLevel(0);
+  try {
+    for (const [cell, turns] of [[11, 1], [12, 2], [23, 1], [24, 3]]) for (let i = 0; i < turns; i++) { await page.evaluate(c => document.querySelector(`.pipe[data-index="${c}"]`).click(), cell); await page.waitForTimeout(350); }
+    await page.evaluate(() => document.getElementById("test-button").click());
+    await page.waitForFunction(() => document.querySelector("#pipe-grid .tile.goal.goal-gush"), null, {timeout: 6000});
+    assert.ok(await page.evaluate(() => document.querySelectorAll("#pipe-grid .tile.pipe.water-pop").length >= 5), "the pipes on the path bounced");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
