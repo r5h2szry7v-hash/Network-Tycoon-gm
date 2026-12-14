@@ -1,4 +1,4 @@
-// Treats: the one reward every game pays out (design/portfolio-engagement-roadmap.md, Phase 3).
+// Treats (shown to players as biscuits since Dec 2026): the one reward every game pays out, and the one currency (design/portfolio-engagement-roadmap.md, Phase 3).
 // Each game keeps its own coins; Treats sit on top and are what Mack and Pooch's closet (public/closet.js) spends.
 // analytics.js announces wins as a window "nt:progress" event (even with analytics off); this module turns them into
 // Treats, saves the wallet in localStorage "nt-treats" and announces each payout as a window "nt:treats" event.
@@ -6,12 +6,12 @@ export const TREATS_KEY = "nt-treats";
 export const FIRST_CLEAR = 10, REPEAT_WIN = 3, REPEAT_DAILY_CAP = 30, PACK_SOLVE = 10, PACK_GOLD = 5, PACK_COMPLETE = 25, TYCOON_GOAL = 20, STAR_BONUS = 2, ATLAS_REGION = 30;
 
 // A clean wallet, or a stored one repaired so a bad save never breaks a game.
-export function normalizeWallet(value) {const v=value&&typeof value==="object"?value:{};const total=Math.max(0,Math.floor(Number(v.total)||0));const cleared=v.cleared&&typeof v.cleared==="object"&&!Array.isArray(v.cleared)?Object.fromEntries(Object.entries(v.cleared).filter(([k,x])=>/^[a-z]+:\d{1,4}$/.test(k)&&x===1)):{};const day=v.day&&typeof v.day==="object"&&/^\d{4}-\d{2}-\d{2}$/.test(v.day.date)?{date:v.day.date,repeat:Math.max(0,Math.floor(Number(v.day.repeat)||0))}:{date:"",repeat:0};const spent=Math.min(total,Math.max(0,Math.floor(Number(v.spent)||0)));const imported=Object.fromEntries(Object.keys(v.imported&&typeof v.imported==="object"?v.imported:{}).filter(k=>/^[a-z]+$/.test(k)&&v.imported[k]===1).map(k=>[k,1]));return {v:1,total,spent,cleared,day,imported};}
+export function normalizeWallet(value) {const v=value&&typeof value==="object"?value:{};const total=Math.max(0,Math.floor(Number(v.total)||0));const cleared=v.cleared&&typeof v.cleared==="object"&&!Array.isArray(v.cleared)?Object.fromEntries(Object.entries(v.cleared).filter(([k,x])=>/^[a-z]+:\d{1,4}$/.test(k)&&x===1)):{};const day=v.day&&typeof v.day==="object"&&/^\d{4}-\d{2}-\d{2}$/.test(v.day.date)?{date:v.day.date,repeat:Math.max(0,Math.floor(Number(v.day.repeat)||0)),gift:Math.max(0,Math.floor(Number(v.day.gift)||0))}:{date:"",repeat:0,gift:0};const spent=Math.min(total,Math.max(0,Math.floor(Number(v.spent)||0)));const imported=Object.fromEntries(Object.keys(v.imported&&typeof v.imported==="object"?v.imported:{}).filter(k=>/^[a-z]+$/.test(k)&&v.imported[k]===1).map(k=>[k,1]));return {v:1,total,spent,cleared,day,imported};}
 
 // One-time welcome gift when the closet opens: Twinkle Tangle's own banked treats are added to the shared Treats once
 // (Tangle keeps its own for its wardrobe until that folds into the closet). Pure; capped so a damaged save can't flood it.
 export const IMPORT_CAP = 2000;
-export function importOnce(wallet,source,amount){const w=normalizeWallet(wallet);if(w.imported[source])return {amount:0,wallet:w};const n=Math.min(IMPORT_CAP,Math.max(0,Math.floor(Number(amount)||0)));w.imported[source]=1;w.total+=n;return {amount:n,wallet:w};}
+export function importOnce(wallet,source,amount,cap=IMPORT_CAP){const w=normalizeWallet(wallet);if(w.imported[source])return {amount:0,wallet:w};const n=Math.min(cap,Math.max(0,Math.floor(Number(amount)||0)));w.imported[source]=1;w.total+=n;return {amount:n,wallet:w};}
 
 // Treats a player can still spend: everything earned ("total") less what the closet took ("spent").
 export function balance(wallet){const w=normalizeWallet(wallet);return w.total-w.spent;}
@@ -46,6 +46,17 @@ export function treatsTotal(){return balance(readWallet());}
 // Saves the wallet and tells every listener (the top bar pill) the new balance.
 export function writeWallet(w){try{localStorage.setItem(TREATS_KEY,JSON.stringify(w));}catch{}if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("nt:wallet",{detail:{total:balance(w)}}));}
 
+// Biscuits (the player-facing name of the Treats wallet since Dec 2026: one currency for every game) buy extra hints and
+// helpers. Games call window.NTBiscuits.spend(n, what) when a helper is used: it takes n from the wallet and returns true,
+// or returns false and announces "nt:short" (the top bar shows a "you need N more" note) when the balance is short. balance() reads what can be spent.
+export function spendNow(n,what=""){const w=readWallet(),r=spend(w,n);if(r.ok){writeWallet(r.wallet);return true;}const need=Math.max(0,Math.floor(Number(n))-balance(w));if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("nt:short",{detail:{need,what}}));return false;}
+// A small find outside a level (a biscuit picked up on Network Tycoon's road): adds n, at most GIFT_DAILY_CAP a day so
+// driving never outpays playing. Pure; returns how many were added.
+export const GIFT_DAILY_CAP = 20;
+export function gift(wallet,n,date){const w=normalizeWallet(wallet);if(w.day.date!==date)w.day={date,repeat:0,gift:0};const add=Math.min(Math.max(0,Math.floor(Number(n)||0)),GIFT_DAILY_CAP-w.day.gift);w.day.gift+=add;w.total+=add;return {amount:add,wallet:w};}
+function giftNow(n,note=""){const r=gift(readWallet(),n,today());try{localStorage.setItem(TREATS_KEY,JSON.stringify(r.wallet));}catch{}if(r.amount)window.dispatchEvent(new CustomEvent("nt:treats",{detail:{amount:r.amount,total:balance(r.wallet),note}}));return r.amount;}
+if(typeof window!=="undefined"&&!window.NTBiscuits)window.NTBiscuits={balance:()=>balance(readWallet()),can:n=>balance(readWallet())>=n,spend:spendNow,gift:giftNow};
+
 // Mack and Pooch's closet (public/closet.js) is open to every player (Gary, Dec 10: launch with the stand-in pieces).
 // Set this to false to hide it again; ?closet=1 then still shows it on one device (?closet=0 forgets that).
 export const CLOSET_LIVE = true;
@@ -55,6 +66,13 @@ export function closetLive(){if(CLOSET_LIVE)return true;try{const q=new URLSearc
 // Brings Twinkle Tangle's banked treats over once, the first time any page loads with the closet open.
 function importTangle(){if(!closetLive())return;const w=readWallet();if(w.imported.tangle)return;let banked=0;try{banked=Number(JSON.parse(localStorage.getItem("twinkleTangle")||"null")?.treats)||0;}catch{}const r=importOnce(w,"tangle",banked);writeWallet(r.wallet);if(r.amount)window.dispatchEvent(new CustomEvent("nt:treats",{detail:{amount:r.amount,total:balance(r.wallet),note:"from Twinkle Tangle"}}));}
 
+// Biscuits became the one currency (Dec 2026): each game's old coins come over once, at a rate that matches what a
+// level pays now, capped so a long-time player starts rich but not done. [source, save key, field, divide by].
+export const LEGACY = [["flow","greatFlowExpedition","coins",50],["paws","pawprintPursuit","biscuits",2],["tinker","tinkerFactory","bolts",2]], LEGACY_CAP = 300;
+// Pure: the wallet after bringing over every old balance not yet imported, and how many biscuits that added.
+export function importLegacy(wallet,saves){let w=normalizeWallet(wallet),total=0;for(const [source,key,field,div] of LEGACY){const r=importOnce(w,source,Math.floor((Number(saves?.[key]?.[field])||0)/div),LEGACY_CAP);w=r.wallet;total+=r.amount;}return {amount:total,wallet:w};}
+function importOldCoins(){const w=readWallet();if(LEGACY.every(([s])=>w.imported[s]))return;const saves={};for(const [,key] of LEGACY){try{saves[key]=JSON.parse(localStorage.getItem(key)||"null");}catch{}}const r=importLegacy(w,saves);writeWallet(r.wallet);if(r.amount)window.dispatchEvent(new CustomEvent("nt:treats",{detail:{amount:r.amount,total:balance(r.wallet),note:"from your old game coins"}}));}
+
 // Network Tycoon Story chapters finished before its page loaded this module (it did not until Dec 2026) still count for
 // the home road: each finished chapter missing from the wallet pays and clears once, as a live chapter goal does.
 function syncTycoonChapters(){if(!location.pathname.startsWith("/tycoon"))return;let st=null;try{st=JSON.parse(localStorage.getItem("network-tycoon-prototype-v2")||"null")?.storyCampaign;}catch{}if(!st)return;
@@ -62,7 +80,7 @@ function syncTycoonChapters(){if(!location.pathname.startsWith("/tycoon"))return
   let w=readWallet(),total=0;for(const n of [...done].filter(n=>n>0&&n<1000).sort((a,b)=>a-b)){if(w.cleared["tycoon:"+n])continue;const r=payout(w,{event:"goal_reached",game:"tycoon",params:{goal:"chapter_"+n},date:today()});w=r.wallet;total+=r.amount;}
   if(!total)return;try{localStorage.setItem(TREATS_KEY,JSON.stringify(w));}catch{}window.dispatchEvent(new CustomEvent("nt:treats",{detail:{amount:total,total:balance(w),event:"goal_reached",daily:false,game:"tycoon"}}));}
 // Listens once per page; a module imported twice still pays each win once.
-if(typeof window!=="undefined"&&!window.__ntTreats){window.__ntTreats=true;const later=()=>setTimeout(()=>{importTangle();syncTycoonChapters();},600);if(document.readyState==="complete")later();else addEventListener("load",later,{once:true});
+if(typeof window!=="undefined"&&!window.__ntTreats){window.__ntTreats=true;const later=()=>setTimeout(()=>{importTangle();importOldCoins();syncTycoonChapters();},600);if(document.readyState==="complete")later();else addEventListener("load",later,{once:true});
   window.addEventListener("nt:progress",e=>{const d=e.detail||{};const daily=!!window.NTDaily;
     const {amount,wallet}=payout(readWallet(),{event:d.event,game:d.game,params:d.params,date:today(),daily});if(!amount)return;
     try{localStorage.setItem(TREATS_KEY,JSON.stringify(wallet));}catch{}

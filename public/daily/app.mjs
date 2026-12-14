@@ -82,7 +82,7 @@ function renderStatus(progress) {
   pack.querySelector("#daily-week").innerHTML = DAYS.map((day, index) =>
     `<li class="${index < tier ? "is-past" : index === tier ? "is-today" : ""}" style="--step:${index}"><span>${day[0]}</span></li>`).join("");
   shareButton.hidden = !Object.keys(progress.days[date] || {}).length;
-  pack.querySelector("#daily-summary").textContent = `${totals.won}/${games.length} solved · ${totals.score.toLocaleString("en-US")} points · ${plural(totals.cookies, "cookie")}`;
+  pack.querySelector("#daily-summary").textContent = `${totals.won}/${games.length} solved · ${totals.score.toLocaleString("en-US")} points · ${plural(totals.biscuits, "biscuit")}`;
 
   // A whole-pack streak still alive from yesterday shows before today's pack is done.
   const atRisk = totals.won < games.length ? packStreak(progress, offsetDay(date, -1), {restStart: true}) : 0;
@@ -195,7 +195,7 @@ function showResult(latest, rankText) {
   result.className = `dp-result is-${won ? "win" : "loss"}`;
   result.innerHTML = `<div class="dp-result-mascot">${avatarMarkup(pet)}</div><div class="dp-result-copy">
     <h4>${game.name} · ${won ? latest.result.medal + " finish!" : "Try again any time today"}</h4>
-    <p>${won ? `+${latest.result.score} points · +${latest.result.cookies} cookies` : "The pets are cheering for you."}</p>
+    <p>${won ? `+${latest.result.score} points · +${latest.result.biscuits ?? 0} biscuits` : "The pets are cheering for you."}</p>
     <p class="dp-result-rank">Leaderboard · ${rankText}</p></div>`;
 }
 

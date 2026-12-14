@@ -119,7 +119,7 @@ function installStyles() {
 }
 // The "+N Treats" note and the win strip live in treats-ui.js, fetched on the first payout so pages stay light.
 function mountTreatsNote(pill, count) {
-  const label = total => total + " Treats" + (pill?.tagName === "BUTTON" ? ". Open Mack and Pooch's closet" : "");
+  const label = total => total + " biscuits" + (pill?.tagName === "BUTTON" ? ". Open Mack and Pooch's closet" : "");
   if (pill) pill.setAttribute("aria-label", label(count.textContent));
   let ui = null, roll = 0;
   // Sets the number now, stopping any roll-up still running (public/juice.js).
@@ -136,6 +136,8 @@ function mountTreatsNote(pill, count) {
     else { setCount(total); if (pill) { pill.classList.remove("hop"); void pill.offsetWidth; pill.classList.add("hop"); } }
     (ui ||= import("./treats-ui.js")).then(m => m.celebrate(amount, total, win)).catch(() => {});
   });
+  // A helper the wallet can't cover yet (window.NTBiscuits.spend): a note says how many more biscuits it needs.
+  window.addEventListener("nt:short", event => { const { need = 0, what = "" } = event.detail || {}; if (pill) { pill.classList.remove("hop"); void pill.offsetWidth; pill.classList.add("hop"); } (ui ||= import("./treats-ui.js")).then(m => m.shortNote(need, what)).catch(() => {}); });
   // A missed level shows Mack or Pooch's painted "oops" pose in the game's own try-again card.
   // A win clears it, since Flow and Paws reuse one dialog for wins and misses.
   window.addEventListener("nt:progress", event => {
@@ -229,7 +231,7 @@ export async function mountPortfolioShell(options = {}) {
   // Treats wallet: the shared reward (public/treats.js). The bar shows the total; each payout pops a short note.
   // With Mack and Pooch's closet open (closetLive), the pill is a button that opens it (public/closet-ui.js).
   const closet = closetLive();
-  const treats = closet ? element("button", { type: "button", className: "portfolio-shell__treats", title: "Spend Treats in Mack and Pooch's closet" }) : element("span", { className: "portfolio-shell__treats", role: "img", title: "Treats: earned in every game", "aria-label": "Treats" });
+  const treats = closet ? element("button", { type: "button", className: "portfolio-shell__treats", title: "Spend biscuits in Mack and Pooch's closet" }) : element("span", { className: "portfolio-shell__treats", role: "img", title: "Biscuits: earned in every game", "aria-label": "Biscuits" });
   if (closet) treats.addEventListener("click", () => import("./closet-ui.js").then(m => m.openCloset(treats)).catch(() => {}));
   const treatsCount = element("b", {}, String(treatsTotal()));
   treats.append(element("img", { className: "portfolio-shell__treat-icon", src: "/images/icons/treat.webp", alt: "", width: "22", height: "22" }), treatsCount);

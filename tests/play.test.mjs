@@ -2,7 +2,7 @@
 // check it ends in a win with no page errors. The rules tests check the rules; this checks the page uses them.
 //
 //   node --test tests/play.test.mjs   (serves dist/, building it if missing)
-/* global startGame, deck, matches, moves, state, endRound -- Match Garden's page globals, read in page.evaluate */
+/* global startGame, deck, matches, moves, state, endRound, useHelper -- Match Garden's page globals, read in page.evaluate */
 /* global TwinkleTangle, TangleRules, dataLayer -- Twinkle Tangle's page globals */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -220,7 +220,7 @@ test("Twinkle Tangle: one drag untangles level 1, lights it up and earns three p
     assert.ok(await page.locator("#board.lit").count(), "the lights come on");
     const save = JSON.parse(await page.evaluate(() => localStorage.getItem("twinkleTangle")));
     assert.deepEqual([save.v, save.level, save.unlocked, save.best[1], save.treats, save.stickers], [2, 2, 2, {paws: 3, moves: 1}, 3, ["perfect"]]);
-    assert.match(await page.textContent("#winRewards"), /\+3 treats.*New sticker: Neat Paws!/);
+    assert.match(await page.textContent("#winRewards"), /New sticker: Neat Paws!/); // the biscuits show in the shared win strip
     const events = await page.evaluate(() => dataLayer.filter(e => /^(game_start|level_start|level_complete)$/.test(e.event))
       .map(e => [e.event, e.nt_game, e.nt_level, e.nt_moves, e.nt_paws, e.nt_par]));
     assert.deepEqual(events, [["game_start", "tangle", 1, undefined, undefined, undefined], ["level_start", "tangle", 1, undefined, undefined, 1],
@@ -706,12 +706,13 @@ test("Network Tycoon: on the road a new season is a small header tag, not a bann
   } finally { await context.close(); }
 });
 
-// Story stops and pop-ups offer "Ask Mack" for one dog treat: it marks his pick with a reason, and asking again is free.
-// Nothing marks his pick before you ask.
-// Treats are road prizes: a new town starts with 2, and tapping a sparkle can add one, with a +1 splash.
-// The "Dog treat! Trade it at a stop" message shows only on the first find of each kind; later finds just splash.
-test("Network Tycoon: Ask Mack costs a dog treat and marks his pick; treats are road prizes", async () => {
-  const {context, page, errors} = await open("/tycoon/");
+// Story stops and pop-ups offer "Ask Mack" for 3 biscuits (the shared wallet): it marks his pick with a reason, and asking
+// again is free. Nothing marks his pick before you ask.
+// Biscuits are also road prizes: tapping a sparkle can add one to the wallet, with a +1 splash.
+// The "Biscuit! Into your biscuit jar" message shows only on the first find of each kind; later finds just splash.
+test("Network Tycoon: Ask Mack costs 3 biscuits and marks his pick; biscuits are road prizes", async () => {
+  const {context, page, errors} = await open("/tycoon/", {"nt-treats": JSON.stringify({total: 10, cleared: {}})});
+  const wallet = () => page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")));
   const save = () => page.evaluate(() => JSON.parse(localStorage.getItem("network-tycoon-prototype-v2")));
   const drivePast = () => page.evaluate(() => { document.querySelector(".rv-hint button")?.click(); for (const b of document.querySelectorAll("button")) if (/^(Got it|Close|Continue)/.test(b.textContent.trim()) && b.offsetParent) b.click(); });
   try {
@@ -720,7 +721,6 @@ test("Network Tycoon: Ask Mack costs a dog treat and marks his pick; treats are 
     await page.waitForTimeout(800);
     await page.evaluate(() => window.__ntNewGame("casual", "chapters"));
     await page.waitForTimeout(1200);
-    assert.equal((await save()).shop.treats, 2);
     // a storm hits a connected neighborhood
     const url = page.url();
     await page.goto(new URL("/robots.txt", url).href);
@@ -741,10 +741,10 @@ test("Network Tycoon: Ask Mack costs a dog treat and marks his pick; treats are 
     }
     assert.ok(scene, "the storm became a stop");
     assert.equal(await page.locator(".jd-scene .jd-mack, .jd-scene .jd-picked").count(), 0, "nothing gives Mack's pick away before you ask");
-    assert.match(await page.textContent(".jd-scene [data-mk-ask]"), /Ask Mack · 1 treat/);
+    assert.match(await page.textContent(".jd-scene [data-mk-ask]"), /Ask Mack · 3 biscuits/);
     await page.click(".jd-scene [data-mk-ask]");
     await page.waitForTimeout(400);
-    assert.equal((await save()).shop.treats, 1);
+    assert.equal((await wallet()).spent, 3);
     assert.match(await page.textContent(".jd-scene .jd-picked"), /Mack says.*Fix it for good/s);
     assert.match(await page.textContent(".jd-scene .mk-why"), /Mack: Fix it for good/);
     assert.equal(await page.locator(".jd-scene [data-mk-ask]").count(), 0, "asking again is free: the advice stays");
@@ -1056,14 +1056,15 @@ test("Home: named top buttons, a centred Play button, and the intro for returnin
   } finally { await calm.close(); }
 });
 
-// Brand intro: ?intro replays the cookie intro. A glowing fuse burns from chip to chip (SMIL started from the intro
+// Brand intro: ?intro replays the Network biscuit intro (Dec 2026). A glowing fuse burns along the biscuit's network lines (SMIL started from the intro
 // script), and the intro gets out of the way on its own.
-test("Home: the cookie intro burns a fuse between the chips and then clears", async () => {
+test("Home: the biscuit intro burns a fuse along the network, takes a bite and then clears", async () => {
   const {context, page, errors} = await open("/");
   try {
     await page.goto(base + "/?intro", {waitUntil: "load"});
     assert.equal(await page.isVisible("#portfolio-splash .bi-mark"), true);
     await page.waitForFunction(() => { try { return document.getElementById("bi-fm").getStartTime() >= 0; } catch (_) { return false; } }, null, {timeout: 4000});
+    await page.waitForFunction(() => getComputedStyle(document.querySelector(".bi-bitten")).opacity === "1", null, {timeout: 4000});
     await page.waitForSelector("#portfolio-splash", {state: "hidden", timeout: 9000});
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
@@ -1161,7 +1162,7 @@ test("Treats: a first win pays 10, a repeat pays 3, and the top bar shows the to
   try {
     await page.evaluate(() => window.ntTrack("level_complete", {level: 1}));
     await page.waitForFunction(() => document.querySelector(".portfolio-shell__treats b")?.textContent === "10");
-    assert.match(await page.locator("#nt-treats-note").textContent(), /\+10 Treats/);
+    assert.match(await page.locator("#nt-treats-note").textContent(), /\+10 biscuits/);
     await page.evaluate(() => window.ntTrack("level_complete", {level: 1}));
     await page.waitForFunction(() => document.querySelector(".portfolio-shell__treats b")?.textContent === "13");
     assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("nt-treats"))).total, 13);
@@ -1170,7 +1171,7 @@ test("Treats: a first win pays 10, a repeat pays 3, and the top bar shows the to
 });
 
 // The shared win strip: a real Match win shows a painted pup and the Treats just earned at the top of the win card.
-test("Win strip: winning a Match round adds the pup and +10 Treats to the win card", async () => {
+test("Win strip: winning a Match round adds the pup and +10 biscuits to the win card", async () => {
   const {context, page, errors} = await open("/match/");
   try {
     await page.evaluate(() => startGame(false));
@@ -1185,7 +1186,7 @@ test("Win strip: winning a Match round adds the pup and +10 Treats to the win ca
       await page.waitForTimeout(80);
     }
     await page.locator(".win-copy .nt-win-strip").waitFor({state: "visible", timeout: 8000});
-    assert.match(await page.locator(".nt-win-strip").textContent(), /\+10 Treats.*10 in all/);
+    assert.match(await page.locator(".nt-win-strip").textContent(), /\+10 biscuits.*10 in all/);
     assert.match(await page.locator(".nt-win-pup").getAttribute("alt"), /^(Mack|Pooch) cheering$/);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
@@ -1222,7 +1223,7 @@ test("Closet: buying a bandana spends Treats and the try-again pup wears it", as
     assert.equal(await page.textContent("#ntc-balance"), "40");
     assert.match(await page.textContent(".ntc-status"), /Pooch put on the cherry bandana/);
     assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("nt-closet"))).wear, {mack: "bandana-cherry", pooch: "bandana-cherry"});
-    assert.match(await pill.getAttribute("aria-label"), /^40 Treats/);
+    assert.match(await pill.getAttribute("aria-label"), /^40 biscuits/);
     await page.keyboard.press("Escape");
     await page.evaluate(() => startGame(false));
     await page.waitForTimeout(500);
@@ -1239,8 +1240,8 @@ test("Closet: Twinkle Tangle's banked treats come over once", async () => {
   const {context, page, errors} = await open("/match/", {"nt-treats": JSON.stringify({total: 5, cleared: {}}), "twinkleTangle": JSON.stringify({v: 2, treats: 40})});
   try {
     await page.waitForFunction(() => document.querySelector(".portfolio-shell__treats b")?.textContent === "45", null, {timeout: 6000});
-    assert.match(await page.textContent("#nt-treats-note"), /\+40 Treats from Twinkle Tangle/);
-    assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("nt-treats"))).imported, {tangle: 1}, "marked so it happens only once");
+    assert.match(await page.textContent("#nt-treats-note"), /\+40 biscuits from Twinkle Tangle/);
+    assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("nt-treats"))).imported, {tangle: 1, flow: 1, paws: 1, tinker: 1}, "marked so it happens only once");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
@@ -1862,6 +1863,63 @@ test("Critter Rescue: a flagged tile slams its paw badge down, darkens its paint
     assert.ok(look.veil, "the tile art sits under a dark veil");
     assert.equal(look.blend.split(",")[0].trim(), "normal", "the veil is not blended away");
     assert.ok(look.size > .6, `the badge is big on its tile (${look.size.toFixed(2)})`);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Biscuits are the one currency (Dec 2026): Match helpers cost biscuits from the shared wallet, not XP, and a short
+// balance shows how many more are needed.
+test("Biscuits: a Match hint spends 4 biscuits, and a short wallet says how many more are needed", async () => {
+  const {context, page, errors} = await open("/match/", {"nt-treats": JSON.stringify({total: 6, cleared: {}})});
+  try {
+    await page.evaluate(() => startGame(false));
+    await page.waitForTimeout(400);
+    const xp = await page.evaluate(() => state.xp);
+    await page.evaluate(() => useHelper("hint"));
+    assert.equal(await page.locator(".card.hint-glow").count() > 0, true, "a pair glows");
+    const wallet = () => page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")));
+    assert.equal((await wallet()).spent, 4);
+    assert.equal(await page.evaluate(() => state.xp), xp, "XP is not spent");
+    assert.equal(await page.locator(".portfolio-shell__treats b").textContent(), "2");
+    await page.evaluate(() => useHelper("reveal"));
+    assert.equal((await wallet()).spent, 4, "a peek (8) is refused with 2 left");
+    await page.locator("#nt-treats-note").waitFor({state: "visible"});
+    assert.match(await page.textContent("#nt-treats-note"), /6 more biscuits needed/);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Critter Rescue: each trail's first hint is free; an extra one costs 5 biscuits instead of being locked.
+test("Biscuits: Rescue's second hint on a trail costs 5 biscuits", async () => {
+  const {context, page, errors} = await open("/rescue/", {"nt-treats": JSON.stringify({total: 20, cleared: {}})});
+  try {
+    await page.evaluate(() => { const b = document.getElementById("board"), n = Math.round(Math.sqrt(b.children.length)); b.children[Math.floor(n / 2) * n + Math.floor(n / 2)].click(); });
+    await page.waitForTimeout(600);
+    await page.click("#hintButton");
+    const spent = () => page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).spent || 0);
+    assert.equal(await spent(), 0, "the first hint is free");
+    assert.match(await page.getAttribute("#hintButton", "aria-label"), /Extra hint, 5 biscuits/);
+    await page.click("#hintButton");
+    assert.equal(await spent(), 5);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Biscuits became the one currency: Flow's old cookies come over once (50 to 1), and the Garden shop then sells in biscuits.
+test("Biscuits: old Flow cookies come over once and the Garden shop sells a hint for 5 biscuits", async () => {
+  const {context, page, errors} = await open("/flow/", {greatFlowExpedition: JSON.stringify({coins: 5000, levelIndex: 3, unlockedLevel: 3, economyVersion: 3, claimedCookieRewards: [0, 1, 2], bulbHints: 1})});
+  try {
+    await page.waitForFunction(() => document.querySelector(".portfolio-shell__treats b")?.textContent === "100", null, {timeout: 6000});
+    assert.match(await page.textContent("#nt-treats-note"), /\+100 biscuits from your old game coins/);
+    await page.reload();
+    await page.waitForTimeout(1200);
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("nt-treats"))).total, 100, "only once");
+    await page.evaluate(() => document.getElementById("cookie-wallet").click());
+    await page.locator("#cookie-shop-modal[open]").waitFor();
+    assert.equal(await page.textContent("#shop-cookie-balance"), "100");
+    await page.click('[data-shop-item="bulb-refill"]');
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("nt-treats"))).spent, 5);
+    assert.equal(await page.textContent("#shop-cookie-balance"), "95");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

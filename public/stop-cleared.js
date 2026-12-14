@@ -51,7 +51,7 @@ function show(ch, stop) {
   wrap.innerHTML = `<div class="nt-stop-rays" aria-hidden="true"></div><div class="nt-stop-card"><img class="nt-stop-house" src="/images/town/thumb/${stop.game}-on.webp" alt="" width="120" height="170">
 <h2 class="nt-stop-ribbon" id="nt-stop-title">${whole ? `Chapter ${ch.n} complete!` : `Stop ${stop.n} cleared!`}</h2>
 <p class="nt-stop-goal">${stop.text}</p><div class="nt-stop-dots" aria-label="${ch.done} of ${ch.stops.length} stops in chapter ${ch.n}">${ch.stops.map(s => `<i class="${s.done ? "on" : ""}${s.id === stop.id ? " new" : ""}"></i>`).join("")}</div>
-<p class="nt-stop-note" role="status"><b>+${STOP_TREATS + (whole ? CHAPTER_TREATS : 0)} Treats</b> waiting on the map.${whole ? ` ${ch.prize}!` : next ? ` Next stop: ${GAME_NAMES[next.game]}.` : ""}</p>
+<p class="nt-stop-note" role="status"><b>+${STOP_TREATS + (whole ? CHAPTER_TREATS : 0)} biscuits</b> waiting on the map.${whole ? ` ${ch.prize}!` : next ? ` Next stop: ${GAME_NAMES[next.game]}.` : ""}</p>
 <div class="nt-stop-row"><a class="nt-candy green" href="/" id="nt-stop-map">Back to the map</a><button class="nt-candy cream" type="button" id="nt-stop-stay">Keep playing</button></div></div>`;
   document.body.append(wrap);
   const card = wrap.querySelector(".nt-stop-card"), house = wrap.querySelector(".nt-stop-house"), stay = wrap.querySelector("#nt-stop-stay");

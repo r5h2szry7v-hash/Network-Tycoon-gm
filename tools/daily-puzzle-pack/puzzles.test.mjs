@@ -23,7 +23,7 @@ test("cloud merges preserve wins, one award per puzzle, streaks, and the latest 
   const merged = mergeProgress(device, cloud);
   assert.deepEqual(merged, mergeProgress(cloud, device));
   assert.equal(packStreak(merged, tuesday), 2);
-  assert.deepEqual(dayTotals(merged.days[tuesday]), {won:5, played:5, cookies:15, score:5000});
+  assert.deepEqual(dayTotals(merged.days[tuesday]), {won:5, played:5, biscuits:75, score:5000});
   assert.equal(merged.avatar, "mack");
   assert.equal(mergeProgress(device, readProgress(null)).avatar, "owl");
   device.avatar = "fox";
@@ -127,7 +127,7 @@ test("results award points once and retain independent streaks and cast", () => 
   assert.equal(won.medal, "Silver");
   assert.equal(won.attempts, 2);
   assert.deepEqual(recordResult(progress, MONDAY, "tinker", {won: true, cost: 0}), won);
-  assert.deepEqual(dayTotals(progress.days[MONDAY]), {played: 1, won: 1, score: 890, cookies: 2});
+  assert.deepEqual(dayTotals(progress.days[MONDAY]), {played: 1, won: 1, score: 890, biscuits: 10});
   const tuesday = offsetDay(MONDAY, 1);
   assert.equal(streak(progress, tuesday, "tinker"), 1);
   recordResult(progress, tuesday, "tinker", {won: true, cost: 0});

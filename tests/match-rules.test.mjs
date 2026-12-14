@@ -77,7 +77,7 @@ test("titles every three levels, and helpers cost XP", () => {
   assert.equal(R.rankName(0), "Curious Clicker");
   assert.equal(R.rankName(3), "Pair Scout");
   assert.equal(R.rankName(999), "Match Garden Legend");
-  assert.deepEqual(R.HELPER_COSTS, {hint: 12, reveal: 25, time: 18});
+  assert.deepEqual(R.HELPER_COSTS, {hint: 4, reveal: 8, time: 6});
 });
 
 test("decks unlock by XP and by level, once", () => {

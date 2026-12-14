@@ -25,11 +25,11 @@ function build() {
   dialog.className = "nt-closet";
   dialog.setAttribute("aria-labelledby", "ntc-title");
   dialog.innerHTML = `<div class="ntc-top"><h2 id="ntc-title">Mack and Pooch’s closet</h2><button type="button" class="ntc-close" aria-label="Close the closet">✕</button></div>
-<p class="ntc-wallet"><span aria-hidden="true">🦴</span> <b id="ntc-balance">0</b> Treats to spend</p>
+<p class="ntc-wallet"><span aria-hidden="true">🦴</span> <b id="ntc-balance">0</b> biscuits to spend</p>
 <div class="ntc-stage"><img class="ntc-pose" id="ntc-pose" alt="" width="800" height="800"><div class="ntc-pups" role="group" aria-label="Who to dress up">${Object.entries(PUPS).map(([id, name]) => `<button type="button" class="ntc-pup" data-pup="${id}" aria-pressed="false">${name}</button>`).join("")}</div></div>
 <p class="ntc-status" role="status" aria-live="polite"></p>
 <ul class="ntc-grid" aria-label="Things to wear"></ul>
-<p class="ntc-tip">Win levels in any game to earn more Treats.</p>`;
+<p class="ntc-tip">Win levels in any game to earn more biscuits.</p>`;
   document.body.append(dialog);
   dialog.querySelector(".ntc-close").addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
@@ -44,7 +44,7 @@ function choose(id) {
   if (!closet.owned[id]) {
     const r = buyNow(id, pup);
     if (r.ok) say(`${name} is wearing the ${item.name.toLowerCase()}. Looking sharp!`);
-    else if (r.reason === "short") say(`${r.need} more Treats for the ${item.name.toLowerCase()}. Win a level or two!`);
+    else if (r.reason === "short") say(`${r.need} more biscuits for the ${item.name.toLowerCase()}. Win a level or two!`);
   } else {
     const next = wear(closet, pup, id);
     saveCloset(next);
@@ -67,7 +67,7 @@ function render() {
   dialog.querySelector(".ntc-grid").innerHTML = ITEMS.map(item => {
     const owned = closet.owned[item.id], on = closet.wear[pup] === item.id, short = !owned && have < item.price;
     const label = on ? "Wearing · take off" : owned ? "Put on" : `🦴 ${item.price}`;
-    const aria = on ? `${item.name}, ${name} is wearing it. Take it off` : owned ? `${item.name}. Put it on ${name}` : `${item.name}, ${item.price} Treats.${short ? " Not enough Treats yet." : " Buy it for " + name}`;
+    const aria = on ? `${item.name}, ${name} is wearing it. Take it off` : owned ? `${item.name}. Put it on ${name}` : `${item.name}, ${item.price} biscuits.${short ? " Not enough biscuits yet." : " Buy it for " + name}`;
     return `<li><button type="button" class="ntc-item${on ? " on" : ""}${owned ? " owned" : ""}${short ? " short" : ""}" data-id="${item.id}" aria-label="${aria}"${short ? ' aria-disabled="true"' : ""}><img src="${itemSrc(item.id)}" alt="" width="600" height="360"><span class="ntc-name">${item.name}</span><span class="ntc-price">${label}</span></button></li>`;
   }).join("");
 }

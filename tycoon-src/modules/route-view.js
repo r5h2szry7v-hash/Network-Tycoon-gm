@@ -7,14 +7,14 @@
 const RV_SEG=220,RV_LOT_GAP=175,RV_PREF_KEY='network-tycoon-route-view-v1';
 const rvSpeeds={relaxed:{label:'1×',ms:3200},quick:{label:'2×',ms:1500}};
 const rvFindKinds=[
- {id:'treat',icon:'🦴',name:'Dog Treat',grant:s=>{s.shop.treats=(s.shop.treats??0)+1;},line:'Trade it at a stop for Mack’s advice.'},
+ {id:'treat',icon:'🦴',name:'Biscuit',grant:()=>{window.NTBiscuits?.gift(1,'from the road');},line:'Into your biscuit jar. Spend biscuits at a stop for Mack’s advice.'},
  {id:'wrench',icon:'🔧',name:'Construction Wrench',grant:s=>{s.shop.wrenches=(s.shop.wrenches??0)+1;},line:'Speeds up a build. Added to your tool chest.'},
  {id:'marketing',icon:'📣',name:'Marketing Boost',grant:s=>{s.shop.marketingMonths=(s.shop.marketingMonths??0)+1;},line:'One month of extra sign-ups. Added to your tool chest.'},
  {id:'repair',icon:'🧰',name:'Repair Kit',grant:s=>{s.shop.repairKits=(s.shop.repairKits??0)+1;},line:'Makes a repair cheaper. Added to your tool chest.'},
  {id:'wrench',icon:'🔧',name:'Construction Wrench',grant:s=>{s.shop.wrenches=(s.shop.wrenches??0)+1;},line:'Speeds up a build. Added to your tool chest.'},
  {id:'cash',icon:'💵',name:'Lost Wallet Reward',grant:s=>{s.cash=Math.round((s.cash+1000)*100)/100;s.challengeProceedsPending=(s.challengeProceedsPending??0)+1000;},line:'You returned a lost wallet. The owner sent $1,000 as thanks.'},
 ];
-// Road prizes: mostly dog treats, now and then one of the other finds. h: a seeded number from 0 to 1.
+// Road prizes: mostly biscuits (into the shared wallet), now and then one of the other finds. h: a seeded number from 0 to 1.
 function rvPrizeKind(h){return h<.6?rvFindKinds[0]:h<.72?rvFindKinds[1]:h<.82?rvFindKinds[2]:h<.92?rvFindKinds[3]:rvFindKinds[5];}
 let rvCardOpener=null,rvStill=false,rvActive=false,rvRoot=null,rvCanvas=null,rvCtx=null,rvFrame=0,rvLast=0,rvDist=0,rvPaused=false,rvSpeed='relaxed',rvW=0,rvH=0,rvDpr=1;
 let rvLots=new Map(),rvSpot=[],rvFloaters=[],rvFork=null,rvRibbonTimer=null,rvHintShown=false,rvLastGlintWy=-1e9,rvWeekAnchor=0;

@@ -352,7 +352,7 @@ export function wander(grid, cat, random = Math.random, blocked) {
 }
 
 /* ---------- Stars and Biscuits (roadmap phase 9) ---------- */
-export const PRICES = { splash: 15, toy: 20 };
+export const PRICES = { splash: 5, toy: 6 }; // biscuits, the shared wallet (public/treats.js)
 export const MAX_CHARGES = 3;
 export const STARTING_CHARGES = { splash: 2, toy: 2 };
 export const PAR_SLACK = 1.7, PAR_EXTRA_MS = 4000, FETCH_PAR_SLACK = 1.15;

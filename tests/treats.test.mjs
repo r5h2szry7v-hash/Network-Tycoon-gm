@@ -35,7 +35,7 @@ test("a replay flagged by the game pays the repeat rate even on an unseen level"
 });
 
 test("a broken save becomes a clean wallet", () => {
-  assert.deepEqual(normalizeWallet("junk"), {v: 1, total: 0, spent: 0, cleared: {}, day: {date: "", repeat: 0}, imported: {}});
+  assert.deepEqual(normalizeWallet("junk"), {v: 1, total: 0, spent: 0, cleared: {}, day: {date: "", repeat: 0, gift: 0}, imported: {}});
   const w = normalizeWallet({total: -4, cleared: {"flow:1": 1, "bad key": 1, "paws:2": "yes"}, day: {date: "x"}});
   assert.equal(w.total, 0);
   assert.deepEqual(w.cleared, {"flow:1": 1});
@@ -65,4 +65,40 @@ test("a finished Sky Atlas region pays ATLAS_REGION; other goals from Starlight 
   assert.equal(goal("atlas-6"), ATLAS_REGION);
   assert.equal(goal("atlas-x"), 0);
   assert.equal(goal(undefined), 0);
+});
+
+test("the Daily Pack shows the biscuits a solve really pays", async () => {
+  const daily = await import("../public/daily/progress.mjs");
+  assert.equal(daily.PACK_SOLVE, PACK_SOLVE);
+  assert.equal(daily.PACK_GOLD, PACK_GOLD);
+});
+
+test("helpers cost biscuits: spend takes them only when the balance covers the price", async () => {
+  const {spend, balance} = await import("../public/treats.js");
+  const w = normalizeWallet({total: 12, spent: 0});
+  const short = spend(w, 13);
+  assert.equal(short.ok, false);
+  assert.equal(balance(short.wallet), 12);
+  const ok = spend(w, 5);
+  assert.equal(ok.ok, true);
+  assert.equal(balance(ok.wallet), 7);
+});
+
+test("old game coins come over to biscuits once, at each game's rate, capped", async () => {
+  const {importLegacy, LEGACY_CAP} = await import("../public/treats.js");
+  const saves = {greatFlowExpedition: {coins: 4999}, pawprintPursuit: {biscuits: 41}, tinkerFactory: {bolts: 99999}};
+  const first = importLegacy(normalizeWallet({total: 5}), saves);
+  assert.equal(first.amount, 99 + 20 + LEGACY_CAP);
+  assert.equal(first.wallet.total, 5 + 99 + 20 + LEGACY_CAP);
+  assert.equal(importLegacy(first.wallet, saves).amount, 0, "never twice");
+  assert.equal(importLegacy(normalizeWallet(null), {}).amount, 0, "a new player gets nothing extra");
+});
+
+test("road finds add biscuits, but never more than GIFT_DAILY_CAP a day", async () => {
+  const {gift, GIFT_DAILY_CAP} = await import("../public/treats.js");
+  let w = normalizeWallet(null), got = 0;
+  for (let i = 0; i < GIFT_DAILY_CAP + 5; i++) { const r = gift(w, 1, "2026-12-14"); w = r.wallet; got += r.amount; }
+  assert.equal(got, GIFT_DAILY_CAP);
+  assert.equal(gift(w, 1, "2026-12-15").amount, 1, "a new day starts again");
+  assert.equal(normalizeWallet(JSON.parse(JSON.stringify(w))).day.gift, GIFT_DAILY_CAP, "the count survives a save");
 });
