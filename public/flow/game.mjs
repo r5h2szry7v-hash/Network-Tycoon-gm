@@ -1096,9 +1096,10 @@ function spawnConfetti(){
 }
 
 // Juice for the winning run: each tile bounces as the water reaches it, with a rising note and a few droplets; the
-// goal gushes up like a fountain with a splash ring, a big droplet burst and a glow. Reduced motion keeps it calm.
+// goal's flower pot swells, squashes and pops into a big bloom over sunbeams, with petals, sparkles and a chime.
+// Reduced motion keeps it calm.
 function waterArrives(cell,step,isGoal){cell.classList.remove("water-pop","goal-gush");void cell.offsetWidth;cell.classList.add(isGoal?"goal-gush":"water-pop");const J=window.NTJuice;if(!J)return;
- if(isGoal){J.play("match",4);J.ring(cell,{hue:190});J.burst(cell,{count:18,power:300,size:8,hue:190});J.glow(cell,{hue:190});return}
+ if(isGoal){J.play("pop");J.burst(cell,{count:10,power:220,size:6,hue:190});window.setTimeout(()=>{J.play("match",4);J.ring(cell,{hue:48});J.glow(cell,{hue:330});J.burst(cell,{count:24,power:400,size:10,hue:330});J.sparkle?.(cell,{count:10,hue:48,over:.9})},300);window.setTimeout(()=>J.play("shine"),720);return}
  J.play("coin",Math.min(8,step));if(step%2===0)J.burst(cell,{count:4,power:120,size:5,hue:190})}
 function animateWin(flow){
  if(state.ended)return;
