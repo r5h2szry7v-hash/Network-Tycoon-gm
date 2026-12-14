@@ -2,7 +2,7 @@
 // check it ends in a win with no page errors. The rules tests check the rules; this checks the page uses them.
 //
 //   node --test tests/play.test.mjs   (serves dist/, building it if missing)
-/* global startGame, deck, matches, moves, state, endRound -- Match Garden's page globals, read in page.evaluate */
+/* global startGame, deck, matches, moves, state, endRound, useHelper -- Match Garden's page globals, read in page.evaluate */
 /* global TwinkleTangle, TangleRules, dataLayer -- Twinkle Tangle's page globals */
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -1161,7 +1161,7 @@ test("Treats: a first win pays 10, a repeat pays 3, and the top bar shows the to
   try {
     await page.evaluate(() => window.ntTrack("level_complete", {level: 1}));
     await page.waitForFunction(() => document.querySelector(".portfolio-shell__treats b")?.textContent === "10");
-    assert.match(await page.locator("#nt-treats-note").textContent(), /\+10 Treats/);
+    assert.match(await page.locator("#nt-treats-note").textContent(), /\+10 biscuits/);
     await page.evaluate(() => window.ntTrack("level_complete", {level: 1}));
     await page.waitForFunction(() => document.querySelector(".portfolio-shell__treats b")?.textContent === "13");
     assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("nt-treats"))).total, 13);
@@ -1170,7 +1170,7 @@ test("Treats: a first win pays 10, a repeat pays 3, and the top bar shows the to
 });
 
 // The shared win strip: a real Match win shows a painted pup and the Treats just earned at the top of the win card.
-test("Win strip: winning a Match round adds the pup and +10 Treats to the win card", async () => {
+test("Win strip: winning a Match round adds the pup and +10 biscuits to the win card", async () => {
   const {context, page, errors} = await open("/match/");
   try {
     await page.evaluate(() => startGame(false));
@@ -1185,7 +1185,7 @@ test("Win strip: winning a Match round adds the pup and +10 Treats to the win ca
       await page.waitForTimeout(80);
     }
     await page.locator(".win-copy .nt-win-strip").waitFor({state: "visible", timeout: 8000});
-    assert.match(await page.locator(".nt-win-strip").textContent(), /\+10 Treats.*10 in all/);
+    assert.match(await page.locator(".nt-win-strip").textContent(), /\+10 biscuits.*10 in all/);
     assert.match(await page.locator(".nt-win-pup").getAttribute("alt"), /^(Mack|Pooch) cheering$/);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
@@ -1222,7 +1222,7 @@ test("Closet: buying a bandana spends Treats and the try-again pup wears it", as
     assert.equal(await page.textContent("#ntc-balance"), "40");
     assert.match(await page.textContent(".ntc-status"), /Pooch put on the cherry bandana/);
     assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("nt-closet"))).wear, {mack: "bandana-cherry", pooch: "bandana-cherry"});
-    assert.match(await pill.getAttribute("aria-label"), /^40 Treats/);
+    assert.match(await pill.getAttribute("aria-label"), /^40 biscuits/);
     await page.keyboard.press("Escape");
     await page.evaluate(() => startGame(false));
     await page.waitForTimeout(500);
@@ -1239,7 +1239,7 @@ test("Closet: Twinkle Tangle's banked treats come over once", async () => {
   const {context, page, errors} = await open("/match/", {"nt-treats": JSON.stringify({total: 5, cleared: {}}), "twinkleTangle": JSON.stringify({v: 2, treats: 40})});
   try {
     await page.waitForFunction(() => document.querySelector(".portfolio-shell__treats b")?.textContent === "45", null, {timeout: 6000});
-    assert.match(await page.textContent("#nt-treats-note"), /\+40 Treats from Twinkle Tangle/);
+    assert.match(await page.textContent("#nt-treats-note"), /\+40 biscuits from Twinkle Tangle/);
     assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("nt-treats"))).imported, {tangle: 1}, "marked so it happens only once");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
@@ -1862,6 +1862,44 @@ test("Critter Rescue: a flagged tile slams its paw badge down, darkens its paint
     assert.ok(look.veil, "the tile art sits under a dark veil");
     assert.equal(look.blend.split(",")[0].trim(), "normal", "the veil is not blended away");
     assert.ok(look.size > .6, `the badge is big on its tile (${look.size.toFixed(2)})`);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Biscuits are the one currency (Dec 2026): Match helpers cost biscuits from the shared wallet, not XP, and a short
+// balance shows how many more are needed.
+test("Biscuits: a Match hint spends 4 biscuits, and a short wallet says how many more are needed", async () => {
+  const {context, page, errors} = await open("/match/", {"nt-treats": JSON.stringify({total: 6, cleared: {}})});
+  try {
+    await page.evaluate(() => startGame(false));
+    await page.waitForTimeout(400);
+    const xp = await page.evaluate(() => state.xp);
+    await page.evaluate(() => useHelper("hint"));
+    assert.equal(await page.locator(".card.hint-glow").count() > 0, true, "a pair glows");
+    const wallet = () => page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")));
+    assert.equal((await wallet()).spent, 4);
+    assert.equal(await page.evaluate(() => state.xp), xp, "XP is not spent");
+    assert.equal(await page.locator(".portfolio-shell__treats b").textContent(), "2");
+    await page.evaluate(() => useHelper("reveal"));
+    assert.equal((await wallet()).spent, 4, "a peek (8) is refused with 2 left");
+    await page.locator("#nt-treats-note").waitFor({state: "visible"});
+    assert.match(await page.textContent("#nt-treats-note"), /6 more biscuits needed/);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Critter Rescue: each trail's first hint is free; an extra one costs 5 biscuits instead of being locked.
+test("Biscuits: Rescue's second hint on a trail costs 5 biscuits", async () => {
+  const {context, page, errors} = await open("/rescue/", {"nt-treats": JSON.stringify({total: 20, cleared: {}})});
+  try {
+    await page.evaluate(() => { const b = document.getElementById("board"), n = Math.round(Math.sqrt(b.children.length)); b.children[Math.floor(n / 2) * n + Math.floor(n / 2)].click(); });
+    await page.waitForTimeout(600);
+    await page.click("#hintButton");
+    const spent = () => page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).spent || 0);
+    assert.equal(await spent(), 0, "the first hint is free");
+    assert.match(await page.getAttribute("#hintButton", "aria-label"), /Extra hint, 5 biscuits/);
+    await page.click("#hintButton");
+    assert.equal(await spent(), 5);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

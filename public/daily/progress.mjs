@@ -1,4 +1,7 @@
 import {dayTier, offsetDay, seededRandom, shuffled} from "./puzzles.mjs";
+// What a pack solve pays in biscuits; must match PACK_SOLVE and PACK_GOLD in public/treats.js (not imported: that module
+// would start paying wins on this page too). tests/treats.test.mjs checks they match.
+export const PACK_SOLVE = 10, PACK_GOLD = 5;
 
 export const SAVE_KEY = "nt-daily-puzzle-pack-v1";
 export const CLOUD_ID = "dailyPuzzlePack";
@@ -84,8 +87,9 @@ export function recordResult(progress, date, game, {won, cost}) {
   const attempts = (previous?.attempts ?? 0) + 1;
   const score = won ? Math.max(330, 1000 - Math.min(390, Math.max(0, cost)) - (attempts - 1) * 110) : 0;
   const medal = !won ? null : score >= 900 ? "Gold" : score >= 700 ? "Silver" : "Bronze";
-  const cookies = {Gold: 3, Silver: 2, Bronze: 1}[medal] ?? 0;
-  return day[game] = {attempts, won, score, medal, cookies};
+  // The biscuits this solve paid into the shared wallet (public/treats.js pays them from the daily_pack event).
+  const biscuits = won ? PACK_SOLVE + (medal === "Gold" ? PACK_GOLD : 0) : 0;
+  return day[game] = {attempts, won, score, medal, biscuits};
 }
 
 // The analytics events (docs/analytics/README.md, daily_pack) for a result recordResult just saved:
@@ -139,9 +143,10 @@ export function dayTotals(day) {
     total.played++;
     total.won += Number(result.won);
     total.score += result.score;
-    total.cookies += result.cookies;
+    // Days saved before biscuits (Dec 2026) stored medal "cookies" instead; count them at today's rate.
+    total.biscuits += result.biscuits ?? (result.won ? PACK_SOLVE + (result.medal === "Gold" ? PACK_GOLD : 0) : 0);
     return total;
-  }, {played: 0, won: 0, score: 0, cookies: 0});
+  }, {played: 0, won: 0, score: 0, biscuits: 0});
 }
 
 export function leaderboard(progress, date) {

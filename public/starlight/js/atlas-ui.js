@@ -15,7 +15,7 @@ function render(host,api){
 function card(r,api,wrap){var art=document.createElement("article");art.className="at-region"+(r.done?" done":"")+(r.open?"":" locked");art.dataset.region=r.region;
  var item=r.item?(" and the "+itemName(r.item)):"",claimed=api.claims[r.region];
  art.innerHTML='<header><b>'+r.name+'</b><small>'+(r.open?r.found+" of 20 shapes"+(r.gold?" · ★ "+r.gold+" gold":""):"Opens at shape "+r.first)+'</small></header><div class="at-stage"></div><p class="at-reward"></p><div class="at-detail" hidden></div>';
- art.querySelector(".at-reward").textContent=r.done?r.figure+" shines here!"+(claimed?" Reward collected: 30 Treats"+item+".":""):r.open?"Find all 20 to reveal "+r.figure+": 30 Treats"+item+".":"Keep tracing to open this part of the sky.";
+ art.querySelector(".at-reward").textContent=r.done?r.figure+" shines here!"+(claimed?" Reward collected: 30 biscuits"+item+".":""):r.open?"Find all 20 to reveal "+r.figure+": 30 biscuits"+item+".":"Keep tracing to open this part of the sky.";
  var stage=art.querySelector(".at-stage");wrap.appendChild(art);var w=Math.max(260,Math.min(560,stage.clientWidth||320)),h=Math.round(w*2/3);wrap.removeChild(art);
  stage.appendChild(paint(r,w,h));
  r.groups.forEach(function(g,i){var b=document.createElement("button"),s=A.SLOTS[i];b.type="button";b.className="at-slot";b.style.left=(s[0]*100)+"%";b.style.top=(s[1]*100)+"%";b.disabled=!r.open;b.setAttribute("aria-label",r.name+", constellation "+(i+1)+": "+g.found+" of 5 shapes found"+(g.gold?", all gold":""));b.setAttribute("aria-expanded","false");

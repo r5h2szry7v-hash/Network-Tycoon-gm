@@ -66,3 +66,20 @@ test("a finished Sky Atlas region pays ATLAS_REGION; other goals from Starlight 
   assert.equal(goal("atlas-x"), 0);
   assert.equal(goal(undefined), 0);
 });
+
+test("the Daily Pack shows the biscuits a solve really pays", async () => {
+  const daily = await import("../public/daily/progress.mjs");
+  assert.equal(daily.PACK_SOLVE, PACK_SOLVE);
+  assert.equal(daily.PACK_GOLD, PACK_GOLD);
+});
+
+test("helpers cost biscuits: spend takes them only when the balance covers the price", async () => {
+  const {spend, balance} = await import("../public/treats.js");
+  const w = normalizeWallet({total: 12, spent: 0});
+  const short = spend(w, 13);
+  assert.equal(short.ok, false);
+  assert.equal(balance(short.wallet), 12);
+  const ok = spend(w, 5);
+  assert.equal(ok.ok, true);
+  assert.equal(balance(ok.wallet), 7);
+});

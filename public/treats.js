@@ -1,4 +1,4 @@
-// Treats: the one reward every game pays out (design/portfolio-engagement-roadmap.md, Phase 3).
+// Treats (shown to players as biscuits since Dec 2026): the one reward every game pays out, and the one currency (design/portfolio-engagement-roadmap.md, Phase 3).
 // Each game keeps its own coins; Treats sit on top and are what Mack and Pooch's closet (public/closet.js) spends.
 // analytics.js announces wins as a window "nt:progress" event (even with analytics off); this module turns them into
 // Treats, saves the wallet in localStorage "nt-treats" and announces each payout as a window "nt:treats" event.
@@ -45,6 +45,12 @@ export function readWallet(){try{return normalizeWallet(JSON.parse(localStorage.
 export function treatsTotal(){return balance(readWallet());}
 // Saves the wallet and tells every listener (the top bar pill) the new balance.
 export function writeWallet(w){try{localStorage.setItem(TREATS_KEY,JSON.stringify(w));}catch{}if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("nt:wallet",{detail:{total:balance(w)}}));}
+
+// Biscuits (the player-facing name of the Treats wallet since Dec 2026: one currency for every game) buy extra hints and
+// helpers. Games call window.NTBiscuits.spend(n, what) when a helper is used: it takes n from the wallet and returns true,
+// or returns false and announces "nt:short" (the top bar shows a "you need N more" note) when the balance is short. balance() reads what can be spent.
+export function spendNow(n,what=""){const w=readWallet(),r=spend(w,n);if(r.ok){writeWallet(r.wallet);return true;}const need=Math.max(0,Math.floor(Number(n))-balance(w));if(typeof window!=="undefined")window.dispatchEvent(new CustomEvent("nt:short",{detail:{need,what}}));return false;}
+if(typeof window!=="undefined"&&!window.NTBiscuits)window.NTBiscuits={balance:()=>balance(readWallet()),can:n=>balance(readWallet())>=n,spend:spendNow};
 
 // Mack and Pooch's closet (public/closet.js) is open to every player (Gary, Dec 10: launch with the stand-in pieces).
 // Set this to false to hide it again; ?closet=1 then still shows it on one device (?closet=0 forgets that).

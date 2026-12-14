@@ -15,7 +15,7 @@
   const unlockLevel = {shapes:13,words:16,numbers:19};
   // A new title every 3 levels completed.
   const titles = ['Curious Clicker','Pair Scout','Memory Sprout','Match Maker','Pattern Pro','Flip Wizard','Brain Blossom','Quick Thinker','Master Matcher','Match Garden Legend'];
-  const HELPER_COSTS = {hint: 12, reveal: 25, time: 18};
+  const HELPER_COSTS = {hint: 4, reveal: 8, time: 6}; // biscuits (public/treats.js)
   const ROUND_SECONDS = 120;
 
   // Board size [cols, rows] for a level: it grows over the first ten levels, then cycles.

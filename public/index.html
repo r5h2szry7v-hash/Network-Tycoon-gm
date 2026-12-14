@@ -324,7 +324,7 @@ html[data-portfolio-motion=reduce] .gl-row{transition:none}
 </script>
 <section id="town" class="town" aria-labelledby="town-title">
   <h2 id="town-title" class="sr-only">Mack and Pooch’s town</h2><p class="town-note sr-only">Follow the trail from house to house, or tap any house to play.</p>
-  <div class="town-stage" data-layout="wide"><canvas aria-hidden="true"></canvas><div class="story-banner" id="road" hidden><span class="road-titles"><span class="road-kicker" id="road-kicker">Chapter 1</span><b class="road-title" id="road-title">Light up the town</b></span><span class="road-treats" id="road-treats" title="Treats"><img src="/images/icons/treat.webp" alt="" width="24" height="24"> <b id="road-treats-n">0</b></span></div></div>
+  <div class="town-stage" data-layout="wide"><canvas aria-hidden="true"></canvas><div class="story-banner" id="road" hidden><span class="road-titles"><span class="road-kicker" id="road-kicker">Chapter 1</span><b class="road-title" id="road-title">Light up the town</b></span><span class="road-treats" id="road-treats" title="Biscuits"><img src="/images/icons/treat.webp" alt="" width="24" height="24"> <b id="road-treats-n">0</b></span></div></div>
   <nav class="hud hud-left" aria-label="More to play"><details class="gl-more" id="all-games"><summary class="hud-btn gl-summary" aria-label="All games" title="All games"><img class="hud-ico" src="/images/icons/icon-games.webp" alt="" width="64" height="64"><span class="hud-label">Games</span></summary><div class="gl-grid">
 <a class="gl-row tycoon" href="/tycoon/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/tycoon.webp')"></span><span class="gl-text"><b class="gl-name">Network Tycoon</b><span class="gl-label">Strategy · Build · Grow</span></span></a>
 <a class="gl-row paws" href="/paws/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/paws.webp')"></span><span class="gl-text"><b class="gl-name">Pawprint Pursuit</b><span class="gl-label">Dash · Dodge · Collect</span></span></a>
@@ -405,7 +405,7 @@ if (closetLive()) {
   const later = result.treats && J && !J.reduced(); el("road-treats-n").textContent = String(later ? result.total - result.treats : result.total);
   if (later) { window.__ntRoadPay = {from: result.total - result.treats, to: result.total}; setTimeout(() => { if (window.__ntRoadPay) { window.__ntRoadPay = null; el("road-treats-n").textContent = String(result.total); } }, 20000); }
   const next = ch.open[0], go = el("road-go");
-  el("road-status").textContent = ch.complete ? `The whole trail is done! ${ch.prize} light up the town. New chapters are on the way.` : result.state.fresh ? `Mack and Pooch are ready to set off. First stop: ${next.text}. Every stop pays ${STOP_TREATS} Treats.` : `${ch.done} of ${ch.stops.length} stops done. Next: ${next.text}.`;
+  el("road-status").textContent = ch.complete ? `The whole trail is done! ${ch.prize} light up the town. New chapters are on the way.` : result.state.fresh ? `Mack and Pooch are ready to set off. First stop: ${next.text}. Every stop pays ${STOP_TREATS} biscuits.` : `${ch.done} of ${ch.stops.length} stops done. Next: ${next.text}.`;
   if (next) { go.href = "/" + next.game + "/"; el("road-go-text").textContent = "Play " + GAME_NAMES[next.game]; } else go.hidden = true;
   el("road").hidden = false; el("road-foot").hidden = false;
 }

@@ -18,11 +18,17 @@ export function celebrate(amount, total, win = {}) {
     note.setAttribute("aria-live", "polite");
     document.body.append(note);
   }
-  note.textContent = "+" + amount + (amount === 1 ? " Treat" : " Treats") + (win.note ? " " + win.note : "") + " 🦴";
+  note.textContent = win.text || "+" + amount + (amount === 1 ? " biscuit" : " biscuits") + (win.note ? " " + win.note : "") + " 🦴";
   note.classList.add("show");
   clearTimeout(timer);
   timer = setTimeout(() => note.classList.remove("show"), 2600);
-  if (!win.note) showWinStrip(amount, total, win); // a gift (like Tangle's treats coming over) is just the note
+  if (!win.note && !win.text) showWinStrip(amount, total, win); // a gift (like Tangle's treats coming over) is just the note
+}
+
+// The note for a helper the player can't afford yet (window.NTBiscuits.spend in treats.js): how many more biscuits it
+// needs and how to earn them. Shares the payout note's spot, look and live region.
+export function shortNote(need, what = "") {
+  celebrate(0, 0, {text: (what ? what + ": " : "") + need + " more " + (need === 1 ? "biscuit" : "biscuits") + " needed. Win a level to earn more."});
 }
 
 // Adds the shared styles once: the Treats note, the win strip and the try-again strip.
@@ -55,7 +61,7 @@ function showWinStrip(amount, total, win = {}) {
     const [name, src, w, h] = PUPS[Math.floor(Math.random() * PUPS.length)];
     const strip = document.createElement("div");
     strip.className = "nt-win-strip";
-    strip.innerHTML = `<img class="nt-win-pup" src="${src}" width="${w}" height="${h}" alt="${name} cheering"><span class="nt-win-treats"><b>+${amount}</b> ${amount === 1 ? "Treat" : "Treats"}<small><img class="nt-win-bone" src="/images/icons/treat.webp" width="16" height="16" alt=""> ${total} in all</small></span>`;
+    strip.innerHTML = `<img class="nt-win-pup" src="${src}" width="${w}" height="${h}" alt="${name} cheering"><span class="nt-win-treats"><b>+${amount}</b> ${amount === 1 ? "biscuit" : "biscuits"}<small><img class="nt-win-bone" src="/images/icons/treat.webp" width="16" height="16" alt=""> ${total} in all</small></span>`;
     const text = shareLine(win);
     if (text) { const b = document.createElement("button"); b.type = "button"; b.className = "nt-win-share"; b.dataset.ntShare = ""; b.dataset.ntShareText = text; b.dataset.ntShareKind = "win"; b.setAttribute("aria-label", "Share this win"); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share'; strip.append(b); }
     card.prepend(strip);
