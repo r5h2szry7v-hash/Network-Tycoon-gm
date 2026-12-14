@@ -629,8 +629,8 @@ html[data-portfolio-motion=reduce] .tunnel-arrow svg{animation:none;transform:tr
   <section class="home-modal" id="parts-store-modal" hidden>
     <div class="home-dialog" role="dialog" aria-modal="true" aria-labelledby="parts-store-title">
       <div class="home-dialog-head"><div><span class="eyebrow">One extra part for this puzzle</span><h2 id="parts-store-title">Parts store</h2></div><button class="home-dialog-close" type="button" data-close-modal="parts-store-modal" aria-label="Close parts store">×</button></div>
-      <p class="store-balance-line">Your balance: <strong>🔩 <span id="parts-store-balance">0</span> bolts</strong></p>
-      <p class="store-note">Earn 5 bolts the first time you solve a puzzle. Offers match the current puzzle; gear is sold as a pair. Make one purchase per round.</p>
+      <p class="store-balance-line">Your balance: <strong><img src="/images/icons/treat.webp" alt="" width="20" height="20" style="width:1.2em;height:1.2em;vertical-align:-.25em"> <span id="parts-store-balance">0</span> biscuits</strong></p>
+      <p class="store-note">Every win in any game earns biscuits. Offers match the current puzzle; gear is sold as a pair. Make one purchase per round.</p>
       <ul class="parts-store-list" id="parts-store-list"></ul>
       <p id="parts-store-status" class="store-status" role="status" aria-live="polite">Choose one extra part for this round.</p>
       <button class="button primary wide" type="button" data-close-modal="parts-store-modal">Done</button>
@@ -729,7 +729,7 @@ html[data-portfolio-motion=reduce] .tunnel-arrow svg{animation:none;transform:tr
       <span class="eyebrow">A pocket-sized machine puzzler</span>
       <h1>Tinker<br>Factory</h1>
     </div>
-    <div class="hero-badges"><div class="level-chip" aria-label="Current puzzle"><strong id="level-number">01</strong><span>PUZZLE</span></div><div class="bolt-chip" aria-label="Workshop bolt balance"><strong id="header-bolt-count">0</strong><span>🔩 BOLTS</span></div></div>
+    <div class="hero-badges"><div class="level-chip" aria-label="Current puzzle"><strong id="level-number">01</strong><span>PUZZLE</span></div><div class="bolt-chip" aria-label="Biscuit balance"><strong id="header-bolt-count">0</strong><span>BISCUITS</span></div></div>
   </header>
   <main class="layout">
     <section class="panel workbench" aria-label="Machine workbench">
@@ -770,7 +770,7 @@ html[data-portfolio-motion=reduce] .tunnel-arrow svg{animation:none;transform:tr
       <section class="hint-card">
         <h2>Workshop note</h2>
         <p id="hint">The spring can send a marble over one empty square.</p>
-        <div class="hint-credit">✦ <strong id="hint-count">0</strong> earned hints</div><div class="bolt-credit">🔩 <strong id="bolt-count">0</strong> workshop bolts</div>
+        <div class="hint-credit">✦ <strong id="hint-count">0</strong> earned hints</div><div class="bolt-credit"><strong id="bolt-count">0</strong> biscuits</div>
         <div class="progress" id="progress" aria-label="Puzzle progress"></div>
       </section>
     </aside>

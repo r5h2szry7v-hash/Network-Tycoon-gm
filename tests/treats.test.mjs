@@ -83,3 +83,13 @@ test("helpers cost biscuits: spend takes them only when the balance covers the p
   assert.equal(ok.ok, true);
   assert.equal(balance(ok.wallet), 7);
 });
+
+test("old game coins come over to biscuits once, at each game's rate, capped", async () => {
+  const {importLegacy, LEGACY_CAP} = await import("../public/treats.js");
+  const saves = {greatFlowExpedition: {coins: 4999}, pawprintPursuit: {biscuits: 41}, tinkerFactory: {bolts: 99999}};
+  const first = importLegacy(normalizeWallet({total: 5}), saves);
+  assert.equal(first.amount, 99 + 20 + LEGACY_CAP);
+  assert.equal(first.wallet.total, 5 + 99 + 20 + LEGACY_CAP);
+  assert.equal(importLegacy(first.wallet, saves).amount, 0, "never twice");
+  assert.equal(importLegacy(normalizeWallet(null), {}).amount, 0, "a new player gets nothing extra");
+});

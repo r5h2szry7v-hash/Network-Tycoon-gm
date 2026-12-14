@@ -7,26 +7,29 @@ const cookieShop=document.getElementById("cookie-shop-modal");
 const SAVE_KEY=daily?.storage("greatFlowExpedition")??"greatFlowExpedition";
 // A first visit (no save yet) skips the menu and opens level 1, which teaches the controls itself.
 const firstVisit=!daily&&(()=>{try{return !localStorage.getItem(SAVE_KEY)}catch{return false}})();
+// The Garden shop sells in biscuits, the one currency every game shares (window.NTBiscuits, public/treats.js; Dec 2026).
+// Flow no longer pays its own cookies: wins pay biscuits through the shared wallet. Old cookies came over once (treats.js).
+const biscuits=()=>window.NTBiscuits?.balance()??0,spendBiscuits=(n,what)=>!!window.NTBiscuits?.spend(n,what);
 const COOKIE_BOARD_SKINS=[
- {id:"copper",name:"Copper Patina",price:2500},
- {id:"vines",name:"Willow Vines",price:5000},
- {id:"electric",name:"Stormglass Circuit",price:9000},
- {id:"riverstone",name:"Riverstone",price:15000},
- {id:"frostglass",name:"Frostglass",price:24000},
- {id:"emberforge",name:"Emberforge",price:36000},
- {id:"moonpearl",name:"Moon Pearl",price:52000},
- {id:"prismquartz",name:"Prism Quartz",price:72000},
- {id:"starweave",name:"Starweave",price:100000},
- {id:"sunstone",name:"Sunstone Filigree",price:150000},
- {id:"deepcurrent",name:"Deepcurrent",price:225000},
- {id:"clockwork",name:"Clockwork Brass",price:300000},
- {id:"aurora",name:"Aurora Glass",price:425000}
+ {id:"copper",name:"Copper Patina",price:40},
+ {id:"vines",name:"Willow Vines",price:60},
+ {id:"electric",name:"Stormglass Circuit",price:80},
+ {id:"riverstone",name:"Riverstone",price:100},
+ {id:"frostglass",name:"Frostglass",price:125},
+ {id:"emberforge",name:"Emberforge",price:150},
+ {id:"moonpearl",name:"Moon Pearl",price:180},
+ {id:"prismquartz",name:"Prism Quartz",price:210},
+ {id:"starweave",name:"Starweave",price:250},
+ {id:"sunstone",name:"Sunstone Filigree",price:290},
+ {id:"deepcurrent",name:"Deepcurrent",price:330},
+ {id:"clockwork",name:"Clockwork Brass",price:370},
+ {id:"aurora",name:"Aurora Glass",price:420}
 ];
 const COOKIE_HELPERS=[
- {id:"bulb-refill",label:"Lightbulb hint",price:300,key:"bulbHints"},
- {id:"life-refill",label:"Extra-life hint",price:450,key:"extraLifeHints"},
- {id:"pressure-refill",label:"Pressure test",price:900,key:"pressureTestHints"},
- {id:"freeze-refill",label:"Time freeze",price:1200,key:"timeFreezeHints"}
+ {id:"bulb-refill",label:"Lightbulb hint",price:5,key:"bulbHints"},
+ {id:"life-refill",label:"Extra-life hint",price:8,key:"extraLifeHints"},
+ {id:"pressure-refill",label:"Pressure test",price:10,key:"pressureTestHints"},
+ {id:"freeze-refill",label:"Time freeze",price:12,key:"timeFreezeHints"}
 ];
 let ownedCookieBoardSkins=[],activeCookieBoardSkin="",claimedCookieRewards=new Set(),needsEconomySave=false;
 let rows=5,cols=5,start=10,goals=[14],sourcePorts=["E"],goalPorts={14:"S"};
@@ -920,7 +923,6 @@ function migrateSavedRunTiles(savedTiles,generatedTiles){
 function levelTimeLimit(){return LEVELS[levelIndex].time}
 // The first campaign level teaches the controls, so its clock never runs out.
 function levelIsUntimed(){return !daily&&levelIndex===0}
-function levelCookieReward(){const level=levelIndex+1,raw=LEVELS[levelIndex].reward,scale=level<=64?1:level<=200?.45:level<=250?.35:.3;return Math.max(50,Math.round(raw*scale/10)*10)}
 function sceneSvg(cfg){const flows=cfg.flows||[cfg.flow],backdrop=cfg.bannerArt?'<image href="'+cfg.bannerArt+'" x="0" y="0" width="1200" height="360" preserveAspectRatio="xMidYMid slice"/>':'<rect width="1200" height="360" fill="url(#sky)"/><circle cx="1020" cy="63" r="90" fill="url(#sun)"/><circle cx="1020" cy="63" r="31" fill="#fff0aa"/><g fill="#fff" opacity=".68"><ellipse cx="180" cy="75" rx="54" ry="12"/><circle cx="161" cy="68" r="16"/><circle cx="184" cy="62" r="20"/><circle cx="207" cy="69" r="15"/></g>',levelArt=cfg.bannerArt?"":(cfg.art||"");return '<svg viewBox="0 0 1200 360" role="img" aria-labelledby="scene-title scene-desc" preserveAspectRatio="xMidYMid slice"><title id="scene-title">'+cfg.location+'</title><desc id="scene-desc">'+cfg.title+' awaits the flowing water.</desc><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="'+cfg.sky[0]+'"/><stop offset="1" stop-color="'+cfg.sky[1]+'"/></linearGradient><radialGradient id="sun"><stop stop-color="#fff5bd" stop-opacity=".95"/><stop offset="1" stop-color="#fff5bd" stop-opacity="0"/></radialGradient></defs>'+backdrop+levelArt+flows.map((flow,i)=>'<path class="scene-water" d="'+flow+'" fill="none" stroke="'+((cfg.flowColors||[])[i]==="azure"?"#36b9ed":(cfg.flowColors||[])[i]==="rose"?"#ff6e9c":"#56edee")+'" stroke-width="'+(i?8:11)+'" stroke-linecap="round" stroke-dasharray="18 15" style="animation-delay:'+i*.16+'s"/><path class="scene-water" d="'+flow+'" fill="none" stroke="#e8ffff" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 23" style="animation-delay:'+i*.16+'s"/>').join('')+'</svg>'}
 const LEVEL_ONE_SCENE=document.getElementById("hero-scene").innerHTML;
 // Wide screens show the banner as a thin strip; anchor the crop to the ground so the fountain stays in view.
@@ -1192,7 +1194,7 @@ function fitCookieCounter(){
  let natural=0;
  if(context){context.font=countStyle.fontWeight+" "+countStyle.fontSize+" "+countStyle.fontFamily;natural=context.measureText(count.textContent).width+Math.max(0,count.textContent.length-1)*(parseFloat(countStyle.letterSpacing)||0)}
  if(natural>available&&available>0){const fittedSize=baseSize*(available-2)/natural;if(fittedSize<baseSize)count.style.fontSize=Math.max(11,fittedSize)+"px"}
- wallet.setAttribute("aria-label","Garden shop, "+count.textContent+" cookies");count.removeAttribute("title");
+ wallet.setAttribute("aria-label","Garden shop, "+count.textContent+" biscuits");count.removeAttribute("title");
 }
 function updateHud(){
  const count=document.getElementById("timer-count"),clock=document.getElementById("timer-bottom");
@@ -1205,7 +1207,7 @@ function updateHud(){
  document.getElementById("lives").setAttribute("aria-label",state.lives+" lives remaining");
  document.getElementById("move-count").textContent=String(state.moves).padStart(2,"0");
  document.getElementById("move-counter").setAttribute("aria-label",state.moves+" "+(state.moves===1?"move":"moves"));
- const coinDisplay=state.coins.toLocaleString(),coinCount=document.getElementById("coin-count");
+ const coinDisplay=biscuits().toLocaleString(),coinCount=document.getElementById("coin-count");
  if(coinCount.textContent!==coinDisplay){coinCount.textContent=coinDisplay;fitCookieCounter();window.requestAnimationFrame(fitCookieCounter)}
  document.getElementById("bulb-count").textContent=String(state.bulbHints);document.getElementById("bulb-hint").setAttribute("aria-label","Lightbulb hint, "+state.bulbHints+" remaining");
  document.getElementById("life-hint-count").textContent=String(state.extraLifeHints);document.getElementById("life-hint").setAttribute("aria-label","Extra life hint, "+state.extraLifeHints+" remaining");
@@ -1376,12 +1378,12 @@ function animateWin(flow){
  if(state.ended)return;
  daily?.report(true,Math.max(0,state.moves-(LEVELS[levelIndex].path.length-2))*9+Math.max(0,3-state.lives)*80);state.ended=true;state.won=true;state.runId++;if(timerInterval){window.clearInterval(timerInterval);timerInterval=0}const grid=document.getElementById("pipe-grid"),hero=document.getElementById("hero-scene");
  document.getElementById("test-button").disabled=true;
- window.ntTrack?.("level_complete",{level:levelIndex+1,moves:state.moves,seconds:Math.max(0,levelTimeLimit()-state.seconds)});const reward=claimedCookieRewards.has(levelIndex)?0:levelCookieReward();if(reward){state.coins+=reward;claimedCookieRewards.add(levelIndex)}state.firstClear=true;unlockedLevel=Math.max(unlockedLevel,levelIndex);runAvailable=false;savedRun=null;save();
+ window.ntTrack?.("level_complete",{level:levelIndex+1,moves:state.moves,seconds:Math.max(0,levelTimeLimit()-state.seconds)});const reward=0;claimedCookieRewards.add(levelIndex);state.firstClear=true;unlockedLevel=Math.max(unlockedLevel,levelIndex);runAvailable=false;savedRun=null;save();
  const paths=flow.paths,reduced=root.dataset.portfolioMotion==="reduce",stepDelay=reduced?0:240,branchDelay=reduced?0:100;grid.querySelectorAll(".tile.flowing,.tile.water-running").forEach(cell=>cell.classList.remove("flowing","water-running"));let lastStep=0;
  paths.forEach((route,branch)=>route.forEach((index,step)=>{lastStep=Math.max(lastStep,step*stepDelay+branch*branchDelay);window.setTimeout(()=>{const cell=grid.children[index];if(cell){cell.classList.remove("flowing");cell.classList.add("water-running","flow-color-"+(flow.pathCellColors?.[branch]?.[step]||flow.pathColors[branch]||"aqua"));if(tiles[index]?.kind==="bridge"){const axis=routeAxis(route,index),color=flow.pathCellColors?.[branch]?.[step]||flow.pathColors[branch]||"aqua";if(axis)cell.classList.add("flow-"+axis+"-"+color)}}},step*stepDelay+branch*branchDelay)}));
  playFlowRibbon(paths.flatMap((route,branch)=>route.slice(0,-1).map((from,step)=>({from,to:route[step+1],delay:step*stepDelay+branch*branchDelay,duration:stepDelay,color:flow.pathCellColors?.[branch]?.[step]||flow.pathColors[branch]||"aqua"}))));
  const flowFinish=lastStep+(reduced?60:520);
- window.setTimeout(()=>{hero.classList.add("world-awake");say("pooch",true);spawnConfetti();const revealAt=performance.now()+Math.max(0,2000-(reduced?60:520));(reward?animateCookieReward(reward):Promise.resolve().then(updateHud)).then(()=>window.setTimeout(()=>{const brokenHeart=document.getElementById("retry-broken-heart");brokenHeart.hidden=true;brokenHeart.classList.remove("animate");startSuccessAnimalCelebration();const cfg=LEVELS[levelIndex];document.getElementById("result-title").textContent=levelIndex===LEVELS.length-1?"Expedition complete!":"Beautiful flow!";document.getElementById("result-copy").textContent=cfg.win+(reward?" You earned "+reward+" cookies.":" This level’s cookie reward was already claimed.");const button=document.getElementById("result-button");button.textContent=daily?"Daily Pack":levelIndex===LEVELS.length-1?"Replay level "+(levelIndex+1):"Next location";button.onclick=daily?()=>daily.back():levelIndex===LEVELS.length-1?replayCurrentLevel:advanceLevel;document.getElementById("result-modal").hidden=false;},Math.max(0,revealAt-performance.now())));},flowFinish);
+ window.setTimeout(()=>{hero.classList.add("world-awake");say("pooch",true);spawnConfetti();const revealAt=performance.now()+Math.max(0,2000-(reduced?60:520));(reward?animateCookieReward(reward):Promise.resolve().then(updateHud)).then(()=>window.setTimeout(()=>{const brokenHeart=document.getElementById("retry-broken-heart");brokenHeart.hidden=true;brokenHeart.classList.remove("animate");startSuccessAnimalCelebration();const cfg=LEVELS[levelIndex];document.getElementById("result-title").textContent=levelIndex===LEVELS.length-1?"Expedition complete!":"Beautiful flow!";document.getElementById("result-copy").textContent=cfg.win;const button=document.getElementById("result-button");button.textContent=daily?"Daily Pack":levelIndex===LEVELS.length-1?"Replay level "+(levelIndex+1):"Next location";button.onclick=daily?()=>daily.back():levelIndex===LEVELS.length-1?replayCurrentLevel:advanceLevel;document.getElementById("result-modal").hidden=false;},Math.max(0,revealAt-performance.now())));},flowFinish);
 }
 function loseLife(message){
  if(state.ended||state.awaitingRetry)return;
@@ -1397,7 +1399,7 @@ function loseLife(message){
   document.getElementById("dialog-pets").innerHTML=['/paws/images/cat-black-sleek.webp','/paws/images/cat-black-fluffy.webp','/paws/images/cat-gray.webp'].map(src=>'<img src="'+src+'" alt="">').join("");
   document.getElementById("result-kicker").textContent=LEVELS[levelIndex].location+(daily?" · Daily Puzzle":" · Level "+(levelIndex+1));
   document.getElementById("result-title").textContent=exhausted?"Out of hearts":"Try again";
-  document.getElementById("result-copy").textContent=exhausted?"All three hearts are gone. This attempt’s level reward is forfeited; your banked coins stay safe. Restart the level to restore all three hearts.":message+" "+LEVELS[levelIndex].fail+" You have "+state.lives+" "+(state.lives===1?"heart":"hearts")+" left. Try the level again?";
+  document.getElementById("result-copy").textContent=exhausted?"All three hearts are gone. This attempt’s level reward is forfeited; your biscuits stay safe. Restart the level to restore all three hearts.":message+" "+LEVELS[levelIndex].fail+" You have "+state.lives+" "+(state.lives===1?"heart":"hearts")+" left. Try the level again?";
   const brokenHeart=document.getElementById("retry-broken-heart");brokenHeart.hidden=exhausted;brokenHeart.classList.remove("animate");if(!exhausted){void brokenHeart.offsetWidth;brokenHeart.classList.add("animate")}
   const button=document.getElementById("result-button");button.textContent=exhausted?"Restart level":"Try again";button.onclick=exhausted?resetLevel:retryAttempt;
   document.getElementById("result-modal").hidden=false;say("mack");window.ntTrack?.("level_fail",{level:levelIndex+1,kind:exhausted?"out":"retry",...(daily?{how:"daily"}:{})});
@@ -1430,30 +1432,32 @@ renderBoard();updateHud();updateResumeButton();window.addEventListener("resize",
 function startNewCampaign(){levelIndex=0;unlockedLevel=0;state.firstClear=false;state.bulbHints=3;state.extraLifeHints=3;state.moves=0;savedRun=null;runAvailable=false;startLevel(true)}
 function confirmNewCampaign(){
  const dialog=document.getElementById("new-game-confirm");
- if(!dialog||typeof dialog.showModal!=="function"){if(window.confirm("Start a new expedition? This resets your levels and hints. Your cookies stay."))startNewCampaign();return}
- const level=Math.max(levelIndex,unlockedLevel)+1;document.getElementById("new-game-confirm-copy").textContent="You’ve reached level "+level+". A new expedition starts again at level 1 and resets your basic hints. Your cookies, pipe skins, and purchased helper pouches stay.";
+ if(!dialog||typeof dialog.showModal!=="function"){if(window.confirm("Start a new expedition? This resets your levels and hints. Your biscuits stay."))startNewCampaign();return}
+ const level=Math.max(levelIndex,unlockedLevel)+1;document.getElementById("new-game-confirm-copy").textContent="You’ve reached level "+level+". A new expedition starts again at level 1 and resets your basic hints. Your biscuits, pipe skins, and purchased helper pouches stay.";
  dialog.returnValue="";dialog.showModal();document.getElementById("new-game-keep").focus();
 }
 document.getElementById("new-game-confirm")?.addEventListener("close",event=>{if(event.currentTarget.returnValue==="restart")startNewCampaign()});
 document.getElementById("new-game-button").addEventListener("click",()=>{if(hasCampaignProgress()||runAvailable)confirmNewCampaign();else startNewCampaign()});
 document.getElementById("resume-game-button").addEventListener("click",()=>{if(!savedRun){if(!hasCampaignProgress())return;levelIndex=Math.max(0,Math.min(LEVELS.length-1,Math.max(levelIndex,unlockedLevel)));startLevel(true);return}levelIndex=Math.max(0,Math.min(LEVELS.length-1,savedRun.levelIndex));state.seconds=Math.max(1,Math.min(levelTimeLimit(),savedRun.seconds||levelTimeLimit()));state.lives=Math.max(1,Math.min(3,savedRun.lives||3));state.moves=Math.max(0,savedRun.moves||0);state.started=false;state.ended=false;state.awaitingRetry=false;state.won=false;runAvailable=true;document.getElementById("game-home").hidden=true;document.getElementById("flow-app").hidden=false;document.querySelector(".portfolio-shell").hidden=false;installLevel();if(!savedRunFitsLayout(savedRun.tiles||{},tiles)){state.seconds=levelTimeLimit();state.moves=0}tiles=migrateSavedRunTiles(savedRun.tiles||{},tiles);savedRun.tiles=JSON.parse(JSON.stringify(tiles));renderBoard();updateHud();say("mack",LEVELS[levelIndex].opening);showIntroCoach();startTimer();save()});
 function applyCookieBoardSkin(){const grid=document.getElementById("pipe-grid");if(!grid)return;for(const skin of COOKIE_BOARD_SKINS)grid.classList.remove("skin-"+skin.id);if(activeCookieBoardSkin&&ownedCookieBoardSkins.includes(activeCookieBoardSkin))grid.classList.add("skin-"+activeCookieBoardSkin)}
-function renderCookieBoardSkins(){const shop=document.getElementById("board-skin-shop");if(!shop)return;const choices=[{id:"original",name:"Garden Ceramic",price:0},...COOKIE_BOARD_SKINS];shop.innerHTML=choices.map(skin=>'<article class="board-skin-card"><div class="board-skin-preview '+(skin.id==="original"?"board-skin-original":"skin-"+skin.id+" board-skin-"+skin.id)+'" role="img" aria-label="'+skin.name+' pipe material preview"></div><strong>'+skin.name+'</strong><span class="shop-price">'+(skin.id==="original"?"Always available":skin.price.toLocaleString()+" cookies")+'</span><small class="shop-state" id="board-skin-state-'+skin.id+'"></small><button type="button" data-board-skin="'+skin.id+'">'+(skin.id==="original"?"Equip":"Unlock")+'</button></article>').join("")}
-function refreshCookieBoardSkins(){for(const button of document.querySelectorAll("[data-board-skin]")){const id=button.dataset.boardSkin,original=id==="original",skin=original?{id,name:"Garden Ceramic",price:0}:COOKIE_BOARD_SKINS.find(item=>item.id===id);if(!skin)continue;const owned=original||ownedCookieBoardSkins.includes(id),equipped=original?!activeCookieBoardSkin:activeCookieBoardSkin===id;document.getElementById("board-skin-state-"+id).textContent=equipped?"Equipped":owned&&!original?"Owned":"";button.closest(".board-skin-card").querySelector(".shop-price").textContent=original?"Always available":owned?"Owned":skin.price.toLocaleString()+" cookies";button.textContent=equipped?"Equipped ✓":owned?"Equip":"Unlock · "+skin.price.toLocaleString();button.setAttribute("aria-pressed",String(equipped));button.disabled=equipped||(!owned&&state.coins<skin.price)}}
+function renderCookieBoardSkins(){const shop=document.getElementById("board-skin-shop");if(!shop)return;const choices=[{id:"original",name:"Garden Ceramic",price:0},...COOKIE_BOARD_SKINS];shop.innerHTML=choices.map(skin=>'<article class="board-skin-card"><div class="board-skin-preview '+(skin.id==="original"?"board-skin-original":"skin-"+skin.id+" board-skin-"+skin.id)+'" role="img" aria-label="'+skin.name+' pipe material preview"></div><strong>'+skin.name+'</strong><span class="shop-price">'+(skin.id==="original"?"Always available":skin.price.toLocaleString()+" biscuits")+'</span><small class="shop-state" id="board-skin-state-'+skin.id+'"></small><button type="button" data-board-skin="'+skin.id+'">'+(skin.id==="original"?"Equip":"Unlock")+'</button></article>').join("")}
+function refreshCookieBoardSkins(){for(const button of document.querySelectorAll("[data-board-skin]")){const id=button.dataset.boardSkin,original=id==="original",skin=original?{id,name:"Garden Ceramic",price:0}:COOKIE_BOARD_SKINS.find(item=>item.id===id);if(!skin)continue;const owned=original||ownedCookieBoardSkins.includes(id),equipped=original?!activeCookieBoardSkin:activeCookieBoardSkin===id;document.getElementById("board-skin-state-"+id).textContent=equipped?"Equipped":owned&&!original?"Owned":"";button.closest(".board-skin-card").querySelector(".shop-price").textContent=original?"Always available":owned?"Owned":skin.price.toLocaleString()+" biscuits";button.textContent=equipped?"Equipped ✓":owned?"Equip":"Unlock · "+skin.price.toLocaleString();button.setAttribute("aria-pressed",String(equipped));button.disabled=equipped||(!owned&&biscuits()<skin.price)}}
 function refreshCookieShop(message=""){
  const balance=document.getElementById("shop-cookie-balance");if(!balance)return;
- balance.textContent=state.coins.toLocaleString();
+ balance.textContent=biscuits().toLocaleString();
  document.getElementById("cookie-shop-feedback").textContent=message;
  for(const button of document.querySelectorAll("[data-shop-item]")){
   const helper=COOKIE_HELPERS.find(item=>item.id===button.dataset.shopItem);if(!helper)continue;
   const count=state[helper.key],stateNode=document.getElementById("shop-state-"+helper.id);
   stateNode.textContent=count+" / 3 in pouch";button.textContent=count>=3?"Full":"Refill to "+(count+1)+" / 3 · "+helper.price;
-  button.disabled=count>=3||state.coins<helper.price;
+  button.disabled=count>=3||biscuits()<helper.price;
  }
  refreshCookieBoardSkins();
 }
-function purchaseCookieBoardSkin(id){if(id==="original"){activeCookieBoardSkin="";applyCookieBoardSkin();save();refreshCookieShop("Original board equipped");return}const skin=COOKIE_BOARD_SKINS.find(item=>item.id===id);if(!skin)return;if(ownedCookieBoardSkins.includes(id)){activeCookieBoardSkin=id;applyCookieBoardSkin();save();refreshCookieShop("Board skin equipped");return}if(state.coins<skin.price){refreshCookieShop("Not enough cookies");return}state.coins-=skin.price;ownedCookieBoardSkins.push(id);activeCookieBoardSkin=id;applyCookieBoardSkin();save();updateHud();refreshCookieShop("Board skin unlocked")}
-function purchaseCookieShopItem(id){const helper=COOKIE_HELPERS.find(item=>item.id===id);if(!helper)return;const count=state[helper.key];if(count>=3){refreshCookieShop("Helper pouch full");return}if(state.coins<helper.price){refreshCookieShop("Not enough cookies");return}state.coins-=helper.price;state[helper.key]++;save();updateHud();refreshCookieShop(helper.label+" added")}
+function purchaseCookieBoardSkin(id){if(id==="original"){activeCookieBoardSkin="";applyCookieBoardSkin();save();refreshCookieShop("Original board equipped");return}const skin=COOKIE_BOARD_SKINS.find(item=>item.id===id);if(!skin)return;if(ownedCookieBoardSkins.includes(id)){activeCookieBoardSkin=id;applyCookieBoardSkin();save();refreshCookieShop("Board skin equipped");return}if(!spendBiscuits(skin.price,skin.name)){refreshCookieShop("Not enough biscuits yet");return}ownedCookieBoardSkins.push(id);activeCookieBoardSkin=id;applyCookieBoardSkin();save();updateHud();refreshCookieShop("Board skin unlocked")}
+function purchaseCookieShopItem(id){const helper=COOKIE_HELPERS.find(item=>item.id===id);if(!helper)return;const count=state[helper.key];if(count>=3){refreshCookieShop("Helper pouch full");return}if(!spendBiscuits(helper.price,helper.label)){refreshCookieShop("Not enough biscuits yet");return}state[helper.key]++;save();updateHud();refreshCookieShop(helper.label+" added")}
+// The Flow wallet pill and the open shop follow the shared balance as wins pay and other games spend.
+for(const type of ["nt:wallet","nt:treats"])window.addEventListener(type,()=>{updateHud();if(cookieShop?.open)refreshCookieShop()});
 let cookieShopOpener;
 function openCookieShop(event){
  cookieShopOpener=event.currentTarget;

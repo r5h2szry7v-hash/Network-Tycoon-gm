@@ -443,7 +443,7 @@ html[data-portfolio-motion=reduce] .tt-btn:active,html[data-portfolio-motion=red
    <button class="tt-who-btn" type="button" data-who="pooch" aria-pressed="false"><span class="tt-who-pic"><img src="/images/companions/pooch.svg" alt="" width="480" height="587"><svg viewBox="0 0 480 587" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></span>Pooch</button>
   </div>
   <div class="tt-outfits" id="outfitList"></div>
-  <p class="tt-note">Earn treats: one for every paw, ten at every tenth level, and more each night from the Midnight Knot.</p>
+  <p class="tt-note">Earn biscuits by winning levels here and in every other game. They buy outfits and helpers everywhere.</p>
  </div>
 </dialog>
 
@@ -715,7 +715,7 @@ var LINES={
  idle:["Pooch","Stuck? Tap Hint and Mack will sniff out a move."],
  hintLantern:["Mack","*sniff sniff* Try lantern {n}: drag it to the dotted circle."],
  hintBow:["Mack","*sniff sniff* Try tapping the bow I'm pointing at."],
- poke:{mack:[["Mack","Woof! I love the festival lights."],["Mack","Ruff! Pooch and I promise not to tangle them again. Probably."],["Mack","Scratch behind my ears? Thanks!"],["Mack","I'm saving my treats for something fancy."]],
+ poke:{mack:[["Mack","Woof! I love the festival lights."],["Mack","Ruff! Pooch and I promise not to tangle them again. Probably."],["Mack","Scratch behind my ears? Thanks!"],["Mack","I'm saving my biscuits for something fancy."]],
   pooch:[["Pooch","Yip! Is it party time yet?"],["Pooch","I helped tangle these. Sorry! Hee hee."],["Pooch","Do I look festive? I feel festive."],["Pooch","Belly rubs later, untangling now!"]]},
  daily:["Pooch","Tonight's Midnight Knot! A new one every night. Untie it to keep your streak."],
  dailyAgain:["Mack","You already untied tonight's knot. Play again just for fun!"],
@@ -1040,13 +1040,16 @@ function winPaw(i,on){
  var sparks="";if(on)for(var a=0;a<360;a+=60)sparks+='<i class="tt-paw-spark" style="--a:'+(a+15)+'deg"></i>';
  return'<span class="tt-paw '+(on?"on":"off")+'" style="--i:'+i+'">'+pawIcon(false)+(on?pawIcon(true)+'<i class="tt-paw-ring"></i>'+sparks:"")+"</span>";
 }
-var BONE='<svg class="bone" viewBox="0 0 32 32" aria-hidden="true"><g transform="rotate(-30 16 16)" fill="#e8c48a" stroke="#8a5a2c" stroke-width="1.5"><circle cx="7.5" cy="12.5" r="3.6"/><circle cx="7.5" cy="19.5" r="3.6"/><circle cx="24.5" cy="12.5" r="3.6"/><circle cx="24.5" cy="19.5" r="3.6"/><rect x="7" y="12.6" width="18" height="6.8" rx="2" stroke="none"/></g></svg>';
-function treatsText(n){return n+(n===1?" treat":" treats")}
+var BONE='<img class="bone" src="/images/icons/treat.webp" alt="" width="20" height="20">';
+function treatsText(n){return n+(n===1?" biscuit":" biscuits")}
+/* Biscuits are the shared wallet every game uses (window.NTBiscuits, public/treats.js; Dec 2026). Tangle's rules still count
+   their own treats in the save, but the map, the wardrobe and buying all use the shared biscuits; wins pay through it. */
+function bisc(){return window.NTBiscuits?window.NTBiscuits.balance():0}
 function stickerName(id){for(var i=0;i<R.STICKERS.length;i++)if(R.STICKERS[i].id===id)return R.STICKERS[i].name;return id}
 /* What a solve earned: treats, and any new sticker (a milestone every tenth level). */
 function showRewards(reward){
  var box=$("winRewards");box.innerHTML="";if(!reward)return;
- if(reward.treats){var t=document.createElement("span");t.className="tt-reward";t.innerHTML=BONE;t.appendChild(document.createTextNode("+"+treatsText(reward.treats)));box.appendChild(t)}
+ /* the biscuits a win pays show in the shared win strip */
  reward.stickers.forEach(function(id){
   var s=document.createElement("span");s.className="tt-reward";s.dataset.sticker=id;
   s.appendChild(document.createTextNode("New sticker: "+stickerName(id)+"!"));box.appendChild(s);
@@ -1124,7 +1127,7 @@ function renderMap(){
   region.appendChild(head);region.appendChild(trail);grid.appendChild(region);
  });
  // The chips above the map.
- $("mapTreats").innerHTML=BONE+save.treats;$("mapTreats").setAttribute("aria-label",treatsText(save.treats));
+ $("mapTreats").innerHTML=BONE+bisc();$("mapTreats").setAttribute("aria-label",treatsText(bisc()));
  var streak=R.dailyStreak(save,R.dayKey()),open=dailyOpen();
  $("dailyNote").textContent=!open?"Opens after level "+R.DAILY.opensAfter:dailyDone()?"Done! "+streak+(streak===1?" night":" nights"):streak?"Ready · "+streak+(streak===1?" night":" nights"):"Ready!";
  $("dailyBtn").disabled=!open;$("dailyBtn").classList.toggle("ready",open&&!dailyDone());
@@ -1182,7 +1185,7 @@ function creditPack(key,moves,par){
 var dressing="mack";
 function renderWardrobe(){
  var F=window.TangleFestival;
- $("wardrobeTreats").innerHTML=BONE+save.treats;$("wardrobeTreats").setAttribute("aria-label",treatsText(save.treats));
+ $("wardrobeTreats").innerHTML=BONE+bisc();$("wardrobeTreats").setAttribute("aria-label",treatsText(bisc()));
  document.querySelectorAll("[data-who]").forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.who===dressing));b.querySelector("svg").innerHTML=gearFor(b.dataset.who)});
  var list=$("outfitList"),SLOT={head:"Hat",face:"Glasses",neck:"Neckwear"};list.innerHTML="";
  R.OUTFITS.forEach(function(o){
@@ -1195,8 +1198,8 @@ function renderWardrobe(){
   var name=dressing==="mack"?"Mack":"Pooch";
   // Spoken names start with the words on the button.
   if(owned){b.textContent=worn?"Take off":"Wear";b.setAttribute("aria-label",(worn?"Take off "+o.name+" from ":"Wear "+o.name+" on ")+name)}
-  else if(save.treats>=o.price){b.innerHTML=BONE+o.price;b.setAttribute("aria-label",o.price+" treats: buy "+o.name)}
-  else{b.innerHTML=BONE+o.price;b.disabled=true;b.className="tt-btn";b.setAttribute("aria-label",o.price+" treats for "+o.name+": "+(o.price-save.treats)+" more needed")}
+  else if(bisc()>=o.price){b.innerHTML=BONE+o.price;b.setAttribute("aria-label",o.price+" biscuits: buy "+o.name)}
+  else{b.innerHTML=BONE+o.price;b.disabled=true;b.className="tt-btn";b.setAttribute("aria-label",o.price+" biscuits for "+o.name+": "+(o.price-bisc())+" more needed")}
   row.appendChild(words);row.appendChild(b);list.appendChild(row);
  });
 }
@@ -1209,7 +1212,7 @@ $("outfitList").addEventListener("click",function(e){
  var b=e.target.closest("[data-outfit]");if(!b||b.disabled)return;
  var id=b.dataset.outfit,name=dressing==="mack"?"Mack":"Pooch";
  if(save.outfits.owned.indexOf(id)<0){
-  if(!R.buyOutfit(save,id,dressing))return;
+  var o=R.outfitById(id);if(!o||!window.NTBiscuits||!window.NTBiscuits.can(o.price)){if(o&&window.NTBiscuits)window.NTBiscuits.spend(o.price,o.name);return}var kept=save.treats;save.treats=o.price;var ok=R.buyOutfit(save,id,dressing);save.treats=kept;if(!ok)return;window.NTBiscuits.spend(o.price,o.name);
   track("outfit_bought",{kind:id,how:dressing});
   say(name,"Ooh, "+R.outfitById(id).name.toLowerCase()+"! How do I look?");
  }else R.wearOutfit(save,dressing,id);

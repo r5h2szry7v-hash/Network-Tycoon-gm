@@ -3,16 +3,16 @@
     "total": 114,
     "first": 49
   },
-  "/daily/index.html": 74,
+  "/daily/index.html": 76,
   "/tycoon/index.html": {
-    "total": 441,
+    "total": 443,
     "first": 390
   },
   "/flow/index.html": 210,
-  "/tinker/index.html": 156,
-  "/paws/index.html": 148,
+  "/tinker/index.html": 158,
+  "/paws/index.html": 150,
   "/starlight/index.html": 175,
-  "/rescue/index.html": 129,
-  "/match/index.html": 118,
-  "/tangle/index.html": 174
+  "/rescue/index.html": 131,
+  "/match/index.html": 120,
+  "/tangle/index.html": 176
 }

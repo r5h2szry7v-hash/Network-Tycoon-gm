@@ -220,7 +220,7 @@ test("Twinkle Tangle: one drag untangles level 1, lights it up and earns three p
     assert.ok(await page.locator("#board.lit").count(), "the lights come on");
     const save = JSON.parse(await page.evaluate(() => localStorage.getItem("twinkleTangle")));
     assert.deepEqual([save.v, save.level, save.unlocked, save.best[1], save.treats, save.stickers], [2, 2, 2, {paws: 3, moves: 1}, 3, ["perfect"]]);
-    assert.match(await page.textContent("#winRewards"), /\+3 treats.*New sticker: Neat Paws!/);
+    assert.match(await page.textContent("#winRewards"), /New sticker: Neat Paws!/); // the biscuits show in the shared win strip
     const events = await page.evaluate(() => dataLayer.filter(e => /^(game_start|level_start|level_complete)$/.test(e.event))
       .map(e => [e.event, e.nt_game, e.nt_level, e.nt_moves, e.nt_paws, e.nt_par]));
     assert.deepEqual(events, [["game_start", "tangle", 1, undefined, undefined, undefined], ["level_start", "tangle", 1, undefined, undefined, 1],
@@ -1240,7 +1240,7 @@ test("Closet: Twinkle Tangle's banked treats come over once", async () => {
   try {
     await page.waitForFunction(() => document.querySelector(".portfolio-shell__treats b")?.textContent === "45", null, {timeout: 6000});
     assert.match(await page.textContent("#nt-treats-note"), /\+40 biscuits from Twinkle Tangle/);
-    assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("nt-treats"))).imported, {tangle: 1}, "marked so it happens only once");
+    assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("nt-treats"))).imported, {tangle: 1, flow: 1, paws: 1, tinker: 1}, "marked so it happens only once");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
@@ -1900,6 +1900,25 @@ test("Biscuits: Rescue's second hint on a trail costs 5 biscuits", async () => {
     assert.match(await page.getAttribute("#hintButton", "aria-label"), /Extra hint, 5 biscuits/);
     await page.click("#hintButton");
     assert.equal(await spent(), 5);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Biscuits became the one currency: Flow's old cookies come over once (50 to 1), and the Garden shop then sells in biscuits.
+test("Biscuits: old Flow cookies come over once and the Garden shop sells a hint for 5 biscuits", async () => {
+  const {context, page, errors} = await open("/flow/", {greatFlowExpedition: JSON.stringify({coins: 5000, levelIndex: 3, unlockedLevel: 3, economyVersion: 3, claimedCookieRewards: [0, 1, 2], bulbHints: 1})});
+  try {
+    await page.waitForFunction(() => document.querySelector(".portfolio-shell__treats b")?.textContent === "100", null, {timeout: 6000});
+    assert.match(await page.textContent("#nt-treats-note"), /\+100 biscuits from your old game coins/);
+    await page.reload();
+    await page.waitForTimeout(1200);
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("nt-treats"))).total, 100, "only once");
+    await page.evaluate(() => document.getElementById("cookie-wallet").click());
+    await page.locator("#cookie-shop-modal[open]").waitFor();
+    assert.equal(await page.textContent("#shop-cookie-balance"), "100");
+    await page.click('[data-shop-item="bulb-refill"]');
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("nt-treats"))).spent, 5);
+    assert.equal(await page.textContent("#shop-cookie-balance"), "95");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

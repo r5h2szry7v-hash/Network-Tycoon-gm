@@ -77,16 +77,21 @@ const HINT_BLUEPRINTS = [
   [{ index: 20, type: "belt", rotation: 0 }, { index: 21, type: "switch", rotation: 0 }, { index: 16, type: "belt", rotation: 1 }, { index: 11, type: "ramp", rotation: 2 }, { index: 12, type: "belt", rotation: 0 }, { index: 13, type: "belt", rotation: 0 }, { index: 14, type: "belt", rotation: 0 }]
 ];
 const STORE_OFFERS = {
- belt:{name:"Extra belt",type:"belt",quantity:1,price:8},
- ramp:{name:"Extra ramp",type:"ramp",quantity:1,price:12},
- spring:{name:"Spring",type:"spring",quantity:1,price:10},
- switch:{name:"Switch",type:"switch",quantity:1,price:16},
- gearPair:{name:"Gear pair",type:"gear",quantity:2,price:24},
- bridge:{name:"Bridge",type:"bridge",quantity:1,price:14}
+ belt:{name:"Extra belt",type:"belt",quantity:1,price:3},
+ ramp:{name:"Extra ramp",type:"ramp",quantity:1,price:4},
+ spring:{name:"Spring",type:"spring",quantity:1,price:3},
+ switch:{name:"Switch",type:"switch",quantity:1,price:5},
+ gearPair:{name:"Gear pair",type:"gear",quantity:2,price:6},
+ bridge:{name:"Bridge",type:"bridge",quantity:1,price:4}
 };
-const BOLTS_PER_FIRST_WIN = 5;
+// Parts are bought with biscuits, the shared wallet every game uses (window.NTBiscuits, public/treats.js; Dec 2026).
+// Wins pay biscuits through that wallet, so Tinker no longer pays its own bolts; old bolts came over once (treats.js).
+const bisc = () => window.NTBiscuits?.balance() ?? 0;
+// With no earned hints left, a hint costs HINT_BISCUITS, charged only once a step is shown (applyHint).
+const HINT_BISCUITS = 8;
+
+for (const type of ["nt:wallet", "nt:treats"]) window.addEventListener(type, () => { for (const id of ["bolt-count", "header-bolt-count", "parts-store-balance"]) { const el = document.getElementById(id); if (el) el.textContent = String(bisc()); } const b = document.getElementById("store-button-balance"); if (b) b.textContent = bisc() + " biscuits"; });
 const WORKSHOP_SIZE = 10;
-const WORKSHOP_BOLTS = 15;
 // Levels 1-220 in workshops of ten; past level 220 the Endless sets reuse the themes (THEMES), Flip Works and Magnet Works included.
 const WORKSHOPS = [
   { name: "Starter Bench", blurb: "Belts, springs, ramps and switches" },
@@ -307,7 +312,6 @@ function claimWorkshopRewards() {
   for (let w = 0; w <= last; w++) {
     if (workshopRewardsClaimed.includes(w + 1) || !workshopComplete(w)) continue;
     workshopRewardsClaimed.push(w + 1);
-    bolts = Math.min(999999, bolts + WORKSHOP_BOLTS);
     hintCredits = Math.min(99, hintCredits + 1);
     if (w >= WORKSHOPS.length) endlessSetsCleared++;
     fresh.push(w);
@@ -1386,12 +1390,12 @@ function render() {
   if (app.dataset.missionLevel !== String(levelIndex)) { app.dataset.missionLevel = String(levelIndex); document.querySelector("#game-screen .mission").classList.remove("is-expanded"); }
   if (lastRemoved && lastRemoved.level !== levelIndex) hideUndo();
   document.getElementById("resume-game-button").disabled = !hasSavedGame;
-  document.getElementById("hint-button").disabled = running || hintCredits < 1;
-  document.getElementById("hint-button").textContent = hintCredits ? "Use hint · " + hintCredits : "Hint · earn one";
+  document.getElementById("hint-button").disabled = running;
+  document.getElementById("hint-button").textContent = hintCredits ? "Use hint · " + hintCredits : "Hint · " + HINT_BISCUITS + " biscuits";
   document.getElementById("hint-count").textContent = String(hintCredits);
-  document.getElementById("bolt-count").textContent = String(bolts);
-  document.getElementById("header-bolt-count").textContent = String(bolts);
-  document.getElementById("store-button-balance").textContent = bolts + " 🔩";
+  document.getElementById("bolt-count").textContent = String(bisc());
+  document.getElementById("header-bolt-count").textContent = String(bisc());
+  document.getElementById("store-button-balance").textContent = bisc() + " biscuits";
   document.getElementById("store-button").disabled = running || solved.includes(levelIndex);
   renderPartsStore();
   document.getElementById("help-button").disabled = running;
@@ -1951,12 +1955,9 @@ async function runMachine() {
     ? (partCount <= current.idealPartCount ? 3 : partCount <= current.idealPartCount + 1 ? 2 : 1)
     : 0;
   if (lastRunMedals) bestMedalsByLevel[levelIndex] = Math.max(bestMedalsByLevel[levelIndex] || 0, lastRunMedals);
-  let boltReward = 0;
   if (firstClear) {
     solved = [...solved, levelIndex];
     hintCredits++;
-    boltReward = BOLTS_PER_FIRST_WIN;
-    bolts = Math.min(999999, bolts + boltReward);
   }
   lastWorkshopRewards = result.success && firstClear ? claimWorkshopRewards() : [];
   const badge = badgeFor(levelIndex);
@@ -2068,7 +2069,7 @@ function showGame() {
   if (retroWorkshopRewards.length) {
     const count = retroWorkshopRewards.length;
     document.getElementById("workshop-reward-title").textContent = count === 1 ? "A workshop badge for you" : count + " workshop badges for you";
-    document.getElementById("workshop-reward-copy").textContent = "Puzzles now come in workshops of ten, and you have already finished " + (count === 1 ? "one" : count) + ". Your reward: 🔩 +" + count * WORKSHOP_BOLTS + " bolts and ✦ +" + count + (count === 1 ? " hint." : " hints.");
+    document.getElementById("workshop-reward-copy").textContent = "Puzzles now come in workshops of ten, and you have already finished " + (count === 1 ? "one" : count) + ". Your reward: ✦ +" + count + (count === 1 ? " hint." : " hints.");
     retroWorkshopRewards = [];
     render();
     openModal("workshop-reward-modal");
@@ -2152,7 +2153,9 @@ function coversHintStep(existing, step, sides) {
   return !!need && need.size >= 2 && [...need].every(dir => portsFor(existing).includes(dir));
 }
 function applyHint() {
-  if (running || hintCredits < 1) return;
+  if (running) return;
+  const paid = hintCredits < 1;
+  if (paid && !window.NTBiscuits?.can(HINT_BISCUITS)) { window.NTBiscuits?.spend(HINT_BISCUITS, "A hint"); return; }
   // The Daily Pack builds its own workbench at a campaign level's number, so it takes its hints from that workbench's own solution.
   const blueprint = (daily ? level().solution : HINT_BLUEPRINTS[levelIndex] || level().solution) || [];
   const size = gridSizeForLevel(levelIndex);
@@ -2163,7 +2166,7 @@ function applyHint() {
     const existing = placements[step.index];
     if (coversHintStep(existing, step, sides)) { cursor++; continue; }
     hintStepByLevel[levelIndex] = cursor + 1;
-    hintCredits--;
+    if (paid) window.NTBiscuits.spend(HINT_BISCUITS, "A hint"); else hintCredits--;
     selectedPart = "";
     removeMode = false;
     if (existing?.type === step.type) {
@@ -2257,8 +2260,8 @@ function buildWinRewards(firstClear) {
   const rewards = document.getElementById("win-reward");
   rewards.replaceChildren();
   if (firstClear) {
-    rewards.append(rewardChip("hint", "✦", 1, "hint", delay), rewardChip("bolts", "🔩", BOLTS_PER_FIRST_WIN, "bolts · " + bolts + " total", delay + .14));
-    rewards.setAttribute("aria-label", "Rewards: 1 hint and " + BOLTS_PER_FIRST_WIN + " bolts");
+    rewards.append(rewardChip("hint", "✦", 1, "hint", delay));
+    rewards.setAttribute("aria-label", "Reward: 1 hint");
     delay += .4;
   } else {
     rewards.append(rewardChip("claimed", "✓", "Clean run", "first-win rewards already claimed", delay));
@@ -2269,7 +2272,7 @@ function buildWinRewards(firstClear) {
   const workshopLine = document.getElementById("win-workshop");
   workshopLine.hidden = !lastWorkshopRewards.length;
   if (lastWorkshopRewards.length) {
-    ribbon(workshopLine, "Workshop complete", lastWorkshopRewards.map(w => workshopTitle(w)).join(" · "), "Bonus: 🔩 +" + (WORKSHOP_BOLTS * lastWorkshopRewards.length) + " bolts · ✦ +" + lastWorkshopRewards.length + " hint", "🏆", delay);
+    ribbon(workshopLine, "Workshop complete", lastWorkshopRewards.map(w => workshopTitle(w)).join(" · "), "Bonus: ✦ +" + lastWorkshopRewards.length + " hint", "🏆", delay);
     delay += .2;
   }
   const badgeLine = document.getElementById("win-badge");
@@ -2588,7 +2591,7 @@ function renderPartsStore() {
   const status = document.getElementById("parts-store-status");
   const purchased = purchasedByLevel[levelIndex] || "";
   const quantity = purchasedQuantityByLevel[levelIndex] || 1;
-  balance.textContent = String(bolts);
+  balance.textContent = String(bisc());
   list.replaceChildren();
   storeOffersForPuzzle(level()).forEach(offerId => {
     const offer=STORE_OFFERS[offerId], part=PARTS[offer.type];
@@ -2610,8 +2613,8 @@ function renderPartsStore() {
     buy.type = "button";
     buy.className = "button store-buy";
     buy.dataset.buyOffer = offerId;
-    buy.textContent = purchased ? (purchased===offer.type ? "Bought this round" : "Purchase used") : offer.price + " bolts";
-    buy.disabled = running || solved.includes(levelIndex) || !!purchased || bolts < offer.price;
+    buy.textContent = purchased ? (purchased===offer.type ? "Bought this round" : "Purchase used") : offer.price + " biscuits";
+    buy.disabled = running || solved.includes(levelIndex) || !!purchased || bisc() < offer.price;
     item.append(icon, copy, buy);
     list.append(item);
   });
@@ -2623,7 +2626,7 @@ function renderPartsStore() {
   } else if (running) {
     status.textContent = "The machine is running. Wait for the round to finish before shopping.";
   } else {
-    status.textContent = "Choose a useful extra for this puzzle. A first-time win earns " + BOLTS_PER_FIRST_WIN + " bolts.";
+    status.textContent = "Choose a useful extra for this puzzle. Every win earns biscuits.";
   }
 }
 function buyPart(offerId) {
@@ -2633,11 +2636,10 @@ function buyPart(offerId) {
     document.getElementById("parts-store-status").textContent = "You’ve already bought one supply this round.";
     return;
   }
-  if (bolts < offer.price) {
-    document.getElementById("parts-store-status").textContent = "Win more puzzles to earn bolts for this supply.";
+  if (!window.NTBiscuits?.spend(offer.price, offer.name)) {
+    document.getElementById("parts-store-status").textContent = "Win more puzzles to earn biscuits for this supply.";
     return;
   }
-  bolts -= offer.price;
   purchasedByLevel[levelIndex] = offer.type;
   purchasedQuantityByLevel[levelIndex] = offer.quantity;
   selectedPart = "";
