@@ -1984,3 +1984,16 @@ test("Great Flow: each 50 levels has its own painted region, and the old banners
     } finally { await context.close(); }
   }
 });
+
+// Gary (Dec 14): the Mack and Pooch strip above Great Flow's board took too much room; it is gone and the board fills
+// the width of a phone.
+test("Great Flow: no pup strip above the board, and the board spans a phone's width", async () => {
+  const {context, page, errors} = await openFlowLevel(3);
+  try {
+    const seen = await page.evaluate(() => ({hero: getComputedStyle(document.getElementById("hero-scene")).display, pets: getComputedStyle(document.querySelector(".pet-overlays")).display,
+      width: Math.round(document.getElementById("pipe-grid").getBoundingClientRect().width)}));
+    assert.deepEqual({hero: seen.hero, pets: seen.pets}, {hero: "none", pets: "none"});
+    assert.ok(seen.width >= 350, `board is ${seen.width}px wide on a 390px phone`);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});

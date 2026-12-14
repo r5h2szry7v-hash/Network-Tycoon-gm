@@ -976,7 +976,9 @@ html[data-flow-region="10-crown"]{--flow-region:url("/flow/assets/toon/region-10
 @media(min-aspect-ratio:4/5){#flow-app:before{filter:blur(18px) saturate(1.1);transform:scale(1.1)}#flow-app:after{display:block;background-size:auto 100%;background-color:transparent}}
 html[data-flow-region] .board-panel{background:none!important;border-color:transparent!important;box-shadow:none!important}
 html[data-flow-region] .hero-scene{background:none!important;border-color:transparent!important;box-shadow:none!important}
-html[data-flow-region] .hero-scene>svg{visibility:hidden}
+/* Gary (Dec 14): the pup strip took too much room on phones, so it is gone and the board gets the space. */
+.hero-scene,.pet-overlays{display:none!important}
+@media(max-width:620px){html[data-flow-region] .board-wrap{width:min(calc(100vw - 22px),calc((100dvh - 290px) * var(--board-ar,1)))!important}}
 html[data-flow-region] #pipe-grid .tile.empty{background:var(--flow-ground) center/116% no-repeat,#6cbf5c}
 html[data-flow-region] #pipe-grid .tile.empty:after{display:none}
 .home-fountain{display:none!important}
