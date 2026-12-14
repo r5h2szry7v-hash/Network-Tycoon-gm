@@ -7,7 +7,7 @@
 import {readRoad, roadState, writeRoad} from "./road.js";
 const GAMES = {
   tycoon: {name: "Network Tycoon", short: "Tycoon", href: "/tycoon/", art: "/images/key-art/tycoon.webp", wall: ["#c9744f", "#9a4f35"], roof: ["#4b5d7a", "#2f3c55"], w: 150, h: 230, d: 60, kind: "tower", save: "networkTycoon"},
-  flow: {name: "Great Flow", short: "Flow", href: "/flow/", art: "/flow/assets/intro-garden-v2.webp", wall: ["#e9dcc2", "#bfae8c"], roof: ["#3f8f8a", "#22615e"], w: 170, h: 130, d: 56, kind: "tank", save: "greatFlowExpedition"},
+  flow: {name: "Great Flow", short: "Flow", href: "/flow/", art: "/flow/assets/toon/menu-hero.webp", wall: ["#e9dcc2", "#bfae8c"], roof: ["#3f8f8a", "#22615e"], w: 170, h: 130, d: 56, kind: "tank", save: "greatFlowExpedition"},
   paws: {name: "Pawprint Pursuit", short: "Paws", href: "/paws/", art: "/images/key-art/paws.webp", wall: ["#f2c879", "#c99542"], roof: ["#c5483d", "#8e2c25"], w: 160, h: 120, d: 54, kind: "gable", save: "pawprintPursuit"},
   match: {name: "Match Garden", short: "Match", href: "/match/", art: "/images/key-art/match.webp", wall: ["#f3e6ee", "#cdb3c4"], roof: ["#5e9e62", "#3b7140"], w: 170, h: 118, d: 54, kind: "awning", save: "matchGarden"},
   rescue: {name: "Critter Rescue", short: "Rescue", href: "/rescue/", art: "/images/key-art/rescue.webp", wall: ["#9c6a43", "#6e4528"], roof: ["#3d5a45", "#25392b"], w: 160, h: 118, d: 54, kind: "cabin", save: "critterRescue.campaignWins"},
