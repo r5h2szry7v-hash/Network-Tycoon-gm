@@ -1060,7 +1060,7 @@ function playFlowRibbon(segments){
  const line=(layer,cls,a,b,color,width)=>{const el=document.createElementNS(SVG_NS,"line");el.setAttribute("class",cls);el.setAttribute("x1",a[0]);el.setAttribute("y1",a[1]);el.setAttribute("x2",b[0]);el.setAttribute("y2",b[1]);el.setAttribute("stroke",color);el.setAttribute("stroke-width",width);layer.appendChild(el);return el};
  const half=(a,b,delay,duration,color)=>{
   const length=Math.hypot(b[0]-a[0],b[1]-a[1]);if(length<1)return;
-  const glow=line(layers[0],"ribbon-glow-line",a,b,color,size*.4),stream=line(layers[1],"ribbon-stream-line",a,b,color,size*.2),shine=line(layers[2],"ribbon-shine-line",a,b,"#fff",size*.06);
+  const glow=line(layers[0],"ribbon-glow-line",a,b,color,size*.28),stream=line(layers[1],"ribbon-stream-line",a,b,color,size*.2),shine=line(layers[2],"ribbon-shine-line",a,b,"#fff",size*.06);
   shine.style.strokeDasharray=size*.1+" "+size*.26;shine.style.setProperty("--shine-run",-size*.72+"px");
   if(reduced||!duration){shine.style.opacity=".8";return}
   for(const el of [glow,stream]){el.style.strokeDasharray=length+" "+length;el.animate([{strokeDashoffset:length},{strokeDashoffset:0}],{delay,duration,easing:"linear",fill:"both"})}
@@ -1096,7 +1096,7 @@ function showFlowCheck(){
  const message=stop?FLOW_STOP_COPY[stop.reason]:"The colors are crossing. Match each color to its own star!",settle=last+(reduced?0:340);
  flowCheckPauseUntil=performance.now()+settle+1600;
  flowCheckTimeouts.push(window.setTimeout(()=>{
-  if(stop){const node=grid.children[stop.cell];if(node){node.classList.add("flow-stop");if(stop.out)node.dataset.spill=stop.out;node.appendChild(flowStopFx(stop))}}
+  if(stop){const node=grid.children[stop.cell];if(node){node.classList.add("flow-stop");window.NTJuice?.burst(node,{count:6,power:140,size:5,hue:200});if(stop.out)node.dataset.spill=stop.out;node.appendChild(flowStopFx(stop))}}
   setCoach(message,"check",stop?.cell,stop?stop.reason:"mixed");
  },settle));
 }
@@ -1335,7 +1335,7 @@ function rotateTile(index){
 // Juice (public/juice.js): a soft click for every turn, and a rising chime with a splash of sparkles when the turn
 // connects more pipe to the water.
 let juicePathLength=0;
-function juiceTurn(tile,length){const J=window.NTJuice;if(!J)return;J.play("flip");if(length>juicePathLength&&length>1){J.play("coin",Math.min(8,length-2));if(tile){J.burst(tile,{count:6,power:170,size:6,hue:190});J.glow(tile,{hue:190,small:true})}}juicePathLength=length}
+function juiceTurn(tile,length){if(tile){tile.classList.remove("turn-squash");void tile.offsetWidth;tile.classList.add("turn-squash");tile.addEventListener("animationend",()=>tile.classList.remove("turn-squash"),{once:true})}const J=window.NTJuice;if(!J)return;J.play("flip");if(length>juicePathLength&&length>1){J.play("coin",Math.min(8,length-2));if(tile){J.burst(tile,{count:6,power:170,size:6,hue:190});J.glow(tile,{hue:190,small:true})}}juicePathLength=length}
 function useBulbHint(){
  if(state.ended||state.awaitingRetry||state.bulbHints<=0)return;
  const solution=LEVELS[levelIndex].solution;const index=Object.keys(solution).map(Number).find(i=>tiles[i]&&(tiles[i].kind==="gate"?!tiles[i].open:tiles[i].rot!==solution[i]));
@@ -1374,13 +1374,18 @@ function spawnConfetti(){
  window.setTimeout(()=>{burst.innerHTML="";burst.classList.remove("bursting");},720);
 }
 
+// Juice for the winning run: each tile bounces as the water reaches it, with a rising note and a few droplets; the
+// goal gushes up like a fountain with a splash ring, a big droplet burst and a glow. Reduced motion keeps it calm.
+function waterArrives(cell,step,isGoal){cell.classList.remove("water-pop","goal-gush");void cell.offsetWidth;cell.classList.add(isGoal?"goal-gush":"water-pop");const J=window.NTJuice;if(!J)return;
+ if(isGoal){J.play("match",4);J.ring(cell,{hue:190});J.burst(cell,{count:18,power:300,size:8,hue:190});J.glow(cell,{hue:190});return}
+ J.play("coin",Math.min(8,step));if(step%2===0)J.burst(cell,{count:4,power:120,size:5,hue:190})}
 function animateWin(flow){
  if(state.ended)return;
  daily?.report(true,Math.max(0,state.moves-(LEVELS[levelIndex].path.length-2))*9+Math.max(0,3-state.lives)*80);state.ended=true;state.won=true;state.runId++;if(timerInterval){window.clearInterval(timerInterval);timerInterval=0}const grid=document.getElementById("pipe-grid"),hero=document.getElementById("hero-scene");
  document.getElementById("test-button").disabled=true;
  window.ntTrack?.("level_complete",{level:levelIndex+1,moves:state.moves,seconds:Math.max(0,levelTimeLimit()-state.seconds)});const reward=0;claimedCookieRewards.add(levelIndex);state.firstClear=true;unlockedLevel=Math.max(unlockedLevel,levelIndex);runAvailable=false;savedRun=null;save();
  const paths=flow.paths,reduced=root.dataset.portfolioMotion==="reduce",stepDelay=reduced?0:240,branchDelay=reduced?0:100;grid.querySelectorAll(".tile.flowing,.tile.water-running").forEach(cell=>cell.classList.remove("flowing","water-running"));let lastStep=0;
- paths.forEach((route,branch)=>route.forEach((index,step)=>{lastStep=Math.max(lastStep,step*stepDelay+branch*branchDelay);window.setTimeout(()=>{const cell=grid.children[index];if(cell){cell.classList.remove("flowing");cell.classList.add("water-running","flow-color-"+(flow.pathCellColors?.[branch]?.[step]||flow.pathColors[branch]||"aqua"));if(tiles[index]?.kind==="bridge"){const axis=routeAxis(route,index),color=flow.pathCellColors?.[branch]?.[step]||flow.pathColors[branch]||"aqua";if(axis)cell.classList.add("flow-"+axis+"-"+color)}}},step*stepDelay+branch*branchDelay)}));
+ paths.forEach((route,branch)=>route.forEach((index,step)=>{lastStep=Math.max(lastStep,step*stepDelay+branch*branchDelay);window.setTimeout(()=>{const cell=grid.children[index];if(cell){waterArrives(cell,step,goals.includes(index));cell.classList.remove("flowing");cell.classList.add("water-running","flow-color-"+(flow.pathCellColors?.[branch]?.[step]||flow.pathColors[branch]||"aqua"));if(tiles[index]?.kind==="bridge"){const axis=routeAxis(route,index),color=flow.pathCellColors?.[branch]?.[step]||flow.pathColors[branch]||"aqua";if(axis)cell.classList.add("flow-"+axis+"-"+color)}}},step*stepDelay+branch*branchDelay)}));
  playFlowRibbon(paths.flatMap((route,branch)=>route.slice(0,-1).map((from,step)=>({from,to:route[step+1],delay:step*stepDelay+branch*branchDelay,duration:stepDelay,color:flow.pathCellColors?.[branch]?.[step]||flow.pathColors[branch]||"aqua"}))));
  const flowFinish=lastStep+(reduced?60:520);
  window.setTimeout(()=>{hero.classList.add("world-awake");say("pooch",true);spawnConfetti();const revealAt=performance.now()+Math.max(0,2000-(reduced?60:520));(reward?animateCookieReward(reward):Promise.resolve().then(updateHud)).then(()=>window.setTimeout(()=>{const brokenHeart=document.getElementById("retry-broken-heart");brokenHeart.hidden=true;brokenHeart.classList.remove("animate");startSuccessAnimalCelebration();const cfg=LEVELS[levelIndex];document.getElementById("result-title").textContent=levelIndex===LEVELS.length-1?"Expedition complete!":"Beautiful flow!";document.getElementById("result-copy").textContent=cfg.win;const button=document.getElementById("result-button");button.textContent=daily?"Daily Pack":levelIndex===LEVELS.length-1?"Replay level "+(levelIndex+1):"Next location";button.onclick=daily?()=>daily.back():levelIndex===LEVELS.length-1?replayCurrentLevel:advanceLevel;document.getElementById("result-modal").hidden=false;},Math.max(0,revealAt-performance.now())));},flowFinish);
