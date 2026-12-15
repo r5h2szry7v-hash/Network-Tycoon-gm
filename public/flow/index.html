@@ -1006,7 +1006,15 @@ html[data-flow-region] #pipe-grid .tile.empty:after{display:none}
 .helper-paint{width:78%;height:78%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 0 #0003)}
 .board-actions .hint-tile{background:linear-gradient(180deg,#fffef6,#f1e6c8)!important;border-color:#7a5a2a66!important}
 .board-actions .hint-tile:disabled{opacity:1;filter:none;background:linear-gradient(180deg,#f2f0ea,#d9d4c8)!important}
-.hint-tile:disabled .helper-paint{filter:grayscale(.75) opacity(.55)}
+.hint-tile:disabled .helper-paint{filter:grayscale(.45) opacity(.78)}
+/* Bigger helper tiles (Gary, Dec 14): the four helpers fill the room between the hearts and Flow!, and each painted
+   icon fills almost all of its tile so it reads at a glance. Empty helpers stay clear, just a little greyed. */
+.board-actions .helper-paint{width:90%;height:90%}
+@media(min-width:310px){.board-actions .helper-actions .hint-tile{width:36px;height:36px;min-width:36px}}
+@media(min-width:340px){.board-actions .helper-actions{gap:3px}.board-actions .helper-actions .hint-tile{width:42px;height:42px;min-width:42px;border-radius:12px}.board-actions .helper-paint{width:90%;height:90%}}
+@media(min-width:375px){.board-actions .helper-actions{gap:4px}.board-actions .helper-actions .hint-tile{width:46px;height:46px;min-width:46px;border-radius:13px}.board-actions .helper-paint{width:90%;height:90%}.board-actions .helper-actions .hint-badge{min-width:18px;height:18px;font-size:.6rem;top:-6px;right:-6px}}
+@media(min-width:390px){.board-actions .helper-actions .hint-tile{width:48px;height:48px;min-width:48px}}
+@media(min-width:620px){.board-actions .helper-actions{gap:8px}.board-actions .helper-actions .hint-tile{width:56px;height:56px;min-width:56px;border-radius:15px}}
 html.dark-mode .board-actions .hint-tile{background:linear-gradient(180deg,#3a4a48,#26332f)!important}
 .shop-paint{width:1.5em;height:1.5em;vertical-align:-.4em;object-fit:contain}
 html[data-portfolio-motion=reduce] .tile.goal .goal-bloom{transition:none}
