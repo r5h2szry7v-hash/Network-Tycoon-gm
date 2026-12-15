@@ -130,14 +130,15 @@
     if (opt.sound !== false) setTimeout(() => play("shine"), 380);
     setTimeout(() => { if (!el.isConnected) return; sparkle(el, {count: 16, size: 11, over: 1.6}); el.querySelectorAll(".nt-win-treats,.earned,.nt-candy.green,[class*=star].on,.primary").forEach((n, i) => { glint(n, {delay: .2 + i * .12}); sparkle(n, {count: 3, size: 8, over: .4}); }); }, 500); run(); };
 
-  // ---- Element motion (Web Animations, so no CSS is needed in each game). ----
+  // ---- Element motion (Web Animations, so no CSS is needed in each game). They move the separate scale, translate and
+  // rotate properties, never `transform`, so a button centred with transform: translate(-50%) stays put under the finger.
   const anim = (el, frames, ms, easing = "cubic-bezier(.2,1.4,.4,1)") => { if (!el?.animate || reduced()) return null; try { return el.animate(frames, {duration: ms, easing}); } catch { return null; } };
   // Squash on press, then spring back a little past full size.
-  const press = el => anim(el, [{transform: "scale(1)"}, {transform: "scale(.9,.86)", offset: .25}, {transform: "scale(1.06,1.08)", offset: .6}, {transform: "scale(1)"}], 340, "ease-out");
-  const hop = el => anim(el, [{transform: "translateY(0) scale(1)"}, {transform: "translateY(-5px) scale(1.14)", offset: .4}, {transform: "translateY(0) scale(1)"}], 320);
-  const shake = (el, px = 7) => anim(el, [0, -px, px, -px * .6, px * .4, 0].map(x => ({transform: `translateX(${x}px)`})), 300, "ease-out");
+  const press = el => anim(el, [{scale: "1"}, {scale: ".94 .9", offset: .25}, {scale: "1.05 1.07", offset: .6}, {scale: "1"}], 340, "ease-out");
+  const hop = el => anim(el, [{translate: "0 0", scale: "1"}, {translate: "0 -5px", scale: "1.14", offset: .4}, {translate: "0 0", scale: "1"}], 320);
+  const shake = (el, px = 7) => anim(el, [0, -px, px, -px * .6, px * .4, 0].map(x => ({translate: `${x}px 0`})), 300, "ease-out");
   // Pops an element into view with an overshoot (win stars, badges, new buttons).
-  const popIn = (el, delay = 0) => { if (!el?.animate || reduced()) return; el.animate([{transform: "scale(.2) rotate(-25deg)", opacity: 0}, {transform: "scale(1.35) rotate(8deg)", opacity: 1, offset: .55}, {transform: "scale(.92) rotate(-2deg)", offset: .8}, {transform: "scale(1) rotate(0)", opacity: 1}], {duration: 560, delay, easing: "ease-out", fill: "backwards"}); };
+  const popIn = (el, delay = 0) => { if (!el?.animate || reduced()) return; el.animate([{scale: ".2", rotate: "-25deg", opacity: 0}, {scale: "1.35", rotate: "8deg", opacity: 1, offset: .55}, {scale: ".92", rotate: "-2deg", offset: .8}, {scale: "1", rotate: "0deg", opacity: 1}], {duration: 560, delay, easing: "ease-out", fill: "backwards"}); };
   // Rolls a number up to its new value; the final value is always set.
   // A newer count on the same element cancels the older one.
   const counting = new WeakMap();
