@@ -2049,7 +2049,8 @@ test("Critter Rescue: more danger marks than dangers says a mark is on a safe ti
       await page.waitForTimeout(300);
     }
     await page.click("#markMode");
-    const markNext = () => page.evaluate(() => [...document.querySelectorAll("#board .cell")].find(c => !c.classList.contains("open") && !c.classList.contains("marked") && !c.classList.contains("gate-target")).click());
+    // A critter reaching home on the first tap plays a trail animation that ignores marks, so retry until the mark lands.
+    const markNext = () => page.waitForFunction(() => { const cells = () => [...document.querySelectorAll("#board .cell")], before = cells().filter(c => c.classList.contains("marked")).length; cells().find(c => !c.classList.contains("open") && !c.classList.contains("marked") && !c.classList.contains("gate-target")).click(); return cells().filter(c => c.classList.contains("marked")).length > before; }, null, {polling: 200, timeout: 10000});
     for (let i = 0; i < total; i++) await markNext();
     assert.doesNotMatch(await page.textContent("#status"), /safe tile/, "exactly as many marks as dangers says nothing");
     await markNext();
