@@ -1209,6 +1209,43 @@ test("Try-again strip: a lost Match round shows a painted oops pup in the try-ag
   } finally { await context.close(); }
 });
 
+// The closet piece shows on Mack and Pooch wherever the page draws them, here on Great Flow's game home, without moving them.
+test("Closet: a worn piece shows on the pups on Great Flow's game home and they stay put", async () => {
+  const where = async worn => {
+    const {context, page, errors} = await open("/flow/", {"nt-closet": JSON.stringify({owned: {"bandana-cherry": 1}, wear: {mack: worn ? "bandana-cherry" : "", pooch: ""}})});
+    try {
+      await page.evaluate(() => document.querySelector(".portfolio-shell__game-home").click());
+      await page.waitForTimeout(1200);
+      const out = await page.evaluate(() => ({boxes: [...document.querySelectorAll(".home-pets img:not(.nt-dress-piece)")].map(i => { const r = i.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.width)]; }), pieces: [...document.querySelectorAll(".home-pets .nt-dress-piece")].map(i => i.getAttribute("src"))}));
+      assert.deepEqual(errors, []);
+      return out;
+    } finally { await context.close(); }
+  };
+  const plain = await where(false), dressed = await where(true);
+  assert.deepEqual(plain.pieces, []);
+  assert.deepEqual(dressed.pieces, ["/images/closet/bandana-cherry.webp"]);
+  for (const [i, [x, w]] of plain.boxes.entries()) { assert.ok(Math.abs(dressed.boxes[i][0] - x) <= 3 && Math.abs(dressed.boxes[i][1] - w) <= 3, "pup " + i + " stays the same place and size"); }
+});
+
+// Holiday closet pieces: in their month they come first and cost nothing, and the player keeps them after.
+test("Closet: the December jingle bell collar is free in December and comes first", async () => {
+  const {context, page, errors} = await open("/match/?closet=1", {"nt-treats": JSON.stringify({total: 10, cleared: {}})});
+  try {
+    await page.clock.setFixedTime(new Date(2026, 11, 15, 12));
+    await page.locator("button.portfolio-shell__treats").click();
+    await page.locator("dialog.nt-closet[open]").waitFor();
+    const first = page.locator(".ntc-grid li:first-child button");
+    assert.equal(await first.getAttribute("data-id"), "collar-jingle");
+    assert.match(await first.textContent(), /Free this month/);
+    assert.match(await page.locator('button[data-id="collar-pumpkin"]').textContent(), /Free in October/);
+    await first.click();
+    assert.match(await page.textContent(".ntc-status"), /Free this month! Mack is wearing the jingle bell collar/);
+    assert.equal(await page.textContent("#ntc-balance"), "10", "nothing spent");
+    assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("nt-closet"))).owned, {"collar-jingle": 1});
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Mack and Pooch's closet (Phase 3c): the Treats pill opens it, a buy spends Treats, and the painted pups then wear
 // the piece in the game's own cards.
 test("Closet: buying a bandana spends Treats and the try-again pup wears it", async () => {
@@ -2030,7 +2067,8 @@ test("Critter Rescue: more danger marks than dangers says a mark is on a safe ti
       await page.waitForTimeout(300);
     }
     await page.click("#markMode");
-    const markNext = () => page.evaluate(() => [...document.querySelectorAll("#board .cell")].find(c => !c.classList.contains("open") && !c.classList.contains("marked") && !c.classList.contains("gate-target")).click());
+    // A critter reaching home on the first tap plays a trail animation that ignores marks, so retry until the mark lands.
+    const markNext = () => page.waitForFunction(() => { const cells = () => [...document.querySelectorAll("#board .cell")], before = cells().filter(c => c.classList.contains("marked")).length; cells().find(c => !c.classList.contains("open") && !c.classList.contains("marked") && !c.classList.contains("gate-target")).click(); return cells().filter(c => c.classList.contains("marked")).length > before; }, null, {polling: 200, timeout: 10000});
     for (let i = 0; i < total; i++) await markNext();
     assert.doesNotMatch(await page.textContent("#status"), /safe tile/, "exactly as many marks as dangers says nothing");
     await markNext();

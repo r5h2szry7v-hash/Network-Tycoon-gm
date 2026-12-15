@@ -407,12 +407,12 @@ html[data-portfolio-motion=reduce] .tt-btn:active,html[data-portfolio-motion=red
  </svg>
 </main>
 <div class="tt-bottom pups" id="pups">
- <figure class="pup mack" data-pup="mack"><button class="pup-poke" type="button" data-poke="mack" aria-label="Pet Mack"></button><div class="pup-body"><img src="/images/companions/mack.svg" alt="" width="480" height="599"><svg class="pup-gear" id="gearMack" viewBox="0 0 480 599" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></div></figure>
+ <figure class="pup mack" data-pup="mack" data-no-dress><button class="pup-poke" type="button" data-poke="mack" aria-label="Pet Mack"></button><div class="pup-body"><img src="/images/companions/mack.svg" alt="" width="480" height="599"><svg class="pup-gear" id="gearMack" viewBox="0 0 480 599" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></div></figure>
  <div class="pups-mid">
   <p class="bubble" id="bubble" role="status" aria-live="polite"></p>
   <div class="tt-actions"><button class="tt-btn" id="restartBtn" type="button">↺ Restart</button><button class="tt-btn" id="hintBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3Z"/></svg>Hint</button></div>
  </div>
- <figure class="pup pooch" data-pup="pooch"><button class="pup-poke" type="button" data-poke="pooch" aria-label="Pet Pooch"></button><div class="pup-body"><img src="/images/companions/pooch.svg" alt="" width="480" height="587"><svg class="pup-gear" id="gearPooch" viewBox="0 0 480 587" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></div></figure>
+ <figure class="pup pooch" data-pup="pooch" data-no-dress><button class="pup-poke" type="button" data-poke="pooch" aria-label="Pet Pooch"></button><div class="pup-body"><img src="/images/companions/pooch.svg" alt="" width="480" height="587"><svg class="pup-gear" id="gearPooch" viewBox="0 0 480 587" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></div></figure>
 </div>
 
 <section class="tt-win" id="win" hidden aria-labelledby="winTitle" role="dialog">
@@ -439,8 +439,8 @@ html[data-portfolio-motion=reduce] .tt-btn:active,html[data-portfolio-motion=red
  <div class="dialog-inner">
   <div class="dialog-head"><h2 id="wardrobeTitle">Wardrobe</h2><div class="tt-head-right"><span class="tt-treats" id="wardrobeTreats"></span><button class="tt-icon" type="button" data-close aria-label="Close">✕</button></div></div>
   <div class="tt-who" role="group" aria-label="Who to dress up">
-   <button class="tt-who-btn" type="button" data-who="mack" aria-pressed="true"><span class="tt-who-pic"><img src="/images/companions/mack.svg" alt="" width="480" height="599"><svg viewBox="0 0 480 599" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></span>Mack</button>
-   <button class="tt-who-btn" type="button" data-who="pooch" aria-pressed="false"><span class="tt-who-pic"><img src="/images/companions/pooch.svg" alt="" width="480" height="587"><svg viewBox="0 0 480 587" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></span>Pooch</button>
+   <button class="tt-who-btn" type="button" data-who="mack" aria-pressed="true"><span class="tt-who-pic" data-no-dress><img src="/images/companions/mack.svg" alt="" width="480" height="599"><svg viewBox="0 0 480 599" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></span>Mack</button>
+   <button class="tt-who-btn" type="button" data-who="pooch" aria-pressed="false"><span class="tt-who-pic" data-no-dress><img src="/images/companions/pooch.svg" alt="" width="480" height="587"><svg viewBox="0 0 480 587" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></span>Pooch</button>
   </div>
   <div class="tt-outfits" id="outfitList"></div>
   <p class="tt-note">Earn biscuits by winning levels here and in every other game. They buy outfits and helpers everywhere.</p>

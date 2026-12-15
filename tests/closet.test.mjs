@@ -1,7 +1,7 @@
 // Mack and Pooch's closet rules (public/closet.js): buying with Treats, wearing, and repairing bad saves.
 import test from "node:test";
 import assert from "node:assert/strict";
-import {ITEMS, ANCHORS, normalizeCloset, buy, wear, placement, gift} from "../public/closet.js";
+import {ITEMS, ANCHORS, normalizeCloset, buy, wear, placement, gift, priceOf, shelf} from "../public/closet.js";
 import {balance, spend, normalizeWallet} from "../public/treats.js";
 import {existsSync} from "node:fs";
 
@@ -57,4 +57,20 @@ test("a prize piece is owned for free and worn by nobody; unknown pieces are ign
   assert.deepEqual(c.owned, {"bandana-starry": 1});
   assert.deepEqual(c.wear, {mack: "", pooch: ""});
   assert.deepEqual(gift(c, "no-such-piece").owned, {"bandana-starry": 1});
+});
+
+test("a holiday piece is free in its month, kept after it, and costs its price other months", () => {
+  const dec = new Date(2026, 11, 15), jun = new Date(2026, 5, 15), jingle = ITEMS.find(i => i.id === "collar-jingle");
+  assert.equal(jingle.month, 12);
+  const r = buy(null, {total: 0}, jingle.id, "pooch", dec);
+  assert.equal(r.ok, true); assert.equal(r.free, true); assert.equal(r.wallet.spent, 0);
+  assert.equal(r.closet.wear.pooch, jingle.id);
+  assert.equal(buy(r.closet, {total: 0}, jingle.id, "mack", jun).reason, "owned", "kept after December");
+  assert.equal(buy(null, {total: 50}, jingle.id, "mack", jun).reason, "short");
+  const paid = buy(null, {total: 500}, jingle.id, "mack", jun);
+  assert.equal(paid.free, false); assert.equal(balance(paid.wallet), 500 - jingle.price);
+  assert.equal(priceOf(cherry, dec), cherry.price, "everyday pieces are never free");
+  assert.equal(shelf(dec)[0].id, jingle.id, "this month's free piece comes first");
+  assert.equal(shelf(jun).length, ITEMS.length);
+  assert.equal(new Set(ITEMS.filter(i => i.month).map(i => i.month)).size, ITEMS.filter(i => i.month).length, "one holiday piece per month");
 });
