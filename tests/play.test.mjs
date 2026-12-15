@@ -2013,3 +2013,32 @@ test("Great Flow: no pup strip above the board, and the board spans a phone's wi
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+test("Critter Rescue: more danger marks than dangers says a mark is on a safe tile, and lifting it clears the note", async () => {
+  const {context, page, errors} = await open("/rescue/", {"critterRescue.boardSize": "6"});
+  try {
+    // Deal until the first tap leaves enough closed tiles to over-mark.
+    let total = 0;
+    for (let tries = 0; tries < 10; tries++) {
+      await page.locator("#board .cell").nth(14).click();
+      await page.waitForTimeout(400);
+      total = Number((await page.textContent("#dangerCount")).split("/")[1]);
+      const closed = await page.evaluate(() => [...document.querySelectorAll("#board .cell")].filter(c => !c.classList.contains("open") && !c.classList.contains("gate-target")).length);
+      if (closed > total && await page.evaluate(() => !document.getElementById("winDialog").open)) break;
+      await page.waitForTimeout(3000);
+      await page.evaluate(() => { document.querySelectorAll("dialog[open]").forEach(d => d.close()); document.getElementById("newGameTop").click(); });
+      await page.waitForTimeout(300);
+    }
+    await page.click("#markMode");
+    const markNext = () => page.evaluate(() => [...document.querySelectorAll("#board .cell")].find(c => !c.classList.contains("open") && !c.classList.contains("marked") && !c.classList.contains("gate-target")).click());
+    for (let i = 0; i < total; i++) await markNext();
+    assert.doesNotMatch(await page.textContent("#status"), /safe tile/, "exactly as many marks as dangers says nothing");
+    await markNext();
+    const status = await page.textContent("#status");
+    assert.match(status, new RegExp(`${total + 1} marks, but only ${total} dangers\\. One of your marks is on a safe tile\\.`));
+    assert.equal(await page.getAttribute("#status", "role"), "status");
+    await page.locator("#board .cell.marked").first().click();
+    assert.doesNotMatch(await page.textContent("#status"), /safe tile/, "lifting a mark clears the note");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
