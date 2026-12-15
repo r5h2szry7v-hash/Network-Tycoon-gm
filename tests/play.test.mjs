@@ -2006,6 +2006,10 @@ test("Great Flow: no pup strip above the board, and the board spans a phone's wi
       width: Math.round(document.getElementById("pipe-grid").getBoundingClientRect().width)}));
     assert.deepEqual({hero: seen.hero, pets: seen.pets}, {hero: "none", pets: "none"});
     assert.ok(seen.width >= 350, `board is ${seen.width}px wide on a 390px phone`);
+    // The four helper tiles are big enough to read, and the bottom row still fits the phone's width.
+    const row = await page.evaluate(() => ({tile: document.querySelector(".board-actions .hint-tile").getBoundingClientRect().width, right: document.getElementById("test-button").getBoundingClientRect().right, helpers: document.querySelector(".helper-actions").getBoundingClientRect(), lives: document.getElementById("lives").getBoundingClientRect().right}));
+    assert.ok(row.tile >= 46, `helper tiles are ${row.tile}px`);
+    assert.ok(row.right <= 390 && row.helpers.left >= row.lives, "hearts, helpers and Flow! fit side by side");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
