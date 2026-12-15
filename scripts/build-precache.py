@@ -35,7 +35,7 @@ GAME_PAGES = {
 }
 # Always installed, even if no page references them directly.
 CORE_EXTRAS = [
-    "/manifest.webmanifest?v=icons-7", "/favicon.svg", "/favicon-32-v8.png",
+    "/manifest.webmanifest?v=icons-8", "/favicon.svg", "/favicon-32-v8.png",
     "/icons/network-tycoon-192-v8.png", "/icons/network-tycoon-512-v8.png",
     "/icons/network-tycoon-maskable-512-v8.png", "/icons/apple-touch-icon-v8.png",
     "/images/game-icons.svg",  # pages use it as <use href="...svg#id">, which REF does not see
