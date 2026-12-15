@@ -1,0 +1,89 @@
+{
+  "currency": "Treats",
+  "freeMonthRule": "In the indicated calendar month (January = 1), players can claim the item for free. Otherwise the listed price applies. Claimed or purchased pieces are kept permanently and may be worn by both pups.",
+  "items": [
+    {
+      "id": "bib-checkers",
+      "name": "Snack-time bib",
+      "price": 70
+    },
+    {
+      "id": "bowtie-peppermint",
+      "name": "Peppermint bow tie",
+      "price": 90
+    },
+    {
+      "id": "tie-depot",
+      "name": "Depot boss tie",
+      "price": 120
+    },
+    {
+      "id": "bandana-rainbow",
+      "name": "Rainbow bandana",
+      "price": 130
+    },
+    {
+      "id": "lei-flowers",
+      "name": "Flower lei",
+      "price": 150
+    },
+    {
+      "id": "ruff-clown",
+      "name": "Party ruff",
+      "price": 180
+    },
+    {
+      "id": "pendant-biscuit",
+      "name": "Golden biscuit pendant",
+      "price": 400
+    },
+    {
+      "id": "scarf-newyear",
+      "name": "New Year party scarf",
+      "price": 120,
+      "freeMonth": 1
+    },
+    {
+      "id": "bowtie-hearts",
+      "name": "Sweetheart bow tie",
+      "price": 100,
+      "freeMonth": 2
+    },
+    {
+      "id": "bandana-shamrock",
+      "name": "Lucky clover bandana",
+      "price": 100,
+      "freeMonth": 3
+    },
+    {
+      "id": "collar-blossom",
+      "name": "Spring blossom collar",
+      "price": 110,
+      "freeMonth": 4
+    },
+    {
+      "id": "bandana-fireworks",
+      "name": "Fireworks bandana",
+      "price": 110,
+      "freeMonth": 7
+    },
+    {
+      "id": "collar-pumpkin",
+      "name": "Pumpkin patch collar",
+      "price": 120,
+      "freeMonth": 10
+    },
+    {
+      "id": "scarf-harvest",
+      "name": "Harvest scarf",
+      "price": 120,
+      "freeMonth": 11
+    },
+    {
+      "id": "collar-jingle",
+      "name": "Jingle bell collar",
+      "price": 130,
+      "freeMonth": 12
+    }
+  ]
+}
