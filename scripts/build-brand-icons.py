@@ -1,6 +1,6 @@
 """Build the Network Tycoon icon set from the painted Network biscuit (Gary, Dec 2026; prompts in
 design/art/brand-network-biscuit.md, sources in design/brand/):
-  biscuit-icon.webp  - the biscuit on its warm glow tile: app icons and the maskable icon
+  biscuit-icon-blue.webp - the biscuit on its yellow glow fading to blue (tools/brand/blue-tile.py): app icons
   biscuit-whole.webp - the transparent biscuit: favicons (cropped tight so it fills a browser tab)
 Run from the repo root: python3 scripts/build-brand-icons.py
 """
@@ -8,7 +8,7 @@ import base64, io
 from pathlib import Path
 from PIL import Image
 
-V = 'v7'  # bump with every new mark so browsers and the service worker fetch the new pictures
+V = 'v8'  # bump with every new mark so browsers and the service worker fetch the new pictures
 
 def tight(img, pad=.04):
     # the transparent biscuit cropped to a square around what is drawn, with a little room
@@ -24,7 +24,7 @@ def png(img, px, colors=0):
 
 if __name__ == '__main__':
     brand, pub, icons = Path('design/brand'), Path('public'), Path('public/icons')
-    tile = Image.open(brand / 'biscuit-icon.webp').convert('RGB')
+    tile = Image.open(brand / 'biscuit-icon-blue.webp').convert('RGB')
     mark = tight(Image.open(brand / 'biscuit-whole.webp').convert('RGBA'))
     for name, px in (('apple-touch-icon', 180), ('network-tycoon-192', 192), ('network-tycoon-512', 512), ('network-tycoon-maskable-512', 512)):
         (icons / f'{name}-{V}.png').write_bytes(png(tile, px, 256))
