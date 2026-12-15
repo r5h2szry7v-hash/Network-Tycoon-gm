@@ -1209,6 +1209,25 @@ test("Try-again strip: a lost Match round shows a painted oops pup in the try-ag
   } finally { await context.close(); }
 });
 
+// Holiday closet pieces: in their month they come first and cost nothing, and the player keeps them after.
+test("Closet: the December jingle bell collar is free in December and comes first", async () => {
+  const {context, page, errors} = await open("/match/?closet=1", {"nt-treats": JSON.stringify({total: 10, cleared: {}})});
+  try {
+    await page.clock.setFixedTime(new Date(2026, 11, 15, 12));
+    await page.locator("button.portfolio-shell__treats").click();
+    await page.locator("dialog.nt-closet[open]").waitFor();
+    const first = page.locator(".ntc-grid li:first-child button");
+    assert.equal(await first.getAttribute("data-id"), "collar-jingle");
+    assert.match(await first.textContent(), /Free this month/);
+    assert.match(await page.locator('button[data-id="collar-pumpkin"]').textContent(), /Free in October/);
+    await first.click();
+    assert.match(await page.textContent(".ntc-status"), /Free this month! Mack is wearing the jingle bell collar/);
+    assert.equal(await page.textContent("#ntc-balance"), "10", "nothing spent");
+    assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("nt-closet"))).owned, {"collar-jingle": 1});
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Mack and Pooch's closet (Phase 3c): the Treats pill opens it, a buy spends Treats, and the painted pups then wear
 // the piece in the game's own cards.
 test("Closet: buying a bandana spends Treats and the try-again pup wears it", async () => {

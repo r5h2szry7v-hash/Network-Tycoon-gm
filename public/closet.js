@@ -2,7 +2,7 @@
 // A player buys a neck piece once (bandana, bow tie, scarf or medal) and puts it on Mack, Pooch or both; it then shows
 // wherever their painted poses appear: the win strip, the try-again strip, the Welcome back card and the town.
 // Saved in localStorage "nt-closet" as {owned:{id:1}, wear:{mack:id, pooch:id}}. The dialog lives in closet-ui.js.
-import {closetLive, readWallet, spend, writeWallet} from "./treats.js";
+import {closetLive, normalizeWallet, readWallet, spend, writeWallet} from "./treats.js";
 export {CLOSET_LIVE, closetLive} from "./treats.js";
 
 export const CLOSET_KEY = "nt-closet";
@@ -16,8 +16,30 @@ export const ITEMS = [
   {id: "bowtie-polka", name: "Polka-dot bow tie", price: 110},
   {id: "bandana-starry", name: "Starry night bandana", price: 140},
   {id: "scarf-cozy", name: "Cozy striped scarf", price: 160},
-  {id: "medal-star", name: "Gold star medal", price: 250}
+  {id: "medal-star", name: "Gold star medal", price: 250},
+  {id: "bib-checkers", name: "Snack-time bib", price: 70},
+  {id: "bowtie-peppermint", name: "Peppermint bow tie", price: 90},
+  {id: "tie-depot", name: "Depot boss tie", price: 120},
+  {id: "bandana-rainbow", name: "Rainbow bandana", price: 130},
+  {id: "lei-flowers", name: "Flower lei", price: 150},
+  {id: "ruff-clown", name: "Party ruff", price: 180},
+  {id: "pendant-biscuit", name: "Golden biscuit pendant", price: 400},
+  // Holiday pieces: free to claim during their month (1 = January), kept forever, and the price shown at other times.
+  {id: "scarf-newyear", name: "New Year party scarf", price: 120, month: 1},
+  {id: "bowtie-hearts", name: "Sweetheart bow tie", price: 100, month: 2},
+  {id: "bandana-shamrock", name: "Lucky clover bandana", price: 100, month: 3},
+  {id: "collar-blossom", name: "Spring blossom collar", price: 110, month: 4},
+  {id: "bandana-fireworks", name: "Fireworks bandana", price: 110, month: 7},
+  {id: "collar-pumpkin", name: "Pumpkin patch collar", price: 120, month: 10},
+  {id: "scarf-harvest", name: "Harvest scarf", price: 120, month: 11},
+  {id: "collar-jingle", name: "Jingle bell collar", price: 130, month: 12}
 ];
+export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+// A holiday piece is free while its month is on (the player's own clock); everything else costs its price.
+export const freeNow = (item, date = new Date()) => !!item?.month && item.month === date.getMonth() + 1;
+export const priceOf = (item, date = new Date()) => freeNow(item, date) ? 0 : item.price;
+// The pieces in closet order, with this month's free holiday piece moved to the front so players see it first.
+export const shelf = (date = new Date()) => [...ITEMS.filter(i => freeNow(i, date)), ...ITEMS.filter(i => !freeNow(i, date))];
 export const PUPS = {mack: "Mack", pooch: "Pooch"};
 const BY_ID = Object.fromEntries(ITEMS.map(item => [item.id, item]));
 export const itemSrc = id => "/images/closet/" + id + ".webp";
@@ -33,8 +55,9 @@ export const ANCHORS = {
 export function normalizeCloset(value) {const v=value&&typeof value==="object"?value:{};const owned=Object.fromEntries(Object.keys(v.owned&&typeof v.owned==="object"?v.owned:{}).filter(id=>BY_ID[id]&&v.owned[id]===1).map(id=>[id,1]));const wear={};for(const pup of Object.keys(PUPS)){const id=v.wear?.[pup];wear[pup]=typeof id==="string"&&owned[id]?id:"";}return {v:1,owned,wear};}
 
 // Buying a piece: takes its price from the wallet, adds it to the closet and puts it on `pup`. Pure.
-// Returns ok false with reason "owned", "unknown" or "short" (and the Treats still needed) when it can't.
-export function buy(closet, wallet, id, pup) {const c=normalizeCloset(closet),item=BY_ID[id];if(!item)return {ok:false,reason:"unknown",closet:c,wallet};if(c.owned[id])return {ok:false,reason:"owned",closet:c,wallet};const r=spend(wallet,item.price);if(!r.ok)return {ok:false,reason:"short",need:item.price-(r.wallet.total-r.wallet.spent),closet:c,wallet:r.wallet};c.owned[id]=1;if(PUPS[pup])c.wear[pup]=id;return {ok:true,closet:c,wallet:r.wallet};}
+// Returns ok false with reason "owned", "unknown" or "short" (and the biscuits still needed) when it can't.
+// A holiday piece in its month costs nothing (free:true in the result).
+export function buy(closet, wallet, id, pup, date = new Date()) {const c=normalizeCloset(closet),item=BY_ID[id];if(!item)return {ok:false,reason:"unknown",closet:c,wallet};if(c.owned[id])return {ok:false,reason:"owned",closet:c,wallet};const cost=priceOf(item,date);const r=cost?spend(wallet,cost):{ok:true,wallet:normalizeWallet(wallet)};if(!r.ok)return {ok:false,reason:"short",need:cost-(r.wallet.total-r.wallet.spent),closet:c,wallet:r.wallet};c.owned[id]=1;if(PUPS[pup])c.wear[pup]=id;return {ok:true,free:!cost,closet:c,wallet:r.wallet};}
 
 // Puts an owned piece on a pup, or takes it off when `id` is empty or already worn. Pure.
 // A piece given as a prize (Starlight's Sky Atlas): owned for free, worn by nobody until chosen. Pure.
