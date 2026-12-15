@@ -44,11 +44,14 @@ export const PUPS = {mack: "Mack", pooch: "Pooch"};
 const BY_ID = Object.fromEntries(ITEMS.map(item => [item.id, item]));
 export const itemSrc = id => "/images/closet/" + id + ".webp";
 
-// Where a piece sits on each 800x800 painted pose: neck centre x, y, neck width and tilt in degrees.
+// Where a piece sits on each pose: neck centre x, y, neck width and tilt in degrees, in the pose picture's own pixels
+// (800x800 painted poses unless a box width and height follow: the 240x240 guide poses, the 480x599 peeking SVG pups).
 // Every piece is drawn with its neck line across y=90 from x=60 to x=540 (480 px), so it scales to the width.
 export const ANCHORS = {
   "mack-cheer": [330, 265, 150, -12], "mack-oops": [300, 335, 180, 4], "mack-wave": [300, 315, 165, -6],
-  "pooch-cheer": [290, 250, 140, -6], "pooch-oops": [350, 300, 160, 0], "pooch-wave": [330, 300, 145, 3]
+  "pooch-cheer": [290, 250, 140, -6], "pooch-oops": [350, 300, 160, 0], "pooch-wave": [330, 300, 145, 3],
+  "mack-explain": [125, 142, 90, 0, 240, 240], "pooch-explain": [125, 136, 85, -3, 240, 240],
+  "mack-peek": [239, 390, 210, 0, 480, 512], "pooch-peek": [212, 400, 190, 4, 480, 571]
 };
 
 // A clean closet, or a stored one repaired: unknown pieces dropped, and a pup only wears a piece that is owned.
@@ -79,33 +82,46 @@ export function wornBy(pup) { if (!closetLive()) return null; return BY_ID[readC
 // Where the piece goes over a pose, in percent of the pose's square box, plus its tilt.
 export function placement(pose) {
   const a = ANCHORS[pose]; if (!a) return null;
-  const [cx, cy, neck, tilt] = a, k = neck / 480, w = 600 * k, h = 360 * k;
-  return {left: (cx - 300 * k) / 8, top: (cy - 90 * k) / 8, width: w / 8, height: h / 8, originX: 300 / 6, originY: 90 / 3.6, tilt};
+  const [cx, cy, neck, tilt, bw = 800, bh = 800] = a, k = neck / 480, w = 600 * k, h = 360 * k, X = 100 / bw, Y = 100 / bh;
+  return {left: (cx - 300 * k) * X, top: (cy - 90 * k) * Y, width: w * X, height: h * Y, originX: 300 / 6, originY: 90 / 3.6, tilt};
 }
 
 // Dresses a painted pose <img> (src /images/companions/<pup>-<pose>.webp) in what that pup wears. The image moves
 // into a wrapper that takes over its classes, so the pose's own size and animation carry the piece along.
 // Calling it again (say after the closet changes) swaps or removes the piece.
 export function dressUp(img) {
-  const m = /\/(mack|pooch)-(cheer|oops|wave)\.webp/.exec(img?.getAttribute("src") || "");
+  const m = /\/(mack|pooch)(?:-(cheer|oops|wave|explain)\.webp|(?:-still)?\.svg)/.exec(img?.getAttribute("src") || "");
   if (!m) return;
-  const pose = m[1] + "-" + m[2], item = wornBy(m[1]), p = placement(pose);
+  const pose = m[1] + "-" + (m[2] || "peek"), item = wornBy(m[1]), p = placement(pose);
   let wrap = img.parentElement?.classList.contains("nt-dress") ? img.parentElement : null;
   if (!item) { if (wrap) { wrap.querySelector(".nt-dress-piece")?.remove(); if (img.dataset.alt) img.alt = img.dataset.alt; } return; }
   if (!wrap) {
+    // A picture not on screen yet (a closed dialog, a hidden panel) has no size to keep: dress it once it shows.
+    if (!img.offsetWidth) { if (!img.ntWait && typeof ResizeObserver === "function") { img.ntWait = new ResizeObserver(() => { if (!img.offsetWidth) return; img.ntWait.disconnect(); img.ntWait = null; dressUp(img); }); img.ntWait.observe(img); } return; }
+    // Pictures sized by a page rule like ".card img" lose it inside the wrap, so the wrap keeps the size, bob and shadow the picture had.
+    const box = {width: img.offsetWidth, height: img.offsetHeight}, cs = getComputedStyle(img), anim = cs.animationName !== "none" ? cs.animation : "", shade = cs.filter !== "none" ? cs.filter : "";
+    const pos = cs.position, placed = /absolute|fixed/.test(pos), at = placed ? {top: cs.top, right: cs.right, bottom: cs.bottom, left: cs.left} : null;
     wrap = document.createElement("span"); wrap.className = "nt-dress " + img.className; img.className = ""; img.before(wrap); wrap.append(img);
-    Object.assign(wrap.style, {position: "relative", display: "inline-block", lineHeight: "0"});
-    Object.assign(img.style, {width: "100%", height: "100%", objectFit: "contain", display: "block", animation: "none", filter: "none"});
+    Object.assign(wrap.style, {display: "inline-block", lineHeight: "0"});
+    Object.assign(img.style, {width: "100%", height: "100%", objectFit: "contain", display: "block", position: "static", animation: "none", filter: "none"});
+    const ws = getComputedStyle(wrap);
+    if (ws.position === "static") Object.assign(wrap.style, placed ? {position: pos, ...at} : {position: "relative"});
+    const now = {width: wrap.offsetWidth, height: wrap.offsetHeight};
+    if (box.width && (Math.abs(now.width - box.width) > 1 || Math.abs(now.height - box.height) > 1)) Object.assign(wrap.style, {width: box.width + "px", height: box.height + "px", flex: "none"});
+    if (anim && ws.animationName === "none") wrap.style.animation = anim;
+    if (shade && ws.filter === "none") wrap.style.filter = shade;
   }
   let piece = wrap.querySelector(".nt-dress-piece");
   if (!piece) { piece = document.createElement("img"); piece.className = "nt-dress-piece"; piece.alt = ""; piece.decoding = "async"; wrap.append(piece); }
   piece.src = itemSrc(item.id);
-  Object.assign(piece.style, {position: "absolute", left: p.left + "%", top: p.top + "%", width: p.width + "%", height: p.height + "%", transformOrigin: p.originX + "% " + p.originY + "%", transform: "rotate(" + p.tilt + "deg)", pointerEvents: "none"});
+  const f = fitBox(img, pose);
+  Object.assign(piece.style, {position: "absolute", left: f.x + p.left * f.sx + "%", top: f.y + p.top * f.sy + "%", width: p.width * f.sx + "%", height: p.height * f.sy + "%", transformOrigin: p.originX + "% " + p.originY + "%", transform: "rotate(" + p.tilt + "deg)", pointerEvents: "none"});
   const who = PUPS[m[1]];
   if (img.alt) { img.dataset.alt ||= img.alt; img.alt = img.dataset.alt.replace(new RegExp("^" + who), who + " in the " + item.name.toLowerCase()); }
 }
 
-// Draws what a pup wears onto a canvas pose already drawn at (x, y) with side `size` (used by the town).
+// Where the pose really sits inside its box (object-fit: contain leaves bands when the box is a different shape), in percent.
+function fitBox(img, pose) {const a=ANCHORS[pose],bw=a[4]||800,bh=a[5]||800,W=img.clientWidth,H=img.clientHeight;if(!W||!H)return {x:0,y:0,sx:1,sy:1};const s=Math.min(W/bw,H/bh),w=bw*s/W,h=bh*s/H;return {x:(1-w)*50,y:(1-h)*50,sx:w,sy:h};}
 export function drawWorn(c, pose, x, y, size, pieceImg) {
   const p = placement(pose); if (!p || !pieceImg?.complete || !pieceImg.naturalWidth) return;
   const s = size / 100, ox = x + (p.left + p.width * p.originX / 100) * s, oy = y + (p.top + p.height * p.originY / 100) * s;

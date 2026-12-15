@@ -1209,6 +1209,24 @@ test("Try-again strip: a lost Match round shows a painted oops pup in the try-ag
   } finally { await context.close(); }
 });
 
+// The closet piece shows on Mack and Pooch wherever the page draws them, here on Great Flow's game home, without moving them.
+test("Closet: a worn piece shows on the pups on Great Flow's game home and they stay put", async () => {
+  const where = async worn => {
+    const {context, page, errors} = await open("/flow/", {"nt-closet": JSON.stringify({owned: {"bandana-cherry": 1}, wear: {mack: worn ? "bandana-cherry" : "", pooch: ""}})});
+    try {
+      await page.evaluate(() => document.querySelector(".portfolio-shell__game-home").click());
+      await page.waitForTimeout(1200);
+      const out = await page.evaluate(() => ({boxes: [...document.querySelectorAll(".home-pets img:not(.nt-dress-piece)")].map(i => { const r = i.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.width)]; }), pieces: [...document.querySelectorAll(".home-pets .nt-dress-piece")].map(i => i.getAttribute("src"))}));
+      assert.deepEqual(errors, []);
+      return out;
+    } finally { await context.close(); }
+  };
+  const plain = await where(false), dressed = await where(true);
+  assert.deepEqual(plain.pieces, []);
+  assert.deepEqual(dressed.pieces, ["/images/closet/bandana-cherry.webp"]);
+  for (const [i, [x, w]] of plain.boxes.entries()) { assert.ok(Math.abs(dressed.boxes[i][0] - x) <= 3 && Math.abs(dressed.boxes[i][1] - w) <= 3, "pup " + i + " stays the same place and size"); }
+});
+
 // Holiday closet pieces: in their month they come first and cost nothing, and the player keeps them after.
 test("Closet: the December jingle bell collar is free in December and comes first", async () => {
   const {context, page, errors} = await open("/match/?closet=1", {"nt-treats": JSON.stringify({total: 10, cleared: {}})});
