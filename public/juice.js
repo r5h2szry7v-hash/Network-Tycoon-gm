@@ -165,7 +165,7 @@
   // The shared first-play guide (public/coach.js), fetched only for a player who hasn't seen this game's yet.
   // owns(game) is true while that guide will run, so a game can skip its own older first-time hints.
   const coachKey = g => "nt-coach-" + g;
-  window.NTCoach = {owns: g => { try { return (!navigator.webdriver || new URLSearchParams(location.search).has("coach")) && !localStorage.getItem(coachKey(g)); } catch { return false; } },
+  window.NTCoach = {owns: g => { try { return !window.NTDemo && (!navigator.webdriver || new URLSearchParams(location.search).has("coach")) && !localStorage.getItem(coachKey(g)); } catch { return false; } },
     run: (g, steps, opt) => window.NTCoach.owns(g) || opt?.replay ? import("/coach.js").then(m => m.run(g, steps, opt)).catch(() => false) : Promise.resolve(false),
     reset: g => { try { localStorage.removeItem(coachKey(g)); } catch {} }};
 

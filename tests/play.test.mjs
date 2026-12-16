@@ -1162,6 +1162,40 @@ test("Landing pages: Play goes to the game and the other games are linked", asyn
   } finally { await context.close(); }
 });
 
+// Clip factory demo mode (?demo=1): the game plays itself to a win on a throwaway in-memory save. The player's real
+// save, and every other key, is exactly as it was afterwards, nothing reaches analytics, and without ?demo the game is normal.
+test("Demo mode: Match plays itself to a win without touching the real save or analytics", {timeout: 60000}, async () => {
+  const {context, page, errors} = await open("/privacy/");
+  const snapshot = () => page.evaluate(() => JSON.stringify(Object.fromEntries(Object.entries(localStorage).sort())));
+  try {
+    await page.evaluate(() => { localStorage.setItem("matchGarden", JSON.stringify({roundNumber: 7, score: 1234, completed: 6})); localStorage.setItem("nt-treats", JSON.stringify({total: 42, cleared: {"match:1": 1}})); });
+    await page.goto(base + "/match/", {waitUntil: "load"});
+    assert.equal(await page.evaluate(() => window.NTDemo), undefined, "players never get demo mode");
+    await page.goto(base + "/privacy/", {waitUntil: "load"});
+    const before = await snapshot();
+    await page.goto(base + "/match/?demo=1&level=2&theme=ocean", {waitUntil: "load"});
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("matchGarden") || "{}").score || 0), 0, "the demo plays on its own empty save, not the real one");
+    assert.equal(await page.evaluate(() => typeof Object.getOwnPropertyDescriptor(window, "localStorage")?.value?.getItem), "function", "in-memory storage");
+    await page.locator(".nt-win-strip").waitFor({timeout: 30000});
+    assert.equal(await page.evaluate(() => matches), await page.evaluate(() => deck.length / 2));
+    assert.deepEqual(await page.evaluate(() => window.dataLayer.filter(e => /^(game_start|level_complete|first_win)$/.test(e.event))), []);
+    await page.goto(base + "/privacy/", {waitUntil: "load"});
+    assert.equal(await snapshot(), before);
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("nt-treats"))).total, 42);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Demo mode: Great Flow and Pawprint Pursuit play themselves to a win", {timeout: 90000}, async () => {
+  const {context, page, errors} = await open("/flow/?demo=1&level=3");
+  try {
+    await page.locator(".nt-win-strip").waitFor({timeout: 30000});
+    await page.goto(base + "/paws/?demo=1&level=2", {waitUntil: "load"});
+    await page.locator(".nt-win-strip").waitFor({timeout: 40000});
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Dark mode: Critter Rescue's first tutorial card keeps its title readable.
 test("Dark mode: the Rescue tutorial title is readable", async () => {
   for (const [route, card, title] of [["/rescue/", ".tutorial-step", "#tutorialTitle"]]) {

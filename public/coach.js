@@ -42,7 +42,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // True when this player still needs the guide for this game (the game then skips its own older first-time hints).
 // Automated browsers never get it unless the page has ?coach, so tests start in play as before.
-export function owns(game) { try { return (!navigator.webdriver || new URLSearchParams(location.search).has("coach")) && !localStorage.getItem(key(game)); } catch { return false; } }
+export function owns(game) { try { return !window.NTDemo && (!navigator.webdriver || new URLSearchParams(location.search).has("coach")) && !localStorage.getItem(key(game)); } catch { return false; } }
 
 let running = null;
 // Runs the guide once for a new player of this game; resolves true when it finished, false when skipped or not needed.

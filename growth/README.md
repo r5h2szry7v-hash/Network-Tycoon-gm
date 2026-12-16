@@ -15,6 +15,9 @@ It lives at the repo root and is **never deployed**: Firebase Hosting serves onl
 | `brand.md` | Voice, characters, the cookie network mark, one-line hooks | Gary approves changes; Content agent reads it before every post |
 | `data/ga4_weekly.csv` | One row per game per week | `.github/workflows/ga4-export.yml` only (Sundays 23:15 UTC) |
 | `data/ga4_sources.csv` | Sessions and users by source / medium per game per week | `.github/workflows/ga4-export.yml` only |
+| `clips/plan.json` | Which levels, themes and hooks get filmed each week | Planner agent (Content agent may edit hooks) |
+| `clips/<yyyy-ww>/manifest.json` | The week's clips: video and thumbnail links, hook, caption, landing links | `.github/workflows/clips.yml` only (Sundays 21:00 UTC) |
+| `scripts/clips/` | The clip factory: `record.mjs`, `finish.sh`, `upload.py` (see `clips/README.md`) | Builder agent, in a PR |
 | `scripts/ga4_export.py` | The export the workflow runs (with tests in `test_ga4_export.py`) | Builder agent, in a PR |
 
 ## The agents

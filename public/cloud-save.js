@@ -815,6 +815,7 @@ async function sendEmailLink() {
   } catch (error) { setStatus(friendlyError(error)); }
 }
 function startCloudSync(id, { showAccount = true } = {}) {
+  if (window.NTDemo) return Promise.resolve(); // demo clips (?demo=1) never sign in or touch a cloud save
   if (cloudStartPromise && cloudStartId === id) return cloudStartPromise;
   cloudStartId = id;
   showAccountControl = showAccount;

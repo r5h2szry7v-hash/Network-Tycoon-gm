@@ -1,0 +1,63 @@
+{
+  "about": "Weekly clip plan for growth/scripts/clips/record.mjs. Each ISO week takes 2 entries per game from its pool (rotating, so levels and themes change week to week) plus one Daily Puzzle Pack clip of that day's puzzle. Hooks and captions follow growth/brand.md: short, playful, simple words, no jargon, never aimed at children. level and theme are passed to the game's demo mode (?demo=1).",
+  "per_game": 2,
+  "site": "https://networktycoongames.com",
+  "games": {
+    "flow": {
+      "name": "Great Flow Expedition",
+      "route": "/flow/",
+      "landing": "/play/great-flow-expedition/",
+      "pool": [
+        {"level": 2, "hook": "Can you make the water reach the flowers?", "caption": "Turn the pipes, press Flow! and watch it splash home. 💧 Free in your browser."},
+        {"level": 3, "hook": "Wait for the splash… 💦", "caption": "One more turn and the whole marsh lights up. Mack and Pooch approve. 🐾"},
+        {"level": 51, "hook": "New place, new pipes. Ready?", "caption": "A fresh corner of the map, a fresh little puzzle. Can you beat our time?"},
+        {"level": 101, "hook": "The most satisfying sound? Water going home.", "caption": "Turn, turn, Flow! 💧 500 levels, all free."},
+        {"level": 5, "hook": "Five taps. One happy garden.", "caption": "Tiny puzzle, big splash. Try it on your phone right now."},
+        {"level": 151, "hook": "Pipes in a brand-new world 🌿", "caption": "Every 50 levels the world changes. Where will the water go next?"},
+        {"level": 8, "hook": "Watch the water race home 💧", "caption": "Press Flow! and cheer it on. Free, no download."},
+        {"level": 201, "hook": "Could you solve this one faster?", "caption": "Mack says yes. Pooch says try it. 🐾"}
+      ]
+    },
+    "match": {
+      "name": "Match Garden",
+      "route": "/match/",
+      "landing": "/play/match-garden/",
+      "pool": [
+        {"level": 2, "theme": "ocean", "hook": "Find every pair before the clock runs out!", "caption": "Flip two cards, find the twins. 🐠 Quick rounds, free to play."},
+        {"level": 3, "theme": "treats", "hook": "Memory test: how fast can you go?", "caption": "Sweet treats, sneaky pairs. Can you match them all? 🍪"},
+        {"level": 4, "theme": "space", "hook": "Flip, find, match! 🚀", "caption": "A whole galaxy of pairs. One cozy minute of fun."},
+        {"level": 2, "theme": "critters", "hook": "No peeking… okay, one peek 👀", "caption": "Cute critters, quick rounds. Beat the clock in Match Garden."},
+        {"level": 5, "theme": "weather", "hook": "Every pair makes the garden grow 🌷", "caption": "Match them all and watch it bloom. Free in your browser."},
+        {"level": 3, "theme": "dinosaurs", "hook": "Dino pairs, go! 🦖", "caption": "Can you remember where the T-rex was? We believe in you."},
+        {"level": 4, "theme": "music", "hook": "This is your brain on a coffee break ☕", "caption": "One quick round of Match Garden. Then maybe one more."},
+        {"level": 2, "theme": "camping", "hook": "Perfect round. Your turn!", "caption": "Flip two cards, find the pair, beat the clock. ⛺"}
+      ]
+    },
+    "paws": {
+      "name": "Pawprint Pursuit",
+      "route": "/paws/",
+      "landing": "/play/pawprint-pursuit/",
+      "pool": [
+        {"level": 1, "hook": "Grab the treats. Dodge the cats. Go!", "caption": "Run, pup, run! 🐶 A free maze chase with Mack and Pooch."},
+        {"level": 4, "hook": "Three sneaky cats. One brave pup.", "caption": "Can you grab every treat and reach the exit? 🍪"},
+        {"level": 2, "hook": "Squeaky toys hidden in the maze 🧸", "caption": "Find them all, then find the exit. Free in your browser."},
+        {"level": 9, "hook": "The cats never saw it coming 😼", "caption": "Zip, zoom, treat! Pawprint Pursuit is free to play."},
+        {"level": 3, "hook": "Ring every bell! 🔔", "caption": "A maze, three cats and a very good pup. Your turn."},
+        {"level": 7, "hook": "Speedrun, but make it cozy 🐾", "caption": "Grab the treats, dodge the cats, run for the exit."},
+        {"level": 12, "hook": "Who's a good maze runner? 🐶", "caption": "Mack and Pooch dash through the hedges. Can you keep up?"},
+        {"level": 8, "hook": "Every treat, zero cats. Can you?", "caption": "Pawprint Pursuit: free, no download, plays on any phone."}
+      ]
+    }
+  },
+  "daily": {
+    "name": "Daily Puzzle Pack",
+    "game": "flow",
+    "route": "/flow/",
+    "landing": "/play/daily-puzzle-pack/",
+    "hooks": [
+      {"hook": "Today's puzzle, solved! Can you match it?", "caption": "Six fresh puzzles every day. Keep your streak going! 🔥"},
+      {"hook": "Today's Daily Puzzle: done in seconds 💧", "caption": "New puzzles every morning, free. How's your streak?"},
+      {"hook": "Daily puzzle, daily smile 🐾", "caption": "Pipes, pairs, mazes and more, fresh every day."}
+    ]
+  }
+}

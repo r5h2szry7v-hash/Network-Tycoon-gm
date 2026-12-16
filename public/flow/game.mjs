@@ -1132,6 +1132,11 @@ function loseLife(message){
   document.getElementById("result-modal").hidden=false;say("mack");window.ntTrack?.("level_fail",{level:levelIndex+1,kind:exhausted?"out":"retry",...(daily?{how:"daily"}:{})});
  },1800);
 }
+// Demo mode (?demo=1&level=N, for gameplay clips; see public/color-mode.js): turns each pipe of the level's own solution
+// into place, in the order the water will run, with real taps and their juice, then presses Flow! for the win.
+function runFlowDemo(){const cfg=LEVELS[levelIndex],order=new Map((cfg.path||[]).map((cell,i)=>[cell,i])),wait=ms=>new Promise(r=>setTimeout(r,ms)),tap=i=>document.querySelector('.pipe[data-index="'+i+'"]')?.click();
+ const todo=Object.keys(cfg.solution||{}).map(Number).filter(i=>tiles[i]&&tiles[i].kind!=="bridge").sort((a,b)=>(order.get(a)??999)-(order.get(b)??999));
+ (async()=>{await wait(1800);for(const i of todo){const t=tiles[i];let turns=t.kind==="gate"?(t.open?0:1):(cfg.solution[i]-t.rot+4)%4;if(!turns)continue;while(turns--){tap(i);await wait(250)}await wait(300)}await wait(600);testFlow()})()}
 function startLevel(restoreLives=true){
  if(daily&&restoreLives){levelIndex=LEVELS.length-1;daily.begin()}
  stopSuccessAnimalCelebration();
@@ -1210,7 +1215,7 @@ function showGameHome(){if(daily){daily.back();return}stopSuccessAnimalCelebrati
 document.getElementById("settings-button").addEventListener("click",()=>{const shellNode=document.querySelector(".portfolio-shell");if(shellNode)shellNode.hidden=false;document.querySelector(".portfolio-shell__toggle")?.click()});
 // Every visit lands in play (new look, Dec 2026): a first visit opens level 1, a returning player picks up where they
 // left off. The game menu is one tap away (the board's home button) instead of standing in the way.
-if(daily){homeAction.textContent="Daily Pack";startLevel(true)}else if(firstVisit)startNewCampaign();else{const r=document.getElementById("resume-game-button");if(r.disabled)startNewCampaign();else r.click()}
+if(window.NTDemo&&!daily){levelIndex=Math.min(LEVELS.length-2,window.NTDemo.level-1);unlockedLevel=levelIndex;startLevel(true);runFlowDemo()}else if(daily){homeAction.textContent="Daily Pack";startLevel(true);if(window.NTDemo)runFlowDemo()}else if(firstVisit)startNewCampaign();else{const r=document.getElementById("resume-game-button");if(r.disabled)startNewCampaign();else r.click()}
 // The shared first-play guide (public/coach.js) teaches a new player on level 1: turn a pipe, make a path, press Flow!
 if(!daily&&firstVisit)window.NTCoach?.run("flow",[{at:"#pipe-grid button:not(:disabled)",text:"Tap a pipe to turn it.",until:"tap"},{at:"#pipe-grid",text:"Turn the pipes until one path joins the water drop to the star.",pad:4},{at:"#test-button",text:"Then press Flow! and watch the water run."}]);
 window.addEventListener("pagehide",save);document.addEventListener("visibilitychange",()=>{if(document.hidden)save();else if(!state.ended&&state.started)updateHud()});

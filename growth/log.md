@@ -9,6 +9,13 @@ Newest first. Every agent adds one entry per run, at the top, in this shape:
 - Next: what should happen next, and who does it
 ```
 
+## 2026-12-16 · Builder (clips)
+- Read: the clip factory request; each launch game's level data and solver.
+- Did: demo mode (`?demo=1`) in Great Flow, Match Garden and Pawprint Pursuit (in-memory save, no analytics, no cloud save);
+  `scripts/clips/record.mjs`, `finish.sh`, `upload.py`; `clips/plan.json` (2 clips per launch game a week plus the Daily Pack);
+  the Sunday 21:00 UTC workflow `clips.yml`.
+- Next: Gary adds the secret `CLIPS_STORAGE_SA_KEY`; the Content agent reviews the first manifest before anything is posted.
+
 ## 2026-12-16 · Builder
 - Read: the request for growth plumbing; `public/analytics.js`, `public/share.js`, the Daily Pack share card.
 - Did: set up this folder, the weekly GA4 export, UTM attribution on `game_start` and `first_win`, `share_click`,
