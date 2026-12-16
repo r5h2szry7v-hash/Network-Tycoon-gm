@@ -541,7 +541,7 @@ document.addEventListener("nt:color-mode",applyTheme);
 /* Painted art (Dec 2026 polish pass). A season listed here swaps its placeholder vector scenery for Gary's paintings
    in /tangle/art/: "backdrop" is one dusk scene behind the board (dimmed in dark mode), and fountain, tree and gazebo
    are the obstacles. Parts not listed keep the vector art, so each picture can land on its own. */
-var TANGLE_PAINTED={};
+var TANGLE_PAINTED={spring:["backdrop","fountain","tree","gazebo"],summer:["backdrop","fountain","tree","gazebo"],autumn:["backdrop","fountain","tree","gazebo"],winter:["backdrop","fountain","tree","gazebo"],midnight:["backdrop","fountain","tree","gazebo"]};
 function painted(part){var p=TANGLE_PAINTED[theme.id];return p&&p.indexOf(part)>=0?"/tangle/art/"+theme.id+"-"+part+".webp":""}
 function buildScenery(){
  var bd=painted("backdrop");
@@ -763,7 +763,8 @@ function showIdeas(list,fresh){
  var box=$("ideaList");box.innerHTML="";
  list.forEach(function(m){
   var idea=IDEAS[m],row=document.createElement("div");row.className="tt-idea";
-  row.innerHTML='<svg viewBox="0 0 72 72" aria-hidden="true">'+idea.art+"</svg>";
+  var pic=m==="obstacles"&&painted("fountain"); // the season's painted fountain, where it has one
+  row.innerHTML='<svg viewBox="0 0 72 72" aria-hidden="true">'+(pic?'<image href="'+pic+'" x="4" y="4" width="64" height="64"/>':idea.art)+"</svg>";
   var words=document.createElement("div"),h=document.createElement("h3"),t=document.createElement("p");
   h.textContent=idea.title;t.textContent=idea.text;words.appendChild(h);words.appendChild(t);row.appendChild(words);box.appendChild(row);
  });

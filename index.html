@@ -201,6 +201,9 @@ html.dark-mode #home.nh .nh-how li{background:#1d303a}
 html.dark-mode #home.nh .nh-tools button{background:#1d303a!important;color:#e7eef2!important;border-color:#38515b!important}
 #home.nh .nh-tools button[aria-expanded="true"]{border-color:#13805e;box-shadow:inset 0 0 0 1px #13805e}
 #home.nh .nh-tools button>span:first-child{font-size:1.15rem}
+/* Painted menu icons (art batch 7, Dec 2026) in place of emoji: a little drop shadow so they sit on the tiles. */
+#home.nh .nh-ico{display:block;width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 2px 2px #2a1a0a40)}#home.nh .nh-tools .nh-ico{width:32px;height:32px}
+#home.nh .nh-ico-btn{display:inline-block;width:34px;height:34px;margin:-6px 6px -6px 0;vertical-align:middle;filter:drop-shadow(0 2px 1px #0d5a1f80)}
 #home.nh .nt-sync-slot{margin:10px 16px 0}
 #home.nh .nh-tutorial{margin:14px 16px 0;padding:14px;border:1px solid var(--nh-line);border-radius:16px;background:#f6f9f8}
 html.dark-mode #home.nh .nh-tutorial{background:#182832}
@@ -377,18 +380,18 @@ html.pref-reduced-motion #home.nh .nh-pup{animation:none!important}
         </div>
         <div id="home-continue" class="nh-continue" hidden></div>
         <div class="nh-actions">
-          <button id="resume-game" class="nh-go" type="button" disabled>🚚 Keep driving</button>
-          <button id="home-new" class="nh-new" type="button"><span class="nh-new-save">✦ Start a new town</span><span class="nh-new-first">🚚 Start your town</span></button>
+          <button id="resume-game" class="nh-go" type="button" disabled><img class="nh-ico nh-ico-btn" src="/images/tycoon/icon-drive.webp" alt="" width="34" height="34" decoding="async">Keep driving</button>
+          <button id="home-new" class="nh-new" type="button"><span class="nh-new-save">✦ Start a new town</span><span class="nh-new-first"><img class="nh-ico nh-ico-btn" src="/images/tycoon/icon-drive.webp" alt="" width="34" height="34" decoding="async">Start your town</span></button>
         </div>
         <ol class="nh-how" aria-label="How it works">
-          <li><span aria-hidden="true">🚚</span><strong>Drive</strong><small>Time moves only while you drive.</small></li>
-          <li><span aria-hidden="true">🏠</span><strong>Depot</strong><small>Stop to build, hire and plan.</small></li>
-          <li><span aria-hidden="true">💡</span><strong>Grow</strong><small>Homes light up as neighbors join.</small></li>
+          <li><img class="nh-ico" src="/images/tycoon/icon-drive.webp" alt="" width="44" height="44" decoding="async"><strong>Drive</strong><small>Time moves only while you drive.</small></li>
+          <li><img class="nh-ico" src="/images/tycoon/icon-depot.webp" alt="" width="44" height="44" decoding="async"><strong>Depot</strong><small>Stop to build, hire and plan.</small></li>
+          <li><img class="nh-ico" src="/images/tycoon/icon-grow.webp" alt="" width="44" height="44" decoding="async"><strong>Grow</strong><small>Homes light up as neighbors join.</small></li>
         </ol>
         <div class="nh-tools">
-          <button id="home-settings" type="button"><span aria-hidden="true">⚙️</span>Settings</button>
-          <button id="home-tutorial-toggle" type="button" aria-expanded="false" aria-controls="home-tutorial"><span aria-hidden="true">📘</span><span data-nh-howto>How to play</span></button>
-          <button id="home-hall" type="button"><span aria-hidden="true">🏆</span>Hall of Fame</button>
+          <button id="home-settings" type="button"><img class="nh-ico" src="/images/tycoon/icon-settings.webp" alt="" width="32" height="32" decoding="async">Settings</button>
+          <button id="home-tutorial-toggle" type="button" aria-expanded="false" aria-controls="home-tutorial"><img class="nh-ico" src="/images/tycoon/icon-howto.webp" alt="" width="32" height="32" decoding="async"><span data-nh-howto>How to play</span></button>
+          <button id="home-hall" type="button"><img class="nh-ico" src="/images/tycoon/icon-hall.webp" alt="" width="32" height="32" decoding="async">Hall of Fame</button>
         </div>
         <div class="nt-sync-slot" data-cloud-slot></div>
         <section id="home-tutorial" class="nh-tutorial hidden" aria-labelledby="tutorial-title">
