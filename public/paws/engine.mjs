@@ -242,7 +242,8 @@ function tryMaze(cfg, random) {
     const ok = p => (dist.get(key(p.x, p.y)) || 0) >= safe && Math.abs(p.x - exit.x) + Math.abs(p.y - exit.y) >= 3;
     let choices = floors.filter(p => ok(p) && !cats.some(c => Math.abs(c.x - p.x) + Math.abs(c.y - p.y) < 4));
     if (!choices.length) choices = floors.filter(ok);
-    if (!choices.length) choices = floors.slice();
+    // Last resort: anywhere at least 6 steps from the dog (closer is unfair at the start). None left: a new layout.
+    if (!choices.length) choices = floors.filter(p => (dist.get(key(p.x, p.y)) || 0) >= 6);
     const pos = choices[rand(choices.length)];
     if (!pos) return;
     floors.splice(floors.indexOf(pos), 1);
