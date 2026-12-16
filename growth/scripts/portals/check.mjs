@@ -57,7 +57,9 @@ for (const game of games) for (const size of SIZES) {
     const site = host(src, ...size.frame); await new Promise(r => site.listen(0, "localhost", r));
     const context = await browser.newContext({viewport: size.viewport, isMobile: size.mobile, hasTouch: size.mobile, deviceScaleFactor: 1});
     const page = await context.newPage(), problems = [];
-    page.on("request", r => { const u = new URL(r.url()); if (!/^(data|blob):/.test(r.url()) && u.port !== String(gamePort) && u.port !== String(site.address().port)) problems.push("fetches another site: " + r.url()); });
+    // The Full Launch build may load CrazyGames' own SDK (and whatever it loads from CrazyGames); nothing else.
+    const sdkHost = h => target === "crazygames-full" && (h === "crazygames.com" || h.endsWith(".crazygames.com"));
+    page.on("request", r => { const u = new URL(r.url()); if (!/^(data|blob):/.test(r.url()) && u.port !== String(gamePort) && u.port !== String(site.address().port) && !sdkHost(u.hostname)) problems.push("fetches another site: " + r.url()); });
     page.on("response", r => { if (r.status() >= 400) problems.push(`${r.status()} ${r.url()}`); });
     page.on("pageerror", e => problems.push("script error: " + e.message));
     page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|Blocked autofocusing/.test(m.text())) problems.push("console error: " + m.text()); });

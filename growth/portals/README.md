@@ -11,6 +11,7 @@ node growth/scripts/portals/build.mjs           # dist-portals/<game>/<target>/ 
 node growth/scripts/portals/check.mjs           # plays each CrazyGames build in an iframe, phone and desktop
 node growth/scripts/portals/check.mjs --target itch
 node growth/scripts/portals/covers.mjs          # growth/portals/<game>/covers/
+node growth/scripts/portals/itch-screens.mjs    # growth/portals/<game>/screenshots/ (itch.io)
 node growth/scripts/portals/trailer.mjs         # growth/portals/<game>/trailer-landscape.mp4, trailer-portrait.mp4
 ```
 `dist-portals/` is not committed: rebuild it after any game change, then upload the new zip on the portal.
@@ -32,7 +33,9 @@ The live game page and only the files it loads, copied from `public/` (`build.mj
 - **Saves under their own prefix** (`ntcg:` on CrazyGames, `ntitch:` on itch.io), so they never mix with another
   game on the same portal. Players keep their progress between visits on that portal.
 - **Fits portal frames:**
-  - Flow and Match fit desktop frames as small as 821x462 (Flow shrinks its board, Match zooms out).
+  - Flow and Match fit desktop frames as small as 821x462 (Flow shrinks its board, Match zooms out in steps, with
+    its confetti layer zoomed back to the full frame).
+  - itch.io embeds them at 960x720 (`<game>/itch.md`).
   - Text selection and the long-press menu are off, as CrazyGames asks.
 - **Fast first load:** JS and CSS are minified. Each zip is about 2 to 2.6 MB, far under CrazyGames' 20 MB limit for
   its mobile homepage.
@@ -64,4 +67,23 @@ no sound or text laid on top (CrazyGames' video rules).
 ## CrazyGames Full Launch (only if invited)
 
 `node growth/scripts/portals/build.mjs --full` makes `dist-portals/<game>/crazygames-full/` with CrazyGames' HTML5 SDK
-(`growth/scripts/portals/crazygames-full.js`). Don't upload it for Basic Launch.
+v3 (`growth/scripts/portals/crazygames-full.js`). **Don't upload it for Basic Launch**, and don't ship it until
+CrazyGames invites a game.
+
+It needs no change to the games: it listens to their own `ntTrack` calls.
+
+- `loadingStart`/`loadingStop` around the page load; `gameplayStart` when a level starts, `gameplayStop` when it's
+  won or lost.
+- A **midgame ad after every 3rd win**, 1.5 s into the win card, behind a layer that blocks taps until it ends. Never
+  during a level: if the player is already in the next level, it waits for the next win.
+- A **rewarded ad for a hint**, offered only on the "missed" screen, as a slim bar at the top: a hint's worth of
+  biscuits (Flow 5, Match 4, Paws 5). At most every 5 minutes and 3 times a day; not offered with an adblocker or when
+  the wallet's daily gift cap (20) would eat the reward. No reward if the ad fails ("No ad right now").
+- Game audio is held while an ad plays and while CrazyGames' `muteAudio` setting is on.
+- Off CrazyGames the SDK reports another environment and the file does nothing.
+
+Known gap: pausing or opening a menu mid-level doesn't call `gameplayStop` (the games don't announce it). CrazyGames
+already handles the player leaving the tab.
+
+Test it: `node growth/scripts/portals/check.mjs --target crazygames-full`. On 127.0.0.1 the real SDK runs in its
+`local` mode, which draws "A midgame ad would appear here" in place of ads; add `?muteAudio=true` to test muting.

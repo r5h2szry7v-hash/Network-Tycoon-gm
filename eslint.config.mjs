@@ -29,9 +29,9 @@ export default [
     languageOptions: {sourceType: "module", globals: {...globals.browser, ...portfolioGlobals}},
     rules: {"no-unused-vars": "off"},
   },
-  // Browser scripts loaded with a plain <script> tag.
+  // Browser scripts loaded with a plain <script> tag (the CrazyGames Full Launch SDK wiring is one too).
   {
-    files: ["public/**/*.js"],
+    files: ["public/**/*.js", "growth/scripts/portals/crazygames-full.js"],
     languageOptions: {sourceType: "script", globals: {...globals.browser, ...portfolioGlobals}},
   },
   // Browser ES modules: pages import these, and Network Tycoon embeds tycoon-src/modules.
