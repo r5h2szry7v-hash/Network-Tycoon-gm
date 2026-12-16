@@ -135,6 +135,7 @@ ON_DEMAND = {
     "/images/closet/": "Mack and Pooch closet pieces, loaded only for what a player owns or browses (public/closet.js)",
     "/og/": "link-preview images for other sites",
     "/feedback/": "feedback form, needs a connection to send",
+    "/play/": "marketing landing pages for new visitors arriving from links (scripts/build-landing-pages.py); players already have the games",
     "/404.html": "served by Firebase Hosting for missing pages",
     "/favicon.ico": "browser default icon request",
     "/robots.txt": "for search engines",

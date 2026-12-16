@@ -6,7 +6,7 @@ container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 
 | Event | When it fires | Parameters |
 |---|---|---|
-| `game_start` | Once per page visit, when play starts (Flow, Match, Paws, Twinkle Tangle: real level start; other games: first tap or key) | `game`, `level` |
+| `game_start` | Once per page visit, when play starts (Flow, Match, Paws, Twinkle Tangle: real level start; other games: first tap or key). Also carries `utm_source`, `utm_medium`, `utm_campaign` from the last tagged link that opened the site on this device (kept 30 days) | `game`, `level`, `utm_source`, `utm_medium`, `utm_campaign` |
 | `level_start` | Twinkle Tangle: the first lantern touched on a level (so a level only counts once it is played); `par` is the move count for 3 paws. Starlight Star Puzzles: a puzzle is shown, with `level` 5000 + puzzle number and `mode` `puzzle` | `game`, `level`, `par`, `mode` (Starlight) |
 | `level_complete` | A level is won (Flow, Match, Paws, Tinker, Starlight, Rescue). Rescue: `level` is 2 × world number + trail (1 or 2) in that world; its own daily trail sends `level` 1 with `kind` `replay`. Every win also pays Treats in `public/treats.js`, even with analytics off. Starlight: `level` is the shape number, `seconds` is the time from the first touch on that shape to finishing it, `how` is the star grade (`stars1`, `stars2` or `stars3`), and a seasonal or letters bonus picture sends `kind` `replay`. Starlight Star Puzzles send `level` 5000 + puzzle number, `mode` `puzzle`, `how` `stars1`-`stars3` and `moves` (lines drawn). Tinker: `moves` is how many times Run was pressed on that level, `seconds` is time since the board was shown this visit, `kind` is `first` (first clear) or `replay`. Twinkle Tangle: `moves` is lantern drags, `seconds` is from the first lantern touched, `paws` is 1-3, `par` is the move count for 3 paws, `kind` is `first` or `replay` | `game`, `level`, `moves`, `seconds`, `kind` (Tinker, Twinkle Tangle), `paws`, `par` (Twinkle Tangle) |
 | `level_fail` | Paws: a maze is lost (the last heart goes). `seconds` is the time played on that maze. Starlight: the third slip off the glow misses a shape (from shape 13), with `how` `slips` | `game`, `level`, `seconds`, `how` (Starlight) |
@@ -17,6 +17,8 @@ container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 | `session_end` | The page is hidden or closed after at least 5 s of visible play | `game`, `session_seconds` |
 | `return_visit` | A player opens a game on a later calendar day than their last visit to it | `game`, `days_since_first`, `days_since_last` |
 | `share` | A share from any game: the top bar's Share (the page link) or the Share button on a win strip (a line like "I just cleared level 3 in Match Garden!"). `method` is `native` (share sheet) or `copy` (link copied); `kind` is `win` for a win-strip share | `game`, `method`, `kind` on a win share |
+| `share_click` | Any Share button is tapped, before the player picks where to send it (so it also counts shares the player backs out of). `kind` is `win` (the win strip), `page` (a game's own Share link) or `daily` (the Daily Pack result card). Shared links carry `utm_source=share`, `utm_medium=player`, `utm_campaign=<game>` | `game`, `kind` |
+| `first_win` | The first level a player wins in a game on this device (sent right after that `level_complete`, once per game). Players who had already visited that game before 2026-12-17 are marked without sending, so old saves don't count. `seconds` is the time since `game_start`. Also carries the `utm_*` values below | `game`, `level`, `seconds`, `utm_source`, `utm_medium`, `utm_campaign` |
 | `month_reached` | Network Tycoon reaches month 1, 2, 3, 6, 12, 18, 24, 36, 48, 60, 84, 120, then every 60 | `game`, `month`, `scenario`, `mode`, `stage` |
 | `career_stage` | Network Tycoon company promoted (stage 1 Local ISP … 4 Network Empire) | `game`, `stage`, `month`, `scenario`, `mode` |
 | `goal_reached` | Network Tycoon goal met: `chapter_N` (Story Chapters), `victory_<track>`, `ceo_<challenge>`. Starlight: a Sky Atlas region finished, `goal` `atlas-1` to `atlas-6` (sent once; pays Treats) | `game`, `goal`, `month`, `scenario`, `mode`, `stage` |
@@ -78,6 +80,11 @@ Since the Network Tycoon Journey (Phase 1, 2026-12-07) it also sends `stop_shown
 player has the Journey switch on) with two new parameters (`lane`, `choice`): re-import with **Merge → Overwrite**,
 publish, and add `lane` and `choice` as custom dimensions (event scope).
 
+Since 2026-12-17 (growth plumbing) it also sends `share_click` and `first_win`, and `game_start`/`first_win` carry three
+new parameters (`utm_source`, `utm_medium`, `utm_campaign`): re-import with **Merge → Overwrite**, publish, and add the
+three as custom dimensions (event scope). The weekly export (`growth/scripts/ga4_export.py`) reads `first_win` and
+`return_visit` by `game`, so `game` must stay registered.
+
 ## 2. Test before publishing
 
 1. In Tag Manager click **Preview** and enter the branch preview URL (or the live site).
@@ -90,7 +97,7 @@ publish, and add `lane` and `choice` as custom dimensions (event scope).
 - **Admin → Data collection and modification → Data collection**: Google signals **off**; ads personalization **off** for all regions.
 - **Admin → Data collection and modification → Data retention**: event data **14 months** (the privacy policy says this).
 - **Admin → Data display → Custom definitions**:
-  - Custom dimensions (event scope): `game`, `level`, `method`, `days_since_first`, `days_since_last`, `goal`, `scenario`, `mode`, `stage`, `month`, `year`, `plan`, `kind`, `how`, `message`, `source`, `lane`, `choice`
+  - Custom dimensions (event scope): `game`, `level`, `method`, `days_since_first`, `days_since_last`, `goal`, `scenario`, `mode`, `stage`, `month`, `year`, `plan`, `kind`, `how`, `message`, `source`, `lane`, `choice`, `utm_source`, `utm_medium`, `utm_campaign`
   - Custom metrics (event scope): `session_seconds` (unit: seconds), `seconds` (seconds), `moves` (standard), `changes` (standard), `metric_value` (standard), `paws` (standard), `par` (standard), `streak` (standard), `attempts` (standard)
 
 Custom definitions only apply to data collected after they are created, so add them before the soft launch.

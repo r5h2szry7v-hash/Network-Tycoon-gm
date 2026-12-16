@@ -1136,8 +1136,28 @@ test("Daily Pack: Share today's result copies a medal grid", async () => {
     const text = await page.evaluate(() => window.copied);
     assert.match(text, /^Daily Puzzle Pack · /);
     assert.match(text, /\n🥇🟨⬜⬜⬜⬜ 1\/6\n/);
-    assert.match(text, /\/daily\/\?utm_source=player_share/);
+    assert.match(text, /\nCan you match it\? 🐾\n/);
+    assert.match(text, /\/daily\/\?utm_source=share&utm_medium=player&utm_campaign=daily$/);
     assert.equal(await page.textContent("#daily-share-status"), "Copied! Paste it to a friend.");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Growth landing pages: each /play/<slug>/ page has its pitch, a big Play button to the game, links to the other
+// three, and no errors; utm values from the link are kept for the game's own events.
+test("Landing pages: Play goes to the game and the other games are linked", async () => {
+  const pages = {"great-flow-expedition": "/flow/", "match-garden": "/match/", "pawprint-pursuit": "/paws/", "daily-puzzle-pack": "/daily/"};
+  const {context, page, errors} = await open("/play/match-garden/?utm_source=reddit&utm_medium=social&utm_campaign=match");
+  try {
+    for (const [slug, route] of Object.entries(pages)) {
+      await page.goto(base + "/play/" + slug + "/", {waitUntil: "load"});
+      assert.equal(await page.getAttribute("a.play", "href"), route);
+      const box = await page.locator("a.play").boundingBox();
+      assert.ok(box.height >= 60 && box.y + box.height <= 844, "the Play button is big and on the first screen of a phone");
+      assert.deepEqual((await page.$$eval(".more a", as => as.map(a => a.getAttribute("href")))).sort(), Object.keys(pages).filter(s => s !== slug).map(s => "/play/" + s + "/").sort());
+      assert.equal(JSON.parse(await page.textContent('script[type="application/ld+json"]'))["@type"], "VideoGame");
+    }
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("nt-utm"))).utm_source, "reddit");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
