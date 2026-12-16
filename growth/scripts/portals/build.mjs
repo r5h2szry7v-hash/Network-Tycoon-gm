@@ -30,9 +30,11 @@ export const GAMES = {
     css: "@media (orientation:landscape) and (max-height:700px){.board-wrap{width:min(100%,calc(100dvh - 252px))!important}}"},
   match: {title: "Match Garden", slug: "match-garden", bg: "#fff6e3",
     // The page has no viewport units, so zooming it out fits it; below 900px wide the board keeps the desktop cap.
-    css: `${LANDSCAPE} and (max-height:820px){html{zoom:.9}}${LANDSCAPE} and (max-height:640px){html{zoom:.64}}${LANDSCAPE} and (max-height:480px){html{zoom:.56}}` +
+    // Zoomed, its win card's height cap (in unzoomed pixels) cut off the Next round button: lift the cap.
+    css: `${LANDSCAPE} and (max-height:820px){html{zoom:.9}#modal{max-height:none!important}}${LANDSCAPE} and (max-height:640px){html{zoom:.64}}${LANDSCAPE} and (max-height:480px){html{zoom:.56}}` +
       `${LANDSCAPE} and (max-width:899px){#board{--board-gap:12px;max-width:max(360px,calc(var(--cols,4) * ((100svh - var(--board-top,340px) - 64px - (var(--rows,4) - 1) * var(--board-gap)) / (var(--rows,4) * 1.06)) + (var(--cols,4) - 1) * var(--board-gap)));margin-inline:auto;gap:var(--board-gap)}}`},
-  paws: {title: "Pawprint Pursuit", slug: "pawprint-pursuit", bg: "#f3ecdf", css: ""}
+  // In a short frame the win card's cast picture pushed Next maze below the fold.
+  paws: {title: "Pawprint Pursuit", slug: "pawprint-pursuit", bg: "#f3ecdf", css: "@media (orientation:landscape) and (max-height:600px){#result-cast{display:none!important}}"}
 };
 export const TARGETS = {
   crazygames: {prefix: "ntcg:", moreGames: false},

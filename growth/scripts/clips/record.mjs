@@ -82,15 +82,17 @@ async function drawEndCard(browser, base, file) {
 }
 
 // Films one clip: Chrome's screencast frames until the win card has shown for TAIL_MS, then a 30 fps raw.mp4.
-async function film(browser, base, clip, dir) {
-  const context = await browser.newContext({viewport: {width: VIEW.width, height: VIEW.height}, deviceScaleFactor: VIEW.scale, isMobile: true, hasTouch: true, colorScheme: "light", serviceWorkers: "block"});
+// view: the page size and pixel scale to film at (default VIEW, a 1080x1920 phone); also used for portal trailers.
+export async function film(browser, base, clip, dir, view = VIEW) {
+  const W = Math.round(view.width * view.scale), H = Math.round(view.height * view.scale);
+  const context = await browser.newContext({viewport: {width: view.width, height: view.height}, deviceScaleFactor: view.scale, isMobile: view.mobile ?? true, hasTouch: view.mobile ?? true, colorScheme: "light", serviceWorkers: "block"});
   await context.route(url => !url.href.startsWith(base), r => r.abort()); // no Tag Manager or other outside calls
   const p = await context.newPage(), errors = [];
   p.on("pageerror", e => errors.push(e.message));
   const cdp = await context.newCDPSession(p), frames = [];
   cdp.on("Page.screencastFrame", f => { frames.push({data: f.data, at: f.metadata.timestamp}); cdp.send("Page.screencastFrameAck", {sessionId: f.sessionId}).catch(() => {}); });
   await p.goto(base + clip.route, {waitUntil: "load"});
-  await cdp.send("Page.startScreencast", {format: "jpeg", quality: 90, maxWidth: 1080, maxHeight: 1920, everyNthFrame: 1});
+  await cdp.send("Page.startScreencast", {format: "jpeg", quality: 90, maxWidth: W, maxHeight: H, everyNthFrame: 1});
   const t0 = Date.now(); let winAt = 0;
   while (Date.now() - t0 < MAX_MS) {
     await p.waitForTimeout(100);
@@ -109,7 +111,7 @@ async function film(browser, base, clip, dir) {
   lines.push(`file 'f${String(frames.length - 1).padStart(5, "0")}.jpg'`);
   writeFileSync(join(frameDir, "list.ffconcat"), lines.join("\n") + "\n");
   const ff = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", join(frameDir, "list.ffconcat"),
-    "-vf", "fps=30,scale=1080:1920:flags=lanczos,format=yuv420p", "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", join(dir, "raw.mp4")], {stdio: "inherit"});
+    "-vf", `fps=30,scale=${W}:${H}:flags=lanczos,format=yuv420p`, "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", join(dir, "raw.mp4")], {stdio: "inherit"});
   if (ff.status) throw new Error(`${clip.id}: ffmpeg failed`);
   rmSync(frameDir, {recursive: true, force: true});
   // Screencast timestamps are seconds since the epoch, like Date.now() / 1000.
