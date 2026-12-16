@@ -309,21 +309,41 @@ function trailOf(L) {
 }
 // A point on the trail and its heading, `dist` units from the start.
 function along(T, dist) { dist = Math.max(0, Math.min(T.len, dist)); let lo = 0, hi = T.d.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T.d[m] < dist) lo = m; else hi = m; } const a = T.pts[lo], b = T.pts[hi], k = (dist - T.d[lo]) / ((T.d[hi] - T.d[lo]) || 1); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, Math.atan2(b[1] - a[1], b[0] - a[0])]; }
-// Strokes the trail between two distances.
-function trailLine(c, T, from, to) { c.beginPath(); let on = false; for (let i = 0; i < T.pts.length; i++) { if (T.d[i] < from || T.d[i] > to) continue; if (on) c.lineTo(T.pts[i][0], T.pts[i][1]); else { c.moveTo(T.pts[i][0], T.pts[i][1]); on = true; } } }
-// A small pawprint (pad and four toes) at the origin, toes pointing up.
-function paw(c) { c.beginPath(); c.ellipse(0, 1.6, 3, 2.5, 0, 0, 7); for (const [tx, ty] of [[-3.2, -1.6], [-1.1, -3.5], [1.1, -3.5], [3.2, -1.6]]) { c.moveTo(tx + 1.15, ty); c.arc(tx, ty, 1.15, 0, 7); } c.fill(); }
-// Draws the trail under the buildings: a sandy storybook path stamped with pawprints, golden and glowing as far as
-// Mack and Pooch have walked (`done`, a distance).
+// A pawprint path (main pad and four toes, toes pointing up, about 9 units wide) at the origin.
+function pawPath(c) { c.beginPath(); c.moveTo(0, 4.6); c.bezierCurveTo(-2.9, 4.6, -4.3, 3.3, -3.9, 1.5); c.bezierCurveTo(-3.5, -.3, -1.6, -.7, 0, -.7); c.bezierCurveTo(1.6, -.7, 3.5, -.3, 3.9, 1.5); c.bezierCurveTo(4.3, 3.3, 2.9, 4.6, 0, 4.6); c.closePath(); for (const [tx, ty, r] of [[-3.7, -2, -.4], [-1.35, -4, -.12], [1.35, -4, .12], [3.7, -2, .4]]) { c.moveTo(tx + 1.3, ty); c.ellipse(tx, ty, 1.3, 1.65, r, 0, 7); } }
+// Paw sprites, painted once at high resolution and stamped along the trail: "gold" is a glossy candy-gold print with a
+// dark rim, a lit top and a specular shine; "dent" is a print pressed into the ground (dark hollow, lit lower lip), in a
+// day or night tint; "halo" is a soft warm glow laid under gold prints as light.
+const PAW_SPRITES = {};
+function pawSprite(kind) {
+  if (PAW_SPRITES[kind]) return PAW_SPRITES[kind]; const N = 96, cv = document.createElement("canvas"); cv.width = cv.height = N; const c = cv.getContext("2d"); c.translate(N / 2, N / 2); c.scale(N / 13, N / 13);
+  if (kind === "halo") { const g = c.createRadialGradient(0, 0, 0, 0, 0, 6.4); g.addColorStop(0, "rgba(255,214,90,.75)"); g.addColorStop(.45, "rgba(255,180,40,.3)"); g.addColorStop(1, "rgba(255,170,30,0)"); c.fillStyle = g; c.fillRect(-6.5, -6.5, 13, 13); }
+  else if (kind === "gold") {
+    c.save(); c.translate(.25, .7); pawPath(c); c.filter = "blur(.5px)"; c.fillStyle = "rgba(70,30,0,.45)"; c.fill(); c.restore(); // contact shadow
+    pawPath(c); c.lineJoin = "round"; c.lineWidth = 1.1; c.strokeStyle = "#7a3a06"; c.stroke(); // thick soft outline
+    const g = c.createLinearGradient(-2, -5.5, 2, 4.8); g.addColorStop(0, "#fff3b0"); g.addColorStop(.35, "#ffd34d"); g.addColorStop(.75, "#f5a41c"); g.addColorStop(1, "#d97a06"); c.fillStyle = g; c.fill();
+    c.save(); pawPath(c); c.clip(); c.lineWidth = .9; c.strokeStyle = "rgba(255,120,0,.55)"; c.translate(.35, .45); pawPath(c); c.stroke(); c.restore(); // warm rim light on the lower edge
+    c.fillStyle = "rgba(255,255,255,.85)"; c.beginPath(); c.ellipse(-1.2, .6, 1.5, .6, -.35, 0, 7); for (const [tx, ty] of [[-3.95, -2.45], [-1.55, -4.55], [1.15, -4.55], [3.45, -2.45]]) { c.moveTo(tx + .45, ty); c.ellipse(tx, ty, .45, .3, -.4, 0, 7); } c.fill(); // glossy shine
+  } else {
+    const night = kind === "dent-night";
+    c.save(); c.translate(0, .55); pawPath(c); c.fillStyle = night ? "rgba(190,175,240,.38)" : "rgba(255,244,214,.75)"; c.fill(); c.restore(); // lit lower lip
+    pawPath(c); c.fillStyle = night ? "rgba(18,12,40,.7)" : "rgba(120,52,14,.62)"; c.fill();
+    c.save(); pawPath(c); c.clip(); c.translate(0, .9); pawPath(c); c.fillStyle = night ? "rgba(60,48,100,.55)" : "rgba(170,105,55,.55)"; c.fill(); c.restore(); // soft floor of the hollow
+  }
+  return (PAW_SPRITES[kind] = cv);
+}
+// Where the pawprints fall along the trail: a walking gait, left and right feet in turn, each a little off the centre
+// line and turned slightly out. Cached per layout.
+const pawSize = T => T.k < 1 ? 30 : 22; // a print's width in layout units: about 20 CSS pixels on a phone and on a desktop
+function pawSteps(T) { if (T.steps) return T.steps; const out = [], s = pawSize(T), stride = s * 1.55; for (let d = s * .6, i = 0; d < T.len - s * .3; d += stride, i++) { const [x, y, a] = along(T, d), side = i % 2 ? 1 : -1; out.push({d, x: x - Math.sin(a) * side * s * .36, y: y + Math.cos(a) * side * s * .36, a: a + side * .14, i}); } return (T.steps = out); }
+// Stamps one paw sprite on the ground: squashed a little for the town's downward view, `s` the print's width, `a` its
+// heading, `pop` a scale for pops (1 at rest).
+function stampPaw(c, sprite, p, s, alpha = 1, pop = 1) { if (alpha <= 0 || pop <= 0) return; c.save(); c.globalAlpha = Math.min(1, alpha); c.translate(p.x, p.y); c.scale(1, .78); c.rotate(p.a + Math.PI / 2); c.scale(pop, pop); c.drawImage(sprite, -s / 2, -s / 2, s, s); c.restore(); }
+// Draws the trail under the buildings: no painted road, just pawprints. Prints pressed into the ground mark the way
+// ahead; as far as Mack and Pooch have walked (`done`, a distance) they shine as glossy gold.
 function drawTrail(c, L, done, night) {
-  if (!L.trail) return; const T = trailOf(L), k = T.k;
-  c.save(); c.lineCap = c.lineJoin = "round";
-  trailLine(c, T, 0, T.len); c.strokeStyle = night ? "#00000066" : "#7a4a1a45"; c.lineWidth = 31 * k; c.stroke();
-  trailLine(c, T, 0, T.len); c.strokeStyle = night ? "#6d6290" : "#efd3a0"; c.lineWidth = 25 * k; c.stroke();
-  trailLine(c, T, 0, T.len); c.strokeStyle = night ? "#8e83b0" : "#fff0cf"; c.lineWidth = 13 * k; c.stroke();
-  if (done > 0) { trailLine(c, T, 0, done); c.shadowColor = "#ffb81f"; c.shadowBlur = 16 * k; c.strokeStyle = "#ffd65a"; c.lineWidth = 15 * k; c.stroke(); c.shadowBlur = 0; trailLine(c, T, 0, done); c.strokeStyle = "#fff6cf"; c.lineWidth = 4.5 * k; c.stroke(); }
-  for (let dist = 16, i = 0; dist < T.len - 8; dist += 19 * k, i++) { const [x, y, a] = along(T, dist), side = i % 2 ? 1 : -1; c.save(); c.translate(x - Math.sin(a) * side * 4.6 * k, y + Math.cos(a) * side * 4.6 * k); c.rotate(a + Math.PI / 2); c.scale(k, k); c.fillStyle = dist <= done ? "#a45a08" : night ? "#3a3054b0" : "#a9804fa0"; paw(c); c.restore(); }
-  c.restore();
+  if (!L.trail) return; const T = trailOf(L), s = pawSize(T), dent = pawSprite(night ? "dent-night" : "dent"), gold = pawSprite("gold");
+  for (const p of pawSteps(T)) stampPaw(c, p.d <= done ? gold : dent, p, p.d <= done ? s * 1.08 : s, p.d <= done ? 1 : night ? .85 : .8);
 }
 // A four-point sparkle, added as light.
 function twinkle(c, x, y, r, a, col = "255,246,200") {
@@ -477,9 +497,20 @@ export function mountTown(root) {
     if (moving) for (let i = 0; i < 9; i++) { const ph = (t / 3.4 + hash(i)) % 1; twinkle(c, L.W * hash(i * 7 + Math.floor(t / 3.4 + hash(i))), L.horizon * (.15 + .7 * hash(i * 3 + 1)), 5 * k * Math.sin(ph * Math.PI), .9 * Math.sin(ph * Math.PI)); } // sky glints
     const v = view, wd = walk ? walk.d : v ? approach(L, v, v.pos) : 0;
     if (v) {
-      // Light running up the golden trail toward the pups, and while they walk a fresh golden line with pawprints and sparkles.
-      if (walk && wd > built.done) { trailLine(c, T, built.done, wd); c.strokeStyle = "#ffd65acc"; c.lineWidth = 12 * k; c.lineCap = "round"; c.stroke(); for (let d = built.done; d < wd - 20; d += 19 * k) { const [x, y, a] = along(T, d); c.save(); c.translate(x, y); c.rotate(a + Math.PI / 2); c.scale(k, k); c.fillStyle = "#ffe9a0"; paw(c); c.restore(); } for (let i = 0; i < 6; i++) { const [x, y] = along(T, wd - 14 - hash(i + Math.floor(now / 90)) * 70); twinkle(c, x + (hash(i * 9 + Math.floor(now / 90)) - .5) * 26, y - hash(i * 5 + Math.floor(now / 90)) * 30, 6 * k, .9); } }
-      if (moving && wd > 30) for (let j = 0; j < 3; j++) { const [x, y] = along(T, (t * 140 * k + j * wd / 3) % wd); const g = c.createRadialGradient(x, y, 0, x, y, 13 * k); g.addColorStop(0, "#fffbe8ee"); g.addColorStop(.4, "#ffd257aa"); g.addColorStop(1, "#ffd25700"); c.fillStyle = g; c.fillRect(x - 13 * k, y - 13 * k, 26 * k, 26 * k); }
+      // The pawprint trail comes alive. While the pups walk, a fresh gold print pops up behind them at every step with a
+      // puff of dust and a glint. Standing still, light runs along the gold prints behind them, and a line of glowing
+      // prints steps out one by one ahead of them, past the house they wait at to the stop after, then fades and starts again.
+      const steps = pawSteps(T), ps = pawSize(T), gold = pawSprite("gold"), halo = pawSprite("halo"), nextD = !walk && v.pos + 1 < v.ch.stops.length ? T.stop[v.ch.stops[v.pos + 1].game] : 0; // ahead: on to the stop after the one they wait at
+      if (moving) { const sh = (t * 260 * k) % (wd + 300 * k) - 150 * k; for (const p of steps) { if (p.d > wd) break; const near = 1 - Math.abs(p.d - sh) / (90 * k); if (near > 0) stampPaw(c, halo, p, ps * 2, near * (night ? 1 : .8)); else if (night) stampPaw(c, halo, p, ps * 1.6, .28); } }
+      else if (night) for (const p of steps) { if (p.d > wd) break; stampPaw(c, halo, p, ps * 1.6, .28); }
+      const ahead = nextD > wd + 10 ? steps.filter(p => p.d > wd && p.d < nextD - 8 * k) : [], gap = .2, cyc = ahead.length * gap + 1.6;
+      if (ahead.length) for (const [j, p] of ahead.entries()) { const age = moving ? (t % cyc) - j * gap : 1; if (age < 0) continue; const f = moving ? Math.max(0, 1 - Math.max(0, age - .5) / 1.1) : .55; stampPaw(c, halo, p, ps * 1.8, f * .9); }
+      if (walk && wd > built.done) for (const p of steps) { if (p.d <= built.done) continue; if (p.d > wd) break; const age = (wd - p.d) / (ps * 1.55); if (age < 1.2) stampPaw(c, halo, p, ps * 2.4 * (1 - age / 1.2 * .5), 1 - age / 1.2); }
+      c.globalCompositeOperation = "source-over";
+      if (ahead.length) for (const [j, p] of ahead.entries()) { const age = moving ? (t % cyc) - j * gap : 1; if (age < 0) continue; const f = moving ? Math.max(0, 1 - Math.max(0, age - .5) / 1.1) : .5, pop = moving ? (age < .25 ? Math.sin(age / .25 * Math.PI / 2) * 1.25 : 1 + .25 * Math.max(0, 1 - (age - .25) / .2)) : 1; stampPaw(c, gold, p, ps, f, pop); }
+      if (walk && wd > built.done) for (const p of steps) { if (p.d <= built.done) continue; if (p.d > wd) break; const age = (wd - p.d) / (ps * 1.55); if (age < .9) { c.save(); c.globalAlpha = (1 - age / .9) * .5; c.fillStyle = night ? "#cfc6f0" : "#e9cfa4"; for (let q = 0; q < 3; q++) { c.beginPath(); c.arc(p.x + (hash(p.i * 3 + q) - .5) * 16 * k * (1 + age), p.y - (2 + age * 8 + q * 2) * k, (2.5 + age * 4) * k, 0, 7); c.fill(); } c.restore(); } stampPaw(c, gold, p, ps * 1.08, 1, age < .35 ? Math.sin(Math.min(1, age / .25) * Math.PI / 2) * (1.3 - Math.max(0, age - .25) * 3) : 1); }
+      c.globalCompositeOperation = "lighter";
+      if (walk && wd > built.done) for (let i = 0; i < 4; i++) { const [x, y] = along(T, wd - 10 - hash(i + Math.floor(now / 90)) * 50); twinkle(c, x + (hash(i * 9 + Math.floor(now / 90)) - .5) * 26, y - hash(i * 5 + Math.floor(now / 90)) * 24, 5 * k, .8); }
       // The next stop glows: soft waves of light roll out on the ground at its door and sparkles rise from it.
       const next = !walk && v.pos < v.ch.stops.length ? doorOf(L, v.ch.stops[v.pos].game) : null;
       if (next) { const [x, y] = next; for (const q of [0, .5]) { const ph = moving ? (t * .55 + q) % 1 : .35 + q * .3, e = 1 - Math.pow(1 - ph, 3), rx = (14 + e * 50) * k, w = (14 - ph * 8) * k, f = Math.sin(Math.min(1, ph / .15) * Math.PI / 2) * Math.pow(1 - ph, 1.3); c.save(); c.translate(x, y); c.scale(1, .3); const gr = c.createRadialGradient(0, 0, Math.max(0, rx - w), 0, 0, rx + w * .4); gr.addColorStop(0, "rgba(255,214,90,0)"); gr.addColorStop(.55, `rgba(255,214,90,${.45 * f})`); gr.addColorStop(.8, `rgba(255,246,206,${.8 * f})`); gr.addColorStop(1, "rgba(255,214,90,0)"); c.fillStyle = gr; c.beginPath(); c.arc(0, 0, rx + w * .4, 0, 7); c.fill(); c.restore(); }

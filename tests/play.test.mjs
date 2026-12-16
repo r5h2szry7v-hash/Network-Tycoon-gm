@@ -335,8 +335,8 @@ test("Twinkle Tangle: a new season opens with its welcome and its own look, reme
     assert.equal(await page.textContent("#ideaList h3"), "Two colours of lights");
     await page.click("#ideaDialog .tt-btn.primary");
     const look = await page.evaluate(() => ({page: getComputedStyle(document.documentElement).getPropertyValue("--tt-page").trim(),
-      layers: [...document.querySelectorAll("#scenery .layer")].map(l => l.dataset.layer), paint: JSON.parse(localStorage.getItem("twinkleTangle.paint")).id}));
-    assert.deepEqual(look, {page: TangleThemesColors.summer, layers: ["sky", "sea", "dunes", "sand"], paint: "summer"});
+      scene: document.querySelector("#scenery .painted image")?.getAttribute("href"), paint: JSON.parse(localStorage.getItem("twinkleTangle.paint")).id}));
+    assert.deepEqual(look, {page: TangleThemesColors.summer, scene: "/tangle/art/summer-backdrop.webp", paint: "summer"});
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("twinkleTangle")));
     assert.deepEqual(stored.seasonsSeen, ["spring", "summer"]);
     // Back to Spring and on to Summer again: no second welcome.
@@ -395,7 +395,7 @@ test("Twinkle Tangle: Mack's hints, the festival map, the wardrobe and the Midni
     const daily = await page.evaluate(() => TwinkleTangle.state());
     assert.equal(daily.daily, await page.evaluate(() => TangleRules.dayKey()));
     assert.match(await page.textContent("#levelLabel"), /^Midnight Knot · /);
-    assert.equal(await page.evaluate(() => [...document.querySelectorAll("#scenery .layer")].map(l => l.dataset.layer).join()), "sky,roofs,square,cobbles");
+    assert.equal(await page.evaluate(() => document.querySelector("#scenery .painted image")?.getAttribute("href")), "/tangle/art/midnight-backdrop.webp"); // Gary's painted Midnight Knot scene
     for (let i = 0; i < 40 && !(await page.evaluate(() => TwinkleTangle.state().won)); i++) {
       const s = await page.evaluate(() => TwinkleTangle.state());
       const h = await page.evaluate(() => { const s = TwinkleTangle.state(); return TangleRules.hintFor(TangleRules.dailyLevel(s.daily), s.pos, []); });
@@ -809,6 +809,10 @@ test("Great Flow: level 1 has no timer and a how-to line until the first turn", 
   const {context, page, errors} = await openFlowLevel(0);
   try {
     assert.deepEqual(await flowCheck(page), {coach: "Tap pipes to turn them. Then press Flow!", stop: 0, timer: "No timer"});
+    // The how-to line sits under the board, never over the Moves, Shop and Level chips above it or the helpers below.
+    const overlaps = await page.evaluate(() => { const c = document.getElementById("flow-coach").getBoundingClientRect(), hit = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top; };
+      return [...document.querySelectorAll("#pipe-grid, #flow-hud > *, .hud > *, .hint-tray > *, .powerups > *, button")].filter(e => !e.contains(document.getElementById("flow-coach")) && hit(e)).map(e => e.id || e.className); });
+    assert.deepEqual(overlaps, []);
     await page.click("#test-button");
     await page.waitForTimeout(1500);
     assert.deepEqual(await flowCheck(page), {coach: "Water stops here. Keep turning pipes!", stop: 1, timer: "No timer"});
