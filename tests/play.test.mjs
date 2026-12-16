@@ -809,6 +809,10 @@ test("Great Flow: level 1 has no timer and a how-to line until the first turn", 
   const {context, page, errors} = await openFlowLevel(0);
   try {
     assert.deepEqual(await flowCheck(page), {coach: "Tap pipes to turn them. Then press Flow!", stop: 0, timer: "No timer"});
+    // The how-to line sits under the board, never over the Moves, Shop and Level chips above it or the helpers below.
+    const overlaps = await page.evaluate(() => { const c = document.getElementById("flow-coach").getBoundingClientRect(), hit = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top; };
+      return [...document.querySelectorAll("#pipe-grid, #flow-hud > *, .hud > *, .hint-tray > *, .powerups > *, button")].filter(e => !e.contains(document.getElementById("flow-coach")) && hit(e)).map(e => e.id || e.className); });
+    assert.deepEqual(overlaps, []);
     await page.click("#test-button");
     await page.waitForTimeout(1500);
     assert.deepEqual(await flowCheck(page), {coach: "Water stops here. Keep turning pipes!", stop: 1, timer: "No timer"});
