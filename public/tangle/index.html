@@ -154,6 +154,8 @@ html.dark-mode #board.lit .dusk{opacity:.22}
 /* Floating particles (fireflies) drift in place and pulse. */
 .tt-float{animation:tt-float var(--d,9s) ease-in-out var(--delay,0s) infinite alternate}
 @keyframes tt-float{0%{transform:translate(var(--x0),var(--y0));opacity:.2}50%{opacity:1}100%{transform:translate(calc(var(--x0) + 18px),calc(var(--y0) - 26px));opacity:.35}}
+/* Painted backdrops are dusk scenes: a little darker and calmer in dark mode. */
+html.dark-mode #scenery .painted image{filter:brightness(.62) saturate(.9)}
 /* Parallax: background layers shift a little, nearer ones more, while a lantern is dragged. */
 .layer{transition:transform .5s ease-out}
 /* A new season's scenery rises into place, far layers first. */
@@ -536,8 +538,15 @@ function applyTheme(){
  if(theme.id!==R.DAILY.id)try{localStorage.setItem(PAINT_KEY,JSON.stringify({id:theme.id,light:varsFor(theme,"light"),dark:varsFor(theme,"dark")}))}catch(e){}
 }
 document.addEventListener("nt:color-mode",applyTheme);
+/* Painted art (Dec 2026 polish pass). A season listed here swaps its placeholder vector scenery for Gary's paintings
+   in /tangle/art/: "backdrop" is one dusk scene behind the board (dimmed in dark mode), and fountain, tree and gazebo
+   are the obstacles. Parts not listed keep the vector art, so each picture can land on its own. */
+var TANGLE_PAINTED={};
+function painted(part){var p=TANGLE_PAINTED[theme.id];return p&&p.indexOf(part)>=0?"/tangle/art/"+theme.id+"-"+part+".webp":""}
 function buildScenery(){
- $("scenery").innerHTML=theme.layers.map(function(l){return'<g class="layer" data-layer="'+l.id+'" data-depth="'+l.depth+'" style="--depth:'+l.depth+'">'+l.svg+"</g>"}).join("");
+ var bd=painted("backdrop");
+ if(bd)$("scenery").innerHTML='<g class="layer painted" data-layer="painted" data-depth=".3" style="--depth:.3"><image href="'+bd+'" x="-12" y="-12" width="384" height="504" preserveAspectRatio="xMidYMid slice"/></g>';
+ else $("scenery").innerHTML=theme.layers.map(function(l){return'<g class="layer" data-layer="'+l.id+'" data-depth="'+l.depth+'" style="--depth:'+l.depth+'">'+l.svg+"</g>"}).join("");
  var parts=$("particles"),pr=theme.particles,rand=R.rng(7),float=pr.motion==="float";parts.innerHTML="";
  for(var i=0;i<pr.count;i++){
   var g=el("g",{class:float?"tt-float":"tt-petal",fill:pr.colors[i%pr.colors.length],color:pr.colors[i%pr.colors.length],opacity:".85"},parts);
@@ -602,7 +611,7 @@ function buildBoard(){
  });
  (rules.obstacles||[]).forEach(function(o){
   var g=el("g",{class:"obstacle",transform:"translate("+o[0]+" "+o[1]+")"},obstaclesG),art=el("g",{class:"obstacle-art",transform:"scale("+(o[2]/26).toFixed(3)+")"},g);
-  art.innerHTML=theme.obstacles[o[3]]||theme.obstacles.fountain;
+  var pic=painted(o[3]||"fountain");art.innerHTML=pic?'<image href="'+pic+'" x="-34" y="-44" width="68" height="68"/>':theme.obstacles[o[3]]||theme.obstacles.fountain;
  });
  pos.forEach(function(p,i){
   var fixed=isFixed(i),g=el("g",{class:"lantern"+(fixed?" fixed":""),tabindex:"0",role:"button","data-i":i},lanternsG);

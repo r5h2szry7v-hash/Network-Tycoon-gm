@@ -123,6 +123,7 @@ for game, files in per_game.items():
 # pieces), which would quietly break that picture or script offline. Write the path out in full where
 # the page loads it, or add it here with the reason it stays online-only.
 ON_DEMAND = {
+    "/tangle/art/": "Twinkle Tangle painted seasons (polish pass); listed per season in TANGLE_PAINTED, cached on first play",
     "/images/rescue/": "Critter Rescue painted art (art batch 5); pic() builds the paths, the browser caches them on first play",
     "/images/companions/mack-explain.webp": "first-play guide pose, loaded by coach.js only for new players",
     "/images/companions/pooch-explain.webp": "first-play guide pose, loaded by coach.js only for new players",
