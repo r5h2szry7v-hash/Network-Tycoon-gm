@@ -57,7 +57,7 @@ export default [
   },
   // Browser tests and the load-time script: code passed to page.evaluate runs in the page.
   {
-    files: ["tests/**/*.mjs", "tools/**/*.test.mjs", "scripts/measure-load.mjs"],
+    files: ["tests/**/*.mjs", "tools/**/*.test.mjs", "scripts/measure-load.mjs", "growth/scripts/**/*.mjs"],
     languageOptions: {globals: {...globals.node, ...globals.browser, axe: "readonly"}},
   },
   {

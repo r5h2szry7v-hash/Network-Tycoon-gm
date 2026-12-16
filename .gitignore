@@ -4,3 +4,6 @@ __pycache__/
 dist/
 node_modules
 .qa-work/
+
+# Clip factory working files (growth/scripts/clips/record.mjs default output)
+growth/clips/out/

@@ -31,7 +31,7 @@ export function playEntry(game) {
   if (!info || document.querySelector(".nt-entry")) return;
   const forced = url.has("entry"), reduce = document.documentElement.dataset.portfolioMotion === "reduce" || (document.documentElement.dataset.portfolioMotion !== "full" && matchMedia("(prefers-reduced-motion: reduce)").matches);
   let last = 0; try { last = +sessionStorage.getItem(key) || 0; } catch {}
-  if (!forced && (navigator.webdriver || reduce || Date.now() - last < GAP)) return;
+  if (!forced && (navigator.webdriver || window.NTDemo || reduce || Date.now() - last < GAP)) return;
   try { sessionStorage.setItem(key, String(Date.now())); } catch {}
   const style = document.createElement("style"); style.textContent = CSS; document.head.append(style);
   const wrap = document.createElement("div"); wrap.className = "nt-entry"; wrap.setAttribute("role", "status"); wrap.setAttribute("aria-label", info[0]);

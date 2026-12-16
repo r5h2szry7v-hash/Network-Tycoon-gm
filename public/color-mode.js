@@ -11,6 +11,18 @@
 
    While the page is dark, <html> has the dark-mode class; data-nt-color-mode holds the mode.
    NTColorMode.set(mode) saves a choice for every page; "nt:color-mode" fires on document when it changes. */
+// Demo mode (?demo=1, used only by growth/scripts/clips/record.mjs to film gameplay clips): this file runs first on every
+// page, so it swaps localStorage and sessionStorage for empty in-memory stores before any game reads them. A demo never
+// sees or changes a real save, and nothing it does outlives the page. window.NTDemo tells games, analytics and cloud save.
+(() => {
+  const query = new URLSearchParams(location.search);
+  if (query.get("demo") !== "1") return;
+  const memory = () => { const m = new Map(); return { getItem: k => m.has(String(k)) ? m.get(String(k)) : null, setItem: (k, v) => { m.set(String(k), String(v)); }, removeItem: k => { m.delete(String(k)); }, clear: () => m.clear(), key: i => [...m.keys()][i] ?? null, get length() { return m.size; } }; };
+  try { for (const name of ["localStorage", "sessionStorage"]) Object.defineProperty(window, name, { value: memory(), configurable: true }); } catch { return; }
+  sessionStorage.setItem("nt-intro-seen", "1");
+  window.NTDemo = { level: Math.max(1, Math.floor(Number(query.get("level")) || 1)), theme: query.get("theme") || "", reduced: false };
+  document.documentElement.dataset.ntDemo = "1";
+})();
 (() => {
   const LEGACY = "network-tycoon-player-preferences-v1";
   const SETTINGS = "portfolio.settings.v1";
