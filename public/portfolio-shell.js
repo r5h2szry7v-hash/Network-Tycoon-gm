@@ -225,9 +225,14 @@ export async function mountPortfolioShell(options = {}) {
   const status = element("span", { className: "portfolio-shell__status", role: "status", "aria-live": "polite" }, "Device settings");
   actions.append(status);
   const gameSlug = location.pathname.split("/").filter(Boolean)[0] || "home";
-  actions.append(element("a", { className: "portfolio-shell__feedback", href: "/feedback/?game=" + encodeURIComponent(gameSlug) }, "Send feedback"));
-  actions.append(element("a", { className: "portfolio-shell__feedback", href: "/privacy/" }, "Privacy"));
-  actions.append(element("a", { className: "portfolio-shell__feedback", href: location.pathname, role: "button", "data-nt-share": "", "aria-label": "Share this game" }, "Share"));
+  // A portal build (growth/scripts/portals/build.mjs sets window.NTPortal) links nowhere outside the game: no home, feedback, privacy or share.
+  const portal = !!window.NTPortal;
+  if (portal) home.hidden = true;
+  if (!portal) {
+    actions.append(element("a", { className: "portfolio-shell__feedback", href: "/feedback/?game=" + encodeURIComponent(gameSlug) }, "Send feedback"));
+    actions.append(element("a", { className: "portfolio-shell__feedback", href: "/privacy/" }, "Privacy"));
+    actions.append(element("a", { className: "portfolio-shell__feedback", href: location.pathname, role: "button", "data-nt-share": "", "aria-label": "Share this game" }, "Share"));
+  }
   // Treats wallet: the shared reward (public/treats.js). The bar shows the total; each payout pops a short note.
   // With Mack and Pooch's closet open (closetLive), the pill is a button that opens it (public/closet-ui.js).
   const closet = closetLive();
@@ -240,7 +245,7 @@ export async function mountPortfolioShell(options = {}) {
   shell.append(brand, tools, actions);
   if (showBar) host.prepend(shell);
   // Storybook arrival from the journey map (public/game-entry.js): fetched only when it may play.
-  if (!navigator.webdriver || new URLSearchParams(location.search).has("entry")) import("./game-entry.js").then(m => m.playEntry(gameSlug)).catch(() => {});
+  if (!portal && (!navigator.webdriver || new URLSearchParams(location.search).has("entry"))) import("./game-entry.js").then(m => m.playEntry(gameSlug)).catch(() => {});
   mountTreatsNote(showBar ? treats : null, treatsCount);
 
   const setSettingsOpen = open => {
@@ -354,7 +359,8 @@ export async function mountPortfolioShell(options = {}) {
     return cloudConnectPromise;
   };
   const onlineHandler = () => { void connectCloud(); };
-  if (!daily) {
+  // Portal builds keep everything on the device: no Firebase sign-in or cloud sync.
+  if (!daily && !portal) {
     window.addEventListener("online", onlineHandler);
     void connectCloud();
   }

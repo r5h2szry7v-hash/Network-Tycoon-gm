@@ -7,3 +7,5 @@ node_modules
 
 # Clip factory working files (growth/scripts/clips/record.mjs default output)
 growth/clips/out/
+dist-portals/
+.scratch/

@@ -65,7 +65,7 @@
     set(key, value) { try { localStorage.setItem(key, value); } catch {} },
     remove(key) { try { localStorage.removeItem(key); } catch {} }
   };
-  const optedOut = () => !!window.NTDemo || store.get(OPT_OUT_KEY) === "1" || navigator.globalPrivacyControl === true; // demo clips are never counted
+  const optedOut = () => !!window.NTDemo || !!window.NTPortal || store.get(OPT_OUT_KEY) === "1" || navigator.globalPrivacyControl === true; // demo clips are never counted
   if (optedOut()) window["ga-disable-" + MEASUREMENT_ID] = true;
 
   const game = location.pathname.split("/").filter(Boolean)[0] || "home";
