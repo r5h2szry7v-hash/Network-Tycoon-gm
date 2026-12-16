@@ -72,6 +72,8 @@ def source_checks():
     run(sys.executable, "tools/companion-art/build.py", "--check")
     log("Check Network Tycoon index.html matches tycoon-src")
     run(sys.executable, "tycoon-src/build.py", "--check")
+    log("Check the /play/ landing pages match scripts/build-landing-pages.py")
+    run(sys.executable, "scripts/build-landing-pages.py", "--check")
     log("Check shared page markup (loading cookie, feedback, share, update manager)")
     run(sys.executable, "scripts/sync-page-includes.py", "--check")
 

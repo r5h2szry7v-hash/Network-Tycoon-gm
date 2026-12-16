@@ -18,6 +18,10 @@
      session_end     the page is hidden or closed after play               nt_game, nt_session_seconds (visible seconds)
      return_visit    a player opens a game on a later calendar day         nt_game, nt_days_since_first, nt_days_since_last
      share           a successful navigator.share() call                   nt_game, nt_method
+     share_click     a Share button tapped (before the player picks where)  nt_game, nt_kind (win, page or daily)
+     first_win       the first level won in a game on this device          nt_game, nt_level, nt_seconds, nt_utm_*
+     game_start and first_win also carry nt_utm_source, nt_utm_medium and nt_utm_campaign from the last tagged link
+     that brought this device here (kept 30 days in localStorage "nt-utm").
      month_reached   Network Tycoon reaches month 1, 2, 3, 6, 12, 18, 24, 36, 48, 60, 84, 120, then every 60
                                                                            nt_game, nt_month, nt_scenario, nt_mode, nt_stage
      career_stage    Network Tycoon company promoted (stage 1-4)          nt_game, nt_stage, nt_month, nt_scenario, nt_mode
@@ -48,9 +52,9 @@
   const OPT_OUT_KEY = "nt-analytics-off";
   const EVENTS = ["game_start", "level_start", "level_complete", "level_fail", "session_end", "return_visit", "share", "month_reached", "career_stage", "goal_reached", "bankruptcy", "year_plan",
     "depot_visit", "depot_room", "road_choice", "road_action", "road_find", "story_tip", "rival_campaign", "garage", "speed_wave",
-    "hint_used", "daily_played", "outfit_bought", "js_error", "web_vital", "daily_pack", "stop_shown", "stop_choice", "act_complete", "region_open", "journal_open", "stop_puzzle"];
+    "hint_used", "daily_played", "outfit_bought", "js_error", "web_vital", "daily_pack", "stop_shown", "stop_choice", "act_complete", "region_open", "journal_open", "stop_puzzle", "share_click", "first_win"];
   const PARAMS = ["game", "level", "moves", "seconds", "session_seconds", "days_since_first", "days_since_last", "method", "month", "stage", "goal", "scenario", "mode", "year", "plan", "kind", "how", "changes",
-    "metric_value", "message", "source", "paws", "par", "streak", "attempts", "lane", "choice"];
+    "metric_value", "message", "source", "paws", "par", "streak", "attempts", "lane", "choice", "utm_source", "utm_medium", "utm_campaign"];
   // Games that call ntTrack("game_start") themselves at the real start of play.
   // Every other game page counts its first tap or key press as the start. The Daily Pack page is a menu,
   // not a game: it never sends game_start (the games it opens do), only daily_pack.
@@ -65,7 +69,42 @@
   if (optedOut()) window["ga-disable-" + MEASUREMENT_ID] = true;
 
   const game = location.pathname.split("/").filter(Boolean)[0] || "home";
-  const isGamePage = !["home", "privacy", "feedback", "offline.html"].includes(game);
+  const isGamePage = !["home", "privacy", "feedback", "offline.html", "play"].includes(game);
+
+  // Attribution: the utm_source, utm_medium and utm_campaign of the last tagged link that opened the site, kept for
+  // 30 days so a player who taps a link today and wins tomorrow is still counted. Values are cut to 40 safe characters.
+  const UTM_KEY = "nt-utm", UTM_DAYS = 30;
+  const cleanUtm = value => String(value || "").toLowerCase().replace(/[^a-z0-9_.-]+/g, "_").slice(0, 40);
+  const utm = (() => {
+    let saved = null;
+    try {
+      const query = new URLSearchParams(location.search), fresh = {};
+      for (const key of ["utm_source", "utm_medium", "utm_campaign"]) if (query.get(key)) fresh[key] = cleanUtm(query.get(key));
+      if (Object.keys(fresh).length) { store.set(UTM_KEY, JSON.stringify({ ...fresh, at: Date.now() })); return fresh; }
+      saved = JSON.parse(store.get(UTM_KEY) || "null");
+    } catch {}
+    if (!saved || !(Date.now() - saved.at < UTM_DAYS * 864e5)) return {};
+    const rest = { ...saved };
+    delete rest.at;
+    return rest;
+  })();
+  window.ntUtm = () => ({ ...utm });
+
+  // first_win: the first level a player wins in each game on this device, kept in localStorage "nt-first-win".
+  // Players who already played a game before this shipped (2026-12-17) are marked without sending, so old saves
+  // don't count as new wins.
+  const FIRST_WIN_KEY = "nt-first-win", FIRST_WIN_SINCE = Math.floor(Date.UTC(2026, 11, 17) / 864e5);
+  const firstSeen = (() => { try { return JSON.parse(store.get("nt-visits-" + game) || "null")?.first; } catch { return undefined; } })();
+  let startedAt = 0;
+  const noteFirstWin = params => {
+    let wins = {};
+    try { wins = JSON.parse(store.get(FIRST_WIN_KEY) || "{}") || {}; } catch {}
+    if (wins[game]) return null;
+    wins[game] = Date.now();
+    store.set(FIRST_WIN_KEY, JSON.stringify(wins));
+    if (Number.isInteger(firstSeen) && firstSeen < FIRST_WIN_SINCE) return null;
+    return { level: params.level, seconds: startedAt ? Math.round((Date.now() - startedAt) / 1000) : undefined };
+  };
   window.dataLayer = window.dataLayer || [];
 
   let started = false;
@@ -75,12 +114,15 @@
     if (["level_complete", "daily_pack", "goal_reached", "level_fail"].includes(event)) {
       try { window.dispatchEvent(new CustomEvent("nt:progress", { detail: { event, game, params: { ...params } } })); } catch {}
     }
+    const firstWin = event === "level_complete" && isGamePage ? noteFirstWin(params) : null;
     if (!EVENTS.includes(event) || optedOut()) return;
     if (event === "game_start") {
       if (started) return;
       started = true;
       visibleSince = visibleSince || Date.now();
+      startedAt = startedAt || Date.now();
     }
+    if (event === "game_start" || event === "first_win") params = { ...utm, ...params };
     const entry = { event };
     for (const key of PARAMS) entry["nt_" + key] = undefined;
     entry.nt_game = game;
@@ -88,6 +130,7 @@
       if (PARAMS.includes(key) && key !== "game" && value !== undefined && value !== null && value !== "") entry["nt_" + key] = value;
     }
     window.dataLayer.push(entry);
+    if (firstWin) track("first_win", firstWin);
   };
   window.ntTrack = track;
 

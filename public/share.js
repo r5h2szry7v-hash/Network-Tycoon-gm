@@ -1,7 +1,8 @@
 /* "Share" buttons for the game picker and every game.
    Any element with data-nt-share opens the phone's share sheet (Web Share API) with this page's title,
    pitch and link; where sharing isn't available it copies the link instead.
-   Native shares are counted by analytics.js; copied links are counted here as share (method: copy).
+   Every tap is counted as share_click; native shares are counted by analytics.js; copied links are counted here as
+   share (method: copy). Shared links carry utm_source=share, utm_medium=player and utm_campaign=<game>.
    Loaded on game pages (kept in step by scripts/sync-page-includes.py) and on the picker directly. */
 (() => {
   if (window.ntShare) return;
@@ -11,8 +12,9 @@
     const canonical = document.querySelector('link[rel="canonical"]')?.href;
     const slug = location.pathname.split("/").filter(Boolean)[0];
     const url = new URL(canonical || location.origin + (slug && slug !== "privacy" && slug !== "feedback" ? "/" + slug + "/" : "/"));
-    url.searchParams.set("utm_source", "player_share");
-    url.searchParams.set("utm_medium", "share");
+    url.searchParams.set("utm_source", "share");
+    url.searchParams.set("utm_medium", "player");
+    url.searchParams.set("utm_campaign", slug && slug !== "privacy" && slug !== "feedback" ? slug : "home");
     return url.toString();
   };
 
@@ -56,6 +58,7 @@
     const title = meta("og:title") || document.title;
     const text = custom || meta("og:description") || "Free puzzle games you play in your browser.";
     shareKind = kind || "";
+    window.ntTrack?.("share_click", { kind: shareKind || "page" });
     if (typeof navigator.share === "function") {
       try {
         await navigator.share({ title, text, url });
@@ -65,7 +68,7 @@
       }
     }
     if (await copy(url)) {
-      toast("Link copied. Paste it anywhere to share.");
+      toast("Link copied! Send it to a friend.");
       window.ntTrack?.("share", shareKind ? { method: "copy", kind: shareKind } : { method: "copy" });
     }
   };

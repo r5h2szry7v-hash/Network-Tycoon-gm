@@ -205,14 +205,15 @@ function resultText(progress, date = calendarDate) {
   const label = new Intl.DateTimeFormat("en-US", {timeZone: "UTC", weekday: "short", month: "short", day: "numeric"}).format(new Date(date + "T12:00:00Z"));
   const grid = games.map(game => { const r = day[game.id]; return r?.won ? MEDAL_EMOJI[r.medal] || "✅" : r ? "🟨" : "⬜"; }).join("");
   const days = packStreak(progress, date);
-  return [`Daily Puzzle Pack · ${label} · ${TIERS[tier]}`, `${grid} ${totals.won}/${games.length}`, days > 1 ? `🔥 ${days} days in a row` : ""].filter(Boolean).join("\n");
+  return [`Daily Puzzle Pack · ${label} · ${TIERS[tier]}`, `${grid} ${totals.won}/${games.length}`, days > 1 ? `🔥 ${days} days in a row` : "", "Can you match it? 🐾"].filter(Boolean).join("\n");
 }
 
 // Opens the share sheet with today's grid, or copies it with the link where sharing isn't available.
 async function shareResult() {
   const progress = readProgress(local(SAVE_KEY)), text = resultText(progress);
   const url = new URL("/daily/", location.origin);
-  url.search = "utm_source=player_share&utm_medium=share&utm_campaign=daily_result";
+  url.search = "utm_source=share&utm_medium=player&utm_campaign=daily";
+  window.ntTrack?.("share_click", {kind: "daily"});
   const track = how => window.ntTrack?.("daily_pack", {kind: "share", how, level: dayTier(calendarDate) + 1, streak: packStreak(progress, calendarDate)});
   if (typeof navigator.share === "function") {
     try { await navigator.share({text, url: url.toString()}); track("native"); return; } catch (error) { if (error?.name === "AbortError") return; }

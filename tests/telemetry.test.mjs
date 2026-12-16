@@ -152,3 +152,46 @@ test("Paws' level_fail reaches the data layer", async () => {
     assert.equal("nt_collected" in sent, false);
   } finally { await context.close(); }
 });
+
+// Growth plumbing: a tagged link's utm_* values are kept and sent on game_start and first_win.
+test("utm values from a tagged link ride on game_start and first_win, which is sent once per game", async () => {
+  const {context, page} = await open("/match/?utm_source=TikTok&utm_medium=social&utm_campaign=match");
+  try {
+    await page.evaluate(() => { window.ntTrack("game_start", {level: 1}); window.ntTrack("level_complete", {level: 1}); window.ntTrack("level_complete", {level: 2}); });
+    const [start] = await events(page, "game_start");
+    assert.deepEqual([start.nt_utm_source, start.nt_utm_medium, start.nt_utm_campaign], ["tiktok", "social", "match"]);
+    const wins = await events(page, "first_win");
+    assert.equal(wins.length, 1);
+    assert.deepEqual([wins[0].nt_game, wins[0].nt_level, wins[0].nt_utm_source], ["match", 1, "tiktok"]);
+    assert.equal(typeof wins[0].nt_seconds, "number");
+    const [complete] = await events(page, "level_complete");
+    assert.equal(complete.nt_utm_source, undefined, "only game_start and first_win carry utm values");
+    // A later visit without the tags still knows where the player came from; the first win isn't sent again.
+    await page.goto(base + "/match/", {waitUntil: "load"});
+    await page.evaluate(() => { window.ntTrack("game_start", {level: 2}); window.ntTrack("level_complete", {level: 2}); });
+    assert.equal((await events(page, "game_start"))[0].nt_utm_campaign, "match");
+    assert.deepEqual(await events(page, "first_win"), []);
+  } finally { await context.close(); }
+});
+
+test("first_win is not sent for a player who played before it shipped (old saves keep working)", async () => {
+  const {context, page} = await open("/flow/", {"nt-visits-flow": JSON.stringify({first: 20000, last: 20000})});
+  try {
+    await page.evaluate(() => window.ntTrack("level_complete", {level: 7}));
+    assert.deepEqual(await events(page, "first_win"), []);
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("nt-first-win"))).flow > 0, true, "marked so it never fires later");
+  } finally { await context.close(); }
+});
+
+test("a Share tap sends share_click, and the shared link is tagged share / player / the game", async () => {
+  const {context, page} = await open("/starlight/");
+  try {
+    await page.evaluate(() => { navigator.share = undefined; window.copied = ""; navigator.clipboard.writeText = t => { window.copied = t; return Promise.resolve(); }; });
+    await page.evaluate(() => { const b = document.createElement("button"); b.dataset.ntShare = ""; b.dataset.ntShareKind = "win"; b.id = "t-share"; document.body.append(b); });
+    await page.click("#t-share");
+    await page.waitForTimeout(200);
+    const [click] = await events(page, "share_click");
+    assert.deepEqual([click?.nt_game, click?.nt_kind], ["starlight", "win"]);
+    assert.equal(await page.evaluate(() => window.copied), "https://networktycoongames.com/starlight/?utm_source=share&utm_medium=player&utm_campaign=starlight");
+  } finally { await context.close(); }
+});
