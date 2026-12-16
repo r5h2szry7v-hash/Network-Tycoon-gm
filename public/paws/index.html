@@ -432,6 +432,12 @@ body.puppy-mode .home-cats{bottom:calc(min(65cqw,270px)*1.02);height:min(40cqw,1
 .bucket-button span,.toy-button span{font-family:'Lilita One',Outfit,system-ui,sans-serif;font-weight:400;letter-spacing:.02em;font-size:1.05em}
 .first-move-hint{border-width:2.5px!important;box-shadow:inset 0 2px 0 #fff,0 4px 0 #0000001f!important}
 html[data-portfolio-motion=reduce] .dpad button:active,html[data-portfolio-motion=reduce] .bucket-button:active,html[data-portfolio-motion=reduce] .toy-button:active{transform:none}
+</style><style id="paws-polish">/* Polish pass (Dec 2026): a 2.5D maze. The floor runs on without grid lines, and each wall is a raised, glossy
+   block: a lit top with a shine, a darker front lip and a soft shadow cast on the floor in front of it. */
+#maze.maze{gap:0}
+#maze .tile.wall{position:relative;z-index:1;border-radius:24%!important;background-image:radial-gradient(ellipse 60% 40% at 34% 24%,#ffffff66,#ffffff00 70%),var(--wall-art,none),linear-gradient(170deg,color-mix(in srgb,var(--wall-mat,var(--maze-wall)) 70%,#fff) 0%,color-mix(in srgb,var(--wall-mat,var(--maze-wall)) 88%,var(--maze-wall)) 62%,color-mix(in srgb,var(--wall-mat,var(--maze-wall)) 55%,#000) 100%)!important;box-shadow:inset 0 2px 0 #ffffff59,inset 0 -5px 0 color-mix(in srgb,var(--wall-mat,var(--maze-wall)) 50%,#000),0 3px 3px #00000038,0 6px 8px #0000001f!important}
+#maze .tile.wall:nth-child(2n){transform:none}
+#maze .tile:not(.wall){border-radius:0}
 </style></head>
 <body>
 <!-- Loading cookie: one copy per game page, kept in step with scripts/cookie-loader.html by scripts/sync-page-includes.py. -->
