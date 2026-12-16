@@ -1,0 +1,75 @@
+name: Weekly gameplay clips
+
+# Every Sunday at 21:00 UTC: film the coming week's clips from growth/clips/plan.json in each game's demo mode
+# (growth/scripts/clips/record.mjs), finish them with ffmpeg (finish.sh), upload them to Firebase Storage (upload.py) and
+# commit growth/clips/<yyyy-ww>/manifest.json to main with [skip ci]. The MP4s and thumbnails are also kept as a run
+# artifact for 14 days. Needs the secret CLIPS_STORAGE_SA_KEY (and optionally the variable CLIPS_BUCKET); without it
+# the clips are still made and kept as the artifact, and no manifest is committed.
+on:
+  schedule:
+    - cron: "0 21 * * 0"
+  workflow_dispatch:
+    inputs:
+      week:
+        description: "ISO week to film, like 2026-52. Empty: the coming week (from tomorrow)."
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clips
+  cancel-in-progress: false
+
+jobs:
+  clips:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Chromium, ffmpeg and the site's build tools
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Build the site (dist/)
+        run: python3 scripts/build_site.py --skip-source-checks
+      - name: Film the demos
+        env:
+          WEEK: ${{ inputs.week }}
+        run: |
+          WEEK=${WEEK:-$(date -u -d tomorrow +%G-%V)}
+          echo "WEEK=$WEEK" >> "$GITHUB_ENV"
+          node growth/scripts/clips/record.mjs --week "$WEEK" --out "$RUNNER_TEMP/clips"
+      - name: Trim, add the hook and end card, export MP4 and thumbnails
+        run: bash growth/scripts/clips/finish.sh "$RUNNER_TEMP/clips"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clips-${{ env.WEEK }}
+          path: |
+            ${{ runner.temp }}/clips/*/clip.mp4
+            ${{ runner.temp }}/clips/*/thumb.jpg
+            ${{ runner.temp }}/clips/clips.json
+          retention-days: 14
+      - name: Upload to Firebase Storage and write the manifest
+        env:
+          CLIPS_STORAGE_SA_KEY: ${{ secrets.CLIPS_STORAGE_SA_KEY }}
+          CLIPS_BUCKET: ${{ vars.CLIPS_BUCKET }}
+        run: |
+          if [ -n "$CLIPS_STORAGE_SA_KEY" ]; then pip install -q -r growth/scripts/clips/requirements.txt; fi
+          python3 growth/scripts/clips/upload.py "$RUNNER_TEMP/clips"
+      - name: Commit the manifest
+        run: |
+          git add growth/clips
+          if git diff --cached --quiet; then echo "No manifest to commit."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "growth: clips manifest for $WEEK [skip ci]"
+          git push
