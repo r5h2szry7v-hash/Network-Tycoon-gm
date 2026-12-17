@@ -78,12 +78,18 @@
   // design/art/toon-repaint-batch8-nt2.md. List a file here once it is in public/images/tycoon2/ (without .webp);
   // anything not listed is drawn in code. Sizes: each picture's width in tiles, where its feet sit (share of its
   // height from the top), and for line parts where the cable socket is (share of its height from the top).
-  const NT2_PAINTED = ["house-a-off", "house-a-on", "depot", "pole"];
-  const SP = {house: {w: 1.14, foot: .84}, shop: {w: 1.14, foot: .84}, depot: {w: 1.22, foot: .955, socket: .55}, "zoomly-depot": {w: 1.1, foot: .955}, tree: {w: .9, foot: .95},
-    pole: {w: .5, foot: .9, socket: .185}, "zoomly-pole": {w: .5, foot: .9, socket: .185}, tower: {w: .6, foot: .96, socket: .5}, booster: {w: .5, foot: .94, socket: .22}};
+  const NT2_PAINTED = ["house-a-off", "house-a-on", "house-b-off", "house-b-on", "house-c-off", "house-c-on", "shop-off", "shop-on", "depot", "zoomly-depot", "pole", "pole-on", "zoomly-pole", "tower", "booster", "tree-a", "tree-b"];
+  // plug: where the drop cable meets the wall (share of width, share of height from the top).
+  const SP = {"house-a": {w: 1.14, foot: .84, plug: [.27, .7]}, "house-b": {w: .98, foot: .955, plug: [.2, .74], top: .05}, "house-c": {w: 1.08, foot: .8, plug: [.2, .64], top: .13}, shop: {w: 1.04, foot: .865, plug: [.14, .66], top: .1},
+    depot: {w: 1.22, foot: .955, socket: .55}, "zoomly-depot": {w: 1.2, foot: .955}, "tree-a": {w: .86, foot: .86}, "tree-b": {w: .8, foot: .92},
+    pole: {w: .5, foot: .9, socket: .185}, "zoomly-pole": {w: .5, foot: .875, socket: .22}, tower: {w: .78, foot: .86, socket: .75}, booster: {w: .56, foot: .92, socket: .2}};
   const ART = {}; for (const n of NT2_PAINTED) { const im = new Image(); im.decoding = "async"; im.src = `/images/tycoon2/${n}.webp`; ART[n] = im; }
   const art = n => { const im = ART[n]; return im && im.complete && im.naturalWidth ? im : null; };
-  const spec = n => SP[n.replace(/-(on|off|[ab])$/, "")] || SP[n.split("-")[0]] || {w: .9, foot: .94};
+  const spec = n => SP[n] || SP[n.replace(/-(on|off)$/, "")] || SP[n.split("-")[0]] || {w: .9, foot: .94};
+  // Each town's painted backdrop (sky, far scenery and meadow), loaded only when that town is played. grass: where
+  // its plain meadow starts, as a share of its height; it is lined up just above the board.
+  const BG = {1: ["maple-hollow", .25], 2: ["riverbend", .2], 3: ["tower-hill", .25], 4: ["lantern-ridge", .23], 5: ["zoomly-turf", .22]};
+  const bgArt = town => { const b = BG[town]; if (!b) return null; const n = "bg-" + b[0]; if (!ART[n]) { const im = new Image(); im.decoding = "async"; im.src = `/images/tycoon2/${n}.webp`; ART[n] = im; } const im = art(n); return im && [im, b[1]]; };
   // Where a painted picture lands for a tile point: its box on screen [left, top, width, height].
   const spot = (im, n, X, Zr, lift = 0) => { const {w, foot} = spec(n), [x, y, k] = P(X, Zr, lift), pw = w * k, ph = pw * im.naturalHeight / im.naturalWidth; return [x - pw / 2, y - ph * foot, pw, ph]; };
   const blit = (im, box, a = 1) => { if (a <= 0) return; ctx.globalAlpha = a; ctx.drawImage(im, box[0], box[1], box[2], box[3]); ctx.globalAlpha = 1; };
@@ -105,7 +111,18 @@
   const STARS = Array.from({length: 46}, (_, i) => [((i * 7919) % 1000) / 1000, ((i * 104729) % 1000) / 1000 * .5, ((i * 31) % 10) / 10]);
   const CLOUDS = [[.1, .12, 1], [.55, .07, .8], [.85, .17, 1.2]];
   function drawSky(sk, t) {
-    const horizon = L.topY - L.U * .35;
+    const horizon = L.topY - L.U * .35, bg = s && bgArt(s.L.town);
+    // A painted town backdrop, scaled to cover the stage with its meadow starting just above the board. At night the
+    // multiply pass darkens it; stars and the moon come out over its sky.
+    // On wide screens it is not blown up past 1.8x the size that shows its whole sky: mirrored copies fill the sides
+    // and its bottom edge is stretched down to the foot of the stage.
+    if (bg) { const [im, gr] = bg, iw = im.naturalWidth, ih = im.naturalHeight, k = Math.min(Math.max(W / iw, H / ih), horizon / (gr * ih) * 1.8), w = iw * k, h = ih * k, y = horizon - gr * h, x0 = (W - w) / 2, n = Math.ceil(x0 / w);
+      for (let j = -n; j <= n; j++) { const x = x0 + j * w; ctx.save(); if (j % 2) { ctx.translate(x + w, 0); ctx.scale(-1, 1); } else ctx.translate(x, 0);
+        ctx.drawImage(im, 0, y, w, h); if (y + h < H) ctx.drawImage(im, 0, ih - 4, iw, 4, 0, y + h - 1, w, H - y - h + 2); ctx.restore(); }
+      if (sk.night > .2) { for (const [x, sy, p] of STARS) { const a = (sk.night - .2) * (.55 + .45 * Math.sin(t * 2 + p * 9)); ell(x * W, sy * horizon * .8, 1.1, 1.1, `rgba(255,255,240,${a})`); } }
+      if (sk.night > .7) { const mx = W * .78, my = horizon * .28; glow(mx, my, L.U * 1.2, [200, 215, 255], .25 * sk.night); ell(mx, my, L.U * .26, L.U * .26, "#eef1ff"); }
+      if (sk.night > .01) { ctx.fillStyle = css(sk.top, sk.night * .35); ctx.fillRect(0, 0, W, horizon); }
+      return; }
     ctx.fillStyle = vgrad(0, horizon, css(sk.top), css(sk.hor)); ctx.fillRect(-W, -H, W * 3, horizon + H);
     if (sk.night > .2) for (const [x, y, p] of STARS) { const a = (sk.night - .2) * (.55 + .45 * Math.sin(t * 2 + p * 9)); ell(x * W, y * horizon, 1.1, 1.1, `rgba(255,255,240,${a})`); }
     // Sun or moon, travelling with the time of day.
@@ -199,7 +216,7 @@
     if (offI) { const box = spot(offI, base, cxw, r + .86, y0), g = 1 + sq * .08; box[1] -= box[3] * (g - 1); box[3] *= g;
       // Unlit homes are a little washed out, so the moment they light up reads clearly.
       if (on < 1) { ctx.filter = `saturate(${.45 + .55 * on}) brightness(.96)`; blit(offI, box); ctx.filter = "none"; } if (onI) blit(onI, box, on); else if (on >= 1) blit(offI, box);
-      wallAt = [box[0] + box[2] * .27, box[1] + box[3] * .7]; roofY = box[1] + box[3] * .18;
+      const pl = spec(base).plug || [.27, .7]; wallAt = [box[0] + box[2] * pl[0], box[1] + box[3] * pl[1]]; roofY = box[1] + box[3] * (spec(base).top ?? .18);
       if (rival && on > .1) glow(box[0] + box[2] / 2, box[1] + box[3] * .55, k * .55, PURPLE, .35 * on);
       if (on > .1) glow(box[0] + box[2] / 2, box[1] + box[3] * .6, k * .6, rival ? PURPLE : slow ? [210, 190, 140] : WARM, on * (.08 + sk.night * .4) * (slow ? .5 : 1)); }
     else {
@@ -243,7 +260,7 @@
   function star(x, y, r, rot) { ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = rot - Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fillStyle = vgrad(y - r, y + r, "#fff3a8", "#f39a2b"); ctx.fill(); ctx.strokeStyle = "#a5600f"; ctx.lineWidth = Math.max(.8, r * .14); ctx.stroke(); }
   // A tree: trunk and three soft round crowns.
   function drawTree(i, t) {
-    const pn = (i * 40503 >>> 4) % 2 ? "tree-b" : "tree-a", pim = art(pn) || art("tree-a") || art("tree-b"); if (pim) return blit(pim, spot(pim, "tree", TX(R.col(i)), R.row(i) + .8));
+    const pn = (i * 40503 >>> 4) % 2 ? "tree-b" : "tree-a", pim = art(pn) || art("tree-a") || art("tree-b"); if (pim) return blit(pim, spot(pim, art(pn) ? pn : "tree-a", TX(R.col(i)), R.row(i) + .8));
     const c = R.col(i), r = R.row(i), h = (i * 40503) >>> 0, X = TX(c) + ((h % 20) - 10) / 100, Zr = r + .55, [x, y, k] = P(X, Zr), sway = reduced() ? 0 : Math.sin(t * 1.3 + i) * k * .012;
     ell(x + k * .1, y + k * .04, k * .32, k * .12, "rgba(30,40,20,.22)"); ctx.fillStyle = "#7a5233"; ctx.fillRect(x - k * .035, y - k * .3, k * .07, k * .3);
     const green = (h >>> 4) % 2 ? ["#8fcf6c", "#3f8a3e"] : ["#7cc36a", "#2f7a42"];
@@ -279,7 +296,8 @@
   // Where cables attach on a tile: the socket on top of its pole (or the Depot's roof, a booster's lid, a tower's
   // middle), following the painted picture when there is one.
   function poleTop(i, g = 1) {
-    const X = TX(R.col(i)), Z = R.row(i) + POLE_Z, rival = D.rnet && D.rnet.has(i) && !D.all.has(i), kind = D.towers && D.towers.has(i) ? "tower" : D.boosts && D.boosts.has(i) ? "booster" : rival ? "zoomly-pole" : "pole";
+    const X = TX(R.col(i)), Z = R.row(i) + POLE_Z, rival = D.rnet && D.rnet.has(i) && !D.all.has(i), gk = ghost && ghost.at >= 0 && !D.all.has(i) && ghostCells().includes(i) ? R.PIECES[ghost.kind] : {};
+    const kind = D.towers && D.towers.has(i) || gk.tower ? "tower" : D.boosts && D.boosts.has(i) || gk.boost ? "booster" : rival ? "zoomly-pole" : "pole";
     if (i !== s.depot) { const im = art(kind); if (im) { const box = spot(im, kind, X, Z), [, , k] = P(X, Z); return [box[0] + box[2] / 2, box[1] + box[3] * spec(kind).socket + box[3] * (1 - g), k]; } }
     if (i === s.depot) { const im = art("depot"); if (im) { const box = spot(im, "depot", X, R.row(i) + .86), [, , k] = P(X, Z); return [box[0] + box[2] / 2, box[1] + box[3] * spec("depot").socket, k]; } return P(X, R.row(i) + .5, .47); }
     return P(X, Z, (kind === "booster" ? .36 : POLE_H) * g);
@@ -309,14 +327,22 @@
   const sockState = i => { const d = D.dist.get(i); return d === undefined ? "off" : D.reach && d > D.reach && !D.boosts.has(i) ? "far" : "on"; };
   const growOf = (map, i, t) => { const t0 = map.get(i); if (t0 === undefined) return 1; return t < t0 ? 0 : backOut(clamp((t - t0) / .4)); };
   // One pole (yours teal-trimmed, Zoomly's purple), or a tower or booster for those pieces.
+  // The look of a piece that won't fit: painted parts turn red.
+  const BADF = "grayscale(.6) sepia(.6) hue-rotate(-30deg) saturate(2.5)";
   function drawPole(i, t, sk, rival, ghostA = 0) {
     const g = ghostA ? 1 : growOf(rival ? anim.rpoles : anim.poles, i, t); if (g <= 0) return;
     const c = R.col(i), r = R.row(i), X = TX(c), Zr = r + POLE_Z, [x, y, k] = P(X, Zr);
     ctx.globalAlpha = ghostA || 1;
     const tint = ghostA ? (ghost.valid ? "#22cbb6" : "#e24b4a") : null;
-    const pk = !ghostA && !rival && (D.towers.has(i) ? "tower" : D.boosts.has(i) ? "booster" : null), pim = pk && art(pk);
+    const gp = ghostA ? R.PIECES[ghost.kind] : {}, pk = !rival && (gp.tower || !ghostA && D.towers.has(i) ? "tower" : gp.boost || !ghostA && D.boosts.has(i) ? "booster" : null), pim = pk && art(pk);
     ctx.globalAlpha = 1;
-    if (pim) { const box = spot(pim, pk, X, Zr); box[1] += box[3] * (1 - g); blit(pim, box); if (g > .9) socket(poleTop(i), pk === "booster" ? "on" : sockState(i), t); }
+    // A painted tower or booster: the tower's beacon blinks and its reach ripples out; a booster pulses.
+    if (pim) { const st = ghostA ? (ghost.valid ? "ok" : "bad") : pk === "booster" ? "on" : sockState(i), box = spot(pim, pk, X, Zr); box[1] += box[3] * (1 - g);
+      if (!ghostA) { const rp = (t * (pk === "tower" ? .5 : .7) + i * .13) % 1; groundRing(X, pk === "tower" ? r + .5 : Zr, pk === "tower" ? .3 + rp * 1.1 : .2 + rp * .7, pk === "tower" ? `rgba(34,203,182,${.35 * (1 - rp)})` : `rgba(120,255,200,${.4 * (1 - rp)})`, 1.5); }
+      ctx.filter = st === "bad" ? BADF : "none"; blit(pim, box, ghostA || 1); ctx.filter = "none";
+      if (pk === "tower" && !ghostA) { const bl = .5 + .5 * Math.sin(t * 5 + i); glow(box[0] + box[2] / 2, box[1] + box[3] * .12, k * .55, TEAL, (.3 + sk.night * .6) * bl); }
+      if (pk === "booster" && !ghostA) glow(box[0] + box[2] * .53, box[1] + box[3] * .58, k * .35, [255, 220, 90], .25 + sk.night * .4);
+      if (g > .9) litRing(poleTop(i), st, t); }
     else if (!rival && D.towers.has(i) || ghost && ghostA && R.PIECES[ghost.kind].tower) { // a lattice tower
       const top = P(X, Zr, 1.25 * g); ell(x + k * .06, y + k * .03, k * .2, k * .07, "rgba(30,40,20,.25)");
       ctx.strokeStyle = tint || "#7d8aa0"; ctx.lineWidth = Math.max(1.2, k * .03); ctx.beginPath(); ctx.moveTo(x - k * .14, y); ctx.lineTo(top[0], top[1]); ctx.lineTo(x + k * .14, y); ctx.stroke();
@@ -332,7 +358,7 @@
       if (g > .9) socket(poleTop(i), ghostA ? (ghost.valid ? "ok" : "bad") : "on", t);
     } else if (art("pole")) { const n = rival && art("zoomly-pole") ? "zoomly-pole" : "pole", st = ghostA ? (ghost.valid ? "ok" : "bad") : rival ? "rival" : sockState(i), im = st === "on" && art("pole-on") || art(n), box = spot(im, n, X, Zr); box[1] += box[3] * (1 - g);
       // Zoomly's poles reuse the painted pole in purple until their own picture lands; a piece that won't fit shows red.
-      ctx.filter = rival && n === "pole" ? "hue-rotate(95deg) saturate(1.2)" : st === "bad" ? "grayscale(.6) sepia(.6) hue-rotate(-30deg) saturate(2.5)" : "none"; blit(im, box, ghostA || 1); ctx.filter = "none";
+      ctx.filter = rival && n === "pole" ? "hue-rotate(95deg) saturate(1.2)" : st === "bad" ? BADF : "none"; blit(im, box, ghostA || 1); ctx.filter = "none";
       if (g > .9) litRing(poleTop(i), st, t);
     } else {
       const top = P(X, Zr, POLE_H * g); ell(x + k * .05, y + k * .02, k * .09, k * .035, "rgba(30,40,20,.25)");
