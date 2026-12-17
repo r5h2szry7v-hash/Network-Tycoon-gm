@@ -7,7 +7,7 @@
 // script (window.NT2Rules) by the page and with require() by the tests.
 (function (root) {
   "use strict";
-  const COLS = 7, ROWS = 9, SLOW_DIST = 4, RIVAL_STEPS = 4, PICKS_PER_DAY = 3, REROLL_COST = 2;
+  const COLS = 7, ROWS = 9, SLOW_DIST = 4, RIVAL_STEPS = 3, PICKS_PER_DAY = 2, REROLL_COST = 2, EXTRA_COST = 4, FOLK_WRENCHES = 2, STREET_WRENCHES = 2;
   // Tile letters: . ground, H home, S shop, T tree, W water, B bridge (ground over water), D Depot, R rival depot.
   const GROUNDS = new Set([".", "B"]), HOMES = new Set(["H", "S"]);
   // Pieces, as cells [col,row]. Lines join the network; a tower lights homes around it; a booster is a mini Depot.
@@ -18,19 +18,19 @@
     tee: {name: "Tee", cells: [[0, 0], [1, 0], [2, 0], [1, 1]]},
     ell: {name: "Bend", cells: [[0, 0], [0, 1], [0, 2], [1, 2]]},
     zig: {name: "Zigzag", cells: [[0, 0], [1, 0], [1, 1], [2, 1]]},
-    tower: {name: "Tower", cells: [[0, 0]], tower: 2},
+    tower: {name: "Tower", cells: [[0, 0]], tower: 1},
     boost: {name: "Booster", cells: [[0, 0]], boost: true}
   };
   // The seasons. Each adds one idea: Riverbend brings the rival, Hilltop brings Speed Waves. After that, endless towns.
   const SEASONS = [
-    {id: 1, name: "Maple Hollow", days: 3, homes: 14, river: false, rival: false, waves: [], stars: [7, 10, 13], folks: ["rosa", "dev"],
-      intro: "Light up Maple Hollow. Run lines past front doors!"},
-    {id: 2, name: "Riverbend", days: 4, homes: 15, river: true, rival: true, waves: [], stars: [9, 12, 14], folks: ["okafor", "mei"],
+    {id: 1, name: "Maple Hollow", days: 3, homes: 14, river: false, rival: false, waves: [], stars: [8, 11, 14], folks: ["rosa", "dev"],
+      intro: "Two pieces a day, and not enough for every home. Run lines past the front doors that matter most!"},
+    {id: 2, name: "Riverbend", days: 5, homes: 15, river: true, rival: true, waves: [], stars: [8, 11, 13], folks: ["okafor", "mei"],
       intro: "Zoomly arrives tomorrow night. Reach the far homes first!"},
-    {id: 3, name: "Hilltop Heights", days: 4, homes: 16, river: false, rival: true, waves: [3], stars: [8, 11, 14], folks: ["hank", "novak"],
+    {id: 3, name: "Hilltop Heights", days: 5, homes: 16, river: false, rival: true, waves: [3], stars: [8, 10, 12], folks: ["hank", "novak"],
       intro: "Speed Waves are coming. Boosters keep far homes fast."}
   ];
-  const ENDLESS = {id: 0, name: "Endless towns", days: 4, homes: 16, river: true, rival: true, waves: [3], stars: [8, 11, 14], folks: ["rosa", "hank"], intro: "A brand new town. How bright can you make it?"};
+  const ENDLESS = {id: 0, name: "Endless towns", days: 5, homes: 16, river: true, rival: true, waves: [3], stars: [8, 10, 12], folks: ["rosa", "hank"], intro: "A brand new town. How bright can you make it?"};
   // Townsfolk: a home with a face. Lighting it tells a tiny story.
   const FOLKS = {
     rosa: {name: "Rosa", line: "Rosa's bakery takes card taps now. Warm bread for everyone!"},
@@ -86,12 +86,14 @@
     throw new Error("no town for seed " + seed);
   }
   const dist = (a, b) => Math.abs(col(a) - col(b)) + Math.abs(row(a) - row(b));
+  // A tower lights the homes in the eight tiles around it.
+  const covers = (tw, h) => Math.max(Math.abs(col(tw) - col(h)), Math.abs(row(tw) - row(h))) <= PIECES.tower.tower;
 
   // A fresh season: the town, no lines yet, day 1 morning.
   function newSeason(n, seed = n * 1000 + 7) {
     const def = seasonDef(n), town = makeTown(def, seed);
     return {season: n, seed, day: 1, pick: 0, tiles: town.tiles, depot: town.depot, rival: town.rival, folks: town.folks, street: town.street,
-      net: [], towers: [], boosts: [], rivalNet: town.rival >= 0 ? [town.rival] : [], owned: [], claimed: [], wrenches: 0, deals: 0, hand: [], done: false, log: []};
+      net: [], towers: [], boosts: [], rivalNet: town.rival >= 0 ? [town.rival] : [], owned: [], claimed: [], wrenches: 0, deals: 0, hand: [], next: [], extra: 0, done: false, log: []};
   }
 
   // Turns a piece's cells a quarter turn k times and moves them so the top-left cell is at 0,0.
@@ -121,7 +123,7 @@
   // Homes the player's lines and towers reach right now (claimed homes are Zoomly's for good).
   function reached(s, net = s.net, towers = s.towers) {
     const own = new Set([s.depot, ...net]), claimed = new Set(s.claimed), out = new Set();
-    s.tiles.forEach((k, i) => { if (!HOMES.has(k) || claimed.has(i)) return; if (own.has(door(i)) || towers.some(tw => dist(tw, i) <= PIECES.tower.tower)) out.add(i); });
+    s.tiles.forEach((k, i) => { if (!HOMES.has(k) || claimed.has(i)) return; if (own.has(door(i)) || towers.some(tw => covers(tw, i))) out.add(i); });
     return out;
   }
   // Homes that would light if this piece went here (for the glowing preview).
@@ -141,7 +143,7 @@
   function slowHomes(s) {
     if (!waveOn(s)) return [];
     const d = lineDistance(s), own = mine(s);
-    return s.owned.filter(h => { let best = own.has(door(h)) ? d.get(door(h)) ?? 1e9 : 1e9; for (const tw of s.towers) if (dist(tw, h) <= PIECES.tower.tower) best = Math.min(best, d.get(tw) ?? 1e9); return best > SLOW_DIST; });
+    return s.owned.filter(h => { let best = own.has(door(h)) ? d.get(door(h)) ?? 1e9 : 1e9; for (const tw of s.towers) if (covers(tw, h)) best = Math.min(best, d.get(tw) ?? 1e9); return best > SLOW_DIST; });
   }
   // Bright homes are the score: lit and not slow.
   const score = s => s.owned.length - slowHomes(s).length;
@@ -165,24 +167,37 @@
     s.net.push(...cells); if (PIECES[kind].tower) s.towers.push(...cells); if (PIECES[kind].boost) s.boosts.push(...cells);
     const lit = [...reached(s)].filter(h => !before.has(h)); s.owned.push(...lit);
     const owned = new Set(s.owned), done = streets(s).filter(g => g.every(h => owned.has(h)) && g.some(h => lit.includes(h)));
-    const wrenches = done.length * 2; s.wrenches += wrenches;
-    s.hand = []; s.pick++;
     const folks = lit.filter(h => s.folks[h]).map(h => s.folks[h]);
+    const wrenches = done.length * STREET_WRENCHES + folks.length * FOLK_WRENCHES; s.wrenches += wrenches;
+    s.hand = []; s.pick++;
     s.log.push({day: s.day, kind, rot, at, lit: lit.length});
-    return {cells, lit, folks, streets: done, wrenches, streetsBefore, endOfDay: s.pick >= PICKS_PER_DAY};
+    return {cells, lit, folks, streets: done, wrenches, streetsBefore, endOfDay: s.pick >= picksToday(s)};
   }
 
-  // Deals three cards. Towers come from day 2 and boosters once a Speed Wave is near; the rest are lines.
-  function deal(s) {
-    const def = seasonDef(s.season), rand = rng(s.seed * 31 + s.day * 977 + s.pick * 131 + s.deals * 7), pool = ["two", "three", "three", "corner", "corner", "tee", "ell", "zig"];
-    if (s.day >= 2) pool.push("tower");
-    const waveSoon = def.waves.some(w => s.day >= w - 1); if (waveSoon) pool.push("boost", "boost");
+  // The cards that can come up today: lines always, towers from day 2, boosters once a Speed Wave is near.
+  function poolFor(s) { const def = seasonDef(s.season), pool = ["two", "two", "three", "three", "corner", "corner", "tee", "ell", "zig"]; if (s.day >= 2) pool.push("tower"); if (def.waves.some(w => s.day >= w - 1)) pool.push("boost", "boost"); return pool; }
+  // Three cards from the pool, seeded by the day, the pick and a salt. Towers come from day 2 and boosters once a
+  // Speed Wave is near; the rest are lines.
+  function draw(s, salt) {
+    const rand = rng((Math.imul(s.seed, 2654435761) ^ Math.imul(s.day + 7, 40503) ^ Math.imul(salt + 3, 2246822519)) >>> 0), pool = poolFor(s), waveSoon = pool.includes("boost");
     const hand = []; while (hand.length < 3) { const k = pool[Math.floor(rand() * pool.length)]; if (!hand.includes(k) || rand() < .15) hand.push(k); }
     if (waveSoon && !hand.includes("boost") && rand() < .5) hand[2] = "boost";
-    s.hand = hand; s.deals++; return hand;
+    return hand;
   }
+  // Deals the next hand: the one shown as "next" becomes the hand, and a new "next" is drawn (none after the day's
+  // last pick, since tomorrow brings new cards).
+  function deal(s) {
+    s.hand = s.next && s.next.length ? s.next : draw(s, s.pick * 2 + s.deals * 17); s.deals++;
+    // A hand where nothing fits is redrawn (a few tries), so a fresh hand always gives the player a real choice.
+    for (let k = 1; k <= 8 && s.hand.every(c => !spots(s, c).length); k++) s.hand = draw(s, 700 + k * 13 + s.deals * 17);
+    s.next = s.pick + 1 < picksToday(s) ? draw(s, s.pick * 2 + 1 + s.deals * 17) : [];
+    return s.hand;
+  }
+  const picksToday = s => PICKS_PER_DAY + (s.extra || 0);
   // Swap the cards for wrenches. The first swap of any hand with nowhere to go is free.
-  function reroll(s) { const stuck = s.hand.every(k => !spots(s, k).length); if (!stuck) { if (s.wrenches < REROLL_COST) return false; s.wrenches -= REROLL_COST; } deal(s); return true; }
+  function reroll(s) { const stuck = s.hand.every(k => !spots(s, k).length); if (!stuck) { if (s.wrenches < REROLL_COST) return false; s.wrenches -= REROLL_COST; } s.hand = draw(s, 500 + s.deals * 17); s.deals++; return true; }
+  // One more piece today, for wrenches (and a next hand to go with it).
+  function buyExtra(s) { if (s.done || s.wrenches < EXTRA_COST || full(s)) return false; s.wrenches -= EXTRA_COST; s.extra = (s.extra || 0) + 1; if (!s.next.length) s.next = draw(s, 900 + s.deals * 17); return true; }
 
   // Night: Zoomly grows up to RIVAL_STEPS tiles toward the nearest home nobody has, then claims every free home
   // its lines pass. Returns the new rival tiles and claimed homes, for the page to animate.
@@ -206,18 +221,18 @@
   }
   // Every home is lit or Zoomly's: nothing left to play for in this town.
   const allDecided = s => s.owned.length + s.claimed.length >= totalHomes(s);
-  // No piece of any kind fits anywhere: the town is full.
-  const full = s => Object.keys(PIECES).every(k => !spots(s, k).length);
+  // No card that can come up today fits anywhere: the town is full.
+  const full = s => [...new Set(poolFor(s))].every(k => !spots(s, k).length);
   // Ends the day after the drive: night for the rival, then the next morning (or the season's end).
   function endDay(s) {
     const rival = night(s);
     if (s.day >= seasonDef(s.season).days || allDecided(s) || full(s)) { s.done = true; return {rival, done: true, early: s.day < seasonDef(s.season).days}; }
-    s.day++; s.pick = 0; s.hand = [];
+    s.day++; s.pick = 0; s.extra = 0; s.hand = []; s.next = [];
     const wave = seasonDef(s.season).waves.includes(s.day);
     return {rival, done: false, wave};
   }
 
-  const api = {allDecided, full, door, COLS, ROWS, SLOW_DIST, PICKS_PER_DAY, REROLL_COST, PIECES, SEASONS, ENDLESS, FOLKS, HOMES, GROUNDS, idx, col, row, around, dist, rng, seasonDef,
+  const api = {EXTRA_COST, FOLK_WRENCHES, STREET_WRENCHES, covers, draw, picksToday, buyExtra, allDecided, full, door, COLS, ROWS, SLOW_DIST, PICKS_PER_DAY, REROLL_COST, PIECES, SEASONS, ENDLESS, FOLKS, HOMES, GROUNDS, idx, col, row, around, dist, rng, seasonDef,
     makeTown, newSeason, shape, cover, canPlace, spots, reached, wouldLight, lineDistance, waveOn, slowHomes, score, stars, totalHomes, streets, place, deal, reroll, night, endDay};
   if (typeof module === "object" && module.exports) module.exports = api; else root.NT2Rules = api;
 })(typeof self !== "undefined" ? self : this);

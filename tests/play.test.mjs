@@ -2140,14 +2140,18 @@ test("Critter Rescue: more danger marks than dangers says a mark is on a safe ti
   } finally { await context.close(); }
 });
 
-// Network Tycoon 2 (preview): placing the best piece from the first hand lights homes, three pieces bring the Drive
-// button, and the drive runs through night to the next morning with a fresh hand, with no page errors.
+// Network Tycoon 2 (preview): a picked card waits until the player puts it on the town; placing the best pieces lights
+// homes, the day's pieces bring the Drive button, and the drive runs through night to the next morning with a fresh hand, with no page errors.
 test("Network Tycoon 2: a first day lights homes, drives, and wakes up to day 2", async () => {
   const {context, page, errors} = await open("/tycoon2/", {}, {reducedMotion: "reduce"});
   try {
     await page.waitForFunction(() => window.NT2?.phase() === "pick", null, {timeout: 8000});
-    for (let k = 0; k < 3; k++) {
-      await page.evaluate(() => { const s = NT2.state(), R = window.NT2Rules; let best = -1, bi = 0; s.hand.forEach((kind, n) => { for (const [at, rot] of R.spots(s, kind)) { const v = R.wouldLight(s, kind, rot, at).length; if (v > best) { best = v; bi = n; } } }); document.querySelectorAll(".t2-card")[bi].click(); });
+    const picks = await page.evaluate(() => window.NT2Rules.PICKS_PER_DAY);
+    for (let k = 0; k < picks; k++) {
+      // A picked card waits in hand: nothing is on the town and Place is off until the player puts it down.
+      const spot = await page.evaluate(() => { const s = NT2.state(), R = window.NT2Rules; let best = {v: -1}; s.hand.forEach((kind, n) => { for (const [at, rot] of R.spots(s, kind)) { const v = R.wouldLight(s, kind, rot, at).length; if (v > best.v) best = {v, n, at, rot}; } }); document.querySelectorAll(".t2-card")[best.n].click(); return best; });
+      assert.equal(await page.evaluate(() => NT2.ghost().at), -1); assert.ok(await page.locator("#btn-place").isDisabled());
+      assert.ok(await page.evaluate(({at, rot}) => NT2.put(at, rot), spot));
       await page.click("#btn-place");
       await page.waitForFunction(k => ["pick", "ready"].includes(NT2.phase()) && NT2.state().pick === k + 1, k, {timeout: 10000});
     }

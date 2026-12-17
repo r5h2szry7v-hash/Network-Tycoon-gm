@@ -235,7 +235,7 @@
       ctx.strokeStyle = tint || "#7d8aa0"; ctx.lineWidth = Math.max(1.2, k * .03); ctx.beginPath(); ctx.moveTo(x - k * .14, y); ctx.lineTo(top[0], top[1]); ctx.lineTo(x + k * .14, y); ctx.stroke();
       for (let b = 1; b < 5; b++) { const yy = lerp(y, top[1], b / 5), half = k * .14 * (1 - b / 5); ctx.beginPath(); ctx.moveTo(top[0] - half, yy); ctx.lineTo(top[0] + half, yy); ctx.stroke(); }
       const bl = .5 + .5 * Math.sin(t * 5 + i); glow(top[0], top[1], k * .5, TEAL, (.35 + sk.night * .6) * bl); ell(top[0], top[1], k * .045, k * .045, "#c8fff6");
-      if (!ghostA) { const rp = (t * .5 + i * .13) % 1; groundRing(X, r + .5, .3 + rp * 1.8, `rgba(34,203,182,${.35 * (1 - rp)})`, 1.5); }
+      if (!ghostA) { const rp = (t * .5 + i * .13) % 1; groundRing(X, r + .5, .3 + rp * 1.1, `rgba(34,203,182,${.35 * (1 - rp)})`, 1.5); }
     } else if (!rival && D.boosts.has(i) || ghost && ghostA && R.PIECES[ghost.kind].boost) { // a booster box
       const bw = .17, z0 = Zr - .08, z1 = Zr + .08, bh = .3 * g; fill([P(X - bw, z1), P(X + bw, z1), P(X + bw, z1, bh), P(X - bw, z1, bh)], tint || "#2f8f7f");
       fill([P(X - bw, z0, bh), P(X + bw, z0, bh), P(X + bw, z1, bh), P(X - bw, z1, bh)], tint || "#46c3ad");
@@ -328,7 +328,7 @@
       }
       // The piece in hand, drawn see-through on top, with its wires to the network.
       if (ghost) { const a = .55 + .25 * Math.sin(t * 7); for (const i of gc) { for (const j of R.around(i)) if (D.all.has(j) || gc.has(j)) drawWire(j, i, t, sk, false, a); drawPole(i, t, sk, false, a); }
-        if (R.PIECES[ghost.kind].tower) for (const i of gc) groundRing(TX(R.col(i)), R.row(i) + .5, 2, `rgba(34,203,182,${.5 + .3 * Math.sin(t * 5)})`, 2);
+        if (R.PIECES[ghost.kind].tower) for (const i of gc) { const c = R.col(i), r = R.row(i); path(gq(X0(c) - 1, r - 1, X0(c) + 2, r + 2)); ctx.strokeStyle = `rgba(34,203,182,${.6 + .3 * Math.sin(t * 5)})`; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]); }
         if (ghost.valid) for (const h of ghost.lights) { const [x, y, k] = P(TX(R.col(h)), R.row(h) + .5, .45); glow(x, y, k * .9, TEAL, .45 + .3 * Math.sin(t * 7 + h)); } }
       // Night: multiply the world toward deep blue, then add every glow on top.
       if (sk.night > .01) { ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = css(mix([255, 255, 255], [38, 48, 110], sk.night)); ctx.fillRect(-W, -H, W * 3, H * 3); }
@@ -380,6 +380,7 @@
     canvas.setAttribute("aria-label", `${$("town-name").textContent}. Day ${s.day} of ${def.days}. ${lit} of ${D.total} homes lit${s.claimed.length ? `, ${s.claimed.length} went to Zoomly` : ""}.`);
     const sw = $("btn-swap"), stuck = s.hand.length && s.hand.every(k => !R.spots(s, k).length); $("swap-label").textContent = stuck ? "Free swap" : "Swap " + R.REROLL_COST;
     sw.disabled = phase !== "pick" || !(stuck || s.wrenches >= R.REROLL_COST);
+    if ($("today")) strip();
   }
   // Mack or Pooch says something in the bubble (and hops). Kind "folk" gets a gold edge, "bad" a soft pink one.
   function say(text, who = "mack", kind = "") { const el = $("say"); el.textContent = text; el.className = "t2-say" + (kind ? " " + kind : ""); const pup = $("pup-" + who); pup.classList.remove("hop"); void pup.offsetWidth; pup.classList.add("hop"); }
@@ -389,7 +390,7 @@
 
   // ---------------------------------------------------------------- cards
   let phase = "busy", ghost = null;
-  const ghostCells = () => ghost ? R.cover(ghost.kind, ghost.rot, ghost.at) || [] : [];
+  const ghostCells = () => ghost && ghost.at >= 0 ? R.cover(ghost.kind, ghost.rot, ghost.at) || [] : [];
   const DESC = {two: "2 tiles", three: "3 in a row", corner: "Turns a corner", tee: "Splits three ways", ell: "Long bend", zig: "Steps sideways", tower: "Lights homes nearby", boost: "Far homes go fast"};
   // A piece drawn on its card: raised grass blocks with poles and a glowing wire (or a tower or booster).
   function cardArt(cv, kind) {
@@ -410,7 +411,7 @@
   }
   // Shows the hand as three cards (flying in when freshly dealt), or the Drive button once the day's picks are done.
   function renderTray(dealt = false) {
-    const box = $("cards"), acts = $("actions"); box.innerHTML = "";
+    const box = $("cards"), acts = $("actions"); box.innerHTML = ""; if (s) strip(dealt);
     if (phase === "ready") { acts.hidden = true; const b = document.createElement("button"); b.className = "t2-drive"; b.id = "btn-drive"; b.innerHTML = '<img src="/images/dog-tan.webp" alt="">Drive!'; b.onclick = drive; box.append(b); J()?.popIn?.(b); return; }
     if (phase !== "pick") { acts.hidden = true; const p = document.createElement("div"); p.className = "t2-wait"; p.innerHTML = phase === "drive" ? '<span><img src="/images/dog-dark.webp" alt=""> On the road…</span>' : ""; box.append(p); return; }
     acts.hidden = false;
@@ -420,25 +421,43 @@
     if (dealt) note(880, {dur: .08, vol: .06});
     buttons(); hud();
   }
+  // The strip above the cards: today's pieces (used, left, bought), the next hand, and the +1 piece button.
+  function strip(dealt = false) {
+    const total = R.picksToday(s), td = $("today"); td.innerHTML = Array.from({length: total}, (_, k) => `<i class="${k < s.pick ? "used" : k >= R.PICKS_PER_DAY ? "bonus" : ""}"></i>`).join("");
+    td.setAttribute("aria-label", `${Math.max(0, total - s.pick)} of ${total} pieces left today`);
+    const mm = $("minis"), key = (s.next || []).join(","); if (mm.dataset.key !== key || dealt) { mm.dataset.key = key; mm.innerHTML = "";
+      if (s.next && s.next.length) for (const kind of s.next) { const cv = document.createElement("canvas"); cv.title = R.PIECES[kind].name; if (dealt) cv.className = "new"; mm.append(cv); requestAnimationFrame(() => cardArt(cv, kind)); }
+      else mm.textContent = s.done ? "" : s.day >= R.seasonDef(s.season).days ? "Last piece of the town" : "New cards tomorrow"; mm.setAttribute("aria-label", s.next?.length ? "Next cards: " + s.next.map(k => R.PIECES[k].name).join(", ") : mm.textContent); }
+    const ex = $("btn-extra"), can = (phase === "pick" || phase === "ready") && !s.done && s.wrenches >= R.EXTRA_COST && !R.full(s); ex.disabled = !can; ex.classList.toggle("can", can && phase === "ready"); $("extra-cost").textContent = R.EXTRA_COST;
+    ex.setAttribute("aria-label", `Buy one more piece today for ${R.EXTRA_COST} wrenches`);
+  }
+  // Spends wrenches on one more piece today (from the Drive button too, which reopens the cards).
+  function buyExtra() {
+    if (!(phase === "pick" || phase === "ready") || !R.buyExtra(s)) { sfx.nope(); J()?.shake?.($("btn-extra")); say(`An extra piece costs ${R.EXTRA_COST} wrenches. Light whole streets and townsfolk to earn them.`, "mack"); return; }
+    J()?.press?.($("btn-extra")); J()?.play?.("shine"); J()?.burst?.($("btn-extra"), {count: 10, size: 8}); hud();
+    if (phase === "ready") { phase = "pick"; R.deal(s); } persist(); renderTray(true); say("One more piece today. Make it count!", "pooch");
+  }
   function buttons() { const one = ghost && R.shape(ghost.kind).length === 1; $("btn-rotate").disabled = !ghost || one; $("btn-place").disabled = !ghost || !ghost.valid; }
-  // Picks a card: the piece appears on the board at its best spot, ready to slide, turn and place.
+  // Picks a card. The piece waits in hand until the player taps or drags it onto the town (the game never chooses the
+  // spot). Switching cards keeps the piece where the last one was, so shapes are easy to compare in one place.
   function pick(n) {
-    if (phase !== "pick") return; const kind = s.hand[n], opts = R.spots(s, kind); if (!opts.length) return;
-    let best = null; for (const [at, rot] of opts) { const v = R.wouldLight(s, kind, rot, at).length * 10 - R.row(at) * .05 + Math.random() * .01; if (!best || v > best.v) best = {at, rot, v}; }
-    ghost = {card: n, kind, rot: best.rot, at: best.at, valid: true, lights: []}; check(); J()?.play?.("tap"); sfx.turn();
+    if (phase !== "pick") return; const kind = s.hand[n]; if (!kind || !R.spots(s, kind).length) return;
+    const at = ghost && ghost.at >= 0 ? ghost.at : -1; ghost = {card: n, kind, rot: 0, at: -1, valid: false, lights: []}; if (at >= 0) moveGhost(at, true); else buttons();
+    J()?.play?.("tap"); sfx.turn();
     document.querySelectorAll(".t2-card").forEach((b, k) => b.setAttribute("aria-pressed", k === n ? "true" : "false"));
-    tipOnce("drag", "Slide it around the town, and tap it to turn it. Then press Place.", "pooch");
-    if (R.PIECES[kind].tower) tipOnce("tower", "A tower lights every home close by. No front door needed!", "mack");
+    if (ghost.at < 0 && !tipOnce("drag", "Now tap the town where it should go. Drag to slide it, tap it to turn it, then press Place.", "pooch")) say(R.PIECES[kind].name + ": tap the town to put it down.", "pooch");
+    if (R.PIECES[kind].tower) tipOnce("tower", "A tower lights the homes in the eight tiles around it. No front door needed!", "mack");
     if (R.PIECES[kind].boost) tipOnce("boost", "A booster makes lines fast again, as if the Depot were right there.", "pooch");
   }
-  function check() { ghost.valid = R.canPlace(s, ghost.kind, ghost.rot, ghost.at); ghost.lights = ghost.valid ? R.wouldLight(s, ghost.kind, ghost.rot, ghost.at) : []; buttons(); }
+  function check() { if (ghost.at < 0) { ghost.valid = false; ghost.lights = []; buttons(); return; } ghost.valid = R.canPlace(s, ghost.kind, ghost.rot, ghost.at); ghost.lights = ghost.valid ? R.wouldLight(s, ghost.kind, ghost.rot, ghost.at) : []; buttons(); }
   // Moves the ghost so its middle sits on a tile, nudged to stay on the board.
-  function moveGhost(tile) {
-    if (!ghost || tile < 0) return; const cells = R.shape(ghost.kind, ghost.rot), mid = cells[Math.floor(cells.length / 2)], cw = Math.max(...cells.map(c => c[0])), ch = Math.max(...cells.map(c => c[1]));
+  function moveGhost(tile, asIs = false) {
+    if (!ghost || tile < 0) return; if (asIs) { const sh = R.shape(ghost.kind, ghost.rot), cw = Math.max(...sh.map(c => c[0])), ch = Math.max(...sh.map(c => c[1])); ghost.at = R.idx(clamp(R.col(tile), 0, COLS - 1 - cw), clamp(R.row(tile), 0, ROWS - 1 - ch)); check(); return; }
+    const cells = R.shape(ghost.kind, ghost.rot), mid = cells[Math.floor(cells.length / 2)], cw = Math.max(...cells.map(c => c[0])), ch = Math.max(...cells.map(c => c[1]));
     const c = clamp(R.col(tile) - mid[0], 0, COLS - 1 - cw), r = clamp(R.row(tile) - mid[1], 0, ROWS - 1 - ch), at = R.idx(c, r);
-    if (at !== ghost.at) { ghost.at = at; check(); sfx.tick(); }
+    if (at !== ghost.at) { const first = ghost.at < 0; ghost.at = at; check(); if (first) { sfx.thunk(0); cam.kick = .4; } else sfx.tick(); }
   }
-  function rotate() { if (!ghost || R.shape(ghost.kind).length === 1) return; ghost.rot = (ghost.rot + 1) % 4; const cells = R.shape(ghost.kind, ghost.rot), cw = Math.max(...cells.map(c => c[0])), ch = Math.max(...cells.map(c => c[1]));
+  function rotate() { if (!ghost || R.shape(ghost.kind).length === 1) return; ghost.rot = (ghost.rot + 1) % 4; if (ghost.at < 0) { sfx.turn(); return; } const cells = R.shape(ghost.kind, ghost.rot), cw = Math.max(...cells.map(c => c[0])), ch = Math.max(...cells.map(c => c[1]));
     ghost.at = R.idx(clamp(R.col(ghost.at), 0, COLS - 1 - cw), clamp(R.row(ghost.at), 0, ROWS - 1 - ch)); check(); sfx.turn(); J()?.press?.($("btn-rotate")); }
 
   // ---------------------------------------------------------------- placing
@@ -448,9 +467,9 @@
     const {kind, rot, at} = ghost; ghost = null; phase = "busy"; const lightsBefore = D.score; const res = R.place(s, kind, rot, at); persist();
     $("cards").classList.add("busy"); buttons(); await celebrate(res, lightsBefore); $("cards").classList.remove("busy");
     // Nothing left to do today (every home decided, or the town is full): straight to the drive.
-    if (!res.endOfDay && (R.allDecided(s) || R.full(s))) { s.pick = R.PICKS_PER_DAY; res.endOfDay = true; persist(); say(R.allDecided(s) ? "Every home is taken care of. Let's drive!" : "The town is full. Let's drive!", "pooch"); await wait(400); }
-    if (res.endOfDay) { phase = "ready"; renderTray(); if (!tipOnce("drive", "That's the day's pieces. Hop in, let's drive!", "pooch")) say(pickLine(DRIVE_LINES), "pooch"); }
-    else { phase = "pick"; R.deal(s); persist(); renderTray(true); if (R.full(s)) { s.pick = R.PICKS_PER_DAY; phase = "ready"; persist(); renderTray(); say("The town is full. Let's drive!", "pooch"); } }
+    if (!res.endOfDay && (R.allDecided(s) || R.full(s))) { s.pick = R.picksToday(s); res.endOfDay = true; persist(); say(R.allDecided(s) ? "Every home is taken care of. Let's drive!" : "The town is full. Let's drive!", "pooch"); await wait(400); }
+    if (res.endOfDay) { phase = "ready"; renderTray(); if (!tipOnce("drive", `That's today's pieces. Hop in and drive, or spend ${R.EXTRA_COST} wrenches on one more piece.`, "pooch")) say(pickLine(DRIVE_LINES), "pooch"); }
+    else { phase = "pick"; R.deal(s); persist(); renderTray(true); if (R.full(s)) { s.pick = R.picksToday(s); phase = "ready"; persist(); renderTray(); say("The town is full. Let's drive!", "pooch"); } }
   }
   const LIT_LINES = ["Look at them glow!", "Lights on!", "The street is waking up!", "Hello, neighbours!"], NONE_LINES = ["No homes yet. Run lines past front doors, the side that faces you.", "Getting closer! Front doors are where the welcome mats are."], DRIVE_LINES = ["Truck's warm. Let's go!", "Road trip time!", "Seat belts on, Mack!"];
   const cap = t => t[0].toUpperCase() + t.slice(1);
@@ -466,10 +485,10 @@
     shown = D.score; hud();
     if (lit.length >= 5) { J()?.praise?.("Amazing!", toClient(W / 2, H * .35)); J()?.play?.("win"); } else if (lit.length >= 3) { J()?.praise?.(lit.length === 3 ? "Nice!" : "Great!", toClient(W / 2, H * .35)); }
     if (res.folks.length) { for (const f of res.folks) { const h = lit.find(i => s.folks[i] === f); sfx.fanfare(); for (let k = 0; k < 24 && !reduced(); k++) spawn({kind: "confetti", X: TX(R.col(h)), Z: R.row(h) + .5, Y: 1, vX: (Math.random() - .5) * 2, vZ: (Math.random() - .5), vY: 1.5 + Math.random() * 2, g: -3.5, ttl: 1.6, size: Math.random(), col: [[255, 201, 74], [34, 203, 182], [246, 184, 203], [124, 107, 196]][k % 4]});
-        burstAt(h, GOLD, 14, 1.4); say(R.FOLKS[f].line, "pooch", "folk"); await wait(900); } }
+        burstAt(h, GOLD, 14, 1.4); floatText(h, `+${R.FOLK_WRENCHES} wrenches`, [255, 220, 120], 1.5); const [fx, fy] = P(TX(R.col(h)), R.row(h) + .5, .8); J()?.fly?.(toClient(fx, fy), $("wr").parentElement, {kind: "star", count: 2}); say(R.FOLKS[f].line, "pooch", "folk"); await wait(900); } }
     else if (lit.length) say(pickLine(LIT_LINES), lit.length > 2 ? "pooch" : "mack");
     else if (!res.streets.length) say(NONE_LINES[Math.min(1, (save.tips.none = (save.tips.none || 0) + 1) - 1)], "mack");
-    for (const g of res.streets) { sfx.street(); g.forEach((h, k) => setTimeout(() => { burstAt(h, GOLD, 6); anim.hop.set(h, now()); }, k * 80)); say(`Whole street lit! +${2} wrenches`, "mack", "folk");
+    for (const g of res.streets) { sfx.street(); g.forEach((h, k) => setTimeout(() => { burstAt(h, GOLD, 6); anim.hop.set(h, now()); }, k * 80)); say(`Whole street lit! +${R.STREET_WRENCHES} wrenches`, "mack", "folk");
       const mid = g[Math.floor(g.length / 2)], [x, y] = P(TX(R.col(mid)), R.row(mid) + .5, .6); J()?.fly?.(toClient(x, y), $("wr").parentElement, {kind: "star", count: 2}); await wait(700); }
     refresh();
   }
@@ -546,9 +565,9 @@
     $("t-keep") && ($("t-keep").onclick = close);
   }
   function help() {
-    sheet(`<h2 id="panel-title">How to play</h2><ul class="t2-help"><li><b>1</b>Pick one of the three pieces.</li><li><b>2</b>Slide it onto the town and tap it to turn it. It has to touch your lines.</li>
-      <li><b>3</b>A home lights up when a line runs past its front door (the side facing you). Towers light every home close by.</li><li><b>4</b>After three pieces, take the truck for a drive. Then night falls, and Zoomly grows too. Homes Zoomly reaches first are theirs.</li>
-      <li><b>5</b>Speed Waves make far homes slow. A booster makes lines fast again. Wrenches swap your cards.</li></ul><div class="t2-row"><button class="t2-btn go" id="h-ok" style="grid-column:1/-1">Let's play</button></div>`);
+    sheet(`<h2 id="panel-title">How to play</h2><ul class="t2-help"><li><b>1</b>Pick one of the three cards. You can see the next three coming.</li><li><b>2</b>Tap the town to put it down. Drag to slide it, tap it to turn it, then press Place. It has to touch your lines.</li>
+      <li><b>3</b>A home lights up when a line runs past its front door (the side facing you). A tower lights the homes in the eight tiles around it.</li><li><b>4</b>You get two pieces a day, and never enough for every home, so choose your streets. Then drive the truck. At night Zoomly grows too, and homes they reach first are theirs.</li>
+      <li><b>5</b>Whole streets and townsfolk earn wrenches. Spend them to swap cards or buy one more piece today.</li><li><b>6</b>Speed Waves make far homes slow. A booster makes lines fast again.</li></ul><div class="t2-row"><button class="t2-btn go" id="h-ok" style="grid-column:1/-1">Let's play</button></div>`);
     $("h-ok").onclick = close;
   }
 
@@ -565,7 +584,7 @@
   // Picks up a town left part-way: everything already built is shown finished.
   function resume() {
     s = save.run; refresh(); shown = D.score; starsShown = R.stars(s); tod = 0; hud();
-    if (s.pick >= R.PICKS_PER_DAY) { phase = "ready"; say("Welcome back! The truck's ready.", "pooch"); }
+    if (s.pick >= R.picksToday(s)) { phase = "ready"; say("Welcome back! The truck's ready.", "pooch"); }
     else { phase = "pick"; if (!s.hand.length) R.deal(s); say("Welcome back! Let's keep going.", "pooch"); }
     renderTray(true);
   }
@@ -573,21 +592,22 @@
   // ---------------------------------------------------------------- input
   let down = null;
   const pos = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  // Fingers cover what they touch, so on touch screens the piece rides a little above the finger.
+  // Fingers cover what they touch, so while dragging on a touch screen the piece rides a little above the finger
+  // (a tap puts it right where the finger lands).
   const aim = (e, [x, y]) => tileAt(x, y - (e.pointerType === "touch" ? L.U * .55 : 0));
   canvas.addEventListener("pointerdown", e => { if (phase !== "pick") return; const p = pos(e), tile = aim(e, p), raw = tileAt(...p); canvas.setPointerCapture?.(e.pointerId);
     if (!ghost) { if (raw >= 0 && R.HOMES.has(s.tiles[raw]) && s.folks[raw]) say(`${cap(R.FOLKS[s.folks[raw]].name)} lives here. Light this home to help!`, "pooch"); else if (raw >= 0) say("Pick a piece from the cards first.", "mack"); return; }
-    down = {tile: raw, on: ghostCells().includes(raw), moved: false, t: performance.now()}; if (!down.on) { moveGhost(tile); down.moved = true; } });
+    down = {tile: raw, on: ghostCells().includes(raw), moved: false, t: performance.now()}; if (!down.on) { moveGhost(raw >= 0 ? raw : tile); down.moved = true; } });
   canvas.addEventListener("pointermove", e => { if (!down || !ghost) return; const tile = aim(e, pos(e)); if (tile >= 0 && tile !== down.tile) { down.moved = true; moveGhost(tile); down.tile = tile; } });
   canvas.addEventListener("pointerup", () => { if (down && ghost && down.on && !down.moved && performance.now() - down.t < 450) rotate(); down = null; });
   canvas.addEventListener("pointercancel", () => { down = null; });
   canvas.tabIndex = 0;
   document.addEventListener("keydown", e => { if (!$("sheet").hidden) { if (e.key === "Escape") close(); return; } if (phase !== "pick") { if (phase === "ready" && e.key === "Enter") drive(); return; }
-    if (["1", "2", "3"].includes(e.key)) pick(+e.key - 1); else if (ghost && e.key.startsWith("Arrow")) { e.preventDefault(); const c = R.col(ghost.at) + (e.key === "ArrowRight") - (e.key === "ArrowLeft"), r = R.row(ghost.at) + (e.key === "ArrowDown") - (e.key === "ArrowUp"); if (c >= 0 && r >= 0 && c < COLS && r < ROWS) { ghost.at = R.idx(c, r); const cv = R.cover(ghost.kind, ghost.rot, ghost.at); if (!cv) { ghost.at = R.idx(clamp(c - 1, 0, COLS - 1), clamp(r - 1, 0, ROWS - 1)); } check(); sfx.tick(); } }
+    if (["1", "2", "3"].includes(e.key)) pick(+e.key - 1); else if (ghost && e.key.startsWith("Arrow")) { e.preventDefault(); if (ghost.at < 0) { moveGhost(s.depot - COLS, true); sfx.tick(); return; } const c = R.col(ghost.at) + (e.key === "ArrowRight") - (e.key === "ArrowLeft"), r = R.row(ghost.at) + (e.key === "ArrowDown") - (e.key === "ArrowUp"); if (c >= 0 && r >= 0 && c < COLS && r < ROWS) { ghost.at = R.idx(c, r); const cv = R.cover(ghost.kind, ghost.rot, ghost.at); if (!cv) { ghost.at = R.idx(clamp(c - 1, 0, COLS - 1), clamp(r - 1, 0, ROWS - 1)); } check(); sfx.tick(); } }
     else if (ghost && (e.key === "r" || e.key === "R" || e.key === " ")) { e.preventDefault(); rotate(); } else if (ghost && e.key === "Enter") placeNow(); });
   $("btn-rotate").onclick = rotate; $("btn-place").onclick = () => { J()?.press?.($("btn-place")); placeNow(); };
   $("btn-swap").onclick = () => { if (phase !== "pick") return; if (R.reroll(s)) { ghost = null; J()?.play?.("flip"); persist(); renderTray(true); hud(); say("Fresh cards!", "pooch"); } };
-  $("btn-towns").onclick = towns; $("btn-help").onclick = help;
+  $("btn-extra").onclick = buyExtra; $("btn-towns").onclick = towns; $("btn-help").onclick = help;
   $("sheet").addEventListener("click", e => { if (e.target === $("sheet") && phase !== "results") close(); });
   const soundBtn = $("btn-sound"), syncSound = () => soundBtn.setAttribute("aria-pressed", J()?.sound?.on() !== false ? "true" : "false");
   soundBtn.onclick = () => { J()?.sound?.set(!(J()?.sound?.on())); syncSound(); }; window.addEventListener("nt:sound", syncSound); syncSound();
@@ -597,6 +617,6 @@
   layout(); requestAnimationFrame(frame);
   track("game_start", {});
   if (save.run && !save.run.done && save.run.tiles) resume(); else if (save.run && save.run.done) { startSeason(Math.min(save.unlocked, R.SEASONS.length)); } else startSeason(1);
-  // Test hooks: the town, the phase, and the best spot for a card (what pick() would choose).
-  window.NT2 = {state: () => s, phase: () => phase, ghost: () => ghost, D: () => D, pick, rotate, place: placeNow, drive, setTod: v => { tod = v; }, start: startSeason, tileAt, P: (c, r) => P(TX(c), r + .5)};
+  // Test hooks: the town and phase, put the piece in hand at a tile, and the rest of the loop.
+  window.NT2 = {put: (at, rot = 0) => { if (!ghost) return false; ghost.rot = rot; ghost.at = at; check(); return ghost.valid; }, buyExtra, state: () => s, phase: () => phase, ghost: () => ghost, D: () => D, pick, rotate, place: placeNow, drive, setTod: v => { tod = v; }, start: startSeason, tileAt, P: (c, r) => P(TX(c), r + .5)};
 })();

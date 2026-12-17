@@ -74,6 +74,20 @@ html.dark-mode .t2-bar{background:#ffffff18}
 .t2-say::before{content:"";position:absolute;left:-7px;bottom:12px;width:12px;height:12px;background:var(--panel);border-left:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
 .t2-say.folk{border-color:var(--gold);box-shadow:0 0 0 2px #ffc94a55,0 2px 8px var(--shadow)}
 .t2-say.bad{border-color:#d87d9a}
+.t2-next{display:flex;align-items:center;gap:7px;min-height:34px;padding:0 2px}
+.t2-today{display:flex;gap:4px;padding:5px 8px;border-radius:99px;background:var(--panel);border:1px solid var(--line)}
+.t2-today i{width:10px;height:10px;border-radius:50%;background:linear-gradient(180deg,#3fe0ca,#14937f);box-shadow:0 0 6px #36d6c180}
+.t2-today i.used{background:#00000022;box-shadow:none}html.dark-mode .t2-today i.used{background:#ffffff22}
+.t2-today i.bonus{background:linear-gradient(180deg,#ffe08a,#f39a2b);box-shadow:0 0 6px #ffc94a99}
+.t2-nl{font-size:.74em;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.t2-minis{flex:1;display:flex;gap:4px;min-width:0;font-size:.78em;font-weight:700;color:var(--muted)}
+.t2-minis canvas{width:42px;height:28px;border-radius:8px;background:var(--panel);border:1px solid var(--line)}
+.t2-minis canvas.new{animation:t2-deal .4s cubic-bezier(.2,1.5,.4,1) both}
+.t2-extra{flex:none;display:flex;align-items:center;gap:4px;height:34px;padding:0 10px;border-radius:99px;border:0;font-weight:800;font-size:.86em;color:#5a3d00;background:linear-gradient(180deg,#ffe08a,#f6b23a);box-shadow:0 3px 0 #c9801a}
+.t2-extra .wrench{width:16px;height:16px}
+.t2-extra:disabled{opacity:.45;filter:grayscale(.6);cursor:default}
+.t2-extra.can{animation:t2-throb 1.4s ease-in-out infinite}
+html.pref-reduced-motion .t2-extra.can{animation:none}
 .t2-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .t2-card{position:relative;height:96px;padding:4px 4px 6px;border-radius:18px;border:2px solid var(--line);background:linear-gradient(180deg,var(--panel),color-mix(in srgb,var(--panel) 88%,var(--teal)));box-shadow:0 4px 0 color-mix(in srgb,var(--line) 70%,#000 10%),0 6px 12px var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:space-between;transition:transform .18s,border-color .18s,box-shadow .18s}
 .t2-card canvas{width:100%;height:54px;display:block}
@@ -136,7 +150,7 @@ html.pref-reduced-motion .t2-cheer img{animation:none}
 html.pref-reduced-motion .t2-pup,html.pref-reduced-motion .t2-drive{animation:none}
 html.pref-reduced-motion .t2-banner.show{animation:t2-fade 2.1s both}
 @keyframes t2-fade{0%,100%{opacity:0;transform:translate(-50%,-50%)}15%,80%{opacity:1;transform:translate(-50%,-50%)}}
-@media (max-height:700px){.t2-card{height:84px}.t2-card canvas{height:48px}.t2-btn{height:42px}.t2-drive,.t2-wait{height:133px}.t2-talk{min-height:50px}}
+@media (max-height:700px){.t2-next{min-height:30px}.t2-minis canvas{height:24px}.t2-card{height:84px}.t2-card canvas{height:48px}.t2-btn{height:42px}.t2-drive,.t2-wait{height:133px}.t2-talk{min-height:50px}}
 </style>
 <script src="/feedback-link.js" defer></script><script src="/share.js" defer></script><script src="/update-manager.js" defer></script></head>
 <body>
@@ -217,6 +231,8 @@ html.pref-reduced-motion .t2-banner.show{animation:t2-fade 2.1s both}
 <section class="t2-tray" id="tray">
  <div class="t2-talk"><div class="t2-pups" aria-hidden="true"><div class="t2-pup mack" id="pup-mack"><img src="/images/dog-dark.webp" alt=""></div><div class="t2-pup pooch" id="pup-pooch"><img src="/images/dog-tan.webp" alt=""></div></div>
   <p class="t2-say" id="say" role="status" aria-live="polite">Let's light up the town!</p></div>
+ <div class="t2-next" id="next"><span class="t2-today" id="today" aria-label=""></span><span class="t2-nl">Next</span><span class="t2-minis" id="minis" aria-label="Next cards"></span>
+  <button class="t2-extra" id="btn-extra"><b>+1 piece</b><svg class="wrench" aria-hidden="true"><use href="#i-wrench"/></svg><span id="extra-cost">4</span></button></div>
  <div class="t2-cards" id="cards" role="group" aria-label="Pick a piece"></div>
  <div class="t2-actions" id="actions">
   <button class="t2-btn" id="btn-rotate"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>Turn</button>

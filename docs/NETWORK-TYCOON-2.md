@@ -5,25 +5,32 @@ sitemap (`noindex`) and not cached for offline play. The live Network Tycoon at 
 
 ## The idea
 
-A cosy puzzle-builder instead of a business sim. One day takes about a minute:
+A cosy puzzle-builder instead of a business sim. One day is two pieces:
 
-1. **Pick** one of three pieces (lines of 2 to 4 tiles, a tower, a booster).
-2. **Place** it on the town, touching your lines. A home lights up when a line runs past its **front door** (the side
-   facing the player, marked with a welcome mat). A tower lights every home close by.
-3. After three pieces, **Drive**: the truck runs your new lines, Mack and Pooch ride along, homes wave, and you pick up
-   a wrench. Then night falls and everything glows.
+1. **Pick** one of three cards. The next three cards are shown too, so you can plan.
+2. **Put it down** yourself: tap the town where it should go, drag to slide, tap it to turn, then Place. The game never
+   picks the spot. It must touch your lines. A home lights up when a line runs past its **front door** (the side facing
+   the player, marked with a welcome mat). A tower lights the homes in the eight tiles around it.
+3. After the day's pieces, **Drive**: the truck runs your new lines, Mack and Pooch ride along, homes wave, and you pick
+   up a wrench. Then night falls and everything glows.
 
-Pressure stays calm: no game over, just 1 to 3 stars per town.
+There are never enough pieces for every home, so the choices are which streets to reach, whether to race Zoomly to the
+far homes, and whether to go for whole streets and townsfolk, which pay wrenches. Wrenches swap your cards (2) or buy
+one more piece today (4). Pressure stays calm: no game over, just 1 to 3 stars per town.
 
 | Town | New idea | Days | Homes | Stars |
 | --- | --- | --- | --- | --- |
-| 1 Maple Hollow | the basics | 3 | 14 | 7 / 10 / 13 |
-| 2 Riverbend | Zoomly, the rival, arrives after night 1 and grows 4 tiles a night; homes they reach first are theirs | 4 | 15 | 9 / 12 / 14 |
-| 3 Hilltop Heights | Speed Wave from day 3: homes more than 4 poles from the Depot or a booster go slow and don't count | 4 | 16 | 8 / 11 / 14 |
-| Endless | everything, a new town each time | 4 | 16 | 8 / 11 / 14 |
+| 1 Maple Hollow | the basics | 3 | 14 | 8 / 11 / 14 |
+| 2 Riverbend | Zoomly, the rival, arrives after night 1 and grows 3 tiles a night; homes they reach first are theirs | 5 | 15 | 8 / 11 / 13 |
+| 3 Hilltop Heights | Speed Wave from day 3: homes more than 4 poles from the Depot or a booster go slow and don't count | 5 | 16 | 8 / 10 / 12 |
+| Endless | everything, a new town each time | 5 | 16 | 8 / 10 / 12 |
 
-Extras: two townsfolk per town (Rosa, Dev, the Okafors, Mei, Hank, Lena and Theo) with a line when lit; a "whole
-street" bonus of 2 wrenches; wrenches swap the cards (a hand with nowhere to go swaps free).
+Star targets come from simulation (tools: a greedy bot that lights the most homes now, with and without buying extra
+pieces, and a planner that also weighs wrenches and the next hand). Taking the nearest homes earns about 2 stars from
+Riverbend on; 3 stars takes planning.
+
+Extras: two townsfolk per town (Rosa, Dev, the Okafors, Mei, Hank, Lena and Theo) with a line and 2 wrenches when lit;
+a "whole street" bonus of 2 wrenches; a hand with nowhere to go swaps free, and a fresh hand always has a card that fits.
 
 ## Files
 

@@ -11,7 +11,7 @@ const R = createRequire(import.meta.url)("../public/tycoon2/rules.js");
 function play(n, seed, careful, run) {
   const s = R.newSeason(n, seed), rand = R.rng((seed || 1) * 31 + run);
   while (!s.done) {
-    while (s.pick < R.PICKS_PER_DAY && !s.done) {
+    while (s.pick < R.picksToday(s) && !s.done) {
       R.deal(s); if (s.hand.every(k => !R.spots(s, k).length)) R.reroll(s);
       let best = null;
       const base = R.score(s);
@@ -45,7 +45,7 @@ test("pieces go on open ground touching your lines, and light homes whose door t
   assert.equal(R.canPlace(s, "two", 0, 0), false, "not away from your lines");
   const [at, rot] = R.spots(s, "three")[0], lights = R.wouldLight(s, "three", rot, at), res = R.place(s, "three", rot, at);
   assert.deepEqual(res.lit.sort(), lights.sort());
-  for (const h of res.lit) assert.ok(s.net.includes(R.door(h)) || s.towers.some(t => R.dist(t, h) <= 2));
+  for (const h of res.lit) assert.ok(s.net.includes(R.door(h)) || s.towers.some(t => R.covers(t, h)));
   assert.equal(R.canPlace(s, "two", 0, at), false, "not on top of a line");
 });
 
@@ -64,6 +64,14 @@ test("a Speed Wave slows far homes, and a booster near them makes them fast agai
   const far = [...R.lineDistance(s)].filter(([, d]) => d > R.SLOW_DIST).map(([i]) => i), spot = R.spots(s, "boost").find(([at]) => far.some(f => R.dist(f, at) === 1));
   assert.ok(spot, "room for a booster next to the far lines"); R.place(s, "boost", 0, spot[0]);
   assert.ok(R.slowHomes(s).length < slow.length, "the booster speeds some up");
+});
+
+test("you see the next hand, it becomes your hand, and wrenches buy one more piece today", () => {
+  const s = R.newSeason(1); R.deal(s); const next = s.next.slice(); assert.equal(next.length, 3);
+  const [at, rot] = R.spots(s, s.hand[0])[0]; R.place(s, s.hand[0], rot, at); R.deal(s); assert.deepEqual(s.hand, next);
+  assert.deepEqual(s.next, [], "no next hand after the day's last piece");
+  assert.equal(R.buyExtra(s), false, "not without wrenches"); s.wrenches = R.EXTRA_COST; assert.equal(R.buyExtra(s), true);
+  assert.equal(R.picksToday(s), R.PICKS_PER_DAY + 1); assert.equal(s.wrenches, 0); assert.equal(s.next.length, 3, "the bought piece comes with a next hand");
 });
 
 test("every town can be finished, and care earns more stars than chance", () => {
