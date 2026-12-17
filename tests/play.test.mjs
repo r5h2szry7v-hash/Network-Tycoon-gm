@@ -2146,6 +2146,10 @@ test("Network Tycoon 2: a first day lights homes, drives, and wakes up to day 2"
   const {context, page, errors} = await open("/tycoon2/", {}, {reducedMotion: "reduce"});
   try {
     await page.waitForFunction(() => window.NT2?.phase() === "pick", null, {timeout: 8000});
+    // A hint picks a card and marks its spot, and uses one of the town's hints.
+    await page.click("#btn-hint");
+    assert.deepEqual(await page.evaluate(() => ({kind: NT2.ghost()?.kind, at: NT2.ghost()?.at, hints: NT2.state().hints, pressed: document.querySelectorAll(".t2-card[aria-pressed=true]").length})),
+      {kind: await page.evaluate(() => NT2.state().hand[window.NT2Rules.bestMove({...NT2.state(), hints: 3}).card]), at: -1, hints: 2, pressed: 1});
     const picks = await page.evaluate(() => window.NT2Rules.PICKS_PER_DAY);
     for (let k = 0; k < picks; k++) {
       // A picked card waits in hand: nothing is on the town and Place is off until the player puts it down.

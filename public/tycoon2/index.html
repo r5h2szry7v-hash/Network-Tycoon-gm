@@ -98,7 +98,9 @@ html.pref-reduced-motion .t2-extra.can{animation:none}
 .t2-card.deal{animation:t2-deal .5s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes t2-deal{0%{opacity:0;transform:translateY(60px) rotate(8deg) scale(.7)}100%{opacity:1;transform:none}}
 .t2-actions[hidden]{display:none}
-.t2-actions{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:8px}
+.t2-actions{display:grid;grid-template-columns:52px 1fr 1fr 1.4fr;gap:8px}
+.t2-hintb{position:relative;padding:0;color:#b5760f}.t2-hintb svg{width:24px;height:24px}.t2-hintb i{position:absolute;right:-5px;top:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--gold);color:#5a3d00;font:800 .72em/20px 'Outfit',sans-serif;font-style:normal;box-shadow:0 1px 3px #0003}
+.t2-hintb.lit{animation:t2-throb 1s ease-in-out 3}
 .t2-btn{white-space:nowrap;height:48px;border-radius:16px;border:2px solid var(--line);background:var(--panel);font-weight:800;box-shadow:0 3px 0 var(--line);display:flex;align-items:center;justify-content:center;gap:6px}
 .t2-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .t2-btn .wrench{width:18px;height:18px}
@@ -226,6 +228,7 @@ html.pref-reduced-motion .t2-banner.show{animation:t2-fade 2.1s both}
 </div>
 <main class="t2-stage" id="stage">
  <canvas id="scene" role="img" aria-label="The town"></canvas>
+ <div id="t2-target" aria-hidden="true" style="position:absolute;pointer-events:none;left:0;top:0;width:0;height:0"></div>
  <div class="t2-banner" id="banner" aria-hidden="true"></div>
 </main>
 <section class="t2-tray" id="tray">
@@ -235,6 +238,7 @@ html.pref-reduced-motion .t2-banner.show{animation:t2-fade 2.1s both}
   <button class="t2-extra" id="btn-extra"><b>+1 piece</b><svg class="wrench" aria-hidden="true"><use href="#i-wrench"/></svg><span id="extra-cost">4</span></button></div>
  <div class="t2-cards" id="cards" role="group" aria-label="Pick a piece"></div>
  <div class="t2-actions" id="actions">
+  <button class="t2-btn t2-hintb" id="btn-hint" aria-label="Hint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg><i id="hint-n">3</i></button>
   <button class="t2-btn" id="btn-rotate"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>Turn</button>
   <button class="t2-btn" id="btn-swap"><svg class="wrench" aria-hidden="true"><use href="#i-wrench"/></svg><span id="swap-label">Swap</span></button>
   <button class="t2-btn go" id="btn-place">Place</button>

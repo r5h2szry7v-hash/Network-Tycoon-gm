@@ -74,6 +74,13 @@ test("you see the next hand, it becomes your hand, and wrenches buy one more pie
   assert.equal(R.picksToday(s), R.PICKS_PER_DAY + 1); assert.equal(s.wrenches, 0); assert.equal(s.next.length, 3, "the bought piece comes with a next hand");
 });
 
+test("a hint names a card and a spot that fit, and lights homes when it can", () => {
+  for (const def of R.SEASONS) { const s = R.newSeason(def.id); R.deal(s); const m = R.bestMove(s);
+    assert.ok(m && R.canPlace(s, s.hand[m.card], m.rot, m.at), def.name); assert.equal(m.kind, s.hand[m.card]);
+    const most = Math.max(...s.hand.flatMap(k => R.spots(s, k).map(([at, rot]) => R.wouldLight(s, k, rot, at).length)));
+    if (most > 0) assert.ok(m.lit > 0, `${def.name}: the hint lights something`); assert.equal(s.hints, R.HINTS); }
+});
+
 test("every town can be finished, and care earns more stars than chance", () => {
   for (const def of [...R.SEASONS, R.ENDLESS]) {
     const seeds = def.id ? [undefined] : [5037, 5074, 5111, 5148, 5185];

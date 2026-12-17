@@ -29,6 +29,10 @@ Star targets come from simulation (tools: a greedy bot that lights the most home
 pieces, and a planner that also weighs wrenches and the next hand). Taking the nearest homes earns about 2 stars from
 Riverbend on; 3 stars takes planning.
 
+Teaching: a first-round guide on the shared NTCoach (shown once: the goal, front doors, pick a card, tap the town, Place;
+then after the first piece: pieces per day and the next hand, hints, wrenches). Hints: the bulb button, 3 per town,
+picks the card `bestMove()` likes, marks its spot in gold and says why (homes lit, whole street, townsfolk).
+
 Extras: two townsfolk per town (Rosa, Dev, the Okafors, Mei, Hank, Lena and Theo) with a line and 2 wrenches when lit;
 a "whole street" bonus of 2 wrenches; a hand with nowhere to go swaps free, and a fresh hand always has a card that fits.
 

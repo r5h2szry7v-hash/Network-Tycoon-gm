@@ -138,6 +138,8 @@
     const pulse = ghost ? .55 + .45 * Math.sin(t * 6) : 0;
     s.tiles.forEach((k, i) => { if (!R.HOMES.has(k) || D.owned.has(i) || D.claimed.has(i)) return; const d = R.door(i); if (d < 0) return; const c = R.col(d), r = R.row(d);
       fill(gq(X0(c) + .36, r + .02, X0(c) + .64, r + .2), ghost ? `rgba(34,203,182,${.35 + .4 * pulse})` : "rgba(255,240,210,.55)"); });
+    // A hint's spot: gold tiles with a dashed edge, for a few seconds.
+    if (hint && t < hint.until) for (const i of R.cover(hint.kind, hint.rot, hint.at) || []) { const c = R.col(i), r = R.row(i), q = gq(X0(c) + .05, r + .05, X0(c) + .95, r + .95); fill(q, `rgba(255,201,74,${.3 + .2 * Math.sin(t * 6)})`); path(q); ctx.strokeStyle = "#f39a2b"; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.lineDashOffset = -t * 20; ctx.stroke(); ctx.setLineDash([]); }
     // The ghost piece's tiles.
     if (ghost) for (const i of ghostCells()) { const c = R.col(i), r = R.row(i); fill(gq(X0(c) + .04, r + .04, X0(c) + .96, r + .96), ghost.valid ? `rgba(34,203,182,${.28 + .12 * Math.sin(t * 8)})` : "rgba(226,75,74,.32)"); }
   }
@@ -349,7 +351,7 @@
   // ---------------------------------------------------------------- sound
   const SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5, 1567.98, 1760, 2093];
   // One synth note through the shared mixer (muted with the shared Sound switch).
-  function note(f, {type = "sine", dur = .3, vol = .22, when = 0, glide = 1} = {}) { const j = J(); if (!j?.sound?.on()) return; const m = j.mixer?.(); if (!m) return; const a = m.ctx, t0 = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
+  function note(f, {type = "sine", dur = .3, vol = .22, when = 0, glide = 1} = {}) { const j = J(); if (!j?.sound?.on() || navigator.userActivation && !navigator.userActivation.hasBeenActive) return; const m = j.mixer?.(); if (!m) return; const a = m.ctx, t0 = a.currentTime + when, o = a.createOscillator(), g = a.createGain();
     o.type = type; o.frequency.setValueAtTime(f, t0); if (glide !== 1) o.frequency.exponentialRampToValueAtTime(f * glide, t0 + dur * .85); g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur); o.connect(g); g.connect(m.out); o.start(t0); o.stop(t0 + dur + .05); }
   const sfx = {
     thunk: n => { note(180 + n * 26, {type: "triangle", dur: .14, vol: .3, glide: .55}); note(900 + n * 80, {dur: .05, vol: .08}); },
@@ -381,6 +383,7 @@
     const sw = $("btn-swap"), stuck = s.hand.length && s.hand.every(k => !R.spots(s, k).length); $("swap-label").textContent = stuck ? "Free swap" : "Swap " + R.REROLL_COST;
     sw.disabled = phase !== "pick" || !(stuck || s.wrenches >= R.REROLL_COST);
     if ($("today")) strip();
+    const hb = $("btn-hint"), left = s.hints ?? R.HINTS; $("hint-n").textContent = left; hb.disabled = phase !== "pick" || left <= 0; hb.setAttribute("aria-label", `Hint, ${left} left this town`);
   }
   // Mack or Pooch says something in the bubble (and hops). Kind "folk" gets a gold edge, "bad" a soft pink one.
   function say(text, who = "mack", kind = "") { const el = $("say"); el.textContent = text; el.className = "t2-say" + (kind ? " " + kind : ""); const pup = $("pup-" + who); pup.classList.remove("hop"); void pup.offsetWidth; pup.classList.add("hop"); }
@@ -389,7 +392,7 @@
   const tipOnce = (key, text, who) => { if (save.tips[key]) return false; save.tips[key] = 1; say(text, who); return true; };
 
   // ---------------------------------------------------------------- cards
-  let phase = "busy", ghost = null;
+  let phase = "busy", ghost = null, hint = null;
   const ghostCells = () => ghost && ghost.at >= 0 ? R.cover(ghost.kind, ghost.rot, ghost.at) || [] : [];
   const DESC = {two: "2 tiles", three: "3 in a row", corner: "Turns a corner", tee: "Splits three ways", ell: "Long bend", zig: "Steps sideways", tower: "Lights homes nearby", boost: "Far homes go fast"};
   // A piece drawn on its card: raised grass blocks with poles and a glowing wire (or a tower or booster).
@@ -460,16 +463,59 @@
   function rotate() { if (!ghost || R.shape(ghost.kind).length === 1) return; ghost.rot = (ghost.rot + 1) % 4; if (ghost.at < 0) { sfx.turn(); return; } const cells = R.shape(ghost.kind, ghost.rot), cw = Math.max(...cells.map(c => c[0])), ch = Math.max(...cells.map(c => c[1]));
     ghost.at = R.idx(clamp(R.col(ghost.at), 0, COLS - 1 - cw), clamp(R.row(ghost.at), 0, ROWS - 1 - ch)); check(); sfx.turn(); J()?.press?.($("btn-rotate")); }
 
+  // ---------------------------------------------------------------- hints and the first-round guide
+  // A hint: picks the card the planner likes, lights its spot in gold, and Mack says why. Three per town.
+  function showHint() {
+    if (phase !== "pick") return; const left = s.hints ?? R.HINTS; if (left <= 0) { sfx.nope(); say("No hints left in this town. You've got this!", "mack"); return; }
+    const m = R.bestMove(s); if (!m) { say("Nothing fits these cards. Try a swap!", "mack"); return; }
+    s.hints = left - 1; pick(m.card); ghost.rot = m.rot; ghost.at = -1; check(); hint = {kind: m.kind, rot: m.rot, at: m.at, until: now() + 9};
+    const what = [m.lit ? `lights ${m.lit} home${m.lit > 1 ? "s" : ""}` : "", m.streets ? "finishes a whole street" : "", m.folks.length ? `reaches ${R.FOLKS[m.folks[0]].name}` : ""].filter(Boolean);
+    say(`Try the ${R.PIECES[m.kind].name} on the gold tiles: it ${what.length ? what.join(" and ") : "gets your lines closer to more homes"}. Tap there, then Place.`, "mack");
+    J()?.play?.("shine"); J()?.glow?.($("btn-hint"), {small: true}); persist(); hud();
+  }
+  // Puts the invisible guide target over a tile (or a block of tiles), so the shared guide can ring it on the town.
+  function target(tiles) {
+    const el = $("t2-target"), st = $("stage").getBoundingClientRect(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const i of [].concat(tiles)) { const c = R.col(i), r = R.row(i); for (const [X, Z] of [[X0(c), r], [X0(c) + 1, r], [X0(c), r + 1], [X0(c) + 1, r + 1]]) { const [x, y] = P(X, Z), p = toClient(x, y); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); } }
+    Object.assign(el.style, {left: x0 - st.left + "px", top: y0 - st.top + "px", width: x1 - x0 + "px", height: y1 - y0 + "px"}); return el;
+  }
+  // The first-round guide (shared NTCoach, shown once): the goal, front doors, pick, tap the town, place.
+  function guide() {
+    if (!window.NTCoach?.owns("tycoon2") || s.season !== 1 || s.day !== 1 || s.pick) return;
+    const m = R.bestMove(s); if (!m) return; save.tips.drag = 1;
+    const lit = R.cover(m.kind, m.rot, m.at).map(i => s.tiles.findIndex((k, h) => R.HOMES.has(k) && R.door(h) === i)).find(h => h >= 0);
+    const door = lit !== undefined ? R.door(lit) : m.at, cells = R.cover(m.kind, m.rot, m.at);
+    window.NTCoach.run("tycoon2", [
+      {at: "#lit-pill", text: "Your goal: light up the town. Every home you light counts, and enough of them earn three stars.", pup: "pooch"},
+      {at: () => target(lit !== undefined ? [lit, door] : door), text: "A home lights up when your line runs past its front door, the side with the welcome mat.", pup: "mack", pad: 4},
+      {at: () => document.querySelectorAll(".t2-card")[m.card], text: "Pick this card.", until: "tap", pup: "pooch"},
+      {at: () => target(cells), text: "Now tap the town right here to put it down.", pad: 4, pup: "mack",
+        until: next => { if (ghost) ghost.rot = m.rot; hint = {kind: m.kind, rot: m.rot, at: m.at, until: now() + 600}; const id = setInterval(() => { if (ghost && ghost.valid && ghost.at === m.at) { clearInterval(id); next(); } }, 120); return () => clearInterval(id); }},
+      {at: "#btn-place", text: "Pieces must touch the Depot or your other lines. Press Place!", until: "tap", pup: "pooch"}
+    ]);
+  }
+  // The second half, after the first piece lands: pieces per day, the next hand, hints and wrenches.
+  function guideMore(tries = 0) {
+    if (!window.NTCoach?.owns("tycoon2more") || s.season !== 1) return;
+    // Waits for the first half to finish its closing cheer (or gives up if it never ran).
+    if (window.NTCoach.owns("tycoon2")) { if (tries < 20) setTimeout(() => guideMore(tries + 1), 500); return; }
+    window.NTCoach.run("tycoon2more", [
+      {at: "#today", text: "You get two pieces a day, never enough for every home. The dots show what's left, and Next shows the cards coming.", pup: "pooch"},
+      {at: "#btn-hint", text: "Stuck? The bulb shows a good move. You get three in each town.", pup: "mack"},
+      {at: ".t2-wr", text: "Light a whole street, or a home with a gold star, to earn wrenches. They swap cards or buy one more piece.", pup: "pooch"}
+    ], {delay: 900});
+  }
+
   // ---------------------------------------------------------------- placing
   async function placeNow() {
     if (phase !== "pick" || !ghost) return;
     if (!ghost.valid) { sfx.nope(); J()?.shake?.($("btn-place")); say(R.cover(ghost.kind, ghost.rot, ghost.at)?.some(i => !R.GROUNDS.has(s.tiles[i]) || D.net.has(i) || D.rnet.has(i)) ? "Pieces go on open ground, streets and bridges." : "It needs to touch your lines. Start from the Depot!", "pooch"); return; }
-    const {kind, rot, at} = ghost; ghost = null; phase = "busy"; const lightsBefore = D.score; const res = R.place(s, kind, rot, at); persist();
+    const {kind, rot, at} = ghost; ghost = null; hint = null; phase = "busy"; const lightsBefore = D.score; const res = R.place(s, kind, rot, at); persist();
     $("cards").classList.add("busy"); buttons(); await celebrate(res, lightsBefore); $("cards").classList.remove("busy");
     // Nothing left to do today (every home decided, or the town is full): straight to the drive.
     if (!res.endOfDay && (R.allDecided(s) || R.full(s))) { s.pick = R.picksToday(s); res.endOfDay = true; persist(); say(R.allDecided(s) ? "Every home is taken care of. Let's drive!" : "The town is full. Let's drive!", "pooch"); await wait(400); }
     if (res.endOfDay) { phase = "ready"; renderTray(); if (!tipOnce("drive", `That's today's pieces. Hop in and drive, or spend ${R.EXTRA_COST} wrenches on one more piece.`, "pooch")) say(pickLine(DRIVE_LINES), "pooch"); }
-    else { phase = "pick"; R.deal(s); persist(); renderTray(true); if (R.full(s)) { s.pick = R.picksToday(s); phase = "ready"; persist(); renderTray(); say("The town is full. Let's drive!", "pooch"); } }
+    else { phase = "pick"; R.deal(s); persist(); renderTray(true); guideMore(); if (R.full(s)) { s.pick = R.picksToday(s); phase = "ready"; persist(); renderTray(); say("The town is full. Let's drive!", "pooch"); } }
   }
   const LIT_LINES = ["Look at them glow!", "Lights on!", "The street is waking up!", "Hello, neighbours!"], NONE_LINES = ["No homes yet. Run lines past front doors, the side that faces you.", "Getting closer! Front doors are where the welcome mats are."], DRIVE_LINES = ["Truck's warm. Let's go!", "Road trip time!", "Seat belts on, Mack!"];
   const cap = t => t[0].toUpperCase() + t.slice(1);
@@ -579,7 +625,7 @@
     track("level_start", {level: n || 100}); tod = 1;
     const def = R.seasonDef(n); sfx.morning(); banner(n ? def.name : "A new town", n ? `Town ${n}` : "Endless");
     await tween(1300, p => { tod = lerp(1, 1.3, p); }); tod = 0;
-    say(def.intro, "mack"); phase = "pick"; R.deal(s); persist(); renderTray(true);
+    say(def.intro, "mack"); phase = "pick"; R.deal(s); persist(); renderTray(true); guide();
   }
   // Picks up a town left part-way: everything already built is shown finished.
   function resume() {
@@ -597,7 +643,10 @@
   const aim = (e, [x, y]) => tileAt(x, y - (e.pointerType === "touch" ? L.U * .55 : 0));
   canvas.addEventListener("pointerdown", e => { if (phase !== "pick") return; const p = pos(e), tile = aim(e, p), raw = tileAt(...p); canvas.setPointerCapture?.(e.pointerId);
     if (!ghost) { if (raw >= 0 && R.HOMES.has(s.tiles[raw]) && s.folks[raw]) say(`${cap(R.FOLKS[s.folks[raw]].name)} lives here. Light this home to help!`, "pooch"); else if (raw >= 0) say("Pick a piece from the cards first.", "mack"); return; }
-    down = {tile: raw, on: ghostCells().includes(raw), moved: false, t: performance.now()}; if (!down.on) { moveGhost(raw >= 0 ? raw : tile); down.moved = true; } });
+    down = {tile: raw, on: ghostCells().includes(raw), moved: false, t: performance.now()};
+    // Tapping a hint's gold tiles with its card in hand puts the piece exactly there.
+    if (!down.on && hint && now() < hint.until && ghost.kind === hint.kind && (R.cover(hint.kind, hint.rot, hint.at) || []).includes(raw)) { ghost.rot = hint.rot; ghost.at = hint.at; check(); sfx.thunk(0); cam.kick = .4; down.moved = true; return; }
+    if (!down.on) { moveGhost(raw >= 0 ? raw : tile); down.moved = true; } });
   canvas.addEventListener("pointermove", e => { if (!down || !ghost) return; const tile = aim(e, pos(e)); if (tile >= 0 && tile !== down.tile) { down.moved = true; moveGhost(tile); down.tile = tile; } });
   canvas.addEventListener("pointerup", () => { if (down && ghost && down.on && !down.moved && performance.now() - down.t < 450) rotate(); down = null; });
   canvas.addEventListener("pointercancel", () => { down = null; });
@@ -607,7 +656,7 @@
     else if (ghost && (e.key === "r" || e.key === "R" || e.key === " ")) { e.preventDefault(); rotate(); } else if (ghost && e.key === "Enter") placeNow(); });
   $("btn-rotate").onclick = rotate; $("btn-place").onclick = () => { J()?.press?.($("btn-place")); placeNow(); };
   $("btn-swap").onclick = () => { if (phase !== "pick") return; if (R.reroll(s)) { ghost = null; J()?.play?.("flip"); persist(); renderTray(true); hud(); say("Fresh cards!", "pooch"); } };
-  $("btn-extra").onclick = buyExtra; $("btn-towns").onclick = towns; $("btn-help").onclick = help;
+  $("btn-extra").onclick = buyExtra; $("btn-hint").onclick = showHint; $("btn-towns").onclick = towns; $("btn-help").onclick = help;
   $("sheet").addEventListener("click", e => { if (e.target === $("sheet") && phase !== "results") close(); });
   const soundBtn = $("btn-sound"), syncSound = () => soundBtn.setAttribute("aria-pressed", J()?.sound?.on() !== false ? "true" : "false");
   soundBtn.onclick = () => { J()?.sound?.set(!(J()?.sound?.on())); syncSound(); }; window.addEventListener("nt:sound", syncSound); syncSound();

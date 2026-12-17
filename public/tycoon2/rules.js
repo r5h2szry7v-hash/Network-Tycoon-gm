@@ -7,7 +7,7 @@
 // script (window.NT2Rules) by the page and with require() by the tests.
 (function (root) {
   "use strict";
-  const COLS = 7, ROWS = 9, SLOW_DIST = 4, RIVAL_STEPS = 3, PICKS_PER_DAY = 2, REROLL_COST = 2, EXTRA_COST = 4, FOLK_WRENCHES = 2, STREET_WRENCHES = 2;
+  const COLS = 7, ROWS = 9, SLOW_DIST = 4, RIVAL_STEPS = 3, PICKS_PER_DAY = 2, REROLL_COST = 2, EXTRA_COST = 4, FOLK_WRENCHES = 2, STREET_WRENCHES = 2, HINTS = 3;
   // Tile letters: . ground, H home, S shop, T tree, W water, B bridge (ground over water), D Depot, R rival depot.
   const GROUNDS = new Set([".", "B"]), HOMES = new Set(["H", "S"]);
   // Pieces, as cells [col,row]. Lines join the network; a tower lights homes around it; a booster is a mini Depot.
@@ -93,7 +93,7 @@
   function newSeason(n, seed = n * 1000 + 7) {
     const def = seasonDef(n), town = makeTown(def, seed);
     return {season: n, seed, day: 1, pick: 0, tiles: town.tiles, depot: town.depot, rival: town.rival, folks: town.folks, street: town.street,
-      net: [], towers: [], boosts: [], rivalNet: town.rival >= 0 ? [town.rival] : [], owned: [], claimed: [], wrenches: 0, deals: 0, hand: [], next: [], extra: 0, done: false, log: []};
+      net: [], towers: [], boosts: [], rivalNet: town.rival >= 0 ? [town.rival] : [], owned: [], claimed: [], wrenches: 0, deals: 0, hand: [], next: [], extra: 0, done: false, log: [], hints: HINTS};
   }
 
   // Turns a piece's cells a quarter turn k times and moves them so the top-left cell is at 0,0.
@@ -199,6 +199,22 @@
   // One more piece today, for wrenches (and a next hand to go with it).
   function buyExtra(s) { if (s.done || s.wrenches < EXTRA_COST || full(s)) return false; s.wrenches -= EXTRA_COST; s.extra = (s.extra || 0) + 1; if (!s.next.length) s.next = draw(s, 900 + s.deals * 17); return true; }
 
+  // The move a hint suggests: the card and spot that light the most homes now, with wrenches, homes it gets close to
+  // and the best the next hand could do afterward as tie-breaks. Returns null if nothing fits.
+  function bestMove(s) {
+    const clone = o => JSON.parse(JSON.stringify(o)), base = score(s), w0 = s.wrenches, taken = new Set([...s.owned, ...s.claimed]);
+    const open = s.tiles.map((k, i) => HOMES.has(k) && !taken.has(i) ? i : -1).filter(i => i >= 0);
+    let best = null;
+    s.hand.forEach((kind, card) => { for (const [at, rot] of spots(s, kind)) {
+      const c = clone(s), res = place(c, kind, rot, at), gain = score(c) - base, cells = res.cells;
+      let ahead = 0; for (const k2 of c.next || []) for (const [a2, r2] of spots(c, k2)) ahead = Math.max(ahead, wouldLight(c, k2, r2, a2).length);
+      const near = open.filter(h => !res.lit.includes(h) && cells.some(x => dist(x, door(h)) <= 2)).length;
+      const v = gain * 10 + (c.wrenches - w0) * 3 + ahead * 3 + near + (row(at) * -.01);
+      if (!best || v > best.v) best = {v, card, kind, rot, at, lit: res.lit.length, streets: res.streets.length, folks: res.folks, near};
+    } });
+    return best;
+  }
+
   // Night: Zoomly grows up to RIVAL_STEPS tiles toward the nearest home nobody has, then claims every free home
   // its lines pass. Returns the new rival tiles and claimed homes, for the page to animate.
   function night(s) {
@@ -232,7 +248,7 @@
     return {rival, done: false, wave};
   }
 
-  const api = {EXTRA_COST, FOLK_WRENCHES, STREET_WRENCHES, covers, draw, picksToday, buyExtra, allDecided, full, door, COLS, ROWS, SLOW_DIST, PICKS_PER_DAY, REROLL_COST, PIECES, SEASONS, ENDLESS, FOLKS, HOMES, GROUNDS, idx, col, row, around, dist, rng, seasonDef,
+  const api = {HINTS, bestMove, EXTRA_COST, FOLK_WRENCHES, STREET_WRENCHES, covers, draw, picksToday, buyExtra, allDecided, full, door, COLS, ROWS, SLOW_DIST, PICKS_PER_DAY, REROLL_COST, PIECES, SEASONS, ENDLESS, FOLKS, HOMES, GROUNDS, idx, col, row, around, dist, rng, seasonDef,
     makeTown, newSeason, shape, cover, canPlace, spots, reached, wouldLight, lineDistance, waveOn, slowHomes, score, stars, totalHomes, streets, place, deal, reroll, night, endDay};
   if (typeof module === "object" && module.exports) module.exports = api; else root.NT2Rules = api;
 })(typeof self !== "undefined" ? self : this);
