@@ -16,8 +16,12 @@ Claude swaps them in and sends phone screenshots. Then do Parts B and C.
 ## Shared ending for tiles (Parts A and B)
 > One square game-board tile, seen straight from above and a little in front (about 40 degrees down), so the top is a
 > slightly squashed square and a thin front edge shows at the bottom. Chunky, rounded corners, like a thick toy tile.
-> The top fills the picture's width. No objects on it, no shadow from anything else, transparent background. It must
-> tile: when two are placed side by side or one above another, the patterns line up with no visible seam.
+> The top fills the picture's width. No objects on it, no shadow from anything else, transparent background outside
+> the tile.
+
+Grass and water tiles sit apart, with a small groove between them, so they need no seams. Street and bridge tiles
+touch their neighbours, so the road, its kerbs and the lane dashes must run straight off the edges and line up when two
+are placed side by side.
 
 ## Part A: the ground (6 pictures)
 | File | Size | Prompt (then the shared ending) |
