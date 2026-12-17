@@ -1,12 +1,13 @@
-// Network Tycoon 2 (preview): the page. The rules live in rules.js (window.NT2Rules); this file draws the town as a
-// 2.5D diorama on one canvas (perspective board, buildings with side faces toward the vanishing point, day-to-night
-// light, additive glows), runs the pick / place / drive / night / morning loop, and adds the juice: poles that spring
-// up, chiming homes, rings, sparkles, a camera that follows the truck, banners and the shared NTJuice kit for the
-// HUD. Reduced motion keeps every beat but swaps big motion for short fades. Test hooks: window.NT2.
+// Network Tycoon 2 (preview): the page. Rules live in rules.js (window.NT2Rules) and levels in levels.js
+// (window.NT2Levels). This file draws the town as a 2.5D diorama on one canvas (a flat three-quarter view, so every
+// tile is the same size and shapes on the town match the cards; buildings with fronts and roofs, soft shadows,
+// additive glows), runs the pick / place / undo loop and the Power-on finale at dusk, and adds the juice: poles that
+// spring up, chiming homes, rings, sparkles and the shared NTJuice kit for the HUD. Reduced motion keeps every beat
+// but swaps big motion for short fades. Test hooks: window.NT2.
 (() => {
   "use strict";
-  const R = window.NT2Rules, J = () => window.NTJuice, doc = document.documentElement, $ = id => document.getElementById(id);
-  const {COLS, ROWS} = R, SAVE_KEY = "networkTycoon2", TAU = Math.PI * 2;
+  const R = window.NT2Rules, LEVELS = window.NT2Levels || [], J = () => window.NTJuice, doc = document.documentElement, $ = id => document.getElementById(id);
+  let COLS = 7, ROWS = 9; const SAVE_KEY = "networkTycoon2", TAU = Math.PI * 2;
   const reduced = () => doc.classList.contains("pref-reduced-motion") || doc.dataset.portfolioMotion === "reduce";
   const track = (e, p) => { try { window.ntTrack?.(e, p); } catch {} };
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
@@ -17,10 +18,11 @@
   const tween = (ms, f, ease = easeInOut) => new Promise(res => { ms = reduced() ? Math.min(ms, 250) : ms; const t0 = performance.now(); const step = now => { const p = clamp((now - t0) / ms); f(ease(p)); if (p < 1) requestAnimationFrame(step); else res(); }; requestAnimationFrame(step); });
 
   // ---------------------------------------------------------------- save
-  // The save: towns unlocked, best stars per town, how many endless towns played, and the town in progress.
-  function load() { try { const v = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); if (v && v.v === 1) return Object.assign({unlocked: 1, best: {}, endless: 0, run: null, tips: {}}, v); } catch {} return {v: 1, unlocked: 1, best: {}, endless: 0, run: null, tips: {}}; }
+  // The save: best stars per level, the last level played, and which tips have been shown. (Version 1 saves were the
+  // older day-by-day game; they are left alone and the puzzle starts fresh.)
+  function load() { try { const v = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); if (v && v.v === 2) return Object.assign({stars: {}, last: null, tips: {}}, v); } catch {} return {v: 2, stars: {}, last: null, tips: {}}; }
   let save = load(), s = null;
-  const persist = () => { try { save.run = s; localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {} };
+  const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {} };
 
   // ---------------------------------------------------------------- colour
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -38,35 +40,33 @@
   const canvas = $("scene"), ctx = canvas.getContext("2d");
   let W = 390, H = 440, dpr = 1;
   const L = {};
-  // Fits the board to the stage: perspective rows (far rows narrower), near tiles about two thirds as tall as wide.
+  // Fits the board to the stage in a flat three-quarter view: every tile the same size, rows a little shorter than
+  // they are wide, buildings rising toward the top of the screen.
+  const DEPTH = .74, RISE = .9;
   function layout() {
     const r = canvas.getBoundingClientRect(); W = Math.max(200, r.width); H = Math.max(200, r.height); dpr = Math.min(2, devicePixelRatio || 1);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
-    const ZN = 1, ZF = 1.42, dz = (ZF - ZN) / ROWS;
-    // Tiles tilt toward the viewer as far as the stage's height allows (two thirds to nine tenths as tall as wide).
-    const per = (1 - 1 / ZF) / (1 - 1 / (1 + dz)), fit = (U, a) => { const G = a * U / (1 - 1 / (1 + dz)); return {G, boardH: G * (1 - 1 / ZF), front: .4 * U, top: 1.05 * U}; };
-    let U = (W - 12) / COLS; const a = clamp((H * .94 - 1.45 * U - 8) / (U * per), .62, .9); let f = fit(U, a); const need = f.top + f.boardH + f.front + 8; if (need > H) { U *= H / need; f = fit(U, a); }
-    const spare = H - (f.top + f.boardH + f.front + 8), bottomY = H - 4 - f.front - spare * .4;
-    Object.assign(L, {ZN, ZF, dz, U, G: f.G, hz: bottomY - f.G, cx: W / 2, bottomY, topY: bottomY - f.boardH, front: f.front});
-    if (!cam.set) { cam.fx = cam.tx = W / 2; cam.fy = cam.ty = H / 2; }
+    const U = Math.min((W - 16) / COLS, (H - 16) / (ROWS * DEPTH + 1.2 + .42)), boardH = ROWS * DEPTH * U, front = .42 * U, spare = H - (boardH + front + U * 1.2);
+    const topY = U * 1.05 + Math.max(0, spare) * .55;
+    Object.assign(L, {U, V: DEPTH * U, cx: W / 2, topY, bottomY: topY + boardH, front});
+    cam.fx = cam.tx = W / 2; cam.fy = cam.ty = H / 2; cam.s = cam.ts = 1;
   }
-  const zOf = Zr => L.ZN + (ROWS - Zr) * L.dz;
   // World (X across from the middle, Zr rows from the far edge, Y up, all in tiles) to screen [x, y, pixels per tile].
-  const P = (X, Zr, Y = 0) => { const z = zOf(Zr), k = L.U / z; return [L.cx + X * k, L.hz + L.G / z - Y * k, k]; };
+  const P = (X, Zr, Y = 0) => [L.cx + X * L.U, L.topY + Zr * L.V - Y * L.U * RISE, L.U];
   const X0 = c => c - COLS / 2, TX = c => c - COLS / 2 + .5;
   const cam = {fx: 195, fy: 220, s: 1, tx: 195, ty: 220, ts: 1, kick: 0, set: false};
   const unCam = (x, y) => [(x - W / 2) / cam.s + cam.fx, (y - H / 2) / cam.s + cam.fy];
   const toClient = (x, y) => { const r = canvas.getBoundingClientRect(); return {x: r.left + (x - cam.fx) * cam.s + W / 2, y: r.top + (y - cam.fy) * cam.s + H / 2}; };
   // The tile under a point on the canvas (CSS px), or -1.
-  function tileAt(sx, sy) { const [x, y] = unCam(sx, sy); if (y <= L.hz + 1) return -1; const z = L.G / (y - L.hz), Zr = ROWS - (z - L.ZN) / L.dz, X = (x - L.cx) * z / L.U, c = Math.floor(X + COLS / 2), r = Math.floor(Zr); return c >= 0 && r >= 0 && c < COLS && r < ROWS ? R.idx(c, r) : -1; }
+  function tileAt(sx, sy) { const [x, y] = unCam(sx, sy), c = Math.floor((x - L.cx) / L.U + COLS / 2), r = Math.floor((y - L.topY) / L.V); return c >= 0 && r >= 0 && c < COLS && r < ROWS ? R.idx(c, r) : -1; }
 
   // ---------------------------------------------------------------- derived state
   // Sets and distances the drawing needs, rebuilt after every change to the town.
   let D = {};
   function refresh() {
-    const net = new Set(s.net), dist = R.lineDistance(s);
-    D = {net, all: new Set([s.depot, ...s.net]), rnet: new Set(s.rivalNet), owned: new Set(s.owned), claimed: new Set(s.claimed), towers: new Set(s.towers), boosts: new Set(s.boosts),
-      street: new Set(s.street || []), dist, slow: new Set(R.slowHomes(s)), wave: R.waveOn(s), score: R.score(s), total: R.totalHomes(s)};
+    R.use(s); const net = new Set(s.net), {lit, dim} = R.light(s), mark = k => new Set(s.tiles.map((t, i) => k.includes(t) ? i : -1).filter(i => i >= 0));
+    D = {net, all: new Set([s.depot, ...s.net]), rnet: mark("ZR"), owned: lit, claimed: mark("h"), towers: new Set(s.towers), boosts: new Set(s.boosts),
+      street: mark("=BZ"), dist: R.lineDistance(s), slow: dim, reach: s.L.reach || 0, score: lit.size, total: R.total(s)};
     hud();
   }
   const anim = {poles: new Map(), homes: new Map(), claims: new Map(), rpoles: new Map(), hop: new Map()};
@@ -132,6 +132,8 @@
       fill(gq(x0 + inset, r + inset, x0 + 1 - inset, r + 1 - inset), col);
       if (c > 0 && on(i - 1)) fill(gq(x0, r + inset, x0 + inset + .01, r + 1 - inset), col); if (c < COLS - 1 && on(i + 1)) fill(gq(x0 + 1 - inset - .01, r + inset, x0 + 1, r + 1 - inset), col);
       if (r > 0 && on(i - COLS)) fill(gq(x0 + inset, r, x0 + 1 - inset, r + inset + .01), col); if (r < ROWS - 1 && on(i + COLS)) fill(gq(x0 + inset, r + 1 - inset - .01, x0 + 1 - inset, r + 1), col);
+      // Where four street tiles meet (a wide street), fill the corner between them too.
+      if (c < COLS - 1 && r < ROWS - 1 && on(i + 1) && on(i + COLS) && on(i + COLS + 1)) fill(gq(x0 + 1 - inset - .01, r + 1 - inset - .01, x0 + 1 + inset + .01, r + 1 + inset + .01), col);
       if (inset > .1 && s.tiles[i] === "B") { ctx.strokeStyle = "rgba(90,60,30,.5)"; ctx.lineWidth = 1; for (let p = 1; p < 5; p++) { const a = P(x0 + inset, r + p / 5), b = P(x0 + 1 - inset, r + p / 5); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } } }
     for (const i of D.street) if (s.tiles[i] === "B") { const c = R.col(i), r = R.row(i); fill(gq(X0(c) + .07, r, X0(c) + .17, r + 1, .06), "#a0703f"); fill(gq(X0(c) + .83, r, X0(c) + .93, r + 1, .06), "#a0703f"); }
     // Welcome mats at unlit front doors: they glow when a piece is in hand, to show where lines should run.
@@ -139,7 +141,7 @@
     s.tiles.forEach((k, i) => { if (!R.HOMES.has(k) || D.owned.has(i) || D.claimed.has(i)) return; const d = R.door(i); if (d < 0) return; const c = R.col(d), r = R.row(d);
       fill(gq(X0(c) + .36, r + .02, X0(c) + .64, r + .2), ghost ? `rgba(34,203,182,${.35 + .4 * pulse})` : "rgba(255,240,210,.55)"); });
     // A hint's spot: gold tiles with a dashed edge, for a few seconds.
-    if (hint && t < hint.until) for (const i of R.cover(hint.kind, hint.rot, hint.at) || []) { const c = R.col(i), r = R.row(i), q = gq(X0(c) + .05, r + .05, X0(c) + .95, r + .95); fill(q, `rgba(255,201,74,${.3 + .2 * Math.sin(t * 6)})`); path(q); ctx.strokeStyle = "#f39a2b"; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.lineDashOffset = -t * 20; ctx.stroke(); ctx.setLineDash([]); }
+    if (hint && t < hint.until) for (const i of R.cover(s, hint.kind, hint.rot, hint.at) || []) { const c = R.col(i), r = R.row(i), q = gq(X0(c) + .05, r + .05, X0(c) + .95, r + .95); fill(q, `rgba(255,201,74,${.3 + .2 * Math.sin(t * 6)})`); path(q); ctx.strokeStyle = "#f39a2b"; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.lineDashOffset = -t * 20; ctx.stroke(); ctx.setLineDash([]); }
     // The ghost piece's tiles.
     if (ghost) for (const i of ghostCells()) { const c = R.col(i), r = R.row(i); fill(gq(X0(c) + .04, r + .04, X0(c) + .96, r + .96), ghost.valid ? `rgba(34,203,182,${.28 + .12 * Math.sin(t * 8)})` : "rgba(226,75,74,.32)"); }
   }
@@ -154,7 +156,7 @@
     const on = lit || rival ? clamp(pop * 1.4) : 0, wash = lit || rival ? .55 * (1 - on) + .0 : .58;
     const wall = mix(lk.wall, GREY, wash), roof = mix(shop ? lk.awn : lk.roof, GREY, wash);
     const cxw = TX(c), w = .33 * (1 - sq * .08), z0 = r + .2, z1 = r + .76, h = (shop ? .5 : lk.tall) * (1 + sq * .16), rh = shop ? 0 : .3, y0 = lift;
-    const xL = cxw - w, xR = cxw + w, side = cxw < -.01 ? xR : cxw > .01 ? xL : null;
+    const xL = cxw - w, xR = cxw + w, side = null;
     const [sx, sy, k] = P(cxw, (z0 + z1) / 2); ell(sx + k * .08, sy + k * .08, k * .42, k * .2, "rgba(30,40,20,.2)");
     // A connected home sits on a soft teal glow (purple for Zoomly's).
     if (on > .05) { const gc = rival ? PURPLE : slow ? [255, 180, 60] : TEAL; ell(sx, sy + k * .12, k * .5 * on, k * .2 * on, css(gc, .32 * on)); glow(sx, sy + k * .1, k * .6, gc, (.3 - sk.night * .12) * on); }
@@ -186,7 +188,7 @@
     }
     // Badges above the roof: a gold star for townsfolk still waiting, Zoomly's flag, the loading ring.
     const top = P(cxw, (z0 + z1) / 2, y0 + h + rh + .22 + Math.sin(t * 3 + i) * (reduced() ? 0 : .03));
-    if (s.folks[i] && !lit && !rival) { glow(top[0], top[1], k * .4, GOLD, .5); star(top[0], top[1], k * .15, 0); }
+    if (s.L.folk === i && !lit && !rival) { glow(top[0], top[1], k * .4, GOLD, .5); star(top[0], top[1], k * .15, 0); }
     if (rival && on > .2) { const fp = P(cxw + .12, (z0 + z1) / 2, y0 + h + rh); ctx.strokeStyle = "#5b4a6e"; ctx.lineWidth = Math.max(1, k * .02); ctx.beginPath(); ctx.moveTo(fp[0], fp[1]); ctx.lineTo(fp[0], fp[1] - k * .3); ctx.stroke();
       const wv = Math.sin(t * 5 + i) * k * .02; path([[fp[0], fp[1] - k * .3], [fp[0] + k * .2, fp[1] - k * .25 + wv], [fp[0], fp[1] - k * .19]]); ctx.fillStyle = "#9a6ae0"; ctx.fill(); }
     if (slow && lit) { ctx.lineWidth = Math.max(1.5, k * .045); ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.arc(top[0], top[1], k * .11, 0, TAU); ctx.stroke(); ctx.strokeStyle = "#ffb43a"; ctx.beginPath(); const a = t * 5; ctx.arc(top[0], top[1], k * .11, a, a + 4); ctx.stroke(); }
@@ -204,7 +206,7 @@
   function drawDepot(i, t, sk, rival) {
     const c = R.col(i), r = R.row(i), X = TX(c), w = .42, z0 = r + .1, z1 = r + .7, h = .62, roof = rival ? hex("#8e5bd6") : hex("#22b3a0"), wall = rival ? hex("#efe6fb") : hex("#fdf6ea");
     const [sx, sy, k] = P(X, (z0 + z1) / 2); ell(sx + k * .1, sy + k * .1, k * .55, k * .22, "rgba(30,40,20,.22)");
-    const xL = X - w, xR = X + w, side = X < -.01 ? xR : X > .01 ? xL : null;
+    const xL = X - w, xR = X + w, side = null;
     if (side !== null) fill([P(side, z1), P(side, z0), P(side, z0, h), P(side, z1, h)], css(mul(wall, .7)));
     const f0 = P(xL, z1), f1 = P(xR, z1), f3 = P(xL, z1, h); fill([f0, f1, P(xR, z1, h), f3], vgrad(f3[1], f0[1], css(wall), css(mul(wall, .9))));
     fill([P(xL - .03, z0, h), P(xR + .03, z0, h), P(xR + .03, z1 + .03, h), P(xL - .03, z1 + .03, h)], css(roof));
@@ -258,7 +260,7 @@
     ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.quadraticCurveTo(mx, my + sag, q[0], q[1]); ctx.stroke(); ctx.globalAlpha = 1;
     if (ghostA) return;
     // Beads of light flowing outward (amber and sluggish when a Speed Wave makes this far stretch slow).
-    const da = rival ? 0 : D.dist.get(a) ?? 0, db = rival ? 0 : D.dist.get(b) ?? 0, from = da <= db ? [p, q] : [q, p], far = !rival && D.wave && Math.max(da, db) > R.SLOW_DIST;
+    const da = rival ? 0 : D.dist.get(a) ?? 0, db = rival ? 0 : D.dist.get(b) ?? 0, from = da <= db ? [p, q] : [q, p], far = !rival && D.reach && Math.max(da, db) > D.reach;
     const speed = far ? .35 : 1, col = rival ? PURPLE : far ? [255, 180, 60] : [90, 255, 225];
     for (let n = 0; n < 2; n++) { const u = reduced() ? .5 : (t * speed * .9 + n * .5 - Math.min(da, db) * .22) % 1, uu = u < 0 ? u + 1 : u, A = from[0], B = from[1];
       const x = (1 - uu) * (1 - uu) * A[0] + 2 * (1 - uu) * uu * mx + uu * uu * B[0], y = (1 - uu) * (1 - uu) * A[1] + 2 * (1 - uu) * uu * (my + sag) + uu * uu * B[1];
@@ -306,27 +308,26 @@
   }
 
   // ---------------------------------------------------------------- one frame
-  let last = now(), pickup = -1;
+  let last = now();
   function frame() {
     const t = now(), dt = Math.min(.05, t - last); last = t;
     if (s && L.U) {
       // Camera: ease toward its target; a placed piece gives it a little kick.
       const e = reduced() ? 1 : 1 - Math.pow(.001, dt); cam.fx = lerp(cam.fx, cam.tx, e); cam.fy = lerp(cam.fy, cam.ty, e); cam.s = lerp(cam.s, cam.ts, e); cam.kick *= Math.pow(.02, dt);
-      const sc = cam.s * (1 + cam.kick * .02);
+      const sc = cam.s * (1 + cam.kick * .012);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
       ctx.setTransform(dpr * sc, 0, 0, dpr * sc, dpr * (W / 2 - cam.fx * sc), dpr * (H / 2 - cam.fy * sc));
       const sk = sky(); glows.length = 0;
       drawSky(sk, t); drawSlab(); drawGround(t);
       // Objects, far rows first; in each row, outer columns first so side faces tuck behind their neighbours.
-      const order = [0, 6, 1, 5, 2, 4, 3], gc = new Set(ghost ? ghostCells() : []), done = new Set(), truckRow = truck.on ? Math.floor(truck.Z - .3) : ROWS - 1;
+      const order = [...Array(COLS).keys()], gc = new Set(ghost ? ghostCells() : []), done = new Set(), truckRow = truck.on ? Math.floor(truck.Z - .3) : ROWS - 1;
       for (let r = 0; r < ROWS; r++) { for (const c of order) { const i = R.idx(c, r), k = s.tiles[i];
-          if (k === "T") drawTree(i, t); else if (R.HOMES.has(k)) drawHome(i, t, sk); else if (k === "D") drawDepot(i, t, sk, false); else if (k === "R") drawDepot(i, t, sk, true);
+          if (k === "T") drawTree(i, t); else if (R.HOMES.has(k) || k === "h") drawHome(i, t, sk); else if (k === "D") drawDepot(i, t, sk, false); else if (k === "R") drawDepot(i, t, sk, true);
           const mineHere = D.net.has(i) || i === s.depot, theirs = D.rnet.has(i);
-          if (D.net.has(i)) drawPole(i, t, sk, false); if (theirs && i !== s.rival) drawPole(i, t, sk, true);
-          for (const j of R.around(i)) { if (!done.has(j)) continue; if (mineHere && (D.net.has(j) || j === s.depot)) drawWire(j, i, t, sk, false); if (theirs && D.rnet.has(j)) drawWire(j, i, t, sk, true); }
+          if (D.net.has(i)) drawPole(i, t, sk, false); if (theirs && k === "Z") drawPole(i, t, sk, true);
+          for (const j of R.around(i)) { if (!done.has(j)) continue; if (mineHere && (D.net.has(j) || j === s.depot)) drawWire(j, i, t, sk, false); if (theirs && k === "Z" && D.rnet.has(j)) drawWire(j, i, t, sk, true); }
           done.add(i); }
         if (r === truckRow) drawTruck(truck.on ? truck.X : TX(R.col(s.depot)) + 1.05, truck.on ? truck.Z : R.row(s.depot) + .62, truck.on ? truck.dir : -1, t, sk);
-        if (pickup >= 0 && R.row(pickup) === r) { const [x, y, k] = P(TX(R.col(pickup)), R.row(pickup) + .55, .45 + Math.sin(t * 4) * .06); glow(x, y, k * .5, GOLD, .6); star(x, y, k * .16, t * 1.5); }
       }
       // The piece in hand, drawn see-through on top, with its wires to the network.
       if (ghost) { const a = .55 + .25 * Math.sin(t * 7); for (const i of gc) { for (const j of R.around(i)) if (D.all.has(j) || gc.has(j)) drawWire(j, i, t, sk, false, a); drawPole(i, t, sk, false, a); }
@@ -343,7 +344,6 @@
         ctx.fillStyle = "#14937f"; ctx.beginPath(); ctx.roundRect(x - tw / 2, y - k * .25, tw, k * .5, k * .25); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillText(txt, x, y + 1); }
       // A soft vignette.
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const vg = ctx.createRadialGradient(W / 2, H * .55, H * .35, W / 2, H * .55, H * .85); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, `rgba(10,15,40,${.18 + sk.night * .25})`); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
-      $("day").classList.toggle("night", sk.night > .5);
     }
     requestAnimationFrame(frame);
   }
@@ -369,303 +369,260 @@
   };
 
   // ---------------------------------------------------------------- HUD and talk
-  let shown = 0, starsShown = 0;
+  let shown = 0;
   function hud() {
-    const def = R.seasonDef(s.season); $("town-name").textContent = s.season ? def.name : "Endless town " + (save.endless || 1);
-    $("day-text").textContent = "Day " + s.day; $("day-of").textContent = "of " + def.days; $("total").textContent = D.total; $("wr").textContent = s.wrenches;
-    const lit = D.score; if (lit !== shown) { J()?.countUp?.($("lit"), shown, lit, 500); if (lit > shown) J()?.hop?.($("lit-pill")); shown = lit; } else $("lit").textContent = lit;
-    const bar = $("bar"), max = D.total; $("bar-fill").style.width = Math.min(100, lit / max * 100) + "%";
-    if (bar.querySelectorAll(".t2-star").length !== 3) { bar.querySelectorAll(".t2-star").forEach(n => n.remove()); def.stars.forEach((n, k) => { const st = document.createElement("span"); st.className = "t2-star"; st.style.left = (n / max * 100) + "%"; st.innerHTML = '<svg><use href="#i-star"/></svg>'; st.dataset.k = k; bar.append(st); }); }
-    const got = def.stars.filter(n => lit >= n).length; bar.querySelectorAll(".t2-star").forEach((st, k) => { st.style.left = (def.stars[k] / max * 100) + "%"; st.classList.toggle("got", k < got); });
-    if (got > starsShown) { const st = bar.querySelectorAll(".t2-star")[got - 1]; sfx.star(got); J()?.popIn?.(st); J()?.burst?.(st, {count: 12, size: 9}); }
-    starsShown = got;
-    canvas.setAttribute("aria-label", `${$("town-name").textContent}. Day ${s.day} of ${def.days}. ${lit} of ${D.total} homes lit${s.claimed.length ? `, ${s.claimed.length} went to Zoomly` : ""}.`);
-    const sw = $("btn-swap"), stuck = s.hand.length && s.hand.every(k => !R.spots(s, k).length); $("swap-label").textContent = stuck ? "Free swap" : "Swap " + R.REROLL_COST;
-    sw.disabled = phase !== "pick" || !(stuck || s.wrenches >= R.REROLL_COST);
-    if ($("today")) strip();
-    const hb = $("btn-hint"), left = s.hints ?? R.HINTS; $("hint-n").textContent = left; hb.disabled = phase !== "pick" || left <= 0; hb.setAttribute("aria-label", `Hint, ${left} left this town`);
+    if (!s) return; const town = R.TOWNS[s.L.town - 1];
+    $("town-name").textContent = `${town.name} · Level ${s.L.n}`;
+    const lit = D.score; if (lit !== shown) { J()?.countUp?.($("lit"), shown, lit, 400); if (lit > shown) J()?.hop?.($("lit-pill")); shown = lit; } else $("lit").textContent = lit;
+    $("total").textContent = D.total; $("used").textContent = s.used; $("par").textContent = s.L.par; $("reach-wrap").hidden = !s.L.reach; $("reach").textContent = s.L.reach || 0;
+    const pp = $("par-pill"); pp.classList.toggle("over", s.used > s.L.par); pp.classList.toggle("at", s.used === s.L.par && !R.done(s));
+    $("bar-fill").style.width = (D.total ? lit / D.total * 100 : 0) + "%";
+    const hb = $("btn-hint"), left = s.hints ?? R.HINTS; $("hint-n").textContent = left; hb.disabled = phase !== "pick" || left <= 0; hb.setAttribute("aria-label", `Hint, ${left} left in this level`);
+    $("btn-undo").disabled = phase !== "pick" || !s.history.length; $("btn-restart").disabled = phase !== "pick" || !s.history.length;
+    canvas.setAttribute("aria-label", `${town.name}, level ${s.L.n}. ${lit} of ${D.total} homes lit. ${s.used} pieces used, par ${s.L.par}${s.L.reach ? `, signal reach ${s.L.reach}` : ""}.`);
   }
   // Mack or Pooch says something in the bubble (and hops). Kind "folk" gets a gold edge, "bad" a soft pink one.
   function say(text, who = "mack", kind = "") { const el = $("say"); el.textContent = text; el.className = "t2-say" + (kind ? " " + kind : ""); const pup = $("pup-" + who); pup.classList.remove("hop"); void pup.offsetWidth; pup.classList.add("hop"); }
   // A big word across the scene.
   function banner(text, sub = "") { const b = $("banner"); b.innerHTML = ""; b.append(text); if (sub) { const sm = document.createElement("small"); sm.textContent = sub; b.append(sm); } b.classList.remove("show"); void b.offsetWidth; b.classList.add("show"); }
-  const tipOnce = (key, text, who) => { if (save.tips[key]) return false; save.tips[key] = 1; say(text, who); return true; };
+  const tipOnce = (key, text, who) => { if (save.tips[key]) return false; save.tips[key] = 1; persist(); say(text, who); return true; };
+  const cap = t => t[0].toUpperCase() + t.slice(1);
 
   // ---------------------------------------------------------------- cards
   let phase = "busy", ghost = null, hint = null;
-  const ghostCells = () => ghost && ghost.at >= 0 ? R.cover(ghost.kind, ghost.rot, ghost.at) || [] : [];
-  const DESC = {two: "2 tiles", three: "3 in a row", corner: "Turns a corner", tee: "Splits three ways", ell: "Long bend", zig: "Steps sideways", tower: "Lights homes nearby", boost: "Far homes go fast"};
+  const ghostCells = () => ghost && ghost.at >= 0 ? R.cover(s, ghost.kind, ghost.rot, ghost.at) || [] : [];
+  const DESC = {two: "2 tiles", three: "3 in a row", four: "4 in a row", corner: "Turns a corner", tee: "Splits three ways", ell: "Long bend", zig: "Steps sideways", tower: "Lights 8 around", boost: "Boosts signal"};
   // A piece drawn on its card: raised grass blocks with poles and a glowing wire (or a tower or booster).
   function cardArt(cv, kind) {
     const k = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth || 100, h = cv.clientHeight || 60; cv.width = w * k; cv.height = h * k; const g = cv.getContext("2d"); g.scale(k, k);
-    const cells = R.shape(kind, 0), cw = Math.max(...cells.map(c => c[0])) + 1, ch = Math.max(...cells.map(c => c[1])) + 1, u = Math.min((w - 12) / (cw + ch * .35), (h - 14) / (ch * .62 + .5)), ox = (w - (cw + ch * .3) * u) / 2 + ch * .3 * u, oy = (h - ch * .62 * u) / 2 + 4;
-    const at = (c, r) => [ox + c * u - r * u * .3, oy + r * u * .62];
-    const one = R.PIECES[kind].tower || R.PIECES[kind].boost;
-    for (const [c, r] of cells.slice().sort((a, b) => a[1] - b[1])) { const [x, y] = at(c, r), pts = [[x, y], [x + u, y], [x + u - u * .3, y + u * .62], [x - u * .3, y + u * .62]];
-      g.fillStyle = "#6a4428"; g.beginPath(); pts.forEach(([a, b], n) => n ? g.lineTo(a, b + u * .14) : g.moveTo(a, b + u * .14)); g.closePath(); g.fill();
-      const gr = g.createLinearGradient(0, y, 0, y + u * .62); gr.addColorStop(0, "#8fd16b"); gr.addColorStop(1, "#64ad4a"); g.fillStyle = gr; g.beginPath(); pts.forEach(([a, b], n) => n ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); g.fill(); }
-    const tops = cells.map(([c, r]) => { const [x, y] = at(c + .5, r + .5); return [x, y, x, y - u * (one ? .9 : .55)]; });
+    const cells = R.shape(kind, 0), cw = Math.max(...cells.map(c => c[0])) + 1, ch = Math.max(...cells.map(c => c[1])) + 1, u = Math.min((w - 10) / cw, (h - 12) / (ch * .74 + .3)), ox = (w - cw * u) / 2, oy = (h - ch * .74 * u) / 2 + 3;
+    const at = (c, r) => [ox + c * u, oy + r * u * .74], one = R.PIECES[kind].tower || R.PIECES[kind].boost;
+    for (const [c, r] of cells.slice().sort((a, b) => a[1] - b[1])) { const [x, y] = at(c, r), ww = u - 2, hh = u * .74 - 2;
+      g.fillStyle = "#6a4428"; g.fillRect(x + 1, y + 1 + hh * .3, ww, hh); const gr = g.createLinearGradient(0, y, 0, y + hh); gr.addColorStop(0, "#8fd16b"); gr.addColorStop(1, "#64ad4a"); g.fillStyle = gr; g.beginPath(); g.roundRect(x + 1, y + 1, ww, hh, 3); g.fill(); }
+    const tops = cells.map(([c, r]) => { const [x, y] = at(c + .5, r + .4); return [x, y, x, y - u * (one ? .8 : .5)]; });
     g.lineCap = "round";
     if (!one) { g.shadowColor = "#22cbb6"; g.shadowBlur = 6; g.strokeStyle = "#1fb8a5"; g.lineWidth = 2.2; for (let a = 0; a < cells.length; a++) for (let b = a + 1; b < cells.length; b++) if (Math.abs(cells[a][0] - cells[b][0]) + Math.abs(cells[a][1] - cells[b][1]) === 1) { const p = tops[a], q = tops[b]; g.beginPath(); g.moveTo(p[2], p[3]); g.quadraticCurveTo((p[2] + q[2]) / 2, (p[3] + q[3]) / 2 + u * .08, q[2], q[3]); g.stroke(); } g.shadowBlur = 0; }
     for (const [x, y, tx, ty] of tops) { if (R.PIECES[kind].tower) { g.strokeStyle = "#7d8aa0"; g.lineWidth = 2; g.beginPath(); g.moveTo(x - u * .16, y); g.lineTo(tx, ty); g.lineTo(x + u * .16, y); g.stroke(); g.shadowColor = "#22cbb6"; g.shadowBlur = 10; g.fillStyle = "#c8fff6"; g.beginPath(); g.arc(tx, ty, 3, 0, TAU); g.fill(); g.shadowBlur = 0;
-        g.strokeStyle = "rgba(34,203,182,.7)"; g.lineWidth = 1.5; for (const rr of [.5, .8]) { g.beginPath(); g.ellipse(x, y, u * rr * 1.2, u * rr * .5, 0, 0, TAU); g.stroke(); } }
+        g.strokeStyle = "rgba(34,203,182,.75)"; g.setLineDash([3, 3]); g.strokeRect(x - u * .9, y - u * .55, u * 1.8, u * 1.05); g.setLineDash([]); }
       else if (R.PIECES[kind].boost) { g.fillStyle = "#2f8f7f"; g.fillRect(x - u * .2, y - u * .35, u * .4, u * .35); g.fillStyle = "#46c3ad"; g.fillRect(x - u * .2, y - u * .42, u * .4, u * .08); g.shadowColor = "#7affc8"; g.shadowBlur = 12; g.fillStyle = "#eafff7"; g.beginPath(); g.arc(x, y - u * .5, 3.5, 0, TAU); g.fill(); g.shadowBlur = 0; }
       else { g.strokeStyle = "#8b6340"; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x, y); g.lineTo(tx, ty); g.stroke(); g.strokeStyle = "#1fb8a5"; g.lineWidth = 2; g.beginPath(); g.moveTo(tx - u * .12, ty + 2); g.lineTo(tx + u * .12, ty + 2); g.stroke(); } }
   }
-  // Shows the hand as three cards (flying in when freshly dealt), or the Drive button once the day's picks are done.
-  function renderTray(dealt = false) {
-    const box = $("cards"), acts = $("actions"); box.innerHTML = ""; if (s) strip(dealt);
-    if (phase === "ready") { acts.hidden = true; const b = document.createElement("button"); b.className = "t2-drive"; b.id = "btn-drive"; b.innerHTML = '<img src="/images/dog-tan.webp" alt="">Drive!'; b.onclick = drive; box.append(b); J()?.popIn?.(b); return; }
-    if (phase !== "pick") { acts.hidden = true; const p = document.createElement("div"); p.className = "t2-wait"; p.innerHTML = phase === "drive" ? '<span><img src="/images/dog-dark.webp" alt=""> On the road…</span>' : ""; box.append(p); return; }
-    acts.hidden = false;
-    s.hand.forEach((kind, n) => { const b = document.createElement("button"), fits = R.spots(s, kind).length > 0; b.className = "t2-card" + (dealt ? " deal" : ""); b.style.animationDelay = (n * 90) + "ms"; b.setAttribute("aria-pressed", ghost?.card === n ? "true" : "false"); b.disabled = !fits;
+  // The hand: three card slots (an empty slot once the deck runs out) and the Next chip.
+  function renderTray(dealt = -1) {
+    const box = $("cards"); box.innerHTML = "";
+    s.hand.forEach((kind, n) => { const b = document.createElement("button"); b.className = "t2-card" + (dealt === n || dealt === 9 ? " deal" : "");
+      if (!kind) { b.disabled = true; b.classList.add("empty"); b.innerHTML = "<span><b>Empty</b><small>No cards left</small></span>"; b.setAttribute("aria-label", "Empty slot"); box.append(b); return; }
+      const fits = R.spots(s, kind).length > 0; b.style.animationDelay = (dealt === 9 ? n * 90 : 0) + "ms"; b.setAttribute("aria-pressed", ghost?.slot === n ? "true" : "false"); b.disabled = !fits || phase !== "pick";
       b.setAttribute("aria-label", `${R.PIECES[kind].name}: ${fits ? DESC[kind] : "no room"}`); b.innerHTML = `<canvas aria-hidden="true"></canvas><span><b>${R.PIECES[kind].name}</b><small>${fits ? DESC[kind] : "No room"}</small></span>`;
       b.onclick = () => pick(n); box.append(b); requestAnimationFrame(() => cardArt(b.querySelector("canvas"), kind)); });
-    if (dealt) note(880, {dur: .08, vol: .06});
+    // Next: the card that fills the slot you play, and how many are left. Tap it for the whole deck.
+    const nx = document.createElement("button"), up = R.next(s), more = Math.max(0, s.deck.length - s.ptr); nx.className = "t2-nextchip"; nx.id = "next-chip";
+    nx.innerHTML = up.length ? `<small>Next</small><canvas aria-hidden="true"></canvas><small>${more} left</small>` : `<small>Next</small><span class="none">Deck<br>empty</span>`;
+    nx.setAttribute("aria-label", up.length ? `Next card: ${R.PIECES[up[0]].name}. ${more} cards left in the deck. Tap to see them in order.` : "The deck is empty");
+    nx.onclick = deckSheet; box.append(nx); if (up.length) requestAnimationFrame(() => cardArt(nx.querySelector("canvas"), up[0]));
+    if (dealt >= 0) note(880, {dur: .08, vol: .06});
     buttons(); hud();
   }
-  // The strip above the cards: today's pieces (used, left, bought), the next hand, and the +1 piece button.
-  function strip(dealt = false) {
-    const total = R.picksToday(s), td = $("today"); td.innerHTML = Array.from({length: total}, (_, k) => `<i class="${k < s.pick ? "used" : k >= R.PICKS_PER_DAY ? "bonus" : ""}"></i>`).join("");
-    td.setAttribute("aria-label", `${Math.max(0, total - s.pick)} of ${total} pieces left today`);
-    const mm = $("minis"), key = (s.next || []).join(","); if (mm.dataset.key !== key || dealt) { mm.dataset.key = key; mm.innerHTML = "";
-      if (s.next && s.next.length) for (const kind of s.next) { const cv = document.createElement("canvas"); cv.title = R.PIECES[kind].name; if (dealt) cv.className = "new"; mm.append(cv); requestAnimationFrame(() => cardArt(cv, kind)); }
-      else mm.textContent = s.done ? "" : s.day >= R.seasonDef(s.season).days ? "Last piece of the town" : "New cards tomorrow"; mm.setAttribute("aria-label", s.next?.length ? "Next cards: " + s.next.map(k => R.PIECES[k].name).join(", ") : mm.textContent); }
-    const ex = $("btn-extra"), can = (phase === "pick" || phase === "ready") && !s.done && s.wrenches >= R.EXTRA_COST && !R.full(s); ex.disabled = !can; ex.classList.toggle("can", can && phase === "ready"); $("extra-cost").textContent = R.EXTRA_COST;
-    ex.setAttribute("aria-label", `Buy one more piece today for ${R.EXTRA_COST} wrenches`);
-  }
-  // Spends wrenches on one more piece today (from the Drive button too, which reopens the cards).
-  function buyExtra() {
-    if (!(phase === "pick" || phase === "ready") || !R.buyExtra(s)) { sfx.nope(); J()?.shake?.($("btn-extra")); say(`An extra piece costs ${R.EXTRA_COST} wrenches. Light whole streets and townsfolk to earn them.`, "mack"); return; }
-    J()?.press?.($("btn-extra")); J()?.play?.("shine"); J()?.burst?.($("btn-extra"), {count: 10, size: 8}); hud();
-    if (phase === "ready") { phase = "pick"; R.deal(s); } persist(); renderTray(true); say("One more piece today. Make it count!", "pooch");
+  // The deck in order, for planning ahead.
+  function deckSheet() {
+    const rest = s.deck.slice(s.ptr);
+    sheet(`<h2 id="panel-title">Up next</h2><p>${rest.length ? "Cards come in this order. Each one fills the slot you just played." : "The deck is empty. Only the cards in your hand are left."}</p>
+      <div class="t2-deck">${rest.map((k, n) => `<div><i>${n + 1}</i><canvas data-k="${k}"></canvas><b>${R.PIECES[k].name}</b></div>`).join("")}</div><div class="t2-row"><button class="t2-btn go" id="d-ok" style="grid-column:1/-1">Back to the town</button></div>`);
+    $("panel").querySelectorAll("canvas[data-k]").forEach(cv => requestAnimationFrame(() => cardArt(cv, cv.dataset.k))); $("d-ok").onclick = close;
   }
   function buttons() { const one = ghost && R.shape(ghost.kind).length === 1; $("btn-rotate").disabled = !ghost || one; $("btn-place").disabled = !ghost || !ghost.valid; }
-  // Picks a card. The piece waits in hand until the player taps or drags it onto the town (the game never chooses the
-  // spot). Switching cards keeps the piece where the last one was, so shapes are easy to compare in one place.
+  // Picks a card. The piece waits in hand until the player taps or drags it onto the town; switching cards keeps the
+  // piece where the last one was, so shapes are easy to compare in one place.
   function pick(n) {
     if (phase !== "pick") return; const kind = s.hand[n]; if (!kind || !R.spots(s, kind).length) return;
-    const at = ghost && ghost.at >= 0 ? ghost.at : -1; ghost = {card: n, kind, rot: 0, at: -1, valid: false, lights: []}; if (at >= 0) moveGhost(at, true); else buttons();
-    J()?.play?.("tap"); sfx.turn();
-    document.querySelectorAll(".t2-card").forEach((b, k) => b.setAttribute("aria-pressed", k === n ? "true" : "false"));
+    const at = ghost && ghost.at >= 0 ? ghost.at : -1; ghost = {slot: n, kind, rot: hint && hint.kind === kind ? hint.rot : 0, at: -1, valid: false, lights: []}; if (at >= 0) moveGhost(at, true); else buttons();
+    J()?.play?.("tap"); sfx.turn(); document.querySelectorAll(".t2-card").forEach((b, k) => b.setAttribute("aria-pressed", k === n ? "true" : "false"));
     if (ghost.at < 0 && !tipOnce("drag", "Now tap the town where it should go. Drag to slide it, tap it to turn it, then press Place.", "pooch")) say(R.PIECES[kind].name + ": tap the town to put it down.", "pooch");
     if (R.PIECES[kind].tower) tipOnce("tower", "A tower lights the homes in the eight tiles around it. No front door needed!", "mack");
-    if (R.PIECES[kind].boost) tipOnce("boost", "A booster makes lines fast again, as if the Depot were right there.", "pooch");
+    if (R.PIECES[kind].boost) tipOnce("boost", "A booster starts the signal fresh, as if the Depot were right there.", "pooch");
   }
   function check() { if (ghost.at < 0) { ghost.valid = false; ghost.lights = []; buttons(); return; } ghost.valid = R.canPlace(s, ghost.kind, ghost.rot, ghost.at); ghost.lights = ghost.valid ? R.wouldLight(s, ghost.kind, ghost.rot, ghost.at) : []; buttons(); }
-  // Moves the ghost so its middle sits on a tile, nudged to stay on the board.
+  // Moves the ghost so its middle sits on a tile (or its top-left, asIs), nudged to stay on the board.
   function moveGhost(tile, asIs = false) {
-    if (!ghost || tile < 0) return; if (asIs) { const sh = R.shape(ghost.kind, ghost.rot), cw = Math.max(...sh.map(c => c[0])), ch = Math.max(...sh.map(c => c[1])); ghost.at = R.idx(clamp(R.col(tile), 0, COLS - 1 - cw), clamp(R.row(tile), 0, ROWS - 1 - ch)); check(); return; }
-    const cells = R.shape(ghost.kind, ghost.rot), mid = cells[Math.floor(cells.length / 2)], cw = Math.max(...cells.map(c => c[0])), ch = Math.max(...cells.map(c => c[1]));
-    const c = clamp(R.col(tile) - mid[0], 0, COLS - 1 - cw), r = clamp(R.row(tile) - mid[1], 0, ROWS - 1 - ch), at = R.idx(c, r);
+    if (!ghost || tile < 0) return; const cells = R.shape(ghost.kind, ghost.rot), mid = asIs ? [0, 0] : cells[Math.floor(cells.length / 2)], cw = Math.max(...cells.map(c => c[0])), ch = Math.max(...cells.map(c => c[1]));
+    const at = R.idx(clamp(R.col(tile) - mid[0], 0, COLS - 1 - cw), clamp(R.row(tile) - mid[1], 0, ROWS - 1 - ch));
     if (at !== ghost.at) { const first = ghost.at < 0; ghost.at = at; check(); if (first) { sfx.thunk(0); cam.kick = .4; } else sfx.tick(); }
   }
   function rotate() { if (!ghost || R.shape(ghost.kind).length === 1) return; ghost.rot = (ghost.rot + 1) % 4; if (ghost.at < 0) { sfx.turn(); return; } const cells = R.shape(ghost.kind, ghost.rot), cw = Math.max(...cells.map(c => c[0])), ch = Math.max(...cells.map(c => c[1]));
     ghost.at = R.idx(clamp(R.col(ghost.at), 0, COLS - 1 - cw), clamp(R.row(ghost.at), 0, ROWS - 1 - ch)); check(); sfx.turn(); J()?.press?.($("btn-rotate")); }
 
   // ---------------------------------------------------------------- hints and the first-round guide
-  // A hint: picks the card the planner likes, lights its spot in gold, and Mack says why. Three per town.
+  // A hint: the next move of an answer in par from here (the stored answer while the player follows it, else the
+  // solver). If no answer is left from here, it says so and points at Undo. Three per level.
   function showHint() {
-    if (phase !== "pick") return; const left = s.hints ?? R.HINTS; if (left <= 0) { sfx.nope(); say("No hints left in this town. You've got this!", "mack"); return; }
-    const m = R.bestMove(s); if (!m) { say("Nothing fits these cards. Try a swap!", "mack"); return; }
-    s.hints = left - 1; pick(m.card); ghost.rot = m.rot; ghost.at = -1; check(); hint = {kind: m.kind, rot: m.rot, at: m.at, until: now() + 9};
-    const what = [m.lit ? `lights ${m.lit} home${m.lit > 1 ? "s" : ""}` : "", m.streets ? "finishes a whole street" : "", m.folks.length ? `reaches ${R.FOLKS[m.folks[0]].name}` : ""].filter(Boolean);
-    say(`Try the ${R.PIECES[m.kind].name} on the gold tiles: it ${what.length ? what.join(" and ") : "gets your lines closer to more homes"}. Tap there, then Place.`, "mack");
-    J()?.play?.("shine"); J()?.glow?.($("btn-hint"), {small: true}); persist(); hud();
+    if (phase !== "pick") return; const left = s.hints ?? R.HINTS; if (left <= 0) { sfx.nope(); say("No hints left in this level. You've got this!", "mack"); return; }
+    const onTrack = s.history.every((h, k) => s.L.sol[k] && h.slot === s.L.sol[k][0] && h.rot === s.L.sol[k][1] && h.at === s.L.sol[k][2]);
+    let move = onTrack && s.L.sol[s.history.length]; if (!move) { const found = R.solve(s, 40); move = found && found[0]; R.use(s); }
+    if (!move) { sfx.nope(); J()?.shake?.($("btn-undo")); say("From here, these cards can't reach every home. Undo a piece or two and try another way.", "mack", "bad"); return; }
+    const [slot, rot, at] = move; s.hints = left - 1; hint = {kind: s.hand[slot], rot, at, until: now() + 9}; ghost = null; pick(slot); ghost.rot = rot; ghost.at = -1; check();
+    const lights = R.wouldLight(s, hint.kind, rot, at).length;
+    say(`Try the ${R.PIECES[hint.kind].name} on the gold tiles${lights ? `: it lights ${lights} home${lights > 1 ? "s" : ""}` : ". It sets up the next piece"}. Tap there, then Place.`, "mack");
+    J()?.play?.("shine"); J()?.glow?.($("btn-hint"), {small: true}); hud();
   }
-  // Puts the invisible guide target over a tile (or a block of tiles), so the shared guide can ring it on the town.
+  // Puts the invisible guide target over tiles, so the shared guide can ring them on the town.
   function target(tiles) {
     const el = $("t2-target"), st = $("stage").getBoundingClientRect(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     for (const i of [].concat(tiles)) { const c = R.col(i), r = R.row(i); for (const [X, Z] of [[X0(c), r], [X0(c) + 1, r], [X0(c), r + 1], [X0(c) + 1, r + 1]]) { const [x, y] = P(X, Z), p = toClient(x, y); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); } }
     Object.assign(el.style, {left: x0 - st.left + "px", top: y0 - st.top + "px", width: x1 - x0 + "px", height: y1 - y0 + "px"}); return el;
   }
-  // The first-round guide (shared NTCoach, shown once): the goal, front doors, pick, tap the town, place.
+  // The first-level guide (shared NTCoach, shown once): the goal, front doors, pick, tap the town, Place.
   function guide() {
-    if (!window.NTCoach?.owns("tycoon2") || s.season !== 1 || s.day !== 1 || s.pick) return;
-    const m = R.bestMove(s); if (!m) return; save.tips.drag = 1;
-    const lit = R.cover(m.kind, m.rot, m.at).map(i => s.tiles.findIndex((k, h) => R.HOMES.has(k) && R.door(h) === i)).find(h => h >= 0);
-    const door = lit !== undefined ? R.door(lit) : m.at, cells = R.cover(m.kind, m.rot, m.at);
+    if (!window.NTCoach?.owns("tycoon2") || s.L.id !== "1-1" || s.history.length) return;
+    const [slot, rot, at] = s.L.sol[0], kind = s.hand[slot], cells = R.cover(s, kind, rot, at); save.tips.drag = 1;
+    const home = s.tiles.findIndex((k, h) => R.HOMES.has(k) && cells.includes(R.door(h))), door = home >= 0 ? R.door(home) : at;
     window.NTCoach.run("tycoon2", [
-      {at: "#lit-pill", text: "Your goal: light up the town. Every home you light counts, and enough of them earn three stars.", pup: "pooch"},
-      {at: () => target(lit !== undefined ? [lit, door] : door), text: "A home lights up when your line runs past its front door, the side with the welcome mat.", pup: "mack", pad: 4},
-      {at: () => document.querySelectorAll(".t2-card")[m.card], text: "Pick this card.", until: "tap", pup: "pooch"},
+      {at: "#lit-pill", text: "Your goal: light every home in town. Then the whole street glows.", pup: "pooch"},
+      {at: () => target(home >= 0 ? [home, door] : door), text: "A home lights up when a line runs past its front door, the side with the welcome mat.", pup: "mack", pad: 4},
+      {at: () => document.querySelectorAll(".t2-card")[slot], text: "Pick this card.", until: "tap", pup: "pooch"},
       {at: () => target(cells), text: "Now tap the town right here to put it down.", pad: 4, pup: "mack",
-        until: next => { if (ghost) ghost.rot = m.rot; hint = {kind: m.kind, rot: m.rot, at: m.at, until: now() + 600}; const id = setInterval(() => { if (ghost && ghost.valid && ghost.at === m.at) { clearInterval(id); next(); } }, 120); return () => clearInterval(id); }},
+        until: next => { if (ghost) ghost.rot = rot; hint = {kind, rot, at, until: now() + 600}; const id = setInterval(() => { if (ghost && ghost.valid && ghost.at === at) { clearInterval(id); next(); } }, 120); return () => clearInterval(id); }},
       {at: "#btn-place", text: "Pieces must touch the Depot or your other lines. Press Place!", until: "tap", pup: "pooch"}
     ]);
   }
-  // The second half, after the first piece lands: pieces per day, the next hand, hints and wrenches.
+  // The second half, after the first piece lands: par, the Next chip, Undo and hints.
   function guideMore(tries = 0) {
-    if (!window.NTCoach?.owns("tycoon2more") || s.season !== 1) return;
-    // Waits for the first half to finish its closing cheer (or gives up if it never ran).
+    if (!window.NTCoach?.owns("tycoon2more") || s.L.town !== 1) return;
     if (window.NTCoach.owns("tycoon2")) { if (tries < 20) setTimeout(() => guideMore(tries + 1), 500); return; }
     window.NTCoach.run("tycoon2more", [
-      {at: "#today", text: "You get two pieces a day, never enough for every home. The dots show what's left, and Next shows the cards coming.", pup: "pooch"},
-      {at: "#btn-hint", text: "Stuck? The bulb shows a good move. You get three in each town.", pup: "mack"},
-      {at: ".t2-wr", text: "Light a whole street, or a home with a gold star, to earn wrenches. They swap cards or buy one more piece.", pup: "pooch"}
+      {at: "#par-pill", text: "Par is the fewest pieces this town can be lit with. Match it for three stars.", pup: "pooch"},
+      {at: "#next-chip", text: "This is the next card in the deck. It fills the slot you play. Tap it to see the whole deck in order.", pup: "mack"},
+      {at: "#btn-undo", text: "Undo is free, as often as you like. Try ideas!", pup: "pooch"},
+      {at: "#btn-hint", text: "Stuck? The bulb shows a good next move. Three per level.", pup: "mack"}
     ], {delay: 900});
   }
 
-  // ---------------------------------------------------------------- placing
+  // ---------------------------------------------------------------- placing and undo
+  const LIT_LINES = ["Look at them glow!", "Lights on!", "Hello, neighbours!", "The street is waking up!"], NONE_LINES = ["No homes yet. Lines light homes they pass at the front door.", "That one sets things up. Front doors are where the welcome mats are."];
+  const pickLine = a => a[Math.floor(Math.random() * a.length)];
   async function placeNow() {
     if (phase !== "pick" || !ghost) return;
-    if (!ghost.valid) { sfx.nope(); J()?.shake?.($("btn-place")); say(R.cover(ghost.kind, ghost.rot, ghost.at)?.some(i => !R.GROUNDS.has(s.tiles[i]) || D.net.has(i) || D.rnet.has(i)) ? "Pieces go on open ground, streets and bridges." : "It needs to touch your lines. Start from the Depot!", "pooch"); return; }
-    const {kind, rot, at} = ghost; ghost = null; hint = null; phase = "busy"; const lightsBefore = D.score; const res = R.place(s, kind, rot, at); persist();
-    $("cards").classList.add("busy"); buttons(); await celebrate(res, lightsBefore); $("cards").classList.remove("busy");
-    // Nothing left to do today (every home decided, or the town is full): straight to the drive.
-    if (!res.endOfDay && (R.allDecided(s) || R.full(s))) { s.pick = R.picksToday(s); res.endOfDay = true; persist(); say(R.allDecided(s) ? "Every home is taken care of. Let's drive!" : "The town is full. Let's drive!", "pooch"); await wait(400); }
-    if (res.endOfDay) { phase = "ready"; renderTray(); if (!tipOnce("drive", `That's today's pieces. Hop in and drive, or spend ${R.EXTRA_COST} wrenches on one more piece.`, "pooch")) say(pickLine(DRIVE_LINES), "pooch"); }
-    else { phase = "pick"; R.deal(s); persist(); renderTray(true); guideMore(); if (R.full(s)) { s.pick = R.picksToday(s); phase = "ready"; persist(); renderTray(); say("The town is full. Let's drive!", "pooch"); } }
+    if (!ghost.valid) { sfx.nope(); J()?.shake?.($("btn-place")); say(R.cover(s, ghost.kind, ghost.rot, ghost.at)?.some(i => !R.GROUNDS.has(s.tiles[i]) || D.net.has(i)) ? "Pieces go on open ground: grass, streets and bridges." : "It needs to touch your lines. Start from the Depot!", "pooch"); return; }
+    const {slot, rot, at} = ghost; ghost = null; hint = null; phase = "busy"; const before = D.score, res = R.place(s, slot, rot, at); persist();
+    $("cards").classList.add("busy"); buttons(); await celebrate(res, before); $("cards").classList.remove("busy");
+    if (res.done) return finale();
+    phase = "pick"; renderTray(slot); guideMore();
+    if (res.stuck) { say(s.hand.every(k => !k) ? "Out of cards, and some homes are still dark. Undo and try another way!" : "No room for these cards. Undo a piece and try another way.", "mack", "bad"); J()?.glow?.($("btn-undo"), {small: true}); }
+    else if (s.used === s.L.par && !res.done) say("That's par used up. You can still light the town, for one or two stars.", "mack");
   }
-  const LIT_LINES = ["Look at them glow!", "Lights on!", "The street is waking up!", "Hello, neighbours!"], NONE_LINES = ["No homes yet. Run lines past front doors, the side that faces you.", "Getting closer! Front doors are where the welcome mats are."], DRIVE_LINES = ["Truck's warm. Let's go!", "Road trip time!", "Seat belts on, Mack!"];
-  const cap = t => t[0].toUpperCase() + t.slice(1);
-  const pickLine = a => a[Math.floor(Math.random() * a.length)];
   // The juice for one placement: poles spring up one by one, then each new home pops, chimes higher and floats a +1.
   async function celebrate(res, before) {
     const t = now(), order = res.cells.slice().sort((a, b) => Math.min(...R.around(a).map(j => D.all.has(j) ? 0 : 9)) - Math.min(...R.around(b).map(j => D.all.has(j) ? 0 : 9)));
     order.forEach((i, n) => { anim.poles.set(i, t + n * .09); setTimeout(() => { sfx.thunk(n); for (let k = 0; k < 5 && !reduced(); k++) spawn({kind: "puff", X: TX(R.col(i)) + (Math.random() - .5) * .3, Z: R.row(i) + POLE_Z + .05, Y: .02, vX: (Math.random() - .5) * .6, vY: .25, ttl: .6, size: .06, col: [235, 220, 190]}); }, n * 90); });
     refresh(); shown = before; $("lit").textContent = before; cam.kick = 1;
-    await wait(order.length * 90 + 220);
+    await wait(order.length * 90 + 200);
     const lit = res.lit.slice().sort((a, b) => Math.min(...res.cells.map(c => R.dist(c, a))) - Math.min(...res.cells.map(c => R.dist(c, b))));
-    for (let n = 0; n < lit.length; n++) { const h = lit[n]; anim.homes.set(h, now()); burstAt(h, TEAL, 10); floatText(h, "+1", [255, 245, 200]); sfx.chime(n); shown = before + n; J()?.countUp?.($("lit"), before + n, before + n + 1, 200); J()?.hop?.($("lit-pill")); await wait(150); }
+    for (let n = 0; n < lit.length; n++) { const h = lit[n]; anim.homes.set(h, now()); burstAt(h, TEAL, 10); floatText(h, "+1", [255, 245, 200]); sfx.chime(n); J()?.countUp?.($("lit"), before + n, before + n + 1, 200); J()?.hop?.($("lit-pill")); await wait(140); }
     shown = D.score; hud();
-    if (lit.length >= 5) { J()?.praise?.("Amazing!", toClient(W / 2, H * .35)); J()?.play?.("win"); } else if (lit.length >= 3) { J()?.praise?.(lit.length === 3 ? "Nice!" : "Great!", toClient(W / 2, H * .35)); }
-    if (res.folks.length) { for (const f of res.folks) { const h = lit.find(i => s.folks[i] === f); sfx.fanfare(); for (let k = 0; k < 24 && !reduced(); k++) spawn({kind: "confetti", X: TX(R.col(h)), Z: R.row(h) + .5, Y: 1, vX: (Math.random() - .5) * 2, vZ: (Math.random() - .5), vY: 1.5 + Math.random() * 2, g: -3.5, ttl: 1.6, size: Math.random(), col: [[255, 201, 74], [34, 203, 182], [246, 184, 203], [124, 107, 196]][k % 4]});
-        burstAt(h, GOLD, 14, 1.4); floatText(h, `+${R.FOLK_WRENCHES} wrenches`, [255, 220, 120], 1.5); const [fx, fy] = P(TX(R.col(h)), R.row(h) + .5, .8); J()?.fly?.(toClient(fx, fy), $("wr").parentElement, {kind: "star", count: 2}); say(R.FOLKS[f].line, "pooch", "folk"); await wait(900); } }
+    if (lit.length >= 4) { J()?.praise?.("Amazing!", toClient(W / 2, H * .35)); } else if (lit.length === 3) J()?.praise?.("Nice!", toClient(W / 2, H * .35));
+    if (res.folk) { const h = s.L.folk; sfx.fanfare(); for (let k = 0; k < 24 && !reduced(); k++) spawn({kind: "confetti", X: TX(R.col(h)), Z: R.row(h) + .5, Y: 1, vX: (Math.random() - .5) * 2, vZ: (Math.random() - .5), vY: 1.5 + Math.random() * 2, g: -3.5, ttl: 1.6, size: Math.random(), col: [[255, 201, 74], [34, 203, 182], [246, 184, 203], [124, 107, 196]][k % 4]});
+      burstAt(h, GOLD, 14, 1.4); say(R.FOLKS[res.folk].line, "pooch", "folk"); await wait(700); }
     else if (lit.length) say(pickLine(LIT_LINES), lit.length > 2 ? "pooch" : "mack");
-    else if (!res.streets.length) say(NONE_LINES[Math.min(1, (save.tips.none = (save.tips.none || 0) + 1) - 1)], "mack");
-    for (const g of res.streets) { sfx.street(); g.forEach((h, k) => setTimeout(() => { burstAt(h, GOLD, 6); anim.hop.set(h, now()); }, k * 80)); say(`Whole street lit! +${R.STREET_WRENCHES} wrenches`, "mack", "folk");
-      const mid = g[Math.floor(g.length / 2)], [x, y] = P(TX(R.col(mid)), R.row(mid) + .5, .6); J()?.fly?.(toClient(x, y), $("wr").parentElement, {kind: "star", count: 2}); await wait(700); }
+    else if (!res.done) say(NONE_LINES[Math.min(1, (save.tips.none = (save.tips.none || 0) + 1) - 1)], "mack");
+    if (res.lost.length) say("Careful: that pulled the signal too far. Some homes went dim.", "mack", "bad");
     refresh();
   }
-
-  // ---------------------------------------------------------------- the drive, night and morning
-  // A path along the player's own lines from one tile to another (breadth first), as tile indexes.
-  function route(from, to) { const own = D.all, prev = new Map([[from, -1]]), q = [from]; while (q.length) { const i = q.shift(); if (i === to) break; for (const j of R.around(i)) if (own.has(j) && !prev.has(j)) { prev.set(j, i); q.push(j); } } if (!prev.has(to)) return [from]; const out = []; for (let i = to; i >= 0; i = prev.get(i)) out.unshift(i); return out; }
-  async function drive() {
-    if (phase !== "ready") return; phase = "drive"; renderTray(); J()?.play?.("whoosh");
-    const today = s.log.filter(e => e.day === s.day).flatMap(e => R.cover(e.kind, e.rot, e.at)), lights = new Set(s.log.filter(e => e.day === s.day).length ? s.owned : []);
-    let stops = today.slice(), at = s.depot, tiles = [s.depot]; while (stops.length) { stops.sort((a, b) => R.dist(at, a) - R.dist(at, b)); const nx = stops.shift(), seg = route(at, nx); tiles.push(...seg.slice(1)); at = nx; stops = stops.filter(i => !tiles.includes(i)); if (tiles.length > 40) break; }
-    const rand = R.rng(s.seed + s.day * 17); pickup = today.length ? today[Math.floor(rand() * today.length)] : -1;
-    const pts = tiles.map(i => [TX(R.col(i)), R.row(i) + .62]); pts.unshift([TX(R.col(s.depot)) + 1.05, R.row(s.depot) + .62]);
-    truck.on = true; truck.X = pts[0][0]; truck.Z = pts[0][1]; truck.dir = -1;
-    const segs = []; let total = 0; for (let k = 1; k < pts.length; k++) { const d = Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); segs.push(d); total += d; }
-    const ms = clamp(total / 2.6 * 1000, 1800, 8000), tod0 = tod; let lastTile = -1, putt = 0, waved = new Set();
-    if (!reduced()) cam.ts = 1.28;
-    await tween(ms, p => { let d = p * total, k = 0; while (k < segs.length - 1 && d > segs[k]) { d -= segs[k]; k++; } const a = pts[k], b = pts[k + 1] || a, u = segs[k] ? clamp(d / segs[k]) : 1;
-      const nx = lerp(a[0], b[0], u), nz = lerp(a[1], b[1], u); if (Math.abs(b[0] - a[0]) > .01) truck.dir = b[0] > a[0] ? 1 : -1; truck.X = nx; truck.Z = nz; tod = lerp(tod0, .86, p);
-      const [sx, sy] = P(nx, nz, .3); cam.tx = sx; cam.ty = sy - L.U * .2;
-      if (performance.now() - putt > 170) { putt = performance.now(); sfx.putt(); if (!reduced()) spawn({kind: "puff", X: nx - truck.dir * .3, Z: nz, Y: .05, vX: -truck.dir * .3, vY: .2, ttl: .6, size: .05, col: [230, 225, 210]}); }
-      const tile = tiles[Math.min(tiles.length - 1, k + (u > .5 ? 1 : 0))]; if (tile !== lastTile) { lastTile = tile;
-        s.tiles.forEach((kk, h) => { if (R.HOMES.has(kk) && R.door(h) === tile && lights.has(h) && !waved.has(h)) { waved.add(h); anim.hop.set(h, now()); spawn({kind: "heart", X: TX(R.col(h)), Z: R.row(h) + .5, Y: .9, vY: .6, ttl: 1.2}); note(SCALE[(waved.size + 3) % SCALE.length], {dur: .25, vol: .08}); } });
-        if (tile === pickup) { pickup = -1; s.wrenches++; burstAt(tile, GOLD, 14); spawn({kind: "wrench", X: TX(R.col(tile)), Z: R.row(tile) + .5, Y: .5, vY: 1.6, ttl: .9}); floatText(tile, "+1 wrench", [255, 220, 120], 1); sfx.street(); const [x, y] = P(TX(R.col(tile)), R.row(tile) + .5, .5); J()?.fly?.(toClient(x, y), $("wr").parentElement, {kind: "star", count: 1}); hud(); } } }, t => t);
-    pickup = -1; cam.ts = 1; cam.tx = W / 2; cam.ty = H / 2;
-    await tween(1000, p => { tod = lerp(.86, 1, p); });
-    truck.on = false; sfx.night();
-    s.owned.forEach((h, n) => setTimeout(() => { if (!reduced()) spawn({kind: "spark", X: TX(R.col(h)), Z: R.row(h) + .5, Y: .55, vY: .4, ttl: .8, size: .07, col: [255, 230, 150]}); }, n * 40));
-    banner("Night falls", `${D.score} homes shining`);
-    await wait(1300);
-    // Zoomly's turn.
-    const res = R.endDay(s); persist();
-    if (res.rival.cells.length) { const t0 = now(); res.rival.cells.forEach((i, n) => { anim.rpoles.set(i, t0 + n * .35); setTimeout(() => { sfx.rival(); burstAt(i, PURPLE, 6, .7); }, n * 350); });
-      refresh(); await wait(res.rival.cells.length * 350 + 300);
-      for (const h of res.rival.claimed) { anim.claims.set(h, now()); burstAt(h, PURPLE, 10); floatText(h, "Zoomly!", [215, 190, 255]); sfx.rival(); await wait(260); }
-      if (res.rival.claimed.length) { const names = res.rival.claimed.filter(h => s.folks[h]).map(h => R.FOLKS[s.folks[h]].name); say(names.length ? `Oh no, Zoomly reached ${names[0]} first!` : `Zoomly reached ${res.rival.claimed.length} home${res.rival.claimed.length > 1 ? "s" : ""} first. Let's be quicker!`, "mack", "bad"); }
-      else say("Zoomly is creeping closer. Get to the homes first!", "mack", "bad");
-      refresh(); await wait(1200);
-    }
-    if (res.done) return finish();
-    // Morning.
-    sfx.morning(); await tween(1200, p => { tod = lerp(1, 1.3, p); }); tod = 0;
-    refresh(); const def = R.seasonDef(s.season);
-    if (res.wave) { banner("Speed Wave!", "Movie night! Far homes go slow."); J()?.play?.("slam"); await wait(500); const slow = D.slow.size; say(slow ? `Everyone's streaming! ${slow} home${slow > 1 ? "s are" : " is"} too far down the line and went slow. A booster fixes that.` : `Everyone's streaming, and your lines keep up. No slow homes! Keep new lines within ${R.SLOW_DIST} poles of the Depot or a booster.`, "pooch", slow ? "bad" : "folk"); D.slow.forEach(h => { burstAt(h, [255, 180, 60], 6); floatText(h, "Slow!", [255, 210, 140]); }); }
-    else if (def.rival && s.day === 2) { banner("Zoomly is here!", "They grow every night"); sfx.rival(); say("Zoomly's van just rolled in. Tonight they start running lines. Homes they reach first are theirs!", "mack", "bad"); }
-    else { banner("Day " + s.day, s.day === def.days ? "Last day!" : `${def.days - s.day + 1} days to go`); if (def.waves.includes(s.day + 1)) say("Mack heard a Speed Wave is coming tomorrow. Boosters are in the deck!", "mack"); else say(s.day === def.days ? "Last day. Make it count!" : "Good morning! Fresh pieces.", "pooch"); }
-    phase = "pick"; R.deal(s); persist(); renderTray(true);
+  function undoNow() {
+    if (phase !== "pick" || !s.history.length) return; const r = R.undo(s); ghost = null; hint = null;
+    for (const i of r.cells) { anim.poles.delete(i); burstAt(i, [235, 220, 190], 4, .5); }
+    D.owned.forEach(h => { if (!R.lit(s).has(h)) anim.homes.delete(h); }); refresh(); shown = D.score; J()?.play?.("flip"); J()?.press?.($("btn-undo")); persist(); renderTray(9); say("Taken back. Try another way!", "pooch");
   }
+  function restart() { if (phase !== "pick" || !s.history.length) return; J()?.play?.("whoosh"); startLevel(s.L.id, true); say("Fresh start. Same cards, same order.", "pooch"); }
 
-  // ---------------------------------------------------------------- season end and towns
+  // ---------------------------------------------------------------- the finale and results
+  // Every home is lit: dusk falls, the signal runs out from the Depot along the lines and each home switches on.
+  async function finale() {
+    phase = "win"; renderTray(); ghost = null; J()?.play?.("whoosh");
+    await tween(1400, p => { tod = lerp(0, 1, p); });
+    const d = R.lineDistance(s), order = [...R.lit(s)].sort((a, b) => (d.get(R.door(a)) ?? 0) - (d.get(R.door(b)) ?? 0));
+    sfx.night(); for (let n = 0; n < order.length; n++) { const h = order[n]; anim.hop.set(h, now()); burstAt(h, [255, 230, 150], 8); spawn({kind: "heart", X: TX(R.col(h)), Z: R.row(h) + .5, Y: .9, vY: .6, ttl: 1.2}); note(SCALE[(n + 2) % SCALE.length], {dur: .3, vol: .1}); await wait(110); }
+    banner("Town lit!", s.used <= s.L.par ? "In par!" : `${s.used} pieces · par ${s.L.par}`); J()?.play?.("win");
+    await wait(1500); results();
+  }
   function starRow(n, cls) { return `<div class="${cls}">${[0, 1, 2].map(k => `<span class="${k < n ? "got" : ""}" style="animation-delay:${.25 + k * .35}s"><svg width="100%" height="100%"><use href="#i-star"/></svg></span>`).join("")}</div>`; }
-  function finish() {
-    phase = "results"; renderTray(); const n = R.stars(s), def = R.seasonDef(s.season), key = s.season || "endless", prev = save.best[key] || 0;
-    save.best[key] = Math.max(prev, n); if (s.season && n >= 1) save.unlocked = Math.max(save.unlocked, s.season + 1); if (!s.season) save.endless = (save.endless || 1) + 1; persist();
-    track("level_complete", {level: s.season || 100, moves: D.score, kind: s.season ? "town" : "endless"});
-    const met = Object.entries(s.folks).filter(([h]) => D.owned.has(+h)).map(([, f]) => R.FOLKS[f].name);
-    const next = s.season && s.season < R.SEASONS.length ? R.SEASONS[s.season] : null, title = n === 3 ? `${def.name} is glowing!` : n ? `${def.name} lit up!` : `${def.name} needs you`;
-    sheet(`<div class="t2-cheer" aria-hidden="true"><img src="/images/companions/mack-cheer.webp" alt=""><img src="/images/companions/pooch-cheer.webp" alt=""></div><h2 id="panel-title">${s.season ? title : "Endless town done!"}</h2>${starRow(n, "t2-bigstars")}<p>${n === 3 ? "Every star! Mack and Pooch are doing zoomies." : n ? `${def.stars[Math.min(2, n)] - D.score > 0 ? `${def.stars[n] - D.score} more home${def.stars[n] - D.score > 1 ? "s" : ""} for the next star.` : ""}` : `Light ${def.stars[0]} homes for a star.`}</p>
-      <div class="t2-result"><div><b>${D.score}</b>homes lit</div>${def.rival ? `<div><b>${s.claimed.length}</b>to Zoomly</div>` : ""}<div><b>${s.wrenches}</b>wrenches</div></div>${met.length ? `<p>You helped ${met.join(" and ")}!</p>` : ""}
-      <div class="t2-row"><button class="t2-btn" id="r-again">Play again</button><button class="t2-btn go" id="r-next">${next && n >= 1 ? "Next town" : !s.season || save.unlocked > R.SEASONS.length ? "New town" : "Towns"}</button></div>`);
-    $("r-again").onclick = () => { close(); startSeason(s.season); };
-    $("r-next").onclick = () => { close(); if (next && n >= 1) startSeason(next.id); else if (!s.season || save.unlocked > R.SEASONS.length) startSeason(0); else towns(); };
-    setTimeout(() => { for (let k = 0; k < n; k++) setTimeout(() => sfx.star(k), 250 + k * 350); if (n) { J()?.burst?.({x: innerWidth / 2, y: innerHeight * .35}, {big: true, count: 18, size: 12}); } }, 60);
-    say(n === 3 ? "Best. Town. Ever!" : n ? "We did it! Want another go?" : "Let's try again. Aim for the front doors!", n ? "pooch" : "mack");
+  function results() {
+    phase = "results"; const n = R.stars(s), id = s.L.id, prev = save.stars[id] || 0, nextL = LEVELS[LEVELS.findIndex(l => l.id === id) + 1];
+    save.stars[id] = Math.max(prev, n); persist();
+    track("level_complete", {level: LEVELS.findIndex(l => l.id === id) + 1, moves: s.used, kind: n === 3 ? "par" : "over", how: (s.hints ?? R.HINTS) < R.HINTS ? "hint" : "solo"});
+    const title = n === 3 ? "In par. Perfect!" : n === 2 ? "Lit, one over par" : "Every home is lit!";
+    const tip = n === 3 ? (s.used < s.L.par ? "You beat our best! Mack and Pooch are amazed." : "Mack and Pooch are doing zoomies.") : `Par is ${s.L.par}. Try again for ${n === 2 ? "the third star" : "more stars"}: the cards come in the same order.`;
+    sheet(`<div class="t2-cheer" aria-hidden="true"><img src="/images/companions/mack-cheer.webp" alt=""><img src="/images/companions/pooch-cheer.webp" alt=""></div><h2 id="panel-title">${title}</h2>${starRow(n, "t2-bigstars")}<p>${tip}</p>
+      <div class="t2-result"><div><b>${s.used}</b>pieces</div><div><b>${s.L.par}</b>par</div><div><b>${D.total}</b>homes</div></div>
+      <div class="t2-row"><button class="t2-btn" id="r-again">Play again</button><button class="t2-btn go" id="r-next">${nextL ? "Next level" : "All towns"}</button></div>`);
+    $("r-again").onclick = () => { close(); startLevel(id, true); };
+    $("r-next").onclick = () => { close(); if (nextL) startLevel(nextL.id); else levels(); };
+    setTimeout(() => { for (let k = 0; k < n; k++) setTimeout(() => sfx.star(k), 250 + k * 350); if (n) J()?.burst?.({x: innerWidth / 2, y: innerHeight * .35}, {big: true, count: 18, size: 12}); }, 60);
+    say(n === 3 ? "Best. Town. Ever!" : "We did it! Want to try for more stars?", n === 3 ? "pooch" : "mack");
   }
   function sheet(html) { const sh = $("sheet"); $("panel").innerHTML = html; sh.hidden = false; setTimeout(() => ($("panel").querySelector(".go") || $("panel").querySelector("button"))?.focus(), 50); }
   function close() { $("sheet").hidden = true; }
-  function towns() {
-    const rows = R.SEASONS.map(d => { const open = save.unlocked >= d.id; return `<button class="t2-town" data-s="${d.id}" ${open ? "" : "disabled"}><span class="n">${d.id}</span><span><b>${d.name}</b><small>${open ? d.intro : "Earn a star in the town before"}</small></span>${starRow(save.best[d.id] || 0, "st")}</button>`; }).join("");
-    const endless = save.unlocked > R.SEASONS.length;
-    sheet(`<h2 id="panel-title">Towns</h2><p>Each town adds one new idea.</p><div class="t2-towns">${rows}<button class="t2-town" data-s="0" ${endless ? "" : "disabled"}><span class="n">∞</span><span><b>Endless towns</b><small>${endless ? "A brand new town every time" : "Finish Hilltop Heights first"}</small></span></button></div>
-      <div class="t2-row">${s && !s.done ? '<button class="t2-btn go" id="t-keep" style="grid-column:1/-1">Keep playing</button>' : ""}</div>`);
-    $("panel").querySelectorAll(".t2-town").forEach(b => b.onclick = () => { close(); startSeason(+b.dataset.s); });
-    $("t-keep") && ($("t-keep").onclick = close);
+  // A level is open once the one before it has a star (the first is always open).
+  const isOpen = id => { const k = LEVELS.findIndex(l => l.id === id); return k <= 0 || (save.stars[LEVELS[k - 1].id] || 0) > 0; };
+  function levels() {
+    const rows = R.TOWNS.map(tn => { const ls = LEVELS.filter(l => l.town === tn.id), got = ls.reduce((a, l) => a + (save.stars[l.id] || 0), 0);
+      return `<section class="t2-tl"><h3><span>${tn.id}</span>${tn.name}<small>${got} / ${ls.length * 3}</small></h3><p>${tn.idea}</p><div class="t2-lv">${ls.map(l => { const st = save.stars[l.id] || 0, open = isOpen(l.id);
+        return `<button data-id="${l.id}" ${open ? "" : "disabled"} class="${s && s.L.id === l.id ? "here" : ""}" aria-label="Level ${l.n}${open ? `, ${st} stars` : ", locked"}"><b>${l.n}</b><i>${[0, 1, 2].map(k => `<em class="${k < st ? "got" : ""}"></em>`).join("")}</i></button>`; }).join("")}</div></section>`; }).join("");
+    sheet(`<h2 id="panel-title">Towns</h2><p>Earn a star to open the next level.</p><div class="t2-towns">${rows}</div><div class="t2-row"><button class="t2-btn go" id="t-keep" style="grid-column:1/-1">Keep playing</button></div>`);
+    $("panel").querySelectorAll(".t2-lv button").forEach(b => b.onclick = () => { close(); startLevel(b.dataset.id); });
+    $("t-keep").onclick = close;
   }
   function help() {
-    sheet(`<h2 id="panel-title">How to play</h2><ul class="t2-help"><li><b>1</b>Pick one of the three cards. You can see the next three coming.</li><li><b>2</b>Tap the town to put it down. Drag to slide it, tap it to turn it, then press Place. It has to touch your lines.</li>
-      <li><b>3</b>A home lights up when a line runs past its front door (the side facing you). A tower lights the homes in the eight tiles around it.</li><li><b>4</b>You get two pieces a day, and never enough for every home, so choose your streets. Then drive the truck. At night Zoomly grows too, and homes they reach first are theirs.</li>
-      <li><b>5</b>Whole streets and townsfolk earn wrenches. Spend them to swap cards or buy one more piece today.</li><li><b>6</b>Speed Waves make far homes slow. A booster makes lines fast again.</li></ul><div class="t2-row"><button class="t2-btn go" id="h-ok" style="grid-column:1/-1">Let's play</button></div>`);
+    sheet(`<h2 id="panel-title">How to play</h2><ul class="t2-help"><li><b>1</b>Pick one of your three cards. The Next chip shows the card that comes after it; tap it to see the whole deck.</li><li><b>2</b>Tap the town to put the piece down. Drag to slide it, tap it to turn it, then press Place. It has to touch your lines.</li>
+      <li><b>3</b>A home lights up when a line runs past its front door (the side facing you). A tower lights the homes in the eight tiles around it.</li><li><b>4</b>Light every home to clear the level. Use no more pieces than par for three stars.</li>
+      <li><b>5</b>Undo and Restart are free. The cards always come in the same order, so every level has a best answer.</li><li><b>6</b>Later towns: signal reach (far homes stay dim; boosters help) and Zoomly's purple lines in the way.</li></ul><div class="t2-row"><button class="t2-btn go" id="h-ok" style="grid-column:1/-1">Let's play</button></div>`);
     $("h-ok").onclick = close;
   }
 
   // ---------------------------------------------------------------- starting
-  // Starts a town fresh: dawn over the board, the town's name, its one new idea, and the first hand.
-  async function startSeason(n) {
-    const seed = n ? undefined : 5000 + (save.endless || 1) * 37; s = R.newSeason(n, seed); ghost = null; pickup = -1; for (const m of Object.values(anim)) m.clear(); parts.length = 0; shown = 0; starsShown = 0;
-    $("bar").querySelectorAll(".t2-star").forEach(e => e.remove()); refresh(); persist(); phase = "busy"; renderTray();
-    track("level_start", {level: n || 100}); tod = 1;
-    const def = R.seasonDef(n); sfx.morning(); banner(n ? def.name : "A new town", n ? `Town ${n}` : "Endless");
-    await tween(1300, p => { tod = lerp(1, 1.3, p); }); tod = 0;
-    say(def.intro, "mack"); phase = "pick"; R.deal(s); persist(); renderTray(true); guide();
+  // Opens a level: the town, the first three cards dealt in, and the town's new idea on its first level.
+  function startLevel(id, again = false) {
+    const lv = LEVELS.find(l => l.id === id) || LEVELS[0]; s = R.start(lv); COLS = s.cols; ROWS = s.rows; ghost = null; hint = null;
+    for (const m of Object.values(anim)) m.clear(); parts.length = 0; shown = 0; tod = 0; cam.set = false; layout(); refresh(); save.last = lv.id; persist();
+    phase = "pick"; renderTray(9); track("level_start", {level: LEVELS.indexOf(lv) + 1});
+    if (!again) { banner(lv.n === 1 ? R.TOWNS[lv.town - 1].name : `Level ${lv.n}`, lv.n === 1 ? "A new town" : `Par ${lv.par}`); say(lv.n === 1 ? R.TOWNS[lv.town - 1].idea : `Light all ${D.total} homes. Par is ${lv.par}.`, "mack"); }
+    if (lv.reach && !save.tips.reach) tipOnce("reach", `Signal reach ${lv.reach}: a home only lights if its door is at most ${lv.reach} poles from the Depot or a booster.`, "pooch");
+    if (lv.map.includes("Z") && !save.tips.zoomly) tipOnce("zoomly", "Zoomly's purple lines block those tiles, and their homes are already taken. Find a way around!", "mack");
+    guide();
   }
-  // Picks up a town left part-way: everything already built is shown finished.
-  function resume() {
-    s = save.run; refresh(); shown = D.score; starsShown = R.stars(s); tod = 0; hud();
-    if (s.pick >= R.picksToday(s)) { phase = "ready"; say("Welcome back! The truck's ready.", "pooch"); }
-    else { phase = "pick"; if (!s.hand.length) R.deal(s); say("Welcome back! Let's keep going.", "pooch"); }
-    renderTray(true);
-  }
+  // Where to start on load: the last level played, or the first one without a star.
+  const firstOpen = () => (LEVELS.find(l => !save.stars[l.id] && isOpen(l.id)) || LEVELS[LEVELS.length - 1]).id;
 
   // ---------------------------------------------------------------- input
   let down = null;
   const pos = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  // Fingers cover what they touch, so while dragging on a touch screen the piece rides a little above the finger
-  // (a tap puts it right where the finger lands).
+  // While dragging on a touch screen the piece rides a little above the finger (a tap puts it right under it).
   const aim = (e, [x, y]) => tileAt(x, y - (e.pointerType === "touch" ? L.U * .55 : 0));
+  // Is a tile inside the box around some tiles (a tap anywhere on a hint's shape, its gaps included)?
+  const near = (tiles, t) => t >= 0 && tiles.length && R.col(t) >= Math.min(...tiles.map(R.col)) && R.col(t) <= Math.max(...tiles.map(R.col)) && R.row(t) >= Math.min(...tiles.map(R.row)) && R.row(t) <= Math.max(...tiles.map(R.row));
   canvas.addEventListener("pointerdown", e => { if (phase !== "pick") return; const p = pos(e), tile = aim(e, p), raw = tileAt(...p); canvas.setPointerCapture?.(e.pointerId);
-    if (!ghost) { if (raw >= 0 && R.HOMES.has(s.tiles[raw]) && s.folks[raw]) say(`${cap(R.FOLKS[s.folks[raw]].name)} lives here. Light this home to help!`, "pooch"); else if (raw >= 0) say("Pick a piece from the cards first.", "mack"); return; }
+    if (!ghost) { if (raw >= 0 && s.L.folk === raw) say(`${cap(R.FOLKS[s.L.folkName].name)} lives here. Light this home to help!`, "pooch"); else if (raw >= 0) say("Pick a card first.", "mack"); return; }
     down = {tile: raw, on: ghostCells().includes(raw), moved: false, t: performance.now()};
     // Tapping a hint's gold tiles with its card in hand puts the piece exactly there.
-    if (!down.on && hint && now() < hint.until && ghost.kind === hint.kind && (R.cover(hint.kind, hint.rot, hint.at) || []).includes(raw)) { ghost.rot = hint.rot; ghost.at = hint.at; check(); sfx.thunk(0); cam.kick = .4; down.moved = true; return; }
+    if (!down.on && hint && now() < hint.until && ghost.kind === hint.kind && near(R.cover(s, hint.kind, hint.rot, hint.at) || [], raw)) { ghost.rot = hint.rot; ghost.at = hint.at; check(); sfx.thunk(0); cam.kick = .4; down.moved = true; return; }
     if (!down.on) { moveGhost(raw >= 0 ? raw : tile); down.moved = true; } });
   canvas.addEventListener("pointermove", e => { if (!down || !ghost) return; const tile = aim(e, pos(e)); if (tile >= 0 && tile !== down.tile) { down.moved = true; moveGhost(tile); down.tile = tile; } });
   canvas.addEventListener("pointerup", () => { if (down && ghost && down.on && !down.moved && performance.now() - down.t < 450) rotate(); down = null; });
   canvas.addEventListener("pointercancel", () => { down = null; });
   canvas.tabIndex = 0;
-  document.addEventListener("keydown", e => { if (!$("sheet").hidden) { if (e.key === "Escape") close(); return; } if (phase !== "pick") { if (phase === "ready" && e.key === "Enter") drive(); return; }
-    if (["1", "2", "3"].includes(e.key)) pick(+e.key - 1); else if (ghost && e.key.startsWith("Arrow")) { e.preventDefault(); if (ghost.at < 0) { moveGhost(s.depot - COLS, true); sfx.tick(); return; } const c = R.col(ghost.at) + (e.key === "ArrowRight") - (e.key === "ArrowLeft"), r = R.row(ghost.at) + (e.key === "ArrowDown") - (e.key === "ArrowUp"); if (c >= 0 && r >= 0 && c < COLS && r < ROWS) { ghost.at = R.idx(c, r); const cv = R.cover(ghost.kind, ghost.rot, ghost.at); if (!cv) { ghost.at = R.idx(clamp(c - 1, 0, COLS - 1), clamp(r - 1, 0, ROWS - 1)); } check(); sfx.tick(); } }
-    else if (ghost && (e.key === "r" || e.key === "R" || e.key === " ")) { e.preventDefault(); rotate(); } else if (ghost && e.key === "Enter") placeNow(); });
+  document.addEventListener("keydown", e => { if (!$("sheet").hidden) { if (e.key === "Escape" && phase !== "results") close(); return; } if (phase !== "pick") return;
+    if (["1", "2", "3"].includes(e.key)) pick(+e.key - 1); else if ((e.key === "z" || e.key === "u") && !ghost) undoNow();
+    else if (ghost && e.key.startsWith("Arrow")) { e.preventDefault(); if (ghost.at < 0) { moveGhost(s.depot - COLS, true); return; } const c = R.col(ghost.at) + (e.key === "ArrowRight") - (e.key === "ArrowLeft"), r = R.row(ghost.at) + (e.key === "ArrowDown") - (e.key === "ArrowUp"); if (c >= 0 && r >= 0 && c < COLS && r < ROWS) { moveGhost(R.idx(c, r), true); } }
+    else if (ghost && (e.key === "r" || e.key === "R" || e.key === " ")) { e.preventDefault(); rotate(); } else if (ghost && e.key === "Enter") placeNow(); else if (e.key === "Escape" && ghost) { ghost = null; renderTray(); } });
   $("btn-rotate").onclick = rotate; $("btn-place").onclick = () => { J()?.press?.($("btn-place")); placeNow(); };
-  $("btn-swap").onclick = () => { if (phase !== "pick") return; if (R.reroll(s)) { ghost = null; J()?.play?.("flip"); persist(); renderTray(true); hud(); say("Fresh cards!", "pooch"); } };
-  $("btn-extra").onclick = buyExtra; $("btn-hint").onclick = showHint; $("btn-towns").onclick = towns; $("btn-help").onclick = help;
+  $("btn-undo").onclick = undoNow; $("btn-restart").onclick = restart; $("btn-hint").onclick = showHint; $("btn-towns").onclick = levels; $("btn-help").onclick = help;
   $("sheet").addEventListener("click", e => { if (e.target === $("sheet") && phase !== "results") close(); });
   const soundBtn = $("btn-sound"), syncSound = () => soundBtn.setAttribute("aria-pressed", J()?.sound?.on() !== false ? "true" : "false");
   soundBtn.onclick = () => { J()?.sound?.set(!(J()?.sound?.on())); syncSound(); }; window.addEventListener("nt:sound", syncSound); syncSound();
-  addEventListener("resize", () => { cam.set = false; layout(); }); if (window.ResizeObserver) new ResizeObserver(() => layout()).observe(canvas);
+  addEventListener("resize", () => { cam.set = false; layout(); }); if (window.ResizeObserver) new ResizeObserver(() => { cam.set = false; layout(); }).observe(canvas);
 
   // ---------------------------------------------------------------- go
-  layout(); requestAnimationFrame(frame);
+  requestAnimationFrame(frame);
   track("game_start", {});
-  if (save.run && !save.run.done && save.run.tiles) resume(); else if (save.run && save.run.done) { startSeason(Math.min(save.unlocked, R.SEASONS.length)); } else startSeason(1);
-  // Test hooks: the town and phase, put the piece in hand at a tile, and the rest of the loop.
-  window.NT2 = {put: (at, rot = 0) => { if (!ghost) return false; ghost.rot = rot; ghost.at = at; check(); return ghost.valid; }, buyExtra, state: () => s, phase: () => phase, ghost: () => ghost, D: () => D, pick, rotate, place: placeNow, drive, setTod: v => { tod = v; }, start: startSeason, tileAt, P: (c, r) => P(TX(c), r + .5)};
+  startLevel(save.last && isOpen(save.last) ? save.last : firstOpen(), false);
+  // Test hooks: the level and phase, put the piece in hand at a tile, and the rest of the loop.
+  window.NT2 = {put: (at, rot = 0) => { if (!ghost) return false; ghost.rot = rot; ghost.at = at; check(); return ghost.valid; }, state: () => s, phase: () => phase, ghost: () => ghost, D: () => D, pick, rotate, place: placeNow, undo: undoNow, restart, hint: showHint, start: startLevel, levels: () => LEVELS, setTod: v => { tod = v; }, tileAt, P: (c, r) => P(TX(c), r + .5)};
 })();

@@ -2140,30 +2140,27 @@ test("Critter Rescue: more danger marks than dangers says a mark is on a safe ti
   } finally { await context.close(); }
 });
 
-// Network Tycoon 2 (preview): a picked card waits until the player puts it on the town; placing the best pieces lights
-// homes, the day's pieces bring the Drive button, and the drive runs through night to the next morning with a fresh hand, with no page errors.
-test("Network Tycoon 2: a first day lights homes, drives, and wakes up to day 2", async () => {
+// Network Tycoon 2 (preview): a picked card waits until the player puts it on the town; a hint marks the stored
+// answer's first move; undo takes a piece back; playing the answer lights every home in par, with three stars.
+test("Network Tycoon 2: hint, undo, and level 1 solved in par for three stars", async () => {
   const {context, page, errors} = await open("/tycoon2/", {}, {reducedMotion: "reduce"});
   try {
-    await page.waitForFunction(() => window.NT2?.phase() === "pick", null, {timeout: 8000});
-    // A hint picks a card and marks its spot, and uses one of the town's hints.
+    await page.waitForFunction(() => window.NT2?.phase() === "pick" && NT2.state().L.id === "1-1", null, {timeout: 8000});
+    const sol = await page.evaluate(() => NT2.state().L.sol);
     await page.click("#btn-hint");
-    assert.deepEqual(await page.evaluate(() => ({kind: NT2.ghost()?.kind, at: NT2.ghost()?.at, hints: NT2.state().hints, pressed: document.querySelectorAll(".t2-card[aria-pressed=true]").length})),
-      {kind: await page.evaluate(() => NT2.state().hand[window.NT2Rules.bestMove({...NT2.state(), hints: 3}).card]), at: -1, hints: 2, pressed: 1});
-    const picks = await page.evaluate(() => window.NT2Rules.PICKS_PER_DAY);
-    for (let k = 0; k < picks; k++) {
-      // A picked card waits in hand: nothing is on the town and Place is off until the player puts it down.
-      const spot = await page.evaluate(() => { const s = NT2.state(), R = window.NT2Rules; let best = {v: -1}; s.hand.forEach((kind, n) => { for (const [at, rot] of R.spots(s, kind)) { const v = R.wouldLight(s, kind, rot, at).length; if (v > best.v) best = {v, n, at, rot}; } }); document.querySelectorAll(".t2-card")[best.n].click(); return best; });
-      assert.equal(await page.evaluate(() => NT2.ghost().at), -1); assert.ok(await page.locator("#btn-place").isDisabled());
-      assert.ok(await page.evaluate(({at, rot}) => NT2.put(at, rot), spot));
-      await page.click("#btn-place");
-      await page.waitForFunction(k => ["pick", "ready"].includes(NT2.phase()) && NT2.state().pick === k + 1, k, {timeout: 10000});
+    assert.deepEqual(await page.evaluate(() => ({kind: NT2.ghost()?.kind, at: NT2.ghost()?.at, hints: NT2.state().hints})), {kind: await page.evaluate(s => NT2.state().hand[s], sol[0][0]), at: -1, hints: 2});
+    // Place the first move, then undo it: the town and the hand go back.
+    assert.ok(await page.evaluate(([slot, rot, at]) => { NT2.pick(slot); return NT2.put(at, rot); }, sol[0])); await page.click("#btn-place");
+    await page.waitForFunction(() => NT2.phase() === "pick" && NT2.state().used === 1, null, {timeout: 8000});
+    await page.click("#btn-undo"); assert.equal(await page.evaluate(() => NT2.state().used), 0);
+    for (const [k, move] of sol.entries()) {
+      assert.equal(await page.evaluate(() => NT2.ghost()), null); assert.ok(await page.locator("#btn-place").isDisabled(), "Place is off until a piece is on the town");
+      assert.ok(await page.evaluate(([slot, rot, at]) => { NT2.pick(slot); return NT2.put(at, rot); }, move)); await page.click("#btn-place");
+      await page.waitForFunction(k => ["pick", "win", "results"].includes(NT2.phase()) && NT2.state().used === k + 1, k, {timeout: 8000});
     }
-    assert.ok(await page.evaluate(() => NT2.D().score) > 0, "some homes are lit");
-    await page.click("#btn-drive");
-    await page.waitForFunction(() => NT2.phase() === "pick" && NT2.state().day === 2, null, {timeout: 20000});
-    assert.equal(await page.locator(".t2-card").count(), 3);
-    assert.match(await page.locator("#day-text").textContent(), /Day 2/);
+    await page.waitForFunction(() => NT2.phase() === "results", null, {timeout: 15000});
+    assert.equal(await page.locator(".t2-bigstars .got").count(), 3);
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("networkTycoon2"))).stars["1-1"], 3);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

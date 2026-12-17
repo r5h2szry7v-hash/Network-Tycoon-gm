@@ -1,94 +1,55 @@
-// Network Tycoon 2 (preview) rules (public/tycoon2/rules.js): every town builds with every front door reachable, the
-// placing rules hold, and a careful player and a careless one both get through every town, and care scores more.
+// Network Tycoon 2 (preview) rules (public/tycoon2/rules.js) and levels (public/tycoon2/levels.js, built by
+// tools/tycoon2/gen-levels.mjs): every level is solvable in par with its stored answer, its doors are reachable, the
+// obvious move every time falls short after the warm-up levels, and undo, reach and Zoomly's tiles behave.
 //   node --test tests/tycoon2-rules.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
 import {createRequire} from "node:module";
 
-const R = createRequire(import.meta.url)("../public/tycoon2/rules.js");
+const req = createRequire(import.meta.url), R = req("../public/tycoon2/rules.js"), LEVELS = req("../public/tycoon2/levels.js");
+const play = (L, moves) => { const s = R.start(L); for (const [slot, rot, at] of moves) assert.ok(R.place(s, slot, rot, at), `${L.id}: move ${slot},${rot},${at} fits`); return s; };
 
-// Plays a whole town. careful: picks the card and spot that light the most homes; careless: any spot at random.
-function play(n, seed, careful, run) {
-  const s = R.newSeason(n, seed), rand = R.rng((seed || 1) * 31 + run);
-  while (!s.done) {
-    while (s.pick < R.picksToday(s) && !s.done) {
-      R.deal(s); if (s.hand.every(k => !R.spots(s, k).length)) R.reroll(s);
-      let best = null;
-      const base = R.score(s);
-      for (const k of s.hand) for (const [at, rot] of R.spots(s, k)) {
-        // Careful: how many more homes are bright after this piece; careless: anything.
-        let v = rand(); if (careful) { const c = JSON.parse(JSON.stringify(s)); R.place(c, k, rot, at); v = R.score(c) - base + rand() * .1; }
-        if (!best || v > best.v) best = {k, at, rot, v}; }
-      if (!best) break; R.place(s, best.k, best.rot, best.at);
-    }
-    R.endDay(s);
-  }
-  return s;
-}
+test("5 towns of 8 levels, in order, each with a deck, a par and a folk home", () => {
+  assert.equal(LEVELS.length, 40);
+  LEVELS.forEach((L, k) => { assert.equal(L.id, `${Math.floor(k / 8) + 1}-${k % 8 + 1}`); assert.equal(L.map.split("/").length, L.rows); assert.ok(L.map.split("/").every(r => r.length === L.cols));
+    assert.ok(L.deck.length >= Math.max(3, L.par) && L.par >= 2, L.id); const s = R.start(L); assert.ok(R.HOMES.has(s.tiles[L.folk]), `${L.id}: folk lives in a home`); assert.ok(R.FOLKS[L.folkName]); });
+});
 
-test("every town builds, with each front door on open ground the Depot can reach", () => {
-  const seeds = [...R.SEASONS.map(d => [d.id, undefined]), ...Array.from({length: 60}, (_, k) => [0, 5000 + (k + 1) * 37])];
-  for (const [n, seed] of seeds) {
-    const s = R.newSeason(n, seed), reach = new Set([s.depot]), q = [s.depot];
+test("every level's stored answer lights every home in exactly par pieces", () => {
+  for (const L of LEVELS) { const s = play(L, L.sol); assert.ok(R.done(s), L.id); assert.equal(s.used, L.par, L.id); assert.equal(R.stars(s), 3, L.id); }
+});
+
+test("every front door is reachable over open ground from the Depot", () => {
+  for (const L of LEVELS) { const s = R.start(L), reach = new Set([s.depot]), q = [s.depot];
     while (q.length) { const i = q.shift(); for (const j of R.around(i)) if (!reach.has(j) && R.GROUNDS.has(s.tiles[j])) { reach.add(j); q.push(j); } }
-    const homes = s.tiles.map((k, i) => R.HOMES.has(k) ? i : -1).filter(i => i >= 0);
-    assert.equal(homes.length, R.seasonDef(n).homes, `town ${n}/${seed} home count`);
-    for (const h of homes) assert.ok(reach.has(R.door(h)), `town ${n}/${seed}: home ${h} has no reachable door`);
-    assert.equal(Object.keys(s.folks).length, 2, "two townsfolk");
-    assert.ok(Object.keys(R.PIECES).some(k => R.spots(s, k).length), "something fits on day one");
-  }
+    s.tiles.forEach((k, h) => { if (R.HOMES.has(k)) assert.ok(reach.has(R.door(h)), `${L.id}: home ${h}`); }); }
 });
 
-test("pieces go on open ground touching your lines, and light homes whose door they pass", () => {
-  const s = R.newSeason(1), depot = s.depot;
-  assert.equal(R.canPlace(s, "two", 0, depot), false, "not on the Depot");
-  assert.equal(R.canPlace(s, "two", 0, 0), false, "not away from your lines");
-  const [at, rot] = R.spots(s, "three")[0], lights = R.wouldLight(s, "three", rot, at), res = R.place(s, "three", rot, at);
-  assert.deepEqual(res.lit.sort(), lights.sort());
-  for (const h of res.lit) assert.ok(s.net.includes(R.door(h)) || s.towers.some(t => R.covers(t, h)));
-  assert.equal(R.canPlace(s, "two", 0, at), false, "not on top of a line");
+test("after the first two levels of a town, playing the obvious move every time misses par", () => {
+  for (const L of LEVELS) if (L.n >= 3) assert.ok(R.greedy(L) > L.par, `${L.id}: greedy ${R.greedy(L)} vs par ${L.par}`);
 });
 
-test("Zoomly claims homes at night only in towns with a rival, and never a home you lit", () => {
-  const quiet = R.newSeason(1); R.endDay(quiet); assert.equal(quiet.claimed.length, 0);
-  const first = R.newSeason(2); assert.equal(R.night(first).cells.length, 0, "Zoomly waits out the first night");
-  const s = R.newSeason(2); s.day = 2; for (let d = 0; d < 4; d++) { const owned = new Set(s.owned), out = R.night(s); for (const h of out.claimed) assert.ok(!owned.has(h)); }
-  assert.ok(s.claimed.length > 0, "Zoomly gets somewhere in four nights");
+test("undo puts the network, hand and deck back exactly", () => {
+  const L = LEVELS[4], s = R.start(L), before = JSON.stringify([s.net, s.hand, s.ptr, s.used]);
+  const [slot, rot, at] = L.sol[0]; R.place(s, slot, rot, at); assert.notEqual(JSON.stringify([s.net, s.hand, s.ptr, s.used]), before);
+  R.undo(s); assert.equal(JSON.stringify([s.net, s.hand, s.ptr, s.used]), before); assert.equal(R.undo(s), null, "nothing left to undo");
 });
 
-test("a Speed Wave slows far homes, and a booster near them makes them fast again", () => {
-  const s = R.newSeason(3); let guard = 0;
-  // Run one long line up the board from the Depot, then switch on the wave.
-  while (guard++ < 30) { const opts = R.spots(s, "two").sort((a, b) => R.row(a[0]) - R.row(b[0])); if (!opts.length) break; R.place(s, "two", opts[0][1], opts[0][0]); if (Math.max(...R.lineDistance(s).values()) > R.SLOW_DIST + 2 && R.slowHomes({...s, day: 3}).length) break; }
-  s.day = 3; const slow = R.slowHomes(s); assert.ok(slow.length > 0, "some far homes go slow");
-  const far = [...R.lineDistance(s)].filter(([, d]) => d > R.SLOW_DIST).map(([i]) => i), spot = R.spots(s, "boost").find(([at]) => far.some(f => R.dist(f, at) === 1));
-  assert.ok(spot, "room for a booster next to the far lines"); R.place(s, "boost", 0, spot[0]);
-  assert.ok(R.slowHomes(s).length < slow.length, "the booster speeds some up");
+test("each town brings its idea: water, towers, signal reach, Zoomly's tiles", () => {
+  const town = n => LEVELS.filter(L => L.town === n);
+  assert.ok(town(2).some(L => L.map.includes("W") && L.map.includes("B")), "Riverbend has water and bridges");
+  assert.ok(town(3).every(L => L.deck.includes("tower")), "every Tower Hill deck has a tower");
+  assert.ok(town(4).some(L => L.reach > 0 && L.deck.includes("boost")), "Lantern Ridge has reach and boosters");
+  for (const L of town(5)) { assert.ok(L.map.includes("Z"), `${L.id} has Zoomly's lines`); const s = R.start(L), z = s.tiles.indexOf("Z"); assert.ok(R.spots(s, "two").every(([at, rot]) => !R.cover(s, "two", rot, at).includes(z)), "nothing goes on Zoomly's tiles"); }
 });
 
-test("you see the next hand, it becomes your hand, and wrenches buy one more piece today", () => {
-  const s = R.newSeason(1); R.deal(s); const next = s.next.slice(); assert.equal(next.length, 3);
-  const [at, rot] = R.spots(s, s.hand[0])[0]; R.place(s, s.hand[0], rot, at); R.deal(s); assert.deepEqual(s.hand, next);
-  assert.deepEqual(s.next, [], "no next hand after the day's last piece");
-  assert.equal(R.buyExtra(s), false, "not without wrenches"); s.wrenches = R.EXTRA_COST; assert.equal(R.buyExtra(s), true);
-  assert.equal(R.picksToday(s), R.PICKS_PER_DAY + 1); assert.equal(s.wrenches, 0); assert.equal(s.next.length, 3, "the bought piece comes with a next hand");
+test("with a signal reach, a home past it stays dim until a booster is near", () => {
+  const L = {id: "t", town: 4, n: 1, cols: 8, rows: 2, map: "HHHHHHHH/D=======", deck: ["four", "two", "boost"], reach: 3, par: 3, folk: 0, folkName: "rosa", sol: []};
+  const s = R.start(L); assert.ok(R.place(s, 0, 0, 9)); assert.ok(R.place(s, 1, 0, 13));
+  const {lit, dim} = R.light(s); assert.ok(lit.has(1) && lit.has(3) && !lit.has(5), "door 3 poles away lights, 5 away doesn't"); assert.ok(dim.has(5) && dim.has(6));
+  assert.ok(R.place(s, 2, 0, 15)); assert.ok(R.lit(s).has(6) && R.lit(s).has(5) && R.lit(s).has(7), "a booster at the end lights the far homes");
 });
 
-test("a hint names a card and a spot that fit, and lights homes when it can", () => {
-  for (const def of R.SEASONS) { const s = R.newSeason(def.id); R.deal(s); const m = R.bestMove(s);
-    assert.ok(m && R.canPlace(s, s.hand[m.card], m.rot, m.at), def.name); assert.equal(m.kind, s.hand[m.card]);
-    const most = Math.max(...s.hand.flatMap(k => R.spots(s, k).map(([at, rot]) => R.wouldLight(s, k, rot, at).length)));
-    if (most > 0) assert.ok(m.lit > 0, `${def.name}: the hint lights something`); assert.equal(s.hints, R.HINTS); }
-});
-
-test("every town can be finished, and care earns more stars than chance", () => {
-  for (const def of [...R.SEASONS, R.ENDLESS]) {
-    const seeds = def.id ? [undefined] : [5037, 5074, 5111, 5148, 5185];
-    for (const seed of seeds) {
-      let careful = 0, careless = 0, runs = 12;
-      for (let k = 0; k < runs; k++) { const a = play(def.id, seed, true, k), b = play(def.id, seed, false, k); assert.ok(a.done && b.done); careful += R.score(a); careless += R.score(b); }
-      assert.ok(careful / runs >= def.stars[0] + 1, `${def.name}: careful play clears the first star with room (${careful / runs})`);
-      assert.ok(careful > careless, `${def.name} (${seed}): care beats chance (${careful / runs} vs ${careless / runs})`);
-    }
-  }
+test("the solver finds a way to finish from part-way through, for hints", () => {
+  for (const L of [LEVELS[2], LEVELS[10], LEVELS[20]]) { const s = play(L, L.sol.slice(0, 1)), m = R.solve(s, 40); assert.ok(m && m.length, L.id); const done = play(L, [...L.sol.slice(0, 1), ...m]); assert.ok(R.done(done), L.id); }
 });

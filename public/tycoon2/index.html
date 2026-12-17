@@ -10,10 +10,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Network Tycoon">
 <title>Network Tycoon 2 (preview) · Network Tycoon Games</title>
-<meta name="description" content="Light up a little town with Mack and Pooch. Pick a piece, lay your lines past the front doors and race the rival to every home.">
+<meta name="description" content="Light up a little town with Mack and Pooch. Pick a piece, lay your lines past the front doors and light every home in par.">
 <link rel="stylesheet" href="/fonts/fonts.css">
 <link rel="stylesheet" href="/disable-text-selection.css">
 <script src="/tycoon2/rules.js"></script>
+<script src="/tycoon2/levels.js"></script>
 <script>
 /* Before first paint: reduced motion (the shared Motion setting, else the device unless the player chose to ignore it). */
 (function(){var root=document.documentElement,save={},shared="system";try{save=JSON.parse(localStorage.getItem("networkTycoon2")||"{}")||{}}catch(e){}
@@ -88,7 +89,29 @@ html.dark-mode .t2-bar{background:#ffffff18}
 .t2-extra:disabled{opacity:.45;filter:grayscale(.6);cursor:default}
 .t2-extra.can{animation:t2-throb 1.4s ease-in-out infinite}
 html.pref-reduced-motion .t2-extra.can{animation:none}
-.t2-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.t2-par{gap:5px;padding:0 12px;font-variant-numeric:tabular-nums}
+.t2-par .lbl{font-size:.74em;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.t2-par b{font:400 1.25em/1 'Lilita One','Outfit',sans-serif;color:var(--ink)}.t2-par .sep{color:var(--muted)}
+.t2-reach{display:contents}.t2-reach[hidden]{display:none}
+.t2-par.at b:first-of-type{color:#d0602a}.t2-par.over{border-color:#f0b48a}.t2-par.over b:first-of-type{color:#c2410c}
+.t2-card.empty{border-style:dashed;background:transparent;box-shadow:none;justify-content:center}
+.t2-nextchip{height:96px;padding:4px 3px;border-radius:16px;border:2px dashed var(--line);background:color-mix(in srgb,var(--panel) 70%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-weight:800;color:var(--muted)}
+.t2-nextchip small{font-size:.66em;text-transform:uppercase;letter-spacing:.05em}.t2-nextchip canvas{width:52px;height:40px;opacity:.85}
+.t2-nextchip .none{font-size:.7em;line-height:1.1;text-align:center}
+.t2-deck{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:10px 0}
+.t2-deck div{position:relative;padding:6px 4px;border-radius:14px;background:var(--page);border:1px solid var(--line);text-align:center;font-size:.76em}
+.t2-deck i{position:absolute;left:6px;top:4px;font:400 1.2em/1 'Lilita One',sans-serif;font-style:normal;color:var(--teal2)}.t2-deck canvas{width:100%;height:46px}
+.t2-tl{padding:10px 12px;border-radius:18px;background:var(--page);border:1px solid var(--line)}
+.t2-tl h3{display:flex;align-items:center;gap:8px;margin:0;font:400 1.15em/1.1 'Lilita One','Outfit',sans-serif}
+.t2-tl h3 span{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;color:#fff;background:linear-gradient(180deg,#3fe0ca,#14937f);font-size:.85em}
+.t2-tl h3 small{margin-left:auto;font:800 .7em/1 'Outfit',sans-serif;color:var(--muted)}
+.t2-tl p{margin:4px 0 8px;text-align:left;font-size:.82em}
+.t2-lv{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.t2-lv button{height:46px;padding:2px 0;border-radius:12px;border:2px solid var(--line);background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.t2-lv button b{font:400 1.05em/1 'Lilita One',sans-serif}.t2-lv button.here{border-color:var(--teal)}
+.t2-lv button:disabled{opacity:.4}
+.t2-lv i{display:flex;gap:1px}.t2-lv em{width:7px;height:7px;border-radius:50%;background:#00000022}.t2-lv em.got{background:var(--gold);box-shadow:0 0 0 1px #c9801a}
+.t2-cards{display:grid;grid-template-columns:1fr 1fr 1fr 62px;gap:7px}
 .t2-card{position:relative;height:96px;padding:4px 4px 6px;border-radius:18px;border:2px solid var(--line);background:linear-gradient(180deg,var(--panel),color-mix(in srgb,var(--panel) 88%,var(--teal)));box-shadow:0 4px 0 color-mix(in srgb,var(--line) 70%,#000 10%),0 6px 12px var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:space-between;transition:transform .18s,border-color .18s,box-shadow .18s}
 .t2-card canvas{width:100%;height:54px;display:block}
 .t2-card b{font-size:.82em;font-weight:800;line-height:1}
@@ -98,7 +121,8 @@ html.pref-reduced-motion .t2-extra.can{animation:none}
 .t2-card.deal{animation:t2-deal .5s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes t2-deal{0%{opacity:0;transform:translateY(60px) rotate(8deg) scale(.7)}100%{opacity:1;transform:none}}
 .t2-actions[hidden]{display:none}
-.t2-actions{display:grid;grid-template-columns:52px 1fr 1fr 1.4fr;gap:8px}
+.t2-actions{display:grid;grid-template-columns:48px 48px 48px 1fr 1.3fr;gap:7px}
+.t2-icob{padding:0}.t2-icob svg{width:22px;height:22px}
 .t2-hintb{position:relative;padding:0;color:#b5760f}.t2-hintb svg{width:24px;height:24px}.t2-hintb i{position:absolute;right:-5px;top:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--gold);color:#5a3d00;font:800 .72em/20px 'Outfit',sans-serif;font-style:normal;box-shadow:0 1px 3px #0003}
 .t2-hintb.lit{animation:t2-throb 1s ease-in-out 3}
 .t2-btn{white-space:nowrap;height:48px;border-radius:16px;border:2px solid var(--line);background:var(--panel);font-weight:800;box-shadow:0 3px 0 var(--line);display:flex;align-items:center;justify-content:center;gap:6px}
@@ -152,7 +176,7 @@ html.pref-reduced-motion .t2-cheer img{animation:none}
 html.pref-reduced-motion .t2-pup,html.pref-reduced-motion .t2-drive{animation:none}
 html.pref-reduced-motion .t2-banner.show{animation:t2-fade 2.1s both}
 @keyframes t2-fade{0%,100%{opacity:0;transform:translate(-50%,-50%)}15%,80%{opacity:1;transform:translate(-50%,-50%)}}
-@media (max-height:700px){.t2-next{min-height:30px}.t2-minis canvas{height:24px}.t2-card{height:84px}.t2-card canvas{height:48px}.t2-btn{height:42px}.t2-drive,.t2-wait{height:133px}.t2-talk{min-height:50px}}
+@media (max-height:700px){.t2-nextchip{height:84px}.t2-nextchip canvas{height:32px}.t2-next{min-height:30px}.t2-minis canvas{height:24px}.t2-card{height:84px}.t2-card canvas{height:48px}.t2-btn{height:42px}.t2-drive,.t2-wait{height:133px}.t2-talk{min-height:50px}}
 </style>
 <script src="/feedback-link.js" defer></script><script src="/share.js" defer></script><script src="/update-manager.js" defer></script></head>
 <body>
@@ -215,16 +239,15 @@ html.pref-reduced-motion .t2-banner.show{animation:t2-fade 2.1s both}
 </svg>
 <header class="t2-top">
  <a class="t2-icon" href="/" aria-label="Back to all games"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
- <div class="t2-title"><span class="t2-name">Network Tycoon 2</span><span class="t2-sub"><span id="town-name">Maple Hollow</span><i>Preview</i></span></div>
+ <div class="t2-title"><span class="t2-name">Network Tycoon 2</span><span class="t2-sub"><span id="town-name">Maple Hollow</span></span></div>
  <button class="t2-icon" id="btn-help" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6M12 17h.01"/></svg></button>
  <button class="t2-icon" id="btn-towns" aria-label="Towns"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V10l4-3 4 3v10M13 20v-7l3-2 3 2v7M8 13h2M8 16h2"/></svg></button>
  <button class="t2-icon" id="btn-sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></button>
 </header>
 <div class="t2-status">
- <div class="t2-pill t2-day" id="day"><span class="sun"></span><span id="day-text">Day 1</span><small id="day-of">of 3</small></div>
- <div class="t2-pill t2-meter" aria-live="polite"><span class="home" id="lit-pill"><span id="lit">0</span><small>/<span id="total">14</span></small></span><span class="sr-only"> homes lit</span>
+ <div class="t2-pill t2-meter" aria-live="polite"><span class="home" id="lit-pill"><span id="lit">0</span><small>/<span id="total">0</span></small></span><span class="sr-only"> homes lit</span>
   <div class="t2-bar" id="bar"><i id="bar-fill"></i></div></div>
- <div class="t2-pill t2-wr" title="Wrenches"><svg class="wrench" aria-hidden="true"><use href="#i-wrench"/></svg><span id="wr">0</span><span class="sr-only"> wrenches</span></div>
+ <div class="t2-pill t2-par" id="par-pill"><span class="lbl">Pieces</span><b id="used">0</b><span class="sep">·</span><span class="lbl">Par</span><b id="par">0</b><span class="t2-reach" id="reach-wrap" hidden><span class="sep">·</span><span class="lbl">Reach</span><b id="reach">0</b></span></div>
 </div>
 <main class="t2-stage" id="stage">
  <canvas id="scene" role="img" aria-label="The town"></canvas>
@@ -234,13 +257,12 @@ html.pref-reduced-motion .t2-banner.show{animation:t2-fade 2.1s both}
 <section class="t2-tray" id="tray">
  <div class="t2-talk"><div class="t2-pups" aria-hidden="true"><div class="t2-pup mack" id="pup-mack"><img src="/images/dog-dark.webp" alt=""></div><div class="t2-pup pooch" id="pup-pooch"><img src="/images/dog-tan.webp" alt=""></div></div>
   <p class="t2-say" id="say" role="status" aria-live="polite">Let's light up the town!</p></div>
- <div class="t2-next" id="next"><span class="t2-today" id="today" aria-label=""></span><span class="t2-nl">Next</span><span class="t2-minis" id="minis" aria-label="Next cards"></span>
-  <button class="t2-extra" id="btn-extra"><b>+1 piece</b><svg class="wrench" aria-hidden="true"><use href="#i-wrench"/></svg><span id="extra-cost">4</span></button></div>
  <div class="t2-cards" id="cards" role="group" aria-label="Pick a piece"></div>
  <div class="t2-actions" id="actions">
-  <button class="t2-btn t2-hintb" id="btn-hint" aria-label="Hint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg><i id="hint-n">3</i></button>
+  <button class="t2-btn t2-icob t2-hintb" id="btn-hint" aria-label="Hint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg><i id="hint-n">3</i></button>
+  <button class="t2-btn t2-icob" id="btn-undo" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+  <button class="t2-btn t2-icob" id="btn-restart" aria-label="Restart level"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
   <button class="t2-btn" id="btn-rotate"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>Turn</button>
-  <button class="t2-btn" id="btn-swap"><svg class="wrench" aria-hidden="true"><use href="#i-wrench"/></svg><span id="swap-label">Swap</span></button>
   <button class="t2-btn go" id="btn-place">Place</button>
  </div>
 </section>
