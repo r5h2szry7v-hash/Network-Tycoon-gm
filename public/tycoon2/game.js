@@ -78,9 +78,9 @@
   // design/art/toon-repaint-batch8-nt2.md. List a file here once it is in public/images/tycoon2/ (without .webp);
   // anything not listed is drawn in code. Sizes: each picture's width in tiles, where its feet sit (share of its
   // height from the top), and for line parts where the cable socket is (share of its height from the top).
-  const NT2_PAINTED = [];
-  const SP = {house: {w: .98, foot: .94}, shop: {w: .98, foot: .94}, depot: {w: 1.06, foot: .94}, "zoomly-depot": {w: 1.06, foot: .94}, tree: {w: .9, foot: .95},
-    pole: {w: .42, foot: .96, socket: .13}, "zoomly-pole": {w: .42, foot: .96, socket: .13}, tower: {w: .6, foot: .96, socket: .5}, booster: {w: .5, foot: .94, socket: .22}};
+  const NT2_PAINTED = ["house-a-off", "house-a-on", "depot", "pole"];
+  const SP = {house: {w: 1.14, foot: .84}, shop: {w: 1.14, foot: .84}, depot: {w: 1.22, foot: .955, socket: .55}, "zoomly-depot": {w: 1.1, foot: .955}, tree: {w: .9, foot: .95},
+    pole: {w: .5, foot: .9, socket: .185}, "zoomly-pole": {w: .5, foot: .9, socket: .185}, tower: {w: .6, foot: .96, socket: .5}, booster: {w: .5, foot: .94, socket: .22}};
   const ART = {}; for (const n of NT2_PAINTED) { const im = new Image(); im.decoding = "async"; im.src = `/images/tycoon2/${n}.webp`; ART[n] = im; }
   const art = n => { const im = ART[n]; return im && im.complete && im.naturalWidth ? im : null; };
   const spec = n => SP[n.replace(/-(on|off|[ab])$/, "")] || SP[n.split("-")[0]] || {w: .9, foot: .94};
@@ -194,10 +194,12 @@
     // A connected home sits on a soft teal glow (purple for Zoomly's).
     if (on > .05) { const gc = rival ? PURPLE : slow ? [255, 180, 60] : TEAL; ell(sx, sy + k * .12, k * .5 * on, k * .2 * on, css(gc, .32 * on)); glow(sx, sy + k * .1, k * .6, gc, (.3 - sk.night * .12) * on); }
     // A painted home (art batch 8): the lights-off picture, with the lights-on picture faded in as it lights.
-    const base = shop ? "shop" : ["house-a", "house-b", "house-c"].filter(n => art(n + "-off"))[(i * 2654435761 >>> 7) % Math.max(1, ["house-a", "house-b", "house-c"].filter(n => art(n + "-off")).length)];
+    const base = shop && art("shop-off") ? "shop" : ["house-a", "house-b", "house-c"].filter(n => art(n + "-off"))[(i * 2654435761 >>> 7) % Math.max(1, ["house-a", "house-b", "house-c"].filter(n => art(n + "-off")).length)];
     const offI = base && art(base + "-off"), onI = base && art(base + "-on"); let wallAt = null, roofY = null;
     if (offI) { const box = spot(offI, base, cxw, r + .86, y0), g = 1 + sq * .08; box[1] -= box[3] * (g - 1); box[3] *= g;
-      blit(offI, box); if (onI) blit(onI, box, on); wallAt = [box[0] + box[2] / 2, box[1] + box[3] * .62]; roofY = box[1] + box[3] * .06;
+      // Unlit homes are a little washed out, so the moment they light up reads clearly.
+      if (on < 1) { ctx.filter = `saturate(${.45 + .55 * on}) brightness(.96)`; blit(offI, box); ctx.filter = "none"; } if (onI) blit(onI, box, on); else if (on >= 1) blit(offI, box);
+      wallAt = [box[0] + box[2] * .27, box[1] + box[3] * .7]; roofY = box[1] + box[3] * .18;
       if (rival && on > .1) glow(box[0] + box[2] / 2, box[1] + box[3] * .55, k * .55, PURPLE, .35 * on);
       if (on > .1) glow(box[0] + box[2] / 2, box[1] + box[3] * .6, k * .6, rival ? PURPLE : slow ? [210, 190, 140] : WARM, on * (.08 + sk.night * .4) * (slow ? .5 : 1)); }
     else {
@@ -251,7 +253,7 @@
   function drawDepot(i, t, sk, rival) {
     const c = R.col(i), r = R.row(i), X = TX(c), w = .42, z0 = r + .28, z1 = r + .78, h = .44, roof = rival ? hex("#8e5bd6") : hex("#22b3a0"), wall = rival ? hex("#efe6fb") : hex("#fdf6ea");
     const [sx, sy, k] = P(X, (z0 + z1) / 2), dn = rival ? "zoomly-depot" : "depot", dim = art(dn);
-    if (dim) { blit(dim, spot(dim, dn, X, r + .86)); if (!rival) socket(poleTop(i), "on", t); return; }
+    if (dim) { blit(dim, spot(dim, dn, X, r + .86)); if (!rival) litRing(poleTop(i), "on", t); return; }
     ell(sx + k * .1, sy + k * .1, k * .55, k * .22, "rgba(30,40,20,.22)");
     const xL = X - w, xR = X + w, side = null;
     if (side !== null) fill([P(side, z1), P(side, z0), P(side, z0, h), P(side, z1, h)], css(mul(wall, .7)));
@@ -279,7 +281,7 @@
   function poleTop(i, g = 1) {
     const X = TX(R.col(i)), Z = R.row(i) + POLE_Z, rival = D.rnet && D.rnet.has(i) && !D.all.has(i), kind = D.towers && D.towers.has(i) ? "tower" : D.boosts && D.boosts.has(i) ? "booster" : rival ? "zoomly-pole" : "pole";
     if (i !== s.depot) { const im = art(kind); if (im) { const box = spot(im, kind, X, Z), [, , k] = P(X, Z); return [box[0] + box[2] / 2, box[1] + box[3] * spec(kind).socket + box[3] * (1 - g), k]; } }
-    if (i === s.depot) return P(X, R.row(i) + .5, .47);
+    if (i === s.depot) { const im = art("depot"); if (im) { const box = spot(im, "depot", X, R.row(i) + .86), [, , k] = P(X, Z); return [box[0] + box[2] / 2, box[1] + box[3] * spec("depot").socket, k]; } return P(X, R.row(i) + .5, .47); }
     return P(X, Z, (kind === "booster" ? .36 : POLE_H) * g);
   }
   // A cable socket: a chunky glossy ring. Grey when empty, teal when signal reaches it, amber past the reach,
@@ -290,6 +292,12 @@
     if (gl) glow(x, y, r * 3.2, gl, state === "on" ? .45 + .15 * Math.sin(t * 4) : .35);
     ell(x, y + r * .25, r * 1.08, r * 1.02, edge); const g = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); g.addColorStop(0, hi); g.addColorStop(1, lo); ell(x, y, r, r * .95, g);
     ell(x, y + r * .05, r * .42, r * .38, edge); ell(x - r * .38, y - r * .42, r * .26, r * .16, "rgba(255,255,255,.75)");
+  }
+  // A painted socket (the ring in the pole and Depot pictures): it glows when signal reaches it.
+  function litRing(p, state, t) {
+    const [x, y, k] = p, c = {on: TEAL, far: [255, 180, 60], rival: PURPLE, ok: TEAL, bad: CORAL}[state]; if (!c) return;
+    const r = k * .06, pulse = .85 + .15 * Math.sin(t * 4 + x * .01); glow(x, y, k * .4 * pulse, c, state === "on" ? .55 : .4);
+    ell(x, y, r * 1.1, r, css(mix(c, [255, 255, 255], .55), .9)); ell(x - r * .3, y - r * .3, r * .4, r * .3, "rgba(255,255,255,.9)");
   }
   // A toon cable: dark outline, coloured body, white gloss line along the top.
   function cable(p, m, q, w, edge, body, alpha = 1) {
@@ -307,6 +315,7 @@
     ctx.globalAlpha = ghostA || 1;
     const tint = ghostA ? (ghost.valid ? "#22cbb6" : "#e24b4a") : null;
     const pk = !ghostA && !rival && (D.towers.has(i) ? "tower" : D.boosts.has(i) ? "booster" : null), pim = pk && art(pk);
+    ctx.globalAlpha = 1;
     if (pim) { const box = spot(pim, pk, X, Zr); box[1] += box[3] * (1 - g); blit(pim, box); if (g > .9) socket(poleTop(i), pk === "booster" ? "on" : sockState(i), t); }
     else if (!rival && D.towers.has(i) || ghost && ghostA && R.PIECES[ghost.kind].tower) { // a lattice tower
       const top = P(X, Zr, 1.25 * g); ell(x + k * .06, y + k * .03, k * .2, k * .07, "rgba(30,40,20,.25)");
@@ -321,8 +330,10 @@
       const tp = P(X, Zr, bh + .05), bl = .5 + .5 * Math.sin(t * 6 + i); glow(tp[0], tp[1], k * .55, [120, 255, 200], .4 + .4 * bl); ell(tp[0], tp[1], k * .05, k * .05, "#eafff7");
       if (!ghostA) { const rp = (t * .7 + i * .2) % 1; groundRing(X, Zr, .2 + rp * .7, `rgba(120,255,200,${.4 * (1 - rp)})`, 1.4); }
       if (g > .9) socket(poleTop(i), ghostA ? (ghost.valid ? "ok" : "bad") : "on", t);
-    } else if (art(rival ? "zoomly-pole" : "pole") && !ghostA) { const n = rival ? "zoomly-pole" : "pole", st = rival ? "rival" : sockState(i), im = st === "on" && art("pole-on") || art(n), box = spot(im, n, X, Zr); box[1] += box[3] * (1 - g); blit(im, box);
-      if (g > .9) socket(poleTop(i), st, t);
+    } else if (art("pole")) { const n = rival && art("zoomly-pole") ? "zoomly-pole" : "pole", st = ghostA ? (ghost.valid ? "ok" : "bad") : rival ? "rival" : sockState(i), im = st === "on" && art("pole-on") || art(n), box = spot(im, n, X, Zr); box[1] += box[3] * (1 - g);
+      // Zoomly's poles reuse the painted pole in purple until their own picture lands; a piece that won't fit shows red.
+      ctx.filter = rival && n === "pole" ? "hue-rotate(95deg) saturate(1.2)" : st === "bad" ? "grayscale(.6) sepia(.6) hue-rotate(-30deg) saturate(2.5)" : "none"; blit(im, box, ghostA || 1); ctx.filter = "none";
+      if (g > .9) litRing(poleTop(i), st, t);
     } else {
       const top = P(X, Zr, POLE_H * g); ell(x + k * .05, y + k * .02, k * .09, k * .035, "rgba(30,40,20,.25)");
       ctx.strokeStyle = tint || (rival ? "#6f5a86" : "#8b6340"); ctx.lineWidth = Math.max(1.6, k * .05); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(top[0], top[1]); ctx.stroke();
