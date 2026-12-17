@@ -29,7 +29,7 @@
   const css = (c, a = 1) => a >= 1 ? `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})` : `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
   const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
   const mul = (c, f) => [c[0] * f, c[1] * f, c[2] * f];
-  const GREY = hex("#cdc7bb"), WARM = hex("#ffe08a"), TEAL = hex("#22cbb6"), GOLD = hex("#ffc94a"), PURPLE = hex("#9a6ae0");
+  const GREY = hex("#cdc7bb"), WARM = hex("#ffe08a"), TEAL = hex("#22cbb6"), GOLD = hex("#ffc94a"), PURPLE = hex("#9a6ae0"), CORAL = hex("#e24b4a");
   const WALLS = ["#fff2dc", "#fde0c8", "#e2f0e2", "#ebe3f5", "#fff1b8", "#dcebf5", "#f9d6d0"].map(hex), ROOFS = ["#d8694a", "#c45b44", "#5f7ea8", "#4f9a86", "#b8674a"].map(hex), AWN = ["#e2574c", "#3d8f9f", "#e0a63c", "#7d6bc4"].map(hex);
   // The sky through a day: [time, sky top, horizon, how dark the world is]. 1 is night; 1.15 dawn; 1.3 wraps to 0.
   const SKY = [[0, "#2e82e4", "#b0dcf8", 0], [.55, "#3c80d6", "#cadcec", 0], [.75, "#42428e", "#ff8e5e", .18], [.9, "#1e1e52", "#724872", .6], [1, "#080c22", "#1a2046", .86], [1.15, "#3e62ac", "#fcaa7a", .3], [1.3, "#2e82e4", "#b0dcf8", 0]].map(([t, a, b, n]) => [t, hex(a), hex(b), n]);
@@ -74,6 +74,20 @@
   // Every building's look, picked from its tile so it never changes.
   const look = i => { const h = (i * 2654435761) >>> 0; return {wall: WALLS[h % WALLS.length], roof: ROOFS[(h >>> 5) % ROOFS.length], awn: AWN[(h >>> 9) % AWN.length], tall: .46 + ((h >>> 13) % 5) * .025, chim: (h >>> 17) % 3 === 0}; };
 
+  // ---------------------------------------------------------------- painted art (art batch 8)
+  // design/art/toon-repaint-batch8-nt2.md. List a file here once it is in public/images/tycoon2/ (without .webp);
+  // anything not listed is drawn in code. Sizes: each picture's width in tiles, where its feet sit (share of its
+  // height from the top), and for line parts where the cable socket is (share of its height from the top).
+  const NT2_PAINTED = [];
+  const SP = {house: {w: .98, foot: .94}, shop: {w: .98, foot: .94}, depot: {w: 1.06, foot: .94}, "zoomly-depot": {w: 1.06, foot: .94}, tree: {w: .9, foot: .95},
+    pole: {w: .42, foot: .96, socket: .13}, "zoomly-pole": {w: .42, foot: .96, socket: .13}, tower: {w: .6, foot: .96, socket: .5}, booster: {w: .5, foot: .94, socket: .22}};
+  const ART = {}; for (const n of NT2_PAINTED) { const im = new Image(); im.decoding = "async"; im.src = `/images/tycoon2/${n}.webp`; ART[n] = im; }
+  const art = n => { const im = ART[n]; return im && im.complete && im.naturalWidth ? im : null; };
+  const spec = n => SP[n.replace(/-(on|off|[ab])$/, "")] || SP[n.split("-")[0]] || {w: .9, foot: .94};
+  // Where a painted picture lands for a tile point: its box on screen [left, top, width, height].
+  const spot = (im, n, X, Zr, lift = 0) => { const {w, foot} = spec(n), [x, y, k] = P(X, Zr, lift), pw = w * k, ph = pw * im.naturalHeight / im.naturalWidth; return [x - pw / 2, y - ph * foot, pw, ph]; };
+  const blit = (im, box, a = 1) => { if (a <= 0) return; ctx.globalAlpha = a; ctx.drawImage(im, box[0], box[1], box[2], box[3]); ctx.globalAlpha = 1; };
+
   // ---------------------------------------------------------------- drawing helpers
   const path = pts => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); };
   const fill = (pts, f) => { path(pts); ctx.fillStyle = f; ctx.fill(); };
@@ -114,16 +128,25 @@
     fill([a, b, [b[0], b[1] + fr], [a[0], a[1] + fr]], vgrad(a[1], a[1] + fr, "#a8774c", "#6a4428"));
     ctx.fillStyle = "rgba(255,255,255,.13)"; ctx.fillRect(a[0], a[1] + fr * .45, b[0] - a[0], 1.5);
     fill([a, b, [b[0], b[1] + fr * .16], [a[0], a[1] + fr * .16]], "#5fa043");
-    const tl = P(-COLS / 2, 0), tr = P(COLS / 2, 0); ctx.strokeStyle = "rgba(255,255,255,.25)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(tl[0], tl[1]); ctx.lineTo(tr[0], tr[1]); ctx.stroke();
+    // The tile bed (shows as the grooves between tiles) and a thick soft outline around the board.
+    const tl = P(-COLS / 2, 0); fill([tl, P(COLS / 2, 0), b, a], "#4b8a37");
+    ctx.lineWidth = Math.max(2.5, L.U * .045); ctx.strokeStyle = "rgba(40,55,25,.55)"; ctx.lineJoin = "round"; path([tl, P(COLS / 2, 0), [b[0], b[1] + fr], [a[0], a[1] + fr]]); ctx.stroke();
+  }
+  // One chunky tile: a rounded top with a gloss band and a darker front lip, in the toon style.
+  function tile(c, r, top, lip, inset = .035) {
+    const [x0, y0, k] = P(X0(c) + inset, r + inset), [x1, y1] = P(X0(c) + 1 - inset, r + 1 - inset), rad = k * .14, lipH = L.V * .07;
+    ctx.fillStyle = lip; ctx.beginPath(); ctx.roundRect(x0, y0 + lipH, x1 - x0, y1 - y0, rad); ctx.fill();
+    ctx.fillStyle = vgrad(y0, y1, css(mix(top, [255, 255, 255], .14)), css(top)); ctx.beginPath(); ctx.roundRect(x0, y0, x1 - x0, y1 - y0, rad); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.22)"; ctx.beginPath(); ctx.roundRect(x0 + k * .08, y0 + k * .04, x1 - x0 - k * .16, k * .07, k * .035); ctx.fill();
   }
   // Ground: grass in two tones, streets with kerbs, water with a shimmer, bridges, the Depot's yard.
   function drawGround(t) {
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       const i = R.idx(c, r), k = s.tiles[i], x0 = X0(c), haze = (1 - r / ROWS) * .14;
       let g = (c + r) % 2 ? hex("#7cc35c") : hex("#73b955"); g = mix(g, hex("#a9d6c4"), haze);
-      if (k === "W" || k === "B") { fill(gq(x0, r, x0 + 1, r + 1), vgrad(P(0, r)[1], P(0, r + 1)[1], "#4aa6e0", "#3b8fd0"));
+      if (k === "W" || k === "B") { tile(c, r, hex("#46a8e6"), "#2a6fa8", .02);
         ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1.2; for (let w = 0; w < 2; w++) { const ph = (t * .25 + w * .5 + c * .3) % 1, [x, y, kk] = P(x0 + .2 + ph * .6, r + .3 + w * .4); ctx.beginPath(); ctx.moveTo(x - kk * .12, y); ctx.quadraticCurveTo(x, y - kk * .04, x + kk * .12, y); ctx.stroke(); } }
-      else fill(gq(x0, r, x0 + 1, r + 1), css(g));
+      else tile(c, r, g, css(mul(g, .72)));
       // Little tufts and flowers on plain grass, fixed per tile.
       if (k === "." && !D.street.has(i)) { const h = (i * 2246822519) >>> 0; for (let f = 0; f < 3; f++) { const fx = x0 + .15 + ((h >>> (f * 5)) % 70) / 100, fz = r + .15 + ((h >>> (f * 5 + 3)) % 70) / 100, [x, y, kk] = P(fx, fz); if ((h >>> f) % 3 === 0) { ell(x, y, kk * .035, kk * .025, ["#fff6c8", "#f6b8cb", "#ffd36b"][f]); } else { ctx.fillStyle = css(mul(g, .82)); ctx.fillRect(x - kk * .03, y - kk * .05, kk * .015, kk * .05); ctx.fillRect(x, y - kk * .06, kk * .015, kk * .06); } } }
     }
@@ -146,6 +169,16 @@
     if (ghost) for (const i of ghostCells()) { const c = R.col(i), r = R.row(i); fill(gq(X0(c) + .04, r + .04, X0(c) + .96, r + .96), ghost.valid ? `rgba(34,203,182,${.28 + .12 * Math.sin(t * 8)})` : "rgba(226,75,74,.32)"); }
   }
 
+  // Plug points: with a card in hand, every open tile touching your lines shows a pulsing socket ring, drawn on top
+  // of everything so buildings never hide it. They fade back once the piece is on the town.
+  function plugs(t) {
+    if (!ghost) return; { const own = D.all, strong = ghost.at < 0 ? 1 : .45;
+      for (let i = 0; i < COLS * ROWS; i++) { if (!R.GROUNDS.has(s.tiles[i]) || D.net.has(i) || !R.around(i).some(j => own.has(j))) continue;
+        const X = TX(R.col(i)), Z = R.row(i) + .5, [x, y, k] = P(X, Z), p = .5 + .5 * Math.sin(t * 5 + i * .7), a = strong * (.55 + .35 * p);
+        ell(x, y, k * .2, k * .13, `rgba(10,70,62,${.35 * a})`); ctx.lineWidth = Math.max(2, k * .04); ctx.strokeStyle = `rgba(80,240,215,${a})`; ctx.beginPath(); ctx.ellipse(x, y, k * (.17 + .04 * p), k * (.11 + .025 * p), 0, 0, TAU); ctx.stroke();
+        ell(x, y, k * .055, k * .04, `rgba(200,255,246,${a})`); } }
+  }
+
   // ---------------------------------------------------------------- buildings
   // A home: walls, a side face turned toward the middle, a gable roof, door and windows. Unlit homes are washed out;
   // lit ones glow warm (more so at night); Zoomly's homes glow purple and fly a flag; slow homes show a loading ring.
@@ -160,34 +193,45 @@
     const [sx, sy, k] = P(cxw, (z0 + z1) / 2); ell(sx + k * .08, sy + k * .08, k * .42, k * .2, "rgba(30,40,20,.2)");
     // A connected home sits on a soft teal glow (purple for Zoomly's).
     if (on > .05) { const gc = rival ? PURPLE : slow ? [255, 180, 60] : TEAL; ell(sx, sy + k * .12, k * .5 * on, k * .2 * on, css(gc, .32 * on)); glow(sx, sy + k * .1, k * .6, gc, (.3 - sk.night * .12) * on); }
-    if (side !== null) { fill([P(side, z1, y0), P(side, z0, y0), P(side, z0, y0 + h), P(side, z1, y0 + h)], css(mul(wall, .7)));
-      if (!shop) fill([P(side, z1, y0 + h), P(side, z0, y0 + h), P(side, (z0 + z1) / 2, y0 + h + rh)], css(mul(wall, .66))); }
-    const f0 = P(xL, z1, y0), f1 = P(xR, z1, y0), f2 = P(xR, z1, y0 + h), f3 = P(xL, z1, y0 + h);
-    fill([f0, f1, f2, f3], vgrad(f3[1], f0[1], css(mix(wall, [255, 255, 255], .25)), css(mul(wall, .92))));
-    const fx = (a, b) => [lerp(f0[0], f1[0], a), lerp(f0[1], f3[1], b)], fw = f1[0] - f0[0], fh = f0[1] - f3[1];
-    // Door and windows.
-    const win = rival ? [200, 168, 255] : slow ? [210, 190, 140] : WARM, wcol = lit || rival ? css(mix([90, 101, 119], win, on * (slow ? .55 + .2 * Math.sin(t * 7) : 1))) : "#6b7383";
-    const door = fx(.42, .02); ctx.fillStyle = css(mul(shop ? lk.awn : lk.roof, .62)); ctx.fillRect(door[0], door[1] - fh * .48, fw * .16, fh * .48);
-    for (const wx of shop ? [.1, .62] : [.12, .66]) { const p = fx(wx, .5); ctx.fillStyle = wcol; ctx.fillRect(p[0], p[1] - fh * .1, fw * (shop ? .28 : .2), fh * .3); ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(p[0], p[1] - fh * .1, fw * .05, fh * .3);
-      if (on > .1) glow(p[0] + fw * .1, p[1] + fh * .04, k * .3, win, on * (.1 + sk.night * .38) * (slow ? .5 : 1)); }
-    if (on > .1) glow(door[0] + fw * .08, door[1] - fh * .5, k * .26, win, on * (.15 + sk.night * .3));
-    // The drop: a thin wire from the pole at the front door up to the house.
-    if (on > .3 && lit && D.net.has(R.door(i))) { const pt2 = poleTop(R.door(i)), wy = lerp(f0[1], f3[1], .82), wx = lerp(f0[0], f1[0], .5); ctx.strokeStyle = "#13584f"; ctx.lineWidth = Math.max(1, k * .018); ctx.beginPath(); ctx.moveTo(pt2[0], pt2[1]); ctx.quadraticCurveTo((pt2[0] + wx) / 2, (pt2[1] + wy) / 2 + k * .05, wx, wy); ctx.stroke(); glow(wx, wy, k * .12, TEAL, .6); }
-    if (shop) { // flat roof with an awning
-      fill([P(xL - .02, z0, y0 + h), P(xR + .02, z0, y0 + h), P(xR + .02, z1, y0 + h), P(xL - .02, z1, y0 + h)], css(mul(roof, .95)));
-      const a0 = P(xL - .03, z1 + .02, y0 + h * .78), a1 = P(xR + .03, z1 + .02, y0 + h * .78), a2 = P(xR + .03, z1 + .14, y0 + h * .58), a3 = P(xL - .03, z1 + .14, y0 + h * .58);
-      fill([a0, a1, a2, a3], css(roof)); ctx.fillStyle = "rgba(255,255,255,.75)"; for (let st = 0; st < 5; st += 2) { const p = st / 5, q = (st + 1) / 5; path([[lerp(a0[0], a1[0], p), lerp(a0[1], a1[1], p)], [lerp(a0[0], a1[0], q), lerp(a0[1], a1[1], q)], [lerp(a3[0], a2[0], q), lerp(a3[1], a2[1], q)], [lerp(a3[0], a2[0], p), lerp(a3[1], a2[1], p)]]); ctx.fill(); }
-    } else {
-      const zm = (z0 + z1) / 2, o = .05, ridge = y0 + h + rh;
-      fill([P(xL - o, z0 - o, y0 + h), P(xR + o, z0 - o, y0 + h), P(xR + o, zm, ridge), P(xL - o, zm, ridge)], css(mul(roof, .78)));
-      if (lk.chim) { const cx0 = xL + .1; fill([P(cx0, zm - .05, ridge - .05), P(cx0 + .09, zm - .05, ridge - .05), P(cx0 + .09, zm - .05, ridge + .14), P(cx0, zm - .05, ridge + .14)], css(mul(mix(hex("#b25b3e"), GREY, wash), .9)));
-        if (on > .5 && !reduced() && Math.random() < .03) spawn({kind: "puff", X: cx0 + .05, Z: zm - .05, Y: ridge + .16, vY: .35, vX: .08, ttl: 1.6, size: .07, col: [240, 240, 240]}); }
-      const r0 = P(xL - o, z1 + o, y0 + h), r1 = P(xR + o, z1 + o, y0 + h), r2 = P(xR + o, zm, ridge), r3 = P(xL - o, zm, ridge);
-      fill([r0, r1, r2, r3], vgrad(r3[1], r0[1], css(mix(roof, [255, 255, 255], .18)), css(mul(roof, .9))));
-      ctx.strokeStyle = css(mul(roof, .6)); ctx.lineWidth = Math.max(1, k * .02); ctx.beginPath(); ctx.moveTo(r0[0], r0[1]); ctx.lineTo(r1[0], r1[1]); ctx.stroke();
+    // A painted home (art batch 8): the lights-off picture, with the lights-on picture faded in as it lights.
+    const base = shop ? "shop" : ["house-a", "house-b", "house-c"].filter(n => art(n + "-off"))[(i * 2654435761 >>> 7) % Math.max(1, ["house-a", "house-b", "house-c"].filter(n => art(n + "-off")).length)];
+    const offI = base && art(base + "-off"), onI = base && art(base + "-on"); let wallAt = null, roofY = null;
+    if (offI) { const box = spot(offI, base, cxw, r + .86, y0), g = 1 + sq * .08; box[1] -= box[3] * (g - 1); box[3] *= g;
+      blit(offI, box); if (onI) blit(onI, box, on); wallAt = [box[0] + box[2] / 2, box[1] + box[3] * .62]; roofY = box[1] + box[3] * .06;
+      if (rival && on > .1) glow(box[0] + box[2] / 2, box[1] + box[3] * .55, k * .55, PURPLE, .35 * on);
+      if (on > .1) glow(box[0] + box[2] / 2, box[1] + box[3] * .6, k * .6, rival ? PURPLE : slow ? [210, 190, 140] : WARM, on * (.08 + sk.night * .4) * (slow ? .5 : 1)); }
+    else {
+      if (side !== null) { fill([P(side, z1, y0), P(side, z0, y0), P(side, z0, y0 + h), P(side, z1, y0 + h)], css(mul(wall, .7)));
+        if (!shop) fill([P(side, z1, y0 + h), P(side, z0, y0 + h), P(side, (z0 + z1) / 2, y0 + h + rh)], css(mul(wall, .66))); }
+      const f0 = P(xL, z1, y0), f1 = P(xR, z1, y0), f2 = P(xR, z1, y0 + h), f3 = P(xL, z1, y0 + h); wallAt = [lerp(f0[0], f1[0], .5), lerp(f0[1], f3[1], .82)];
+      fill([f0, f1, f2, f3], vgrad(f3[1], f0[1], css(mix(wall, [255, 255, 255], .25)), css(mul(wall, .92))));
+      const fx = (a, b) => [lerp(f0[0], f1[0], a), lerp(f0[1], f3[1], b)], fw = f1[0] - f0[0], fh = f0[1] - f3[1];
+      // Door and windows.
+      const win = rival ? [200, 168, 255] : slow ? [210, 190, 140] : WARM, wcol = lit || rival ? css(mix([90, 101, 119], win, on * (slow ? .55 + .2 * Math.sin(t * 7) : 1))) : "#6b7383";
+      const door = fx(.42, .02); ctx.fillStyle = css(mul(shop ? lk.awn : lk.roof, .62)); ctx.fillRect(door[0], door[1] - fh * .48, fw * .16, fh * .48);
+      for (const wx of shop ? [.1, .62] : [.12, .66]) { const p = fx(wx, .5); ctx.fillStyle = wcol; ctx.fillRect(p[0], p[1] - fh * .1, fw * (shop ? .28 : .2), fh * .3); ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(p[0], p[1] - fh * .1, fw * .05, fh * .3);
+        if (on > .1) glow(p[0] + fw * .1, p[1] + fh * .04, k * .3, win, on * (.1 + sk.night * .38) * (slow ? .5 : 1)); }
+      if (on > .1) glow(door[0] + fw * .08, door[1] - fh * .5, k * .26, win, on * (.15 + sk.night * .3));
+      if (shop) { // flat roof with an awning
+        fill([P(xL - .02, z0, y0 + h), P(xR + .02, z0, y0 + h), P(xR + .02, z1, y0 + h), P(xL - .02, z1, y0 + h)], css(mul(roof, .95)));
+        const a0 = P(xL - .03, z1 + .02, y0 + h * .78), a1 = P(xR + .03, z1 + .02, y0 + h * .78), a2 = P(xR + .03, z1 + .14, y0 + h * .58), a3 = P(xL - .03, z1 + .14, y0 + h * .58);
+        fill([a0, a1, a2, a3], css(roof)); ctx.fillStyle = "rgba(255,255,255,.75)"; for (let st = 0; st < 5; st += 2) { const p = st / 5, q = (st + 1) / 5; path([[lerp(a0[0], a1[0], p), lerp(a0[1], a1[1], p)], [lerp(a0[0], a1[0], q), lerp(a0[1], a1[1], q)], [lerp(a3[0], a2[0], q), lerp(a3[1], a2[1], q)], [lerp(a3[0], a2[0], p), lerp(a3[1], a2[1], p)]]); ctx.fill(); }
+      } else {
+        const zm = (z0 + z1) / 2, o = .05, ridge = y0 + h + rh;
+        fill([P(xL - o, z0 - o, y0 + h), P(xR + o, z0 - o, y0 + h), P(xR + o, zm, ridge), P(xL - o, zm, ridge)], css(mul(roof, .78)));
+        if (lk.chim) { const cx0 = xL + .1; fill([P(cx0, zm - .05, ridge - .05), P(cx0 + .09, zm - .05, ridge - .05), P(cx0 + .09, zm - .05, ridge + .14), P(cx0, zm - .05, ridge + .14)], css(mul(mix(hex("#b25b3e"), GREY, wash), .9)));
+          if (on > .5 && !reduced() && Math.random() < .03) spawn({kind: "puff", X: cx0 + .05, Z: zm - .05, Y: ridge + .16, vY: .35, vX: .08, ttl: 1.6, size: .07, col: [240, 240, 240]}); }
+        const r0 = P(xL - o, z1 + o, y0 + h), r1 = P(xR + o, z1 + o, y0 + h), r2 = P(xR + o, zm, ridge), r3 = P(xL - o, zm, ridge);
+        fill([r0, r1, r2, r3], vgrad(r3[1], r0[1], css(mix(roof, [255, 255, 255], .18)), css(mul(roof, .9))));
+        ctx.strokeStyle = css(mul(roof, .6)); ctx.lineWidth = Math.max(1, k * .02); ctx.beginPath(); ctx.moveTo(r0[0], r0[1]); ctx.lineTo(r1[0], r1[1]); ctx.stroke();
+      }
     }
+    // The drop: a short glossy cable from the pole at the front door to a glowing plug on the house wall.
+    if (on > .3 && lit && wallAt && D.net.has(R.door(i))) { const pt2 = poleTop(R.door(i)), [wx, wy] = wallAt, mx = (pt2[0] + wx) / 2, my = (pt2[1] + wy) / 2 + k * .05;
+      cable(pt2, [mx, my], [wx, wy], Math.max(1.6, k * .03), "#0b3d36", "#1fae9b"); ctx.fillStyle = "#0b3d36"; ctx.beginPath(); ctx.roundRect(wx - k * .05, wy - k * .035, k * .1, k * .07, k * .02); ctx.fill();
+      ctx.fillStyle = "#5ff5df"; ctx.beginPath(); ctx.roundRect(wx - k * .035, wy - k * .022, k * .07, k * .044, k * .015); ctx.fill(); glow(wx, wy, k * .16, TEAL, .7); }
     // Badges above the roof: a gold star for townsfolk still waiting, Zoomly's flag, the loading ring.
-    const top = P(cxw, (z0 + z1) / 2, y0 + h + rh + .22 + Math.sin(t * 3 + i) * (reduced() ? 0 : .03));
+    const bob = Math.sin(t * 3 + i) * (reduced() ? 0 : .03), top = roofY !== null ? [sx, roofY - k * (.14 + bob)] : P(cxw, (z0 + z1) / 2, y0 + h + rh + .22 + bob);
     if (s.L.folk === i && !lit && !rival) { glow(top[0], top[1], k * .4, GOLD, .5); star(top[0], top[1], k * .15, 0); }
     if (rival && on > .2) { const fp = P(cxw + .12, (z0 + z1) / 2, y0 + h + rh); ctx.strokeStyle = "#5b4a6e"; ctx.lineWidth = Math.max(1, k * .02); ctx.beginPath(); ctx.moveTo(fp[0], fp[1]); ctx.lineTo(fp[0], fp[1] - k * .3); ctx.stroke();
       const wv = Math.sin(t * 5 + i) * k * .02; path([[fp[0], fp[1] - k * .3], [fp[0] + k * .2, fp[1] - k * .25 + wv], [fp[0], fp[1] - k * .19]]); ctx.fillStyle = "#9a6ae0"; ctx.fill(); }
@@ -197,6 +241,7 @@
   function star(x, y, r, rot) { ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = rot - Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fillStyle = vgrad(y - r, y + r, "#fff3a8", "#f39a2b"); ctx.fill(); ctx.strokeStyle = "#a5600f"; ctx.lineWidth = Math.max(.8, r * .14); ctx.stroke(); }
   // A tree: trunk and three soft round crowns.
   function drawTree(i, t) {
+    const pn = (i * 40503 >>> 4) % 2 ? "tree-b" : "tree-a", pim = art(pn) || art("tree-a") || art("tree-b"); if (pim) return blit(pim, spot(pim, "tree", TX(R.col(i)), R.row(i) + .8));
     const c = R.col(i), r = R.row(i), h = (i * 40503) >>> 0, X = TX(c) + ((h % 20) - 10) / 100, Zr = r + .55, [x, y, k] = P(X, Zr), sway = reduced() ? 0 : Math.sin(t * 1.3 + i) * k * .012;
     ell(x + k * .1, y + k * .04, k * .32, k * .12, "rgba(30,40,20,.22)"); ctx.fillStyle = "#7a5233"; ctx.fillRect(x - k * .035, y - k * .3, k * .07, k * .3);
     const green = (h >>> 4) % 2 ? ["#8fcf6c", "#3f8a3e"] : ["#7cc36a", "#2f7a42"];
@@ -204,8 +249,10 @@
   }
   // A plain box building with a flat roof, a sign and windows: the Depot (teal, with a dish) and Zoomly's (purple).
   function drawDepot(i, t, sk, rival) {
-    const c = R.col(i), r = R.row(i), X = TX(c), w = .42, z0 = r + .1, z1 = r + .7, h = .62, roof = rival ? hex("#8e5bd6") : hex("#22b3a0"), wall = rival ? hex("#efe6fb") : hex("#fdf6ea");
-    const [sx, sy, k] = P(X, (z0 + z1) / 2); ell(sx + k * .1, sy + k * .1, k * .55, k * .22, "rgba(30,40,20,.22)");
+    const c = R.col(i), r = R.row(i), X = TX(c), w = .42, z0 = r + .28, z1 = r + .78, h = .44, roof = rival ? hex("#8e5bd6") : hex("#22b3a0"), wall = rival ? hex("#efe6fb") : hex("#fdf6ea");
+    const [sx, sy, k] = P(X, (z0 + z1) / 2), dn = rival ? "zoomly-depot" : "depot", dim = art(dn);
+    if (dim) { blit(dim, spot(dim, dn, X, r + .86)); if (!rival) socket(poleTop(i), "on", t); return; }
+    ell(sx + k * .1, sy + k * .1, k * .55, k * .22, "rgba(30,40,20,.22)");
     const xL = X - w, xR = X + w, side = null;
     if (side !== null) fill([P(side, z1), P(side, z0), P(side, z0, h), P(side, z1, h)], css(mul(wall, .7)));
     const f0 = P(xL, z1), f1 = P(xR, z1), f3 = P(xL, z1, h); fill([f0, f1, P(xR, z1, h), f3], vgrad(f3[1], f0[1], css(wall), css(mul(wall, .9))));
@@ -222,11 +269,36 @@
     else { ctx.strokeStyle = "#6c5a80"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(dp[0], dp[1]); ctx.lineTo(dp[0], dp[1] - k * .35); ctx.stroke(); }
     const blink = .5 + .5 * Math.sin(t * 4 + (rival ? 1 : 0)); glow(dp[0], dp[1] - k * (rival ? .36 : .24), k * .25, rival ? PURPLE : TEAL, blink * (.4 + sk.night * .6));
     ell(dp[0], dp[1] - k * (rival ? .36 : .24), k * .03, k * .03, rival ? "#e1c8ff" : "#c8fff6");
+    if (!rival) socket(poleTop(i), "on", t);
   }
 
   // ---------------------------------------------------------------- lines: poles and wires
   const POLE_Z = .3, POLE_H = .62;
-  const poleTop = (i, g = 1) => P(TX(R.col(i)), R.row(i) + POLE_Z, (i === s.depot ? .62 : POLE_H) * g);
+  // Where cables attach on a tile: the socket on top of its pole (or the Depot's roof, a booster's lid, a tower's
+  // middle), following the painted picture when there is one.
+  function poleTop(i, g = 1) {
+    const X = TX(R.col(i)), Z = R.row(i) + POLE_Z, rival = D.rnet && D.rnet.has(i) && !D.all.has(i), kind = D.towers && D.towers.has(i) ? "tower" : D.boosts && D.boosts.has(i) ? "booster" : rival ? "zoomly-pole" : "pole";
+    if (i !== s.depot) { const im = art(kind); if (im) { const box = spot(im, kind, X, Z), [, , k] = P(X, Z); return [box[0] + box[2] / 2, box[1] + box[3] * spec(kind).socket + box[3] * (1 - g), k]; } }
+    if (i === s.depot) return P(X, R.row(i) + .5, .47);
+    return P(X, Z, (kind === "booster" ? .36 : POLE_H) * g);
+  }
+  // A cable socket: a chunky glossy ring. Grey when empty, teal when signal reaches it, amber past the reach,
+  // purple for Zoomly; green or red on the piece in hand.
+  const SOCK = {on: ["#8ffcea", "#14a38f", "#0b3d36", TEAL], off: ["#eef1f4", "#9aa3ad", "#4a525c", null], far: ["#ffe2a0", "#e08f1c", "#6a3d07", [255, 180, 60]], rival: ["#e3ccff", "#8e5bd6", "#3a2560", PURPLE], ok: ["#b8fff2", "#22cbb6", "#0b3d36", TEAL], bad: ["#ffc2c0", "#e24b4a", "#6a1414", CORAL]};
+  function socket(p, state, t) {
+    const [x, y, k] = p, [hi, lo, edge, gl] = SOCK[state], r = Math.max(3, k * .085);
+    if (gl) glow(x, y, r * 3.2, gl, state === "on" ? .45 + .15 * Math.sin(t * 4) : .35);
+    ell(x, y + r * .25, r * 1.08, r * 1.02, edge); const g = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); g.addColorStop(0, hi); g.addColorStop(1, lo); ell(x, y, r, r * .95, g);
+    ell(x, y + r * .05, r * .42, r * .38, edge); ell(x - r * .38, y - r * .42, r * .26, r * .16, "rgba(255,255,255,.75)");
+  }
+  // A toon cable: dark outline, coloured body, white gloss line along the top.
+  function cable(p, m, q, w, edge, body, alpha = 1) {
+    ctx.globalAlpha = alpha; ctx.lineCap = "round";
+    for (const [col, lw, dy] of [[edge, w + Math.max(2, w * .9), 0], [body, w, 0], ["rgba(255,255,255,.55)", Math.max(.8, w * .32), -w * .22]]) { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(p[0], p[1] + dy); ctx.quadraticCurveTo(m[0], m[1] + dy, q[0], q[1] + dy); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+  // Is this tile's socket powered: reached along your lines and, with a signal reach, close enough?
+  const sockState = i => { const d = D.dist.get(i); return d === undefined ? "off" : D.reach && d > D.reach && !D.boosts.has(i) ? "far" : "on"; };
   const growOf = (map, i, t) => { const t0 = map.get(i); if (t0 === undefined) return 1; return t < t0 ? 0 : backOut(clamp((t - t0) / .4)); };
   // One pole (yours teal-trimmed, Zoomly's purple), or a tower or booster for those pieces.
   function drawPole(i, t, sk, rival, ghostA = 0) {
@@ -234,21 +306,30 @@
     const c = R.col(i), r = R.row(i), X = TX(c), Zr = r + POLE_Z, [x, y, k] = P(X, Zr);
     ctx.globalAlpha = ghostA || 1;
     const tint = ghostA ? (ghost.valid ? "#22cbb6" : "#e24b4a") : null;
-    if (!rival && D.towers.has(i) || ghost && ghostA && R.PIECES[ghost.kind].tower) { // a lattice tower
+    const pk = !ghostA && !rival && (D.towers.has(i) ? "tower" : D.boosts.has(i) ? "booster" : null), pim = pk && art(pk);
+    if (pim) { const box = spot(pim, pk, X, Zr); box[1] += box[3] * (1 - g); blit(pim, box); if (g > .9) socket(poleTop(i), pk === "booster" ? "on" : sockState(i), t); }
+    else if (!rival && D.towers.has(i) || ghost && ghostA && R.PIECES[ghost.kind].tower) { // a lattice tower
       const top = P(X, Zr, 1.25 * g); ell(x + k * .06, y + k * .03, k * .2, k * .07, "rgba(30,40,20,.25)");
       ctx.strokeStyle = tint || "#7d8aa0"; ctx.lineWidth = Math.max(1.2, k * .03); ctx.beginPath(); ctx.moveTo(x - k * .14, y); ctx.lineTo(top[0], top[1]); ctx.lineTo(x + k * .14, y); ctx.stroke();
       for (let b = 1; b < 5; b++) { const yy = lerp(y, top[1], b / 5), half = k * .14 * (1 - b / 5); ctx.beginPath(); ctx.moveTo(top[0] - half, yy); ctx.lineTo(top[0] + half, yy); ctx.stroke(); }
       const bl = .5 + .5 * Math.sin(t * 5 + i); glow(top[0], top[1], k * .5, TEAL, (.35 + sk.night * .6) * bl); ell(top[0], top[1], k * .045, k * .045, "#c8fff6");
       if (!ghostA) { const rp = (t * .5 + i * .13) % 1; groundRing(X, r + .5, .3 + rp * 1.1, `rgba(34,203,182,${.35 * (1 - rp)})`, 1.5); }
+      if (g > .9) socket(poleTop(i), ghostA ? (ghost.valid ? "ok" : "bad") : sockState(i), t);
     } else if (!rival && D.boosts.has(i) || ghost && ghostA && R.PIECES[ghost.kind].boost) { // a booster box
       const bw = .17, z0 = Zr - .08, z1 = Zr + .08, bh = .3 * g; fill([P(X - bw, z1), P(X + bw, z1), P(X + bw, z1, bh), P(X - bw, z1, bh)], tint || "#2f8f7f");
       fill([P(X - bw, z0, bh), P(X + bw, z0, bh), P(X + bw, z1, bh), P(X - bw, z1, bh)], tint || "#46c3ad");
       const tp = P(X, Zr, bh + .05), bl = .5 + .5 * Math.sin(t * 6 + i); glow(tp[0], tp[1], k * .55, [120, 255, 200], .4 + .4 * bl); ell(tp[0], tp[1], k * .05, k * .05, "#eafff7");
       if (!ghostA) { const rp = (t * .7 + i * .2) % 1; groundRing(X, Zr, .2 + rp * .7, `rgba(120,255,200,${.4 * (1 - rp)})`, 1.4); }
+      if (g > .9) socket(poleTop(i), ghostA ? (ghost.valid ? "ok" : "bad") : "on", t);
+    } else if (art(rival ? "zoomly-pole" : "pole") && !ghostA) { const n = rival ? "zoomly-pole" : "pole", st = rival ? "rival" : sockState(i), im = st === "on" && art("pole-on") || art(n), box = spot(im, n, X, Zr); box[1] += box[3] * (1 - g); blit(im, box);
+      if (g > .9) socket(poleTop(i), st, t);
     } else {
       const top = P(X, Zr, POLE_H * g); ell(x + k * .05, y + k * .02, k * .09, k * .035, "rgba(30,40,20,.25)");
       ctx.strokeStyle = tint || (rival ? "#6f5a86" : "#8b6340"); ctx.lineWidth = Math.max(1.6, k * .05); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(top[0], top[1]); ctx.stroke();
-      ctx.strokeStyle = tint || (rival ? "#8e5bd6" : "#1fb8a5"); ctx.lineWidth = Math.max(1.4, k * .035); ctx.beginPath(); ctx.moveTo(top[0] - k * .1, top[1] + k * .04); ctx.lineTo(top[0] + k * .1, top[1] + k * .04); ctx.stroke();
+      ctx.strokeStyle = tint ? "rgba(0,0,0,.35)" : "#5a3d22"; ctx.lineWidth = Math.max(2.4, k * .07); ctx.beginPath(); ctx.moveTo(top[0] - k * .13, top[1] + k * .1); ctx.lineTo(top[0] + k * .13, top[1] + k * .1); ctx.stroke();
+      ctx.strokeStyle = tint || "#a67a4c"; ctx.lineWidth = Math.max(1.4, k * .045); ctx.beginPath(); ctx.moveTo(top[0] - k * .12, top[1] + k * .1); ctx.lineTo(top[0] + k * .12, top[1] + k * .1); ctx.stroke();
+      for (const sx2 of [-.11, .11]) ell(top[0] + k * sx2, top[1] + k * .07, k * .025, k * .03, "#f4f1ea");
+      if (g > .9) socket(top, ghostA ? (ghost.valid ? "ok" : "bad") : rival ? "rival" : sockState(i), t);
     }
     ctx.globalAlpha = 1;
   }
@@ -256,8 +337,9 @@
   function drawWire(a, b, t, sk, rival, ghostA = 0) {
     const ga = ghostA ? 1 : Math.min(growOf(rival ? anim.rpoles : anim.poles, a, t), growOf(rival ? anim.rpoles : anim.poles, b, t)); if (ga < .9) return;
     const p = poleTop(a), q = poleTop(b), sag = (p[2] + q[2]) * .05, mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2 + sag;
-    ctx.globalAlpha = ghostA || 1; ctx.strokeStyle = ghostA ? (ghost.valid ? "#22cbb6" : "#e24b4a") : rival ? "#5b3f86" : "#13584f"; ctx.lineWidth = Math.max(1.2, p[2] * .028);
-    ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.quadraticCurveTo(mx, my + sag, q[0], q[1]); ctx.stroke(); ctx.globalAlpha = 1;
+    const da0 = D.dist.get(a), db0 = D.dist.get(b), farW = !rival && !ghostA && D.reach && Math.max(da0 ?? 0, db0 ?? 0) > D.reach;
+    const body = ghostA ? (ghost.valid ? "#3fe0ca" : "#f07070") : rival ? "#8e5bd6" : farW ? "#e0a03a" : "#1fae9b", edge = ghostA ? (ghost.valid ? "#0b3d36" : "#6a1414") : rival ? "#3a2560" : farW ? "#6a3d07" : "#0b3d36";
+    cable(p, [mx, my + sag], q, Math.max(2, p[2] * .045), edge, body, ghostA || 1);
     if (ghostA) return;
     // Beads of light flowing outward (amber and sluggish when a Speed Wave makes this far stretch slow).
     const da = rival ? 0 : D.dist.get(a) ?? 0, db = rival ? 0 : D.dist.get(b) ?? 0, from = da <= db ? [p, q] : [q, p], far = !rival && D.reach && Math.max(da, db) > D.reach;
@@ -266,25 +348,6 @@
       const x = (1 - uu) * (1 - uu) * A[0] + 2 * (1 - uu) * uu * mx + uu * uu * B[0], y = (1 - uu) * (1 - uu) * A[1] + 2 * (1 - uu) * uu * (my + sag) + uu * uu * B[1];
       glow(x, y, p[2] * .16, col, .55 + sk.night * .45); }
     glow(mx, my, p[2] * .5, col, sk.night * .12);
-  }
-
-  // ---------------------------------------------------------------- the truck
-  const imgs = {mack: new Image(), pooch: new Image()}; imgs.mack.src = "/images/dog-dark.webp"; imgs.pooch.src = "/images/dog-tan.webp";
-  const truck = {X: 0, Z: 0, dir: 1, on: false, bounce: 0};
-  // The service truck from the side, Mack and Pooch riding in the back. Scaled by distance, flipped to face its way.
-  function drawTruck(X, Zr, dir, t, sk) {
-    const [x, y, k] = P(X, Zr), w = .64 * k, h = .26 * k, bob = reduced() ? 0 : Math.abs(Math.sin(t * 16)) * k * .015 * (truck.on ? 1 : .2);
-    ell(x, y, w * .6, h * .28, "rgba(20,25,20,.28)");
-    ctx.save(); ctx.translate(x, y - k * .06 - bob); ctx.scale(dir, 1);
-    for (const [img, dx, s2] of [[imgs.mack, -.34, .3], [imgs.pooch, -.1, .27]]) if (img.complete && img.naturalWidth) { const ih = k * s2, iw = ih * img.naturalWidth / img.naturalHeight; ctx.save(); ctx.scale(dir, 1); ctx.drawImage(img, dir * (w * dx) - iw / 2, -h * .62 - ih * .82 + Math.sin(t * 6 + dx * 9) * k * .01, iw, ih); ctx.restore(); }
-    ctx.fillStyle = vgrad(-h * .7, 0, "#ffffff", "#dde5ea"); ctx.beginPath(); ctx.roundRect(-w / 2, -h * .7, w * .62, h * .7, k * .04); ctx.fill();
-    ctx.fillStyle = "#1fb8a5"; ctx.fillRect(-w / 2, -h * .38, w * .62, h * .14);
-    ctx.fillStyle = vgrad(-h * 1.15, 0, "#ffffff", "#d5dee4"); ctx.beginPath(); ctx.roundRect(w * .1, -h * 1.15, w * .4, h * 1.15, [k * .08, k * .12, k * .03, k * .03]); ctx.fill();
-    ctx.fillStyle = "#9fd8f2"; ctx.beginPath(); ctx.roundRect(w * .22, -h * 1.02, w * .22, h * .42, k * .03); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fillRect(w * .25, -h * .98, w * .04, h * .34);
-    ctx.fillStyle = "#1fb8a5"; ctx.fillRect(w * .1, -h * .38, w * .4, h * .14);
-    for (const wx of [-.3, .3]) { ell(wx * w, 0, k * .085, k * .085, "#2d2f36"); ell(wx * w, 0, k * .04, k * .04, "#c8ccd4"); }
-    ctx.restore();
-    const hl = [x + dir * w * .5, y - k * .1]; glow(hl[0], hl[1], k * .5, [255, 240, 190], sk.night * .9); glow(x - dir * w * .5, y - k * .1, k * .18, [255, 80, 70], sk.night * .6);
   }
 
   // ---------------------------------------------------------------- particles
@@ -320,17 +383,25 @@
       const sk = sky(); glows.length = 0;
       drawSky(sk, t); drawSlab(); drawGround(t);
       // Objects, far rows first; in each row, outer columns first so side faces tuck behind their neighbours.
-      const order = [...Array(COLS).keys()], gc = new Set(ghost ? ghostCells() : []), done = new Set(), truckRow = truck.on ? Math.floor(truck.Z - .3) : ROWS - 1;
+      const order = [...Array(COLS).keys()], gc = new Set(ghost ? ghostCells() : []), done = new Set();
       for (let r = 0; r < ROWS; r++) { for (const c of order) { const i = R.idx(c, r), k = s.tiles[i];
           if (k === "T") drawTree(i, t); else if (R.HOMES.has(k) || k === "h") drawHome(i, t, sk); else if (k === "D") drawDepot(i, t, sk, false); else if (k === "R") drawDepot(i, t, sk, true);
           const mineHere = D.net.has(i) || i === s.depot, theirs = D.rnet.has(i);
           if (D.net.has(i)) drawPole(i, t, sk, false); if (theirs && k === "Z") drawPole(i, t, sk, true);
           for (const j of R.around(i)) { if (!done.has(j)) continue; if (mineHere && (D.net.has(j) || j === s.depot)) drawWire(j, i, t, sk, false); if (theirs && k === "Z" && D.rnet.has(j)) drawWire(j, i, t, sk, true); }
           done.add(i); }
-        if (r === truckRow) drawTruck(truck.on ? truck.X : TX(R.col(s.depot)) + 1.05, truck.on ? truck.Z : R.row(s.depot) + .62, truck.on ? truck.dir : -1, t, sk);
       }
+      plugs(t);
       // The piece in hand, drawn see-through on top, with its wires to the network.
       if (ghost) { const a = .55 + .25 * Math.sin(t * 7); for (const i of gc) { for (const j of R.around(i)) if (D.all.has(j) || gc.has(j)) drawWire(j, i, t, sk, false, a); drawPole(i, t, sk, false, a); }
+        // Snap: a bright spark where the piece plugs into your lines; if it touches nothing, a red edge and an
+        // unplugged mark over it.
+        let touch = 0; for (const i of gc) for (const j of R.around(i)) if (D.all.has(j) && !gc.has(j)) { touch++; const p = poleTop(i), q = poleTop(j), x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2, k = p[2], sp = .8 + .2 * Math.sin(t * 12 + i);
+          glow(x, y, k * .5 * sp, [180, 255, 240], .9); ctx.save(); ctx.translate(x, y); ctx.rotate(reduced() ? 0 : t * 2); ctx.fillStyle = "#ffffff"; ctx.beginPath(); for (let n = 0; n < 8; n++) { const ang = n * Math.PI / 4, rr = n % 2 ? k * .03 : k * .1 * sp; ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr); } ctx.fill(); ctx.restore(); }
+        if (gc.size && !touch) { const cs = [...gc], cx = cs.reduce((v, i) => v + TX(R.col(i)), 0) / cs.length, cz = cs.reduce((v, i) => v + R.row(i), 0) / cs.length + .5, [x, y, k] = P(cx, cz, 1.05), u = k * .13;
+          ctx.fillStyle = "#fff"; ctx.strokeStyle = "#6a1414"; ctx.lineWidth = Math.max(2, k * .03); ctx.beginPath(); ctx.arc(x, y, u * 1.5, 0, TAU); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = "#e24b4a"; ctx.lineWidth = Math.max(2, k * .035); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - u * .9, y + u * .2); ctx.lineTo(x - u * .25, y + u * .2); ctx.moveTo(x - u * .25, y - u * .35); ctx.lineTo(x - u * .25, y + u * .7); ctx.moveTo(x + u * .25, y - u * .35); ctx.lineTo(x + u * .25, y + u * .7); ctx.moveTo(x + u * .25, y + u * .2); ctx.lineTo(x + u * .9, y + u * .2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(x - u * .9, y - u * .9); ctx.lineTo(x + u * .9, y + u * .9); ctx.stroke(); }
         if (R.PIECES[ghost.kind].tower) for (const i of gc) { const c = R.col(i), r = R.row(i); path(gq(X0(c) - 1, r - 1, X0(c) + 2, r + 2)); ctx.strokeStyle = `rgba(34,203,182,${.6 + .3 * Math.sin(t * 5)})`; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]); }
         if (ghost.valid) for (const h of ghost.lights) { const [x, y, k] = P(TX(R.col(h)), R.row(h) + .5, .45); glow(x, y, k * .9, TEAL, .45 + .3 * Math.sin(t * 7 + h)); } }
       // Night: multiply the world toward deep blue, then add every glow on top.

@@ -177,6 +177,22 @@ html.pref-reduced-motion .t2-pup,html.pref-reduced-motion .t2-drive{animation:no
 html.pref-reduced-motion .t2-banner.show{animation:t2-fade 2.1s both}
 @keyframes t2-fade{0%,100%{opacity:0;transform:translate(-50%,-50%)}15%,80%{opacity:1;transform:translate(-50%,-50%)}}
 @media (max-height:700px){.t2-nextchip{height:84px}.t2-nextchip canvas{height:32px}.t2-next{min-height:30px}.t2-minis canvas{height:24px}.t2-card{height:84px}.t2-card canvas{height:48px}.t2-btn{height:42px}.t2-drive,.t2-wait{height:133px}.t2-talk{min-height:50px}}
+/* Toon look (art batch 8 / toon style guide): chunky outlined cards, pills and buttons with a gloss and a 3D lip; Place is a green candy button. */
+.t2-btn,.t2-icon,.t2-pill,.t2-say,.t2-nextchip{border:2.5px solid #00000029;box-shadow:inset 0 2px 0 #ffffffb0,inset 0 -4px 0 #0000001c,0 3px 0 #0000001c}
+.t2-btn{font-family:'Lilita One','Outfit',sans-serif;font-weight:400;letter-spacing:.02em;font-size:1.05em;transition:transform .08s,box-shadow .08s}
+.t2-btn:not(:disabled):active,.t2-icon:active{transform:translateY(2px);box-shadow:inset 0 2px 0 #ffffffb0,inset 0 -2px 0 #0000001c,0 1px 0 #0000001c}
+.t2-btn.go{position:relative;overflow:hidden;border:2.5px solid #000a;color:#fff;font-size:1.2em;background:linear-gradient(180deg,#8ef06a,#2fbf4a);box-shadow:inset 0 2px 0 #fff7,inset 0 -5px 0 #16802c,0 5px 0 #0006,0 8px 16px #0004;text-shadow:0 2px 0 #0d5a1f}
+.t2-btn.go::before{content:"";position:absolute;left:10%;right:10%;top:4px;height:36%;border-radius:12px 12px 40px 40px;background:linear-gradient(180deg,#ffffffc0,#ffffff10);pointer-events:none}
+.t2-btn.go:disabled{background:linear-gradient(180deg,#d6d0c6,#b0a99f);box-shadow:inset 0 2px 0 #fff7,inset 0 -5px 0 #8f887e,0 4px 0 #0003;text-shadow:none;color:#f4efe8}
+.t2-btn.go:not(:disabled):active{transform:translateY(3px);box-shadow:inset 0 2px 0 #fff9,inset 0 -2px 0 #16802c,0 2px 0 #0004}
+.t2-card{border:2.5px solid #00000029;background:linear-gradient(180deg,#ffffff,#f3fbf8);box-shadow:inset 0 2px 0 #fff,inset 0 -5px 0 #0000001a,0 4px 0 #00000024,0 8px 14px #00000018;overflow:hidden}
+.t2-card::before{content:"";position:absolute;left:8%;right:8%;top:3px;height:22%;border-radius:12px 12px 30px 30px;background:linear-gradient(180deg,#ffffffd0,#ffffff00);pointer-events:none}
+.t2-card b{font-family:'Lilita One','Outfit',sans-serif;font-weight:400;font-size:.92em;letter-spacing:.01em}
+.t2-card[aria-pressed=true]{border-color:#0b6f62;background:linear-gradient(180deg,#e7fffa,#bff3e9);box-shadow:inset 0 2px 0 #fff,inset 0 -5px 0 #14937f55,0 0 0 3px #36d6c177,0 10px 0 #14937f,0 14px 18px #0003}
+html.dark-mode .t2-btn,html.dark-mode .t2-icon,html.dark-mode .t2-pill,html.dark-mode .t2-say,html.dark-mode .t2-nextchip,html.dark-mode .t2-card{border-color:#0009;box-shadow:inset 0 2px 0 #ffffff1a,inset 0 -4px 0 #0005,0 3px 0 #0006}
+html.dark-mode .t2-card{background:linear-gradient(180deg,#2a3452,#1f2740)}html.dark-mode .t2-card::before{background:linear-gradient(180deg,#ffffff22,#ffffff00)}
+html.dark-mode .t2-card[aria-pressed=true]{border-color:#3fe0ca;background:linear-gradient(180deg,#1f4a48,#173a3a);box-shadow:0 0 0 3px #36d6c166,0 10px 0 #14937f}
+html.pref-reduced-motion .t2-btn:active,html.pref-reduced-motion .t2-icon:active{transform:none}
 </style>
 <script src="/feedback-link.js" defer></script><script src="/share.js" defer></script><script src="/update-manager.js" defer></script></head>
 <body>
