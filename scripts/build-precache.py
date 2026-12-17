@@ -124,6 +124,7 @@ for game, files in per_game.items():
 # the page loads it, or add it here with the reason it stays online-only.
 ON_DEMAND = {
     "/tycoon2/": "Network Tycoon 2 preview (feat/nt2-lab): not linked from the home page yet, so not cached for offline play",
+    "/images/tycoon2/": "Network Tycoon 2 painted pieces (art batch 8), listed in NT2_PAINTED in public/tycoon2/game.js; preview only, not cached for offline play",
     "/tangle/art/": "Twinkle Tangle painted seasons (polish pass); listed per season in TANGLE_PAINTED, cached on first play",
     "/images/rescue/": "Critter Rescue painted art (art batch 5); pic() builds the paths, the browser caches them on first play",
     "/images/companions/mack-explain.webp": "first-play guide pose, loaded by coach.js only for new players",
