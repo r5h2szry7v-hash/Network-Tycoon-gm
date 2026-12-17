@@ -4,6 +4,7 @@
 //   node --test tests/play.test.mjs   (serves dist/, building it if missing)
 /* global startGame, deck, matches, moves, state, endRound, useHelper -- Match Garden's page globals, read in page.evaluate */
 /* global TwinkleTangle, TangleRules, dataLayer -- Twinkle Tangle's page globals */
+/* global NT2 -- Network Tycoon 2's test hooks */
 import assert from "node:assert/strict";
 import test from "node:test";
 import {createRequire} from "node:module";
@@ -2135,6 +2136,26 @@ test("Critter Rescue: more danger marks than dangers says a mark is on a safe ti
     assert.equal(await page.getAttribute("#status", "role"), "status");
     await page.locator("#board .cell.marked").first().click();
     assert.doesNotMatch(await page.textContent("#status"), /safe tile/, "lifting a mark clears the note");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Network Tycoon 2 (preview): placing the best piece from the first hand lights homes, three pieces bring the Drive
+// button, and the drive runs through night to the next morning with a fresh hand, with no page errors.
+test("Network Tycoon 2: a first day lights homes, drives, and wakes up to day 2", async () => {
+  const {context, page, errors} = await open("/tycoon2/", {}, {reducedMotion: "reduce"});
+  try {
+    await page.waitForFunction(() => window.NT2?.phase() === "pick", null, {timeout: 8000});
+    for (let k = 0; k < 3; k++) {
+      await page.evaluate(() => { const s = NT2.state(), R = window.NT2Rules; let best = -1, bi = 0; s.hand.forEach((kind, n) => { for (const [at, rot] of R.spots(s, kind)) { const v = R.wouldLight(s, kind, rot, at).length; if (v > best) { best = v; bi = n; } } }); document.querySelectorAll(".t2-card")[bi].click(); });
+      await page.click("#btn-place");
+      await page.waitForFunction(k => ["pick", "ready"].includes(NT2.phase()) && NT2.state().pick === k + 1, k, {timeout: 10000});
+    }
+    assert.ok(await page.evaluate(() => NT2.D().score) > 0, "some homes are lit");
+    await page.click("#btn-drive");
+    await page.waitForFunction(() => NT2.phase() === "pick" && NT2.state().day === 2, null, {timeout: 20000});
+    assert.equal(await page.locator(".t2-card").count(), 3);
+    assert.match(await page.locator("#day-text").textContent(), /Day 2/);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
