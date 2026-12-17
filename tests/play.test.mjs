@@ -2164,3 +2164,22 @@ test("Network Tycoon 2: hint, undo, and level 1 solved in par for three stars", 
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+// Network Tycoon 2: Turn skips the ways a piece won't fit where it sits, so a piece on a spot that some way fits always
+// turns into a fit; and newly lit homes wait dark until the signal pulse reaches them.
+test("Network Tycoon 2: Turn finds a fit, and homes light when their pulse arrives", async () => {
+  const {context, page, errors} = await open("/tycoon2/", {networkTycoon2: JSON.stringify({v: 2, stars: {}, last: null, tips: {guide: 1, more: 1, drag: 1}})});
+  try {
+    await page.waitForFunction(() => window.NT2?.phase() === "pick", null, {timeout: 8000});
+    await page.evaluate(() => NT2.start("1-3")); await page.waitForFunction(() => NT2.phase() === "pick" && NT2.state().L.id === "1-3", null, {timeout: 8000});
+    const [slot, rot, at] = await page.evaluate(() => NT2.state().L.sol[0]);
+    // Put the answer's piece on its spot turned the wrong way, then press Turn until it fits (at most three presses).
+    const fits = await page.evaluate(([slot, rot, at]) => { NT2.pick(slot); NT2.put(at, rot); const ok = NT2.ghost().valid; NT2.rotate(); NT2.rotate(); NT2.rotate(); NT2.rotate(); return [ok, NT2.ghost().valid]; }, [slot, rot, at]);
+    assert.deepEqual(fits, [true, true], "after a full set of turns the piece still fits where it sits");
+    await page.evaluate(([slot, rot, at]) => { NT2.pick(slot); NT2.put(at, rot); }, [slot, rot, at]);
+    const lit0 = await page.evaluate(() => NT2.D().owned.size); await page.click("#btn-place");
+    await page.waitForFunction(() => NT2.phase() === "pick", null, {timeout: 8000});
+    assert.ok(await page.evaluate(n => NT2.D().owned.size > n, lit0), "the first answer move lights a home");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});

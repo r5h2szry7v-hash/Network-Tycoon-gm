@@ -138,43 +138,73 @@
       ctx.beginPath(); ctx.moveTo(-10, horizon + 6); for (let x = -10; x <= W + 10; x += 8) ctx.lineTo(x, horizon - L.U * amp * (.55 + .45 * Math.sin(x / W * 6 * k + off) * Math.sin(x / W * 2.3 + off))); ctx.lineTo(W + 10, H); ctx.lineTo(-10, H); ctx.closePath(); ctx.fillStyle = css(col); ctx.fill(); }
     ctx.fillStyle = vgrad(horizon, H, css(mix(hex("#86bd62"), haze, .25)), css(hex("#5f9a48"))); ctx.fillRect(-W, horizon, W * 3, H * 2);
   }
+  // Painted-look textures, built once from a fixed seed: grass (light and dark dabs plus little blades, see-through so
+  // each tile keeps its own tint), asphalt (speckled) and soil (stones and roots). 128 texture pixels span one tile.
+  const TEX = (() => { let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, mk = (w, h, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d"), w, h); return c; };
+    const dab = (g, x, y, r, col) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, col.replace(/[\d.]+\)$/, "0)")); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); };
+    const wrap = (g, w, h, f) => { for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { g.save(); g.translate(ox, oy); f(); g.restore(); } };
+    const grass = mk(256, 256, (g, w, h) => { const ds = Array.from({length: 90}, () => [rnd() * w, rnd() * h, 8 + rnd() * 26, rnd() < .5]), bl = Array.from({length: 380}, () => [rnd() * w, rnd() * h, 3 + rnd() * 6, (rnd() - .5) * .9, rnd() < .55]);
+      wrap(g, w, h, () => { for (const [x, y, r, lt] of ds) dab(g, x, y, r, lt ? "rgba(240,255,150,.12)" : "rgba(30,100,10,.16)");
+        g.lineCap = "round"; for (const [x, y, l, lean, lt] of bl) { g.strokeStyle = lt ? "rgba(200,245,110,.5)" : "rgba(40,120,25,.45)"; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + lean * l * .3, y - l * .6, x + lean * l, y - l); g.stroke(); } }); });
+    const road = mk(128, 128, (g, w, h) => { g.fillStyle = "#8d94a2"; g.fillRect(0, 0, w, h); const sp = Array.from({length: 700}, () => [rnd() * w, rnd() * h, .6 + rnd() * 1.3, rnd()]), pt = Array.from({length: 14}, () => [rnd() * w, rnd() * h, 6 + rnd() * 16, rnd() < .5]);
+      wrap(g, w, h, () => { for (const [x, y, r, lt] of pt) dab(g, x, y, r, lt ? "rgba(255,255,255,.07)" : "rgba(30,35,50,.09)"); for (const [x, y, r, v] of sp) { g.fillStyle = v < .5 ? `rgba(60,65,80,${.25 + v * .3})` : `rgba(230,232,240,${.18 + (v - .5) * .4})`; g.fillRect(x, y, r, r); } }); });
+    const soil = mk(256, 64, (g, w, h) => { const st = Array.from({length: 60}, () => [rnd() * w, rnd() * h, 1.5 + rnd() * 5, rnd()]);
+      wrap(g, w, h, () => { for (const [x, y, r, v] of st) { g.fillStyle = v < .6 ? `rgba(60,35,18,${.25 + v * .3})` : `rgba(230,190,140,${.2 + (v - .6) * .5})`; g.beginPath(); g.ellipse(x, y, r * 1.3, r, v * 3, 0, Math.PI * 2); g.fill(); } }); });
+    return {grass, road, soil}; })();
+  const pats = {}; // patterns for the current context, scaled so 128 texture pixels span one tile
+  const pat = n => { const p = pats[n] || (pats[n] = ctx.createPattern(TEX[n], "repeat")); p.setTransform(new DOMMatrix().scale(L.U / 128)); return p; };
   // The board: a raised slab of town with an earthy front edge and a soft shadow.
   function drawSlab() {
     const a = P(-COLS / 2, ROWS), b = P(COLS / 2, ROWS), fr = L.front;
     ell((a[0] + b[0]) / 2, a[1] + fr * 1.05, (b[0] - a[0]) * .56, fr * .55, "rgba(30,40,20,.28)");
-    fill([a, b, [b[0], b[1] + fr], [a[0], a[1] + fr]], vgrad(a[1], a[1] + fr, "#a8774c", "#6a4428"));
-    ctx.fillStyle = "rgba(255,255,255,.13)"; ctx.fillRect(a[0], a[1] + fr * .45, b[0] - a[0], 1.5);
-    fill([a, b, [b[0], b[1] + fr * .16], [a[0], a[1] + fr * .16]], "#5fa043");
+    fill([a, b, [b[0], b[1] + fr], [a[0], a[1] + fr]], vgrad(a[1], a[1] + fr, "#b07a4a", "#5e3a20")); path([a, b, [b[0], b[1] + fr], [a[0], a[1] + fr]]); ctx.fillStyle = pat("soil"); ctx.fill();
+    // Strata: a darker band and a lighter seam, then a soft shade where the grass overhangs.
+    ctx.fillStyle = "rgba(70,40,20,.28)"; ctx.fillRect(a[0], a[1] + fr * .58, b[0] - a[0], fr * .42); ctx.fillStyle = "rgba(255,225,180,.16)"; ctx.fillRect(a[0], a[1] + fr * .56, b[0] - a[0], Math.max(1, fr * .04));
+    fill([a, b, [b[0], b[1] + fr * .36], [a[0], a[1] + fr * .36]], vgrad(a[1], a[1] + fr * .36, "rgba(40,25,10,.4)", "rgba(40,25,10,0)"));
+    fill([a, b, [b[0], b[1] + fr * .16], [a[0], a[1] + fr * .16]], "#5fae3f");
+    // A scalloped grass lip hanging over the soil, light on top.
+    const sw = L.U * .22; for (let x = a[0]; x < b[0] - 1; x += sw) { const w2 = Math.min(sw, b[0] - x); ctx.beginPath(); ctx.ellipse(x + w2 / 2, a[1] + fr * .16, w2 * .55, fr * .11, 0, 0, Math.PI); ctx.fillStyle = "#4f9a33"; ctx.fill(); }
+    ctx.fillStyle = "rgba(255,255,220,.35)"; ctx.fillRect(a[0], a[1], b[0] - a[0], Math.max(1, fr * .035));
     // The tile bed (shows as the grooves between tiles) and a thick soft outline around the board.
     const tl = P(-COLS / 2, 0); fill([tl, P(COLS / 2, 0), b, a], "#4b8a37");
     ctx.lineWidth = Math.max(2.5, L.U * .045); ctx.strokeStyle = "rgba(40,55,25,.55)"; ctx.lineJoin = "round"; path([tl, P(COLS / 2, 0), [b[0], b[1] + fr], [a[0], a[1] + fr]]); ctx.stroke();
   }
   // One chunky tile: a rounded top with a gloss band and a darker front lip, in the toon style.
-  function tile(c, r, top, lip, inset = .035) {
-    const [x0, y0, k] = P(X0(c) + inset, r + inset), [x1, y1] = P(X0(c) + 1 - inset, r + 1 - inset), rad = k * .14, lipH = L.V * .07;
+  // tex: a texture to lay over the top (grass), so every tile has painted-looking dabs and blades.
+  function tile(c, r, top, lip, inset = .035, tex = null) {
+    const [x0, y0, k] = P(X0(c) + inset, r + inset), [x1, y1] = P(X0(c) + 1 - inset, r + 1 - inset), rad = k * .14, lipH = L.V * .08;
     ctx.fillStyle = lip; ctx.beginPath(); ctx.roundRect(x0, y0 + lipH, x1 - x0, y1 - y0, rad); ctx.fill();
-    ctx.fillStyle = vgrad(y0, y1, css(mix(top, [255, 255, 255], .14)), css(top)); ctx.beginPath(); ctx.roundRect(x0, y0, x1 - x0, y1 - y0, rad); ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,.22)"; ctx.beginPath(); ctx.roundRect(x0 + k * .08, y0 + k * .04, x1 - x0 - k * .16, k * .07, k * .035); ctx.fill();
+    ctx.fillStyle = vgrad(y0, y1, css(mix(top, [255, 255, 200], .1)), css(mul(top, .93))); ctx.beginPath(); ctx.roundRect(x0, y0, x1 - x0, y1 - y0, rad); ctx.fill();
+    if (tex) { ctx.save(); ctx.translate((c * 53 + r * 97) % 128 * k / 128, 0); ctx.fillStyle = pat(tex); ctx.beginPath(); ctx.roundRect(x0 - (c * 53 + r * 97) % 128 * k / 128, y0, x1 - x0, y1 - y0, rad); ctx.fill(); ctx.restore(); }
+    // Rim light along the top edge and a soft gloss band, in the toon style.
+    const rim = ctx.createLinearGradient(0, y0, 0, y0 + (y1 - y0) * .5); rim.addColorStop(0, "rgba(255,255,220,.5)"); rim.addColorStop(1, "rgba(255,255,235,0)");
+    ctx.strokeStyle = rim; ctx.lineWidth = Math.max(1, k * .022); ctx.beginPath(); ctx.roundRect(x0 + .5, y0 + .5, x1 - x0 - 1, y1 - y0 - 1, rad); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.beginPath(); ctx.roundRect(x0 + k * .08, y0 + k * .04, x1 - x0 - k * .16, k * .06, k * .03); ctx.fill();
   }
   // Ground: grass in two tones, streets with kerbs, water with a shimmer, bridges, the Depot's yard.
   function drawGround(t) {
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-      const i = R.idx(c, r), k = s.tiles[i], x0 = X0(c), haze = (1 - r / ROWS) * .14;
-      let g = (c + r) % 2 ? hex("#7cc35c") : hex("#73b955"); g = mix(g, hex("#a9d6c4"), haze);
-      if (k === "W" || k === "B") { tile(c, r, hex("#46a8e6"), "#2a6fa8", .02);
-        ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1.2; for (let w = 0; w < 2; w++) { const ph = (t * .25 + w * .5 + c * .3) % 1, [x, y, kk] = P(x0 + .2 + ph * .6, r + .3 + w * .4); ctx.beginPath(); ctx.moveTo(x - kk * .12, y); ctx.quadraticCurveTo(x, y - kk * .04, x + kk * .12, y); ctx.stroke(); } }
-      else tile(c, r, g, css(mul(g, .72)));
+      const i = R.idx(c, r), k = s.tiles[i], x0 = X0(c), haze = (1 - r / ROWS) * .1;
+      let g = (c + r) % 2 ? hex("#86d24c") : hex("#7bc645"); g = mix(g, hex("#c4e870"), haze);
+      // Water: a deep-to-bright gradient, drifting ripples and glints that twinkle.
+      if (k === "W" || k === "B") { tile(c, r, hex("#5ccaf5"), "#2a74b0", .02);
+        ctx.strokeStyle = "rgba(255,255,255,.45)"; ctx.lineWidth = Math.max(1.2, L.U * .02); ctx.lineCap = "round"; for (let w = 0; w < 2; w++) { const ph = (t * .25 + w * .5 + c * .3) % 1, [x, y, kk] = P(x0 + .2 + ph * .6, r + .3 + w * .4); ctx.globalAlpha = Math.sin(ph * Math.PI); ctx.beginPath(); ctx.moveTo(x - kk * .12, y); ctx.quadraticCurveTo(x, y - kk * .04, x + kk * .12, y); ctx.stroke(); } ctx.globalAlpha = 1;
+        for (let n = 0; n < 2; n++) { const hh = (i * 7 + n * 13) % 10 / 10, tw = Math.max(0, Math.sin(t * 2.2 + i * 1.7 + n * 3)), [x, y, kk] = P(x0 + .2 + hh * .6, r + .25 + ((i + n * 5) % 7) / 10); if (tw > .4) { const rr = kk * .06 * tw; ctx.fillStyle = `rgba(255,255,255,${tw})`; ctx.beginPath(); ctx.moveTo(x, y - rr); ctx.lineTo(x + rr * .25, y); ctx.lineTo(x, y + rr); ctx.lineTo(x - rr * .25, y); ctx.closePath(); ctx.moveTo(x - rr, y); ctx.lineTo(x, y + rr * .25); ctx.lineTo(x + rr, y); ctx.lineTo(x, y - rr * .25); ctx.fill(); } } }
+      else tile(c, r, g, css(mul(g, .66)), .035, "grass");
       // Little tufts and flowers on plain grass, fixed per tile.
       if (k === "." && !D.street.has(i)) { const h = (i * 2246822519) >>> 0; for (let f = 0; f < 3; f++) { const fx = x0 + .15 + ((h >>> (f * 5)) % 70) / 100, fz = r + .15 + ((h >>> (f * 5 + 3)) % 70) / 100, [x, y, kk] = P(fx, fz); if ((h >>> f) % 3 === 0) { ell(x, y, kk * .035, kk * .025, ["#fff6c8", "#f6b8cb", "#ffd36b"][f]); } else { ctx.fillStyle = css(mul(g, .82)); ctx.fillRect(x - kk * .03, y - kk * .05, kk * .015, kk * .05); ctx.fillRect(x, y - kk * .06, kk * .015, kk * .06); } } }
     }
     // Streets: kerb first, then road, joined to street neighbours.
-    for (const [inset, col] of [[.07, "#e3ded2"], [.17, "#9fa3ad"]]) for (const i of D.street) { const c = R.col(i), r = R.row(i), x0 = X0(c), on = j => j >= 0 && (D.street.has(j) || j === s.depot);
+    for (const [inset, col] of [[.06, "#c9c2b2"], [.07, "#f3eee2"], [.17, pat("road")]]) for (const i of D.street) { const c = R.col(i), r = R.row(i), x0 = X0(c), on = j => j >= 0 && (D.street.has(j) || j === s.depot);
       fill(gq(x0 + inset, r + inset, x0 + 1 - inset, r + 1 - inset), col);
       if (c > 0 && on(i - 1)) fill(gq(x0, r + inset, x0 + inset + .01, r + 1 - inset), col); if (c < COLS - 1 && on(i + 1)) fill(gq(x0 + 1 - inset - .01, r + inset, x0 + 1, r + 1 - inset), col);
       if (r > 0 && on(i - COLS)) fill(gq(x0 + inset, r, x0 + 1 - inset, r + inset + .01), col); if (r < ROWS - 1 && on(i + COLS)) fill(gq(x0 + inset, r + 1 - inset - .01, x0 + 1 - inset, r + 1), col);
       // Where four street tiles meet (a wide street), fill the corner between them too.
       if (c < COLS - 1 && r < ROWS - 1 && on(i + 1) && on(i + COLS) && on(i + COLS + 1)) fill(gq(x0 + 1 - inset - .01, r + 1 - inset - .01, x0 + 1 + inset + .01, r + 1 + inset + .01), col);
       if (inset > .1 && s.tiles[i] === "B") { ctx.strokeStyle = "rgba(90,60,30,.5)"; ctx.lineWidth = 1; for (let p = 1; p < 5; p++) { const a = P(x0 + inset, r + p / 5), b = P(x0 + 1 - inset, r + p / 5); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } } }
+    // Lane marks: cream dashes down the middle of straight stretches, and a soft sheen on the asphalt.
+    for (const i of D.street) { if (s.tiles[i] === "B") continue; const c = R.col(i), r = R.row(i), x0 = X0(c), on = j => D.street.has(j) || j === s.depot, ew = c > 0 && on(i - 1) && c < COLS - 1 && on(i + 1), ns = r > 0 && on(i - COLS) && r < ROWS - 1 && on(i + COLS);
+      if (ew !== ns) { const [cx, cy, k] = P(x0 + .5, r + .5); ctx.fillStyle = "rgba(255,246,214,.85)"; ctx.beginPath(); if (ew) { ctx.roundRect(cx - k * .32, cy - k * .022, k * .2, k * .044, k * .02); ctx.roundRect(cx + k * .12, cy - k * .022, k * .2, k * .044, k * .02); } else { ctx.roundRect(cx - k * .025, cy - L.V * .33, k * .05, L.V * .2, k * .02); ctx.roundRect(cx - k * .025, cy + L.V * .13, k * .05, L.V * .2, k * .02); } ctx.fill(); } }
     for (const i of D.street) if (s.tiles[i] === "B") { const c = R.col(i), r = R.row(i); fill(gq(X0(c) + .07, r, X0(c) + .17, r + 1, .06), "#a0703f"); fill(gq(X0(c) + .83, r, X0(c) + .93, r + 1, .06), "#a0703f"); }
     // Welcome mats at unlit front doors: they glow when a piece is in hand, to show where lines should run.
     const pulse = ghost ? .55 + .45 * Math.sin(t * 6) : 0;
@@ -182,10 +212,42 @@
       fill(gq(X0(c) + .36, r + .02, X0(c) + .64, r + .2), ghost ? `rgba(34,203,182,${.35 + .4 * pulse})` : "rgba(255,240,210,.55)"); });
     // A hint's spot: gold tiles with a dashed edge, for a few seconds.
     if (hint && t < hint.until) for (const i of R.cover(s, hint.kind, hint.rot, hint.at) || []) { const c = R.col(i), r = R.row(i), q = gq(X0(c) + .05, r + .05, X0(c) + .95, r + .95); fill(q, `rgba(255,201,74,${.3 + .2 * Math.sin(t * 6)})`); path(q); ctx.strokeStyle = "#f39a2b"; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.lineDashOffset = -t * 20; ctx.stroke(); ctx.setLineDash([]); }
-    // The ghost piece's tiles.
-    if (ghost) for (const i of ghostCells()) { const c = R.col(i), r = R.row(i); fill(gq(X0(c) + .04, r + .04, X0(c) + .96, r + .96), ghost.valid ? `rgba(34,203,182,${.28 + .12 * Math.sin(t * 8)})` : "rgba(226,75,74,.32)"); }
+    drawFoot(t);
+  }
+  // The footprint of the piece in hand, on the ground under it: a soft shadow from the floating piece, then each tile it
+  // will take as a bright rounded pad (teal when it fits; coral with a dashed edge when it won't, and a cross on any
+  // tile that is taken). It glides and twists with the piece.
+  function drawFoot(t) {
+    const cells = ghostCells(); if (!cells.length) return; const [ox, oz] = gOff(), ok = ghost.valid, pulse = .5 + .5 * Math.sin(t * 5);
+    ctx.save(); ctx.translate(ox * L.U, oz * L.V);
+    if (gv.spin) { const [px, py] = P(gv.px, gv.pz), c = Math.cos(gv.spin), sn = Math.sin(gv.spin); ctx.translate(px, py); ctx.transform(c, sn * L.V / L.U, -sn * L.U / L.V, c, 0, 0); ctx.translate(-px, -py); }
+    const pad = (i, ins, dy = 0) => { const c = R.col(i), r = R.row(i), [x0, y0, k] = P(X0(c) + ins, r + ins), [x1, y1] = P(X0(c) + 1 - ins, r + 1 - ins); ctx.beginPath(); ctx.roundRect(x0, y0 + dy, x1 - x0, y1 - y0, k * .16); return k; };
+    for (const i of cells) { pad(i, .1, L.U * .06); ctx.fillStyle = "rgba(20,40,30,.22)"; ctx.fill(); }
+    for (const i of cells) { const k = pad(i, .05), r = R.row(i), [, y0] = P(0, r), [, y1] = P(0, r + 1);
+      const gr = ctx.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, ok ? `rgba(120,255,232,${.55 + .15 * pulse})` : `rgba(255,150,140,${.6 + .15 * pulse})`); gr.addColorStop(1, ok ? `rgba(20,190,165,${.45 + .1 * pulse})` : `rgba(226,60,60,${.5 + .1 * pulse})`);
+      ctx.fillStyle = gr; ctx.fill(); ctx.lineWidth = Math.max(2, k * .045); ctx.strokeStyle = ok ? "rgba(255,255,255,.95)" : "#fff"; if (!ok) { ctx.setLineDash([k * .1, k * .07]); ctx.lineDashOffset = -t * k * .5; } ctx.stroke(); ctx.setLineDash([]);
+      // Inner rim light along the top edge, so the pad reads as glass.
+      pad(i, .11); ctx.strokeStyle = ok ? "rgba(255,255,255,.45)" : "rgba(255,255,255,.35)"; ctx.lineWidth = Math.max(1, k * .02); ctx.stroke(); }
+    ctx.restore();
+  }  // Over everything: a red cross badge on each tile the piece can't take (a home, a tree, water, your lines).
+  function drawBlocked() {
+    if (!ghost || ghost.valid) return; const [ox, oz] = gOff();
+    for (const i of ghostCells()) { if (R.GROUNDS.has(s.tiles[i]) && !D.net.has(i)) continue; const [x, y, k] = P(TX(R.col(i)) + ox, R.row(i) + .55 + oz, .35), u = k * .12;
+      ctx.fillStyle = "#e24b4a"; ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(2, k * .04); ctx.beginPath(); ctx.arc(x, y, u * 1.55, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.lineCap = "round"; ctx.lineWidth = Math.max(2.5, k * .05); ctx.beginPath(); ctx.moveTo(x - u * .6, y - u * .6); ctx.lineTo(x + u * .6, y + u * .6); ctx.moveTo(x + u * .6, y - u * .6); ctx.lineTo(x - u * .6, y + u * .6); ctx.stroke(); }
   }
 
+
+  // Sunlight across the board: warm from the far left, a touch cooler toward the near right.
+  function boardLight() { const a = P(-COLS / 2, 0), b = P(COLS / 2, ROWS), g = ctx.createLinearGradient(a[0], a[1], b[0], b[1]); g.addColorStop(0, "rgba(255,230,150,.07)"); g.addColorStop(.55, "rgba(255,230,150,0)"); g.addColorStop(1, "rgba(10,50,60,.12)"); ctx.fillStyle = g; ctx.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); }
+  // Soft cloud shadows drifting slowly over the town (none with reduced motion).
+  function clouds(t) { if (reduced()) return; const span = COLS + 6;
+    for (const [z, sp, sz, ph] of [[.3, .16, 2.4, 0], [.62, .11, 3.1, .55]]) { const X = ((t * sp + ph * span) % span) - span / 2, Z = z * ROWS, [x, y, k] = P(X, Z), rx = k * sz, ry = rx * .5;
+      ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, "rgba(20,50,60,.13)"); g.addColorStop(.6, "rgba(20,50,60,.08)"); g.addColorStop(1, "rgba(20,50,60,0)"); ctx.fillStyle = g; ctx.fillRect(-rx, -rx, rx * 2, rx * 2); ctx.restore(); } }
+  // Pollen by day and fireflies by night, drifting up over the board and twinkling.
+  const MOTES = Array.from({length: 16}, (_, n) => [((n * 7919) % 997) / 997, ((n * 3571) % 991) / 991, .5 + ((n * 131) % 50) / 100]);
+  function motes(t, sk) { if (reduced()) return; for (const [u, v, sp] of MOTES) { const X = (u - .5) * COLS + Math.sin(t * .6 + v * 9) * .35, Z = v * ROWS, Y = ((t * .12 * sp + v) % 1) * 1.6 + .1, [x, y, k] = P(X, Z, Y), tw = .5 + .5 * Math.sin(t * 3 + u * 20);
+    glow(x, y, k * (.07 + sk.night * .09), sk.night > .4 ? [200, 255, 140] : [255, 250, 210], (.35 + sk.night * .5) * tw * Math.sin(((t * .12 * sp + v) % 1) * Math.PI)); } }
   // Plug points: with a card in hand, every open tile touching your lines shows a pulsing socket ring, drawn on top
   // of everything so buildings never hide it. They fade back once the piece is on the town.
   function plugs(t) {
@@ -296,11 +358,12 @@
   // Where cables attach on a tile: the socket on top of its pole (or the Depot's roof, a booster's lid, a tower's
   // middle), following the painted picture when there is one.
   function poleTop(i, g = 1) {
-    const X = TX(R.col(i)), Z = R.row(i) + POLE_Z, rival = D.rnet && D.rnet.has(i) && !D.all.has(i), gk = ghost && ghost.at >= 0 && !D.all.has(i) && ghostCells().includes(i) ? R.PIECES[ghost.kind] : {};
+    const held = ghost && ghost.at >= 0 && !D.all.has(i) && ghostCells().includes(i), gk = held ? R.PIECES[ghost.kind] : {}, o = held ? gOff() : [0, 0], lf = held ? gv.lift : 0;
+    const X = TX(R.col(i)) + o[0], Z = R.row(i) + POLE_Z + o[1], rival = D.rnet && D.rnet.has(i) && !D.all.has(i);
     const kind = D.towers && D.towers.has(i) || gk.tower ? "tower" : D.boosts && D.boosts.has(i) || gk.boost ? "booster" : rival ? "zoomly-pole" : "pole";
-    if (i !== s.depot) { const im = art(kind); if (im) { const box = spot(im, kind, X, Z), [, , k] = P(X, Z); return [box[0] + box[2] / 2, box[1] + box[3] * spec(kind).socket + box[3] * (1 - g), k]; } }
+    if (i !== s.depot) { const im = art(kind); if (im) { const box = spot(im, kind, X, Z, lf), [, , k] = P(X, Z); return [box[0] + box[2] / 2, box[1] + box[3] * spec(kind).socket + box[3] * (1 - g), k]; } }
     if (i === s.depot) { const im = art("depot"); if (im) { const box = spot(im, "depot", X, R.row(i) + .86), [, , k] = P(X, Z); return [box[0] + box[2] / 2, box[1] + box[3] * spec("depot").socket, k]; } return P(X, R.row(i) + .5, .47); }
-    return P(X, Z, (kind === "booster" ? .36 : POLE_H) * g);
+    return P(X, Z, (kind === "booster" ? .36 : POLE_H) * g + lf);
   }
   // A cable socket: a chunky glossy ring. Grey when empty, teal when signal reaches it, amber past the reach,
   // purple for Zoomly; green or red on the piece in hand.
@@ -331,13 +394,14 @@
   const BADF = "grayscale(.6) sepia(.6) hue-rotate(-30deg) saturate(2.5)";
   function drawPole(i, t, sk, rival, ghostA = 0) {
     const g = ghostA ? 1 : growOf(rival ? anim.rpoles : anim.poles, i, t); if (g <= 0) return;
-    const c = R.col(i), r = R.row(i), X = TX(c), Zr = r + POLE_Z, [x, y, k] = P(X, Zr);
+    // The piece in hand floats above its spot and glides with it.
+    const c = R.col(i), r = R.row(i), o = ghostA ? gOff() : [0, 0], lf = ghostA ? gv.lift : 0, X = TX(c) + o[0], Zr = r + POLE_Z + o[1], [x, y, k] = P(X, Zr);
     ctx.globalAlpha = ghostA || 1;
     const tint = ghostA ? (ghost.valid ? "#22cbb6" : "#e24b4a") : null;
     const gp = ghostA ? R.PIECES[ghost.kind] : {}, pk = !rival && (gp.tower || !ghostA && D.towers.has(i) ? "tower" : gp.boost || !ghostA && D.boosts.has(i) ? "booster" : null), pim = pk && art(pk);
     ctx.globalAlpha = 1;
     // A painted tower or booster: the tower's beacon blinks and its reach ripples out; a booster pulses.
-    if (pim) { const st = ghostA ? (ghost.valid ? "ok" : "bad") : pk === "booster" ? "on" : sockState(i), box = spot(pim, pk, X, Zr); box[1] += box[3] * (1 - g);
+    if (pim) { const st = ghostA ? (ghost.valid ? "ok" : "bad") : pk === "booster" ? "on" : sockState(i), box = spot(pim, pk, X, Zr, lf); box[1] += box[3] * (1 - g);
       if (!ghostA) { const rp = (t * (pk === "tower" ? .5 : .7) + i * .13) % 1; groundRing(X, pk === "tower" ? r + .5 : Zr, pk === "tower" ? .3 + rp * 1.1 : .2 + rp * .7, pk === "tower" ? `rgba(34,203,182,${.35 * (1 - rp)})` : `rgba(120,255,200,${.4 * (1 - rp)})`, 1.5); }
       ctx.filter = st === "bad" ? BADF : "none"; blit(pim, box, ghostA || 1); ctx.filter = "none";
       if (pk === "tower" && !ghostA) { const bl = .5 + .5 * Math.sin(t * 5 + i); glow(box[0] + box[2] / 2, box[1] + box[3] * .12, k * .55, TEAL, (.3 + sk.night * .6) * bl); }
@@ -356,7 +420,7 @@
       const tp = P(X, Zr, bh + .05), bl = .5 + .5 * Math.sin(t * 6 + i); glow(tp[0], tp[1], k * .55, [120, 255, 200], .4 + .4 * bl); ell(tp[0], tp[1], k * .05, k * .05, "#eafff7");
       if (!ghostA) { const rp = (t * .7 + i * .2) % 1; groundRing(X, Zr, .2 + rp * .7, `rgba(120,255,200,${.4 * (1 - rp)})`, 1.4); }
       if (g > .9) socket(poleTop(i), ghostA ? (ghost.valid ? "ok" : "bad") : "on", t);
-    } else if (art("pole")) { const n = rival && art("zoomly-pole") ? "zoomly-pole" : "pole", st = ghostA ? (ghost.valid ? "ok" : "bad") : rival ? "rival" : sockState(i), im = st === "on" && art("pole-on") || art(n), box = spot(im, n, X, Zr); box[1] += box[3] * (1 - g);
+    } else if (art("pole")) { const n = rival && art("zoomly-pole") ? "zoomly-pole" : "pole", st = ghostA ? (ghost.valid ? "ok" : "bad") : rival ? "rival" : sockState(i), im = st === "on" && art("pole-on") || art(n), box = spot(im, n, X, Zr, lf); box[1] += box[3] * (1 - g);
       // Zoomly's poles reuse the painted pole in purple until their own picture lands; a piece that won't fit shows red.
       ctx.filter = rival && n === "pole" ? "hue-rotate(95deg) saturate(1.2)" : st === "bad" ? BADF : "none"; blit(im, box, ghostA || 1); ctx.filter = "none";
       if (g > .9) litRing(poleTop(i), st, t);
@@ -389,13 +453,18 @@
 
   // ---------------------------------------------------------------- particles
   const parts = [];
-  const spawn = p => { if (parts.length < 400) parts.push(Object.assign({t: 0, vX: 0, vZ: 0, vY: 0, g: 0, size: .08, col: [255, 255, 255], ttl: 1}, p)); };
+  const spawn = p => { if (parts.length < 400 || p.done) parts.push(Object.assign({t: 0, vX: 0, vZ: 0, vY: 0, g: 0, size: .08, col: [255, 255, 255], ttl: 1}, p)); };
   // A burst of sparkles and a ring on the ground at a tile, in a colour.
   function burstAt(i, col, n = 10, big = 1) { const X = TX(R.col(i)), Z = R.row(i) + .55; spawn({kind: "ring", X, Z, ttl: .7, size: .2, end: .9 * big, col});
     if (reduced()) return; for (let k = 0; k < n; k++) { const a = Math.random() * TAU, sp = (.6 + Math.random() * 1.2) * big; spawn({kind: "spark", X, Z, Y: .4, vX: Math.cos(a) * sp * .5, vZ: Math.sin(a) * sp * .3, vY: 1.2 + Math.random() * 1.4, g: -4, ttl: .7 + Math.random() * .4, size: .05 + Math.random() * .05, col}); } }
+  // A pulse of signal racing along a path of points (screen space), with a fading tail; calls done when it arrives.
+  const pulse = (pts, ttl, done) => spawn({kind: "pulse", pts, ttl, done, X: 0, Z: 0, Y: 0});
+  const along = (pts, u) => { const lens = pts.slice(1).map((q, n) => Math.hypot(q[0] - pts[n][0], q[1] - pts[n][1])), tot = lens.reduce((a, b) => a + b, 0) || 1; let d = clamp(u) * tot, n = 0;
+    while (n < lens.length - 1 && d > lens[n]) d -= lens[n++]; const f = lens[n] ? d / lens[n] : 1, a = pts[n], b = pts[n + 1] || a; return [lerp(a[0], b[0], f), lerp(a[1], b[1], f)]; };
+  const radial = (x, y, r, inner, outer, a) => { if (r <= .5 || a <= 0) return; const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, css(inner, a)); g.addColorStop(.35, css(outer, a * .6)); g.addColorStop(1, css(outer, 0)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
   const floatText = (i, text, col = [255, 255, 255], Y = 1.1) => spawn({kind: "text", X: TX(R.col(i)), Z: R.row(i) + .5, Y, vY: .7, ttl: 1.1, text, col});
   function drawParts(dt) {
-    for (let n = parts.length - 1; n >= 0; n--) { const p = parts[n]; p.t += dt; if (p.t >= p.ttl) { parts.splice(n, 1); continue; } p.X += p.vX * dt; p.Z += p.vZ * dt; p.Y += p.vY * dt; p.vY += p.g * dt;
+    for (let n = parts.length - 1; n >= 0; n--) { const p = parts[n]; p.t += dt; if (p.t >= p.ttl) { parts.splice(n, 1); if (p.done) { const d = p.done; p.done = null; d(); } continue; } p.X += p.vX * dt; p.Z += p.vZ * dt; p.Y += p.vY * dt; p.vY += p.g * dt;
       const u = p.t / p.ttl, [x, y, k] = P(p.X, p.Z, p.Y || 0);
       if (p.kind === "spark") { ctx.globalCompositeOperation = "lighter"; const r = k * p.size * (1 - u * .6); ctx.fillStyle = css(p.col, 1 - u); ctx.beginPath(); for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4 + p.t * 4, rr = j % 2 ? r * .35 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.fill(); ctx.globalCompositeOperation = "source-over"; }
       else if (p.kind === "ring") { groundRing(p.X, p.Z, lerp(p.size, p.end, easeOut(u)), css(p.col, (1 - u) * .9), Math.max(1.5, k * .05 * (1 - u))); }
@@ -403,6 +472,12 @@
       else if (p.kind === "confetti") { ctx.save(); ctx.translate(x, y); ctx.rotate(p.t * 8 + p.size * 40); ctx.fillStyle = css(p.col, 1 - u * u); ctx.fillRect(-k * .04, -k * .02, k * .08, k * .04); ctx.restore(); }
       else if (p.kind === "heart") { const r = k * .07 * (1 + u * .3); ctx.fillStyle = `rgba(255,110,140,${1 - u})`; ctx.beginPath(); ctx.moveTo(x, y + r); ctx.bezierCurveTo(x - r * 2, y - r * .4, x - r * .6, y - r * 1.8, x, y - r * .5); ctx.bezierCurveTo(x + r * .6, y - r * 1.8, x + r * 2, y - r * .4, x, y + r); ctx.fill(); }
       else if (p.kind === "text") { const sc = u < .15 ? backOut(u / .15) : 1; ctx.font = `400 ${Math.max(10, k * .34 * sc)}px 'Lilita One',sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = Math.max(2, k * .06); ctx.strokeStyle = `rgba(75,58,47,${1 - u})`; ctx.strokeText(p.text, x, y); ctx.fillStyle = css(p.col, 1 - u); ctx.fillText(p.text, x, y); }
+      else if (p.kind === "pulse") { const e = u * u * (3 - 2 * u), k2 = L.U; ctx.globalCompositeOperation = "lighter";
+        for (let j = 9; j >= 0; j--) { const [qx, qy] = along(p.pts, e - j * .025); radial(qx, qy, k2 * (.28 - j * .022), [255, 255, 255], [60, 255, 220], (1 - j / 10) * .8); }
+        const [hx, hy] = along(p.pts, e); radial(hx, hy, k2 * .55, [255, 255, 255], [90, 255, 225], .9); ctx.globalCompositeOperation = "source-over"; if (u > .97 && p.done) { const d = p.done; p.done = null; d(); } }
+      else if (p.kind === "flash") { ctx.globalCompositeOperation = "lighter"; radial(x, y, k * (.3 + easeOut(u) * 1.3), [255, 255, 240], p.col, (1 - u) * (1 - u)); ctx.globalCompositeOperation = "source-over"; }
+      else if (p.kind === "beam") { ctx.globalCompositeOperation = "lighter"; const w = k * .42 * (1 - u * .5), h = k * (1.6 + u * .8), g = ctx.createLinearGradient(0, y - h, 0, y); g.addColorStop(0, css(p.col, 0)); g.addColorStop(.7, css(p.col, .45 * (1 - u))); g.addColorStop(1, css([255, 255, 255], .7 * (1 - u)));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y - h / 2, w / 2, h / 2, 0, 0, TAU); ctx.fill(); ctx.globalCompositeOperation = "source-over"; }
       else if (p.kind === "wrench") { ctx.globalAlpha = 1 - u; star(x, y, k * .14 * (1 + Math.sin(u * Math.PI) * .4), p.t * 6); ctx.globalAlpha = 1; }
     }
   }
@@ -415,10 +490,12 @@
       // Camera: ease toward its target; a placed piece gives it a little kick.
       const e = reduced() ? 1 : 1 - Math.pow(.001, dt); cam.fx = lerp(cam.fx, cam.tx, e); cam.fy = lerp(cam.fy, cam.ty, e); cam.s = lerp(cam.s, cam.ts, e); cam.kick *= Math.pow(.02, dt);
       const sc = cam.s * (1 + cam.kick * .012);
+      { const g = reduced() ? 1 : 1 - Math.exp(-dt * 15), f = reduced() ? 1 : 1 - Math.exp(-dt * 22); gv.dx -= gv.dx * g; gv.dz -= gv.dz * g; gv.spin -= gv.spin * (reduced() ? 1 : 1 - Math.exp(-dt * 13)); gv.fx = lerp(gv.fx, gv.tfx, f); gv.fz = lerp(gv.fz, gv.tfz, f);
+        gv.hop = Math.max(0, gv.hop - dt * 3.2); gv.lift = reduced() ? .12 : .12 + .03 * Math.sin(t * 3) + Math.sin(gv.hop * Math.PI) * .22 * gv.hop; }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
       ctx.setTransform(dpr * sc, 0, 0, dpr * sc, dpr * (W / 2 - cam.fx * sc), dpr * (H / 2 - cam.fy * sc));
       const sk = sky(); glows.length = 0;
-      drawSky(sk, t); drawSlab(); drawGround(t);
+      drawSky(sk, t); drawSlab(); drawGround(t); boardLight();
       // Objects, far rows first; in each row, outer columns first so side faces tuck behind their neighbours.
       const order = [...Array(COLS).keys()], gc = new Set(ghost ? ghostCells() : []), done = new Set();
       for (let r = 0; r < ROWS; r++) { for (const c of order) { const i = R.idx(c, r), k = s.tiles[i];
@@ -428,18 +505,19 @@
           for (const j of R.around(i)) { if (!done.has(j)) continue; if (mineHere && (D.net.has(j) || j === s.depot)) drawWire(j, i, t, sk, false); if (theirs && k === "Z" && D.rnet.has(j)) drawWire(j, i, t, sk, true); }
           done.add(i); }
       }
+      clouds(t); motes(t, sk);
       plugs(t);
       // The piece in hand, drawn see-through on top, with its wires to the network.
-      if (ghost) { const a = .55 + .25 * Math.sin(t * 7); for (const i of gc) { for (const j of R.around(i)) if (D.all.has(j) || gc.has(j)) drawWire(j, i, t, sk, false, a); drawPole(i, t, sk, false, a); }
+      if (ghost) { const a = .97; for (const i of gc) { for (const j of R.around(i)) if (D.all.has(j) || gc.has(j)) drawWire(j, i, t, sk, false, a); drawPole(i, t, sk, false, a); }
         // Snap: a bright spark where the piece plugs into your lines; if it touches nothing, a red edge and an
         // unplugged mark over it.
         let touch = 0; for (const i of gc) for (const j of R.around(i)) if (D.all.has(j) && !gc.has(j)) { touch++; const p = poleTop(i), q = poleTop(j), x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2, k = p[2], sp = .8 + .2 * Math.sin(t * 12 + i);
           glow(x, y, k * .5 * sp, [180, 255, 240], .9); ctx.save(); ctx.translate(x, y); ctx.rotate(reduced() ? 0 : t * 2); ctx.fillStyle = "#ffffff"; ctx.beginPath(); for (let n = 0; n < 8; n++) { const ang = n * Math.PI / 4, rr = n % 2 ? k * .03 : k * .1 * sp; ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr); } ctx.fill(); ctx.restore(); }
-        if (gc.size && !touch) { const cs = [...gc], cx = cs.reduce((v, i) => v + TX(R.col(i)), 0) / cs.length, cz = cs.reduce((v, i) => v + R.row(i), 0) / cs.length + .5, [x, y, k] = P(cx, cz, 1.05), u = k * .13;
+        drawBlocked(); if (gc.size && !touch) { const cs = [...gc], cx = cs.reduce((v, i) => v + TX(R.col(i)), 0) / cs.length, cz = cs.reduce((v, i) => v + R.row(i), 0) / cs.length + .5, [x, y, k] = P(cx + gOff()[0], cz + gOff()[1], 1.05 + gv.lift), u = k * .13;
           ctx.fillStyle = "#fff"; ctx.strokeStyle = "#6a1414"; ctx.lineWidth = Math.max(2, k * .03); ctx.beginPath(); ctx.arc(x, y, u * 1.5, 0, TAU); ctx.fill(); ctx.stroke();
           ctx.strokeStyle = "#e24b4a"; ctx.lineWidth = Math.max(2, k * .035); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - u * .9, y + u * .2); ctx.lineTo(x - u * .25, y + u * .2); ctx.moveTo(x - u * .25, y - u * .35); ctx.lineTo(x - u * .25, y + u * .7); ctx.moveTo(x + u * .25, y - u * .35); ctx.lineTo(x + u * .25, y + u * .7); ctx.moveTo(x + u * .25, y + u * .2); ctx.lineTo(x + u * .9, y + u * .2); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(x - u * .9, y - u * .9); ctx.lineTo(x + u * .9, y + u * .9); ctx.stroke(); }
-        if (R.PIECES[ghost.kind].tower) for (const i of gc) { const c = R.col(i), r = R.row(i); path(gq(X0(c) - 1, r - 1, X0(c) + 2, r + 2)); ctx.strokeStyle = `rgba(34,203,182,${.6 + .3 * Math.sin(t * 5)})`; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]); }
+        if (R.PIECES[ghost.kind].tower) for (const i of gc) { const c = R.col(i), r = R.row(i) + gOff()[1]; path(gq(X0(c) - 1 + gOff()[0], r - 1, X0(c) + 2 + gOff()[0], r + 2)); ctx.strokeStyle = `rgba(34,203,182,${.6 + .3 * Math.sin(t * 5)})`; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]); }
         if (ghost.valid) for (const h of ghost.lights) { const [x, y, k] = P(TX(R.col(h)), R.row(h) + .5, .45); glow(x, y, k * .9, TEAL, .45 + .3 * Math.sin(t * 7 + h)); } }
       // Night: multiply the world toward deep blue, then add every glow on top.
       if (sk.night > .01) { ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = css(mix([255, 255, 255], [38, 48, 110], sk.night)); ctx.fillRect(-W, -H, W * 3, H * 3); }
@@ -447,7 +525,7 @@
       for (const [x, y, r, c, a] of glows) { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, css(c, a)); g.addColorStop(1, css(c, 0)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
       ctx.globalCompositeOperation = "source-over";
       drawParts(dt);
-      if (ghost && ghost.valid && ghost.lights.length) { const cs = ghostCells(), mid = cs[Math.floor(cs.length / 2)], [x, y, k] = P(TX(R.col(mid)), R.row(mid) + .3, 1.15 + Math.sin(t * 5) * .05);
+      if (ghost && ghost.valid && ghost.lights.length) { const cs = ghostCells(), mid = cs[Math.floor(cs.length / 2)], [x, y, k] = P(TX(R.col(mid)) + gOff()[0], R.row(mid) + .3 + gOff()[1], 1.15 + gv.lift + Math.sin(t * 5) * .05);
         const txt = "+" + ghost.lights.length; ctx.font = `400 ${Math.max(14, k * .42)}px 'Lilita One',sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const tw = ctx.measureText(txt).width + k * .3;
         ctx.fillStyle = "#14937f"; ctx.beginPath(); ctx.roundRect(x - tw / 2, y - k * .25, tw, k * .5, k * .25); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillText(txt, x, y + 1); }
       // A soft vignette.
@@ -468,6 +546,9 @@
     turn: () => note(620, {type: "triangle", dur: .09, vol: .14, glide: 1.4}),
     nope: () => note(200, {type: "triangle", dur: .16, vol: .16, glide: .7}),
     rival: () => { note(330, {type: "sawtooth", dur: .28, vol: .06, glide: .6}); note(165, {type: "triangle", dur: .3, vol: .12, glide: .7}); },
+    zap: () => { note(1800, {type: "sine", dur: .18, vol: .05, glide: 2.2}); note(90, {type: "triangle", dur: .12, vol: .1, glide: .6}); },
+    snap: () => { note(2400, {type: "square", dur: .02, vol: .05}); note(320, {type: "triangle", dur: .09, vol: .18, glide: .5}); },
+    combo: n => [0, 2, 4, 7, 9].slice(0, Math.min(5, n + 1)).forEach((d, k) => note(SCALE[Math.min(SCALE.length - 1, d + 3)], {dur: .45, vol: .13, when: .05 + k * .06})),
     fanfare: () => [0, 2, 4, 7].forEach((n, k) => note(SCALE[n], {dur: .5, vol: .16, when: k * .09})),
     street: () => [4, 5, 7, 9, 10].forEach((n, k) => note(SCALE[n], {dur: .4, vol: .13, when: k * .06})),
     night: () => [[261.6, 0], [329.6, .08], [392, .16], [523.3, .3]].forEach(([f, w]) => note(f, {dur: 1.4, vol: .09, when: w})),
@@ -499,6 +580,17 @@
   // ---------------------------------------------------------------- cards
   let phase = "busy", ghost = null, hint = null;
   const ghostCells = () => ghost && ghost.at >= 0 ? R.cover(s, ghost.kind, ghost.rot, ghost.at) || [] : [];
+  // Where the piece in hand appears to be: offsets (in tiles) that ease to nothing, so it glides between tiles, leans a
+  // little toward the finger while dragged, floats while held, and its footprint twists when it turns.
+  const gv = {dx: 0, dz: 0, fx: 0, fz: 0, tfx: 0, tfz: 0, spin: 0, lift: 0, hop: 0, px: 0, pz: 0};
+  const gOff = () => [gv.dx + gv.fx, gv.dz + gv.fz];
+  // The piece's top-left tile when its middle cell sits on a tile, kept on the board.
+  function anchorFor(kind, rot, tile) { const cells = R.shape(kind, rot), mid = cells[Math.floor(cells.length / 2)], cw = Math.max(...cells.map(c => c[0])), ch = Math.max(...cells.map(c => c[1]));
+    return R.idx(clamp(R.col(tile) - mid[0], 0, COLS - 1 - cw), clamp(R.row(tile) - mid[1], 0, ROWS - 1 - ch)); }
+  // The tile under the piece's middle cell.
+  const midTile = () => { const cells = R.shape(ghost.kind, ghost.rot), m = cells[Math.floor(cells.length / 2)]; return R.idx(R.col(ghost.at) + m[0], R.row(ghost.at) + m[1]); };
+  // Starts the glide from the old spot (and the twist, if it turned) to where the piece now is.
+  function glide(oldAt, turned) { if (oldAt < 0 || reduced()) return; gv.dx += R.col(oldAt) - R.col(ghost.at); gv.dz += R.row(oldAt) - R.row(ghost.at); if (turned) { gv.spin -= Math.PI / 2; gv.hop = 1; const m = midTile(); gv.px = TX(R.col(m)); gv.pz = R.row(m) + .5; } }
   const DESC = {two: "2 tiles", three: "3 in a row", four: "4 in a row", corner: "Turns a corner", tee: "Splits three ways", ell: "Long bend", zig: "Steps sideways", tower: "Lights 8 around", boost: "Boosts signal"};
   // A piece drawn on its card: raised grass blocks with poles and a glowing wire (or a tower or booster).
   function cardArt(cv, kind) {
@@ -552,12 +644,19 @@
   function check() { if (ghost.at < 0) { ghost.valid = false; ghost.lights = []; buttons(); return; } ghost.valid = R.canPlace(s, ghost.kind, ghost.rot, ghost.at); ghost.lights = ghost.valid ? R.wouldLight(s, ghost.kind, ghost.rot, ghost.at) : []; buttons(); }
   // Moves the ghost so its middle sits on a tile (or its top-left, asIs), nudged to stay on the board.
   function moveGhost(tile, asIs = false) {
-    if (!ghost || tile < 0) return; const cells = R.shape(ghost.kind, ghost.rot), mid = asIs ? [0, 0] : cells[Math.floor(cells.length / 2)], cw = Math.max(...cells.map(c => c[0])), ch = Math.max(...cells.map(c => c[1]));
-    const at = R.idx(clamp(R.col(tile) - mid[0], 0, COLS - 1 - cw), clamp(R.row(tile) - mid[1], 0, ROWS - 1 - ch));
-    if (at !== ghost.at) { const first = ghost.at < 0; ghost.at = at; check(); if (first) { sfx.thunk(0); cam.kick = .4; } else sfx.tick(); }
+    if (!ghost || tile < 0) return; const cells = R.shape(ghost.kind, ghost.rot), cw = Math.max(...cells.map(c => c[0])), ch = Math.max(...cells.map(c => c[1]));
+    const at = asIs ? R.idx(clamp(R.col(tile), 0, COLS - 1 - cw), clamp(R.row(tile), 0, ROWS - 1 - ch)) : anchorFor(ghost.kind, ghost.rot, tile);
+    if (at !== ghost.at) { const first = ghost.at < 0, old = ghost.at; ghost.at = at; glide(old); check(); if (first) { sfx.thunk(0); cam.kick = .4; gv.hop = 1; } else sfx.tick(); }
   }
-  function rotate() { if (!ghost || R.shape(ghost.kind).length === 1) return; ghost.rot = (ghost.rot + 1) % 4; if (ghost.at < 0) { sfx.turn(); return; } const cells = R.shape(ghost.kind, ghost.rot), cw = Math.max(...cells.map(c => c[0])), ch = Math.max(...cells.map(c => c[1]));
-    ghost.at = R.idx(clamp(R.col(ghost.at), 0, COLS - 1 - cw), clamp(R.row(ghost.at), 0, ROWS - 1 - ch)); check(); sfx.turn(); J()?.press?.($("btn-rotate")); }
+  // Turns the piece about its middle cell. On the town it skips the ways that won't fit there (when any way fits).
+  function rotate() { if (!ghost || R.shape(ghost.kind).length === 1) return; if (ghost.at < 0) { ghost.rot = (ghost.rot + 1) % 4; sfx.turn(); return; }
+    const m = midTile(), old = ghost.at, ways = [1, 2, 3, 4].map(k => (ghost.rot + k) % 4).map(r => [r, anchorFor(ghost.kind, r, m)]), ok = ways.find(([r, a]) => R.canPlace(s, ghost.kind, r, a)) || ways[0];
+    [ghost.rot, ghost.at] = ok; glide(old, true); check(); sfx.turn(); J()?.press?.($("btn-rotate")); }
+  // After a drag ends on a spot where the piece won't fit, it turns itself to a way that does fit there (the one that
+  // lights the most homes), if there is one.
+  function fitTurn() { if (!ghost || ghost.at < 0 || ghost.valid || R.shape(ghost.kind).length === 1) return; const m = midTile(), old = ghost.at;
+    const best = [1, 2, 3].map(k => (ghost.rot + k) % 4).map(r => [r, anchorFor(ghost.kind, r, m)]).filter(([r, a]) => R.canPlace(s, ghost.kind, r, a)).sort((a, b) => R.wouldLight(s, ghost.kind, b[0], b[1]).length - R.wouldLight(s, ghost.kind, a[0], a[1]).length)[0];
+    if (!best) return; [ghost.rot, ghost.at] = best; glide(old, true); check(); sfx.turn(); }
 
   // ---------------------------------------------------------------- hints and the first-round guide
   // A hint: the next move of an answer in par from here (the stored answer while the player follows it, else the
@@ -617,16 +716,36 @@
     if (res.stuck) { say(s.hand.every(k => !k) ? "Out of cards, and some homes are still dark. Undo and try another way!" : "No room for these cards. Undo a piece and try another way.", "mack", "bad"); J()?.glow?.($("btn-undo"), {small: true}); }
     else if (s.used === s.L.par && !res.done) say("That's par used up. You can still light the town, for one or two stars.", "mack");
   }
+  // The tiles a home's signal runs through: from the Depot along your lines to the pole at its front door (or to the
+  // tower that lights it), by the shortest way.
+  function signalPath(h) {
+    const d = R.door(h), goal = new Set(D.all.has(d) ? [d] : [...D.towers].filter(tw => Math.abs(R.col(tw) - R.col(h)) <= 1 && Math.abs(R.row(tw) - R.row(h)) <= 1)), from = new Map([[s.depot, -1]]), q = [s.depot];
+    while (q.length) { const i = q.shift(); if (goal.has(i)) { const out = []; for (let j = i; j >= 0; j = from.get(j)) out.unshift(j); return out; } for (const j of R.around(i)) if (D.all.has(j) && !from.has(j)) { from.set(j, i); q.push(j); } }
+    return [s.depot];
+  }
   // The juice for one placement: poles spring up one by one, then each new home pops, chimes higher and floats a +1.
   async function celebrate(res, before) {
     const t = now(), order = res.cells.slice().sort((a, b) => Math.min(...R.around(a).map(j => D.all.has(j) ? 0 : 9)) - Math.min(...R.around(b).map(j => D.all.has(j) ? 0 : 9)));
     order.forEach((i, n) => { anim.poles.set(i, t + n * .09); setTimeout(() => { sfx.thunk(n); for (let k = 0; k < 5 && !reduced(); k++) spawn({kind: "puff", X: TX(R.col(i)) + (Math.random() - .5) * .3, Z: R.row(i) + POLE_Z + .05, Y: .02, vX: (Math.random() - .5) * .6, vY: .25, ttl: .6, size: .06, col: [235, 220, 190]}); }, n * 90); });
+    for (const h of res.lit) anim.homes.set(h, Infinity); // new homes wait, dark, for their pulse to arrive
     refresh(); shown = before; $("lit").textContent = before; cam.kick = 1;
+    // Snap sparks where the new piece plugs into the lines that were already there.
+    setTimeout(() => { let n = 0; for (const i of res.cells) for (const j of R.around(i)) if (D.all.has(j) && !res.cells.includes(j)) { const a = poleTop(i), b = poleTop(j), X = ((a[0] + b[0]) / 2 - L.cx) / L.U, Zr = ((a[1] + b[1]) / 2 - L.topY) / L.V;
+      spawn({kind: "flash", X, Z: Zr, Y: 0, ttl: .3, col: [120, 255, 230]}); for (let k = 0; k < 8 && !reduced(); k++) { const ang = Math.random() * TAU; spawn({kind: "spark", X, Z: Zr, Y: 0, vX: Math.cos(ang) * 1.4, vZ: Math.sin(ang), vY: .8 + Math.random(), g: -5, ttl: .45, size: .04, col: [255, 255, 255]}); } n++; } if (n) sfx.snap(); }, order.length * 90 + 60);
     await wait(order.length * 90 + 200);
-    const lit = res.lit.slice().sort((a, b) => Math.min(...res.cells.map(c => R.dist(c, a))) - Math.min(...res.cells.map(c => R.dist(c, b))));
-    for (let n = 0; n < lit.length; n++) { const h = lit[n]; anim.homes.set(h, now()); burstAt(h, TEAL, 10); floatText(h, "+1", [255, 245, 200]); sfx.chime(n); J()?.countUp?.($("lit"), before + n, before + n + 1, 200); J()?.hop?.($("lit-pill")); await wait(140); }
+    // Then the signal races out from the Depot along the cables; each home lights up the moment its pulse arrives.
+    const lit = res.lit.map(h => [h, signalPath(h)]).sort((a, b) => a[1].length - b[1].length); let got = 0;
+    const lightUp = h => { const n = got++, X = TX(R.col(h)), Z = R.row(h) + .55; anim.homes.set(h, now()); cam.kick = Math.min(2.2, cam.kick + .7);
+      spawn({kind: "flash", X, Z, Y: .45, ttl: .5, col: [90, 255, 225]}); if (!reduced()) spawn({kind: "beam", X, Z, Y: .2, ttl: .7, col: [120, 255, 230]});
+      burstAt(h, TEAL, 14, 1.2); burstAt(h, GOLD, 6, .9); floatText(h, "+1", [255, 245, 200], 1.35); sfx.chime(n); sfx.zap();
+      J()?.countUp?.($("lit"), before + n, before + n + 1, 200); J()?.hop?.($("lit-pill")); };
+    if (lit.length) sfx.zap();
+    await Promise.all(lit.map(([h, path], n) => new Promise(ok => { const pts = path.map(i => poleTop(i).slice(0, 2)), [hx, hy] = P(TX(R.col(h)), R.row(h) + .55, .45); pts.push([hx, hy]);
+      if (reduced() || pts.length < 2) return setTimeout(() => { lightUp(h); ok(); }, n * 140);
+      let once = false; const fire = () => { if (once) return; once = true; lightUp(h); ok(); }, ttl = clamp(pts.length * .075, .35, .9);
+      setTimeout(() => pulse(pts, ttl, fire), n * 110); setTimeout(fire, n * 110 + ttl * 1000 + 700); })));
     shown = D.score; hud();
-    if (lit.length >= 4) { J()?.praise?.("Amazing!", toClient(W / 2, H * .35)); } else if (lit.length === 3) J()?.praise?.("Nice!", toClient(W / 2, H * .35));
+    if (lit.length >= 2) { sfx.combo(lit.length); J()?.praise?.(lit.length >= 4 ? "Amazing!" : lit.length === 3 ? "Triple!" : "Double!", toClient(W / 2, H * .35)); }
     if (res.folk) { const h = s.L.folk; sfx.fanfare(); for (let k = 0; k < 24 && !reduced(); k++) spawn({kind: "confetti", X: TX(R.col(h)), Z: R.row(h) + .5, Y: 1, vX: (Math.random() - .5) * 2, vZ: (Math.random() - .5), vY: 1.5 + Math.random() * 2, g: -3.5, ttl: 1.6, size: Math.random(), col: [[255, 201, 74], [34, 203, 182], [246, 184, 203], [124, 107, 196]][k % 4]});
       burstAt(h, GOLD, 14, 1.4); say(R.FOLKS[res.folk].line, "pooch", "folk"); await wait(700); }
     else if (lit.length) say(pickLine(LIT_LINES), lit.length > 2 ? "pooch" : "mack");
@@ -712,9 +831,12 @@
     // Tapping a hint's gold tiles with its card in hand puts the piece exactly there.
     if (!down.on && hint && now() < hint.until && ghost.kind === hint.kind && near(R.cover(s, hint.kind, hint.rot, hint.at) || [], raw)) { ghost.rot = hint.rot; ghost.at = hint.at; check(); sfx.thunk(0); cam.kick = .4; down.moved = true; return; }
     if (!down.on) { moveGhost(raw >= 0 ? raw : tile); down.moved = true; } });
-  canvas.addEventListener("pointermove", e => { if (!down || !ghost) return; const tile = aim(e, pos(e)); if (tile >= 0 && tile !== down.tile) { down.moved = true; moveGhost(tile); down.tile = tile; } });
-  canvas.addEventListener("pointerup", () => { if (down && ghost && down.on && !down.moved && performance.now() - down.t < 450) rotate(); down = null; });
-  canvas.addEventListener("pointercancel", () => { down = null; });
+  canvas.addEventListener("pointermove", e => { if (!down || !ghost) return; const p = pos(e), tile = aim(e, p); if (tile >= 0 && tile !== down.tile) { down.moved = true; moveGhost(tile); down.tile = tile; }
+    // The piece leans a little toward the finger between tiles, so it feels held rather than stepped.
+    if (down.moved && ghost.at >= 0) { const [x, y] = unCam(p[0], p[1] - (e.pointerType === "touch" ? L.U * .55 : 0)), m = midTile(); gv.tfx = clamp(((x - L.cx) / L.U - TX(R.col(m))) * .35, -.22, .22); gv.tfz = clamp(((y - L.topY) / L.V - R.row(m) - .5) * .35, -.22, .22); } });
+  const letGo = () => { gv.tfx = gv.tfz = 0; if (down && ghost && down.on && !down.moved && performance.now() - down.t < 450) rotate(); else if (down && down.moved) fitTurn(); down = null; };
+  canvas.addEventListener("pointerup", letGo);
+  canvas.addEventListener("pointercancel", () => { gv.tfx = gv.tfz = 0; down = null; });
   canvas.tabIndex = 0;
   document.addEventListener("keydown", e => { if (!$("sheet").hidden) { if (e.key === "Escape" && phase !== "results") close(); return; } if (phase !== "pick") return;
     if (["1", "2", "3"].includes(e.key)) pick(+e.key - 1); else if ((e.key === "z" || e.key === "u") && !ghost) undoNow();
@@ -732,5 +854,5 @@
   track("game_start", {});
   startLevel(save.last && isOpen(save.last) ? save.last : firstOpen(), false);
   // Test hooks: the level and phase, put the piece in hand at a tile, and the rest of the loop.
-  window.NT2 = {put: (at, rot = 0) => { if (!ghost) return false; ghost.rot = rot; ghost.at = at; check(); return ghost.valid; }, state: () => s, phase: () => phase, ghost: () => ghost, D: () => D, pick, rotate, place: placeNow, undo: undoNow, restart, hint: showHint, start: startLevel, levels: () => LEVELS, setTod: v => { tod = v; }, tileAt, P: (c, r) => P(TX(c), r + .5)};
+  window.NT2 = {move: t => moveGhost(t), gv: () => gv, put: (at, rot = 0) => { if (!ghost) return false; ghost.rot = rot; ghost.at = at; check(); return ghost.valid; }, state: () => s, phase: () => phase, ghost: () => ghost, D: () => D, pick, rotate, place: placeNow, undo: undoNow, restart, hint: showHint, start: startLevel, levels: () => LEVELS, setTod: v => { tod = v; }, tileAt, P: (c, r) => P(TX(c), r + .5)};
 })();
