@@ -1,0 +1,21 @@
+{
+  "about": "The games bundled in the Android app (npm run build:app). Each entry is a folder under public/ that is copied into www/ and listed on the app's home page. Remove an entry to leave a game out of the app; its links then open the website instead.",
+  "games": [
+    {"id": "tycoon2", "name": "Network Tycoon 2", "dir": "tycoon2"},
+    {"id": "paws", "name": "Pawprint Pursuit", "dir": "paws"},
+    {"id": "flow", "name": "Great Flow Expedition", "dir": "flow"},
+    {"id": "match", "name": "Match Garden", "dir": "match"},
+    {"id": "tinker", "name": "Tinker Factory", "dir": "tinker2"},
+    {"id": "rescue", "name": "Critter Rescue", "dir": "rescue"},
+    {"id": "starlight", "name": "Starlight Tracer", "dir": "starlight"},
+    {"id": "tangle", "name": "Twinkle Tangle", "dir": "tangle"},
+    {"id": "daily", "name": "Daily Puzzle Pack", "dir": "daily"}
+  ],
+  "excluded": {
+    "tycoon": "The original Network Tycoon, retired from the site (archived).",
+    "tinker": "The original Tinker Factory, retired from the site.",
+    "play": "Search landing pages for the website.",
+    "feedback": "Opens on the website in the phone's browser.",
+    "privacy": "Opens on the website in the phone's browser."
+  }
+}

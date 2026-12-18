@@ -10,3 +10,10 @@ growth/clips/out/
 dist-portals/
 .scratch/
 tools/tycoon2/out/
+
+# Android app (npm run build:app, Capacitor): built web files and anything secret
+www/
+*.jks
+*.keystore
+keystore.properties
+local.properties
