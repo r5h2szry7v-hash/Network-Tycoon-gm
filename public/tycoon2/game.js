@@ -79,12 +79,14 @@
   // anything not listed is drawn in code. Sizes: each picture's width in tiles, where its feet sit (share of its
   // height from the top), and for line parts where the cable socket is (share of its height from the top).
   const NT2_PAINTED = ["house-a-off", "house-a-on", "house-b-off", "house-b-on", "house-c-off", "house-c-on", "shop-off", "shop-on", "depot", "zoomly-depot", "pole", "pole-on", "zoomly-pole", "tower", "booster", "tree-a", "tree-b",
-    "tile-grass-a", "tile-grass-b", "tile-street-straight", "tile-street-cross", "tile-water", "tile-bridge"];
+    "tile-grass-a", "tile-grass-b", "tile-street-straight", "tile-street-cross", "tile-water", "tile-bridge", "board-edge", "fx-spark", "fx-flare", "fx-beam", "fx-ring",
+    ...["two", "three", "four", "corner", "ell", "tee", "zig", "tower", "boost"].map(k => "card-" + k)];
   // plug: where the drop cable meets the wall (share of width, share of height from the top).
   const SP = {"house-a": {w: 1.14, foot: .84, plug: [.27, .7]}, "house-b": {w: .98, foot: .955, plug: [.2, .74], top: .05}, "house-c": {w: 1.08, foot: .8, plug: [.2, .64], top: .13}, shop: {w: 1.04, foot: .865, plug: [.14, .66], top: .1},
     depot: {w: 1.22, foot: .955, socket: .55}, "zoomly-depot": {w: 1.2, foot: .955}, "tree-a": {w: .86, foot: .86}, "tree-b": {w: .8, foot: .92},
     pole: {w: .5, foot: .9, socket: .185}, "zoomly-pole": {w: .5, foot: .875, socket: .22}, tower: {w: .78, foot: .86, socket: .75}, booster: {w: .56, foot: .92, socket: .2}};
-  const ART = {}; for (const n of NT2_PAINTED) { const im = new Image(); im.decoding = "async"; im.src = `/images/tycoon2/${n}.webp`; ART[n] = im; }
+  // A card picture that arrives after the tray was drawn repaints the cards showing it.
+  const ART = {}; for (const n of NT2_PAINTED) { const im = new Image(); im.decoding = "async"; if (n.startsWith("card-")) im.onload = () => document.querySelectorAll(`canvas[data-k="${n.slice(5)}"]`).forEach(cv => cardArt(cv, cv.dataset.k)); im.src = `/images/tycoon2/${n}.webp`; ART[n] = im; }
   const art = n => { const im = ART[n]; return im && im.complete && im.naturalWidth ? im : null; };
   const spec = n => SP[n] || SP[n.replace(/-(on|off)$/, "")] || SP[n.split("-")[0]] || {w: .9, foot: .94};
   // Each town's painted backdrop (sky, far scenery and meadow), loaded only when that town is played. grass: where
@@ -158,6 +160,9 @@
   function drawSlab() {
     const a = P(-COLS / 2, ROWS), b = P(COLS / 2, ROWS), fr = L.front;
     ell((a[0] + b[0]) / 2, a[1] + fr * 1.05, (b[0] - a[0]) * .56, fr * .55, "rgba(30,40,20,.28)");
+    // The painted board edge (art batch 9): its scalloped grass lip hangs from the front row, repeated along the board.
+    const be = art("board-edge"); if (be) { const h = fr * 1.12, w = h * be.naturalWidth / be.naturalHeight, y = a[1] - fr * .06; ctx.save(); ctx.beginPath(); ctx.rect(a[0], y - 2, b[0] - a[0], h + 4); ctx.clip();
+      for (let x = a[0]; x < b[0]; x += w - 1) ctx.drawImage(be, x, y, w, h); ctx.restore(); const tl = P(-COLS / 2, 0); fill([tl, P(COLS / 2, 0), b, a], "#4b8a37"); return; }
     fill([a, b, [b[0], b[1] + fr], [a[0], a[1] + fr]], vgrad(a[1], a[1] + fr, "#b07a4a", "#5e3a20")); path([a, b, [b[0], b[1] + fr], [a[0], a[1] + fr]]); ctx.fillStyle = pat("soil"); ctx.fill();
     // Strata: a darker band and a lighter seam, then a soft shade where the grass overhangs.
     ctx.fillStyle = "rgba(70,40,20,.28)"; ctx.fillRect(a[0], a[1] + fr * .58, b[0] - a[0], fr * .42); ctx.fillStyle = "rgba(255,225,180,.16)"; ctx.fillRect(a[0], a[1] + fr * .56, b[0] - a[0], Math.max(1, fr * .04));
@@ -198,7 +203,7 @@
   function paintedGround(t) {
     const g0 = art("tile-grass-a"), g1 = art("tile-grass-b"), st = art("tile-street-straight"), sx = art("tile-street-cross"), wa = art("tile-water"), br = art("tile-bridge"); if (!(g0 && g1 && st && sx && wa && br)) return false;
     const TOP = 416 / 440, EDGE = 24 / 416, K = 68 / 440, road = i => i >= 0 && (D.street.has(i) || i === s.depot), wet = i => s.tiles[i] === "W", kind = i => wet(i) ? "w" : D.street.has(i) ? (s.tiles[i] === "B" ? "b" : "s") : "g", fronts = [];
-    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const i = R.idx(c, r), kd = kind(i), h = (i * 2654435761) >>> 0, below = r < ROWS - 1 ? kind(i + COLS) : "edge";
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const i = R.idx(c, r), kd = kind(i), h = (i * 2654435761) >>> 0, below = r < ROWS - 1 ? kind(i + COLS) : art("board-edge") ? kind(i) : "edge";
       const E = c < COLS - 1 && road(i + 1), Wd = c > 0 && road(i - 1), N = r > 0 && road(i - COLS), S = r < ROWS - 1 && road(i + COLS), ew = E || Wd, ns = N || S;
       if (kd === "g") { const im = h % 2 ? g1 : g0; paintCell(im, c, r, {sh: TOP, ins: .014, flip: (h >>> 3) % 2}); if (below !== "g") fronts.push([im, c, r, (h >>> 3) % 2]); }
       else if (kd === "w") { paintCell(wa, c, r, {sh: TOP, flip: h % 2}); if (below !== "w" && below !== "b") fronts.push([wa, c, r, false]); }
@@ -506,7 +511,12 @@
   function drawParts(dt) {
     for (let n = parts.length - 1; n >= 0; n--) { const p = parts[n]; p.t += dt; if (p.t >= p.ttl) { parts.splice(n, 1); if (p.done) { const d = p.done; p.done = null; d(); } continue; } p.X += p.vX * dt; p.Z += p.vZ * dt; p.Y += p.vY * dt; p.vY += p.g * dt;
       const u = p.t / p.ttl, [x, y, k] = P(p.X, p.Z, p.Y || 0);
-      if (p.kind === "spark") { ctx.globalCompositeOperation = "lighter"; const r = k * p.size * (1 - u * .6); ctx.fillStyle = css(p.col, 1 - u); ctx.beginPath(); for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4 + p.t * 4, rr = j % 2 ? r * .35 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.fill(); ctx.globalCompositeOperation = "source-over"; }
+      const fx = n => art("fx-" + n), tealish = c => c[1] > 150 && c[2] > 150;
+      if (p.kind === "spark" && fx("spark") && tealish(p.col)) { ctx.globalCompositeOperation = "lighter"; const r = k * p.size * 2.6 * (1 - u * .5); ctx.globalAlpha = 1 - u; ctx.save(); ctx.translate(x, y); ctx.rotate(p.t * 3); ctx.drawImage(fx("spark"), -r, -r, r * 2, r * 2); ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
+      else if (p.kind === "ring" && fx("ring") && tealish(p.col)) { const rr = lerp(p.size, p.end, easeOut(u)), [rx, ry] = P(p.X, p.Z), im = fx("ring"), bw = 2 * rr * L.U * 256 / 200, bh = 2 * rr * L.V * 256 / 81 * .98; ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = (1 - u) * .95; ctx.drawImage(im, rx - bw / 2, ry - bh / 2, bw, bh); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
+      else if (p.kind === "flash" && fx("flare")) { ctx.globalCompositeOperation = "lighter"; const r = k * (.45 + easeOut(u) * 1.5); ctx.globalAlpha = .75 * (1 - u) * (1 - u); ctx.drawImage(fx("flare"), x - r, y - r, r * 2, r * 2); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
+      else if (p.kind === "beam" && fx("beam")) { ctx.globalCompositeOperation = "lighter"; const w = k * .55 * (1 - u * .4), h = k * (2.1 + u * .9); ctx.globalAlpha = .8 * (1 - u); ctx.drawImage(fx("beam"), x - w / 2, y - h, w, h); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over"; }
+      else if (p.kind === "spark") { ctx.globalCompositeOperation = "lighter"; const r = k * p.size * (1 - u * .6); ctx.fillStyle = css(p.col, 1 - u); ctx.beginPath(); for (let j = 0; j < 8; j++) { const a = j * Math.PI / 4 + p.t * 4, rr = j % 2 ? r * .35 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.fill(); ctx.globalCompositeOperation = "source-over"; }
       else if (p.kind === "ring") { groundRing(p.X, p.Z, lerp(p.size, p.end, easeOut(u)), css(p.col, (1 - u) * .9), Math.max(1.5, k * .05 * (1 - u))); }
       else if (p.kind === "puff") { ell(x, y, k * p.size * (1 + u * 2), k * p.size * (1 + u * 2) * .8, css(p.col, .5 * (1 - u))); }
       else if (p.kind === "confetti") { ctx.save(); ctx.translate(x, y); ctx.rotate(p.t * 8 + p.size * 40); ctx.fillStyle = css(p.col, 1 - u * u); ctx.fillRect(-k * .04, -k * .02, k * .08, k * .04); ctx.restore(); }
@@ -514,7 +524,7 @@
       else if (p.kind === "text") { const sc = u < .15 ? backOut(u / .15) : 1; ctx.font = `400 ${Math.max(10, k * .34 * sc)}px 'Lilita One',sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = Math.max(2, k * .06); ctx.strokeStyle = `rgba(75,58,47,${1 - u})`; ctx.strokeText(p.text, x, y); ctx.fillStyle = css(p.col, 1 - u); ctx.fillText(p.text, x, y); }
       else if (p.kind === "pulse") { const e = u * u * (3 - 2 * u), k2 = L.U; ctx.globalCompositeOperation = "lighter";
         for (let j = 9; j >= 0; j--) { const [qx, qy] = along(p.pts, e - j * .025); radial(qx, qy, k2 * (.28 - j * .022), [255, 255, 255], [60, 255, 220], (1 - j / 10) * .8); }
-        const [hx, hy] = along(p.pts, e); radial(hx, hy, k2 * .55, [255, 255, 255], [90, 255, 225], .9); ctx.globalCompositeOperation = "source-over"; if (u > .97 && p.done) { const d = p.done; p.done = null; d(); } }
+        const [hx, hy] = along(p.pts, e), fl = art("fx-flare"); if (fl) { const r = k2 * .5 * (1 + .12 * Math.sin(p.t * 40)); ctx.drawImage(fl, hx - r, hy - r, r * 2, r * 2); } else radial(hx, hy, k2 * .55, [255, 255, 255], [90, 255, 225], .9); ctx.globalCompositeOperation = "source-over"; if (u > .97 && p.done) { const d = p.done; p.done = null; d(); } }
       else if (p.kind === "flash") { ctx.globalCompositeOperation = "lighter"; radial(x, y, k * (.3 + easeOut(u) * 1.3), [255, 255, 240], p.col, (1 - u) * (1 - u)); ctx.globalCompositeOperation = "source-over"; }
       else if (p.kind === "beam") { ctx.globalCompositeOperation = "lighter"; const w = k * .42 * (1 - u * .5), h = k * (1.6 + u * .8), g = ctx.createLinearGradient(0, y - h, 0, y); g.addColorStop(0, css(p.col, 0)); g.addColorStop(.7, css(p.col, .45 * (1 - u))); g.addColorStop(1, css([255, 255, 255], .7 * (1 - u)));
         ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y - h / 2, w / 2, h / 2, 0, 0, TAU); ctx.fill(); ctx.globalCompositeOperation = "source-over"; }
@@ -635,6 +645,8 @@
   // A piece drawn on its card: raised grass blocks with poles and a glowing wire (or a tower or booster).
   function cardArt(cv, kind) {
     const k = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth || 100, h = cv.clientHeight || 60; cv.width = w * k; cv.height = h * k; const g = cv.getContext("2d"); g.scale(k, k);
+    // The painted card picture (art batch 9), fitted inside the card; the shapes below are drawn only until it loads.
+    const pim = art("card-" + kind); if (pim) { const f = Math.min((w - 4) / pim.naturalWidth, (h - 2) / pim.naturalHeight), dw = pim.naturalWidth * f, dh = pim.naturalHeight * f; g.drawImage(pim, (w - dw) / 2, (h - dh) / 2, dw, dh); return; }
     const cells = R.shape(kind, 0), cw = Math.max(...cells.map(c => c[0])) + 1, ch = Math.max(...cells.map(c => c[1])) + 1, u = Math.min((w - 10) / cw, (h - 12) / (ch * .74 + .3)), ox = (w - cw * u) / 2, oy = (h - ch * .74 * u) / 2 + 3;
     const at = (c, r) => [ox + c * u, oy + r * u * .74], one = R.PIECES[kind].tower || R.PIECES[kind].boost;
     for (const [c, r] of cells.slice().sort((a, b) => a[1] - b[1])) { const [x, y] = at(c, r), ww = u - 2, hh = u * .74 - 2;
@@ -653,11 +665,11 @@
     s.hand.forEach((kind, n) => { const b = document.createElement("button"); b.className = "t2-card" + (dealt === n || dealt === 9 ? " deal" : "");
       if (!kind) { b.disabled = true; b.classList.add("empty"); b.innerHTML = "<span><b>Empty</b><small>No cards left</small></span>"; b.setAttribute("aria-label", "Empty slot"); box.append(b); return; }
       const fits = R.spots(s, kind).length > 0; b.style.animationDelay = (dealt === 9 ? n * 90 : 0) + "ms"; b.setAttribute("aria-pressed", ghost?.slot === n ? "true" : "false"); b.disabled = !fits || phase !== "pick";
-      b.setAttribute("aria-label", `${R.PIECES[kind].name}: ${fits ? DESC[kind] : "no room"}`); b.innerHTML = `<canvas aria-hidden="true"></canvas><span><b>${R.PIECES[kind].name}</b><small>${fits ? DESC[kind] : "No room"}</small></span>`;
+      b.setAttribute("aria-label", `${R.PIECES[kind].name}: ${fits ? DESC[kind] : "no room"}`); b.innerHTML = `<canvas aria-hidden="true" data-k="${kind}"></canvas><span><b>${R.PIECES[kind].name}</b><small>${fits ? DESC[kind] : "No room"}</small></span>`;
       b.onclick = () => pick(n); box.append(b); requestAnimationFrame(() => cardArt(b.querySelector("canvas"), kind)); });
     // Next: the card that fills the slot you play, and how many are left. Tap it for the whole deck.
     const nx = document.createElement("button"), up = R.next(s), more = Math.max(0, s.deck.length - s.ptr); nx.className = "t2-nextchip"; nx.id = "next-chip";
-    nx.innerHTML = up.length ? `<small>Next</small><canvas aria-hidden="true"></canvas><small>${more} left</small>` : `<small>Next</small><span class="none">Deck<br>empty</span>`;
+    nx.innerHTML = up.length ? `<small>Next</small><canvas aria-hidden="true" data-k="${up[0]}"></canvas><small>${more} left</small>` : `<small>Next</small><span class="none">Deck<br>empty</span>`;
     nx.setAttribute("aria-label", up.length ? `Next card: ${R.PIECES[up[0]].name}. ${more} cards left in the deck. Tap to see them in order.` : "The deck is empty");
     nx.onclick = deckSheet; box.append(nx); if (up.length) requestAnimationFrame(() => cardArt(nx.querySelector("canvas"), up[0]));
     if (dealt >= 0) note(880, {dur: .08, vol: .06});
