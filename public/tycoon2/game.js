@@ -78,7 +78,8 @@
   // design/art/toon-repaint-batch8-nt2.md. List a file here once it is in public/images/tycoon2/ (without .webp);
   // anything not listed is drawn in code. Sizes: each picture's width in tiles, where its feet sit (share of its
   // height from the top), and for line parts where the cable socket is (share of its height from the top).
-  const NT2_PAINTED = ["house-a-off", "house-a-on", "house-b-off", "house-b-on", "house-c-off", "house-c-on", "shop-off", "shop-on", "depot", "zoomly-depot", "pole", "pole-on", "zoomly-pole", "tower", "booster", "tree-a", "tree-b"];
+  const NT2_PAINTED = ["house-a-off", "house-a-on", "house-b-off", "house-b-on", "house-c-off", "house-c-on", "shop-off", "shop-on", "depot", "zoomly-depot", "pole", "pole-on", "zoomly-pole", "tower", "booster", "tree-a", "tree-b",
+    "tile-grass-a", "tile-grass-b", "tile-street-straight", "tile-street-cross", "tile-water", "tile-bridge"];
   // plug: where the drop cable meets the wall (share of width, share of height from the top).
   const SP = {"house-a": {w: 1.14, foot: .84, plug: [.27, .7]}, "house-b": {w: .98, foot: .955, plug: [.2, .74], top: .05}, "house-c": {w: 1.08, foot: .8, plug: [.2, .64], top: .13}, shop: {w: 1.04, foot: .865, plug: [.14, .66], top: .1},
     depot: {w: 1.22, foot: .955, socket: .55}, "zoomly-depot": {w: 1.2, foot: .955}, "tree-a": {w: .86, foot: .86}, "tree-b": {w: .8, foot: .92},
@@ -182,7 +183,53 @@
     ctx.fillStyle = "rgba(255,255,255,.16)"; ctx.beginPath(); ctx.roundRect(x0 + k * .08, y0 + k * .04, x1 - x0 - k * .16, k * .06, k * .03); ctx.fill();
   }
   // Ground: grass in two tones, streets with kerbs, water with a shimmer, bridges, the Depot's yard.
+  // Draws part of a painted tile into a cell. Source rows sy..sy+sh (shares of the picture's height) fill the cell from
+  // its top share dy for a share dh of its height; turn: quarter turns, made inside the cell so a turned tile still
+  // fills it exactly; flip: mirrored left to right.
+  function paintCell(im, c, r, {sx = 0, sw = 1, sy = 0, sh = 1, dx = 0, dw = 1, dy = 0, dh = 1, turn = 0, flip = false, ins = 0} = {}) {
+    const [x0, y0] = P(X0(c) + ins, r + ins), [x1, y1] = P(X0(c) + 1 - ins, r + 1 - ins), w = x1 - x0, h = y1 - y0, ih = im.naturalHeight;
+    ctx.save(); ctx.translate(x0 + w / 2, y0 + h / 2); ctx.scale(w, h); if (turn) ctx.rotate(turn * Math.PI / 2); if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(im, sx * im.naturalWidth, sy * ih, sw * im.naturalWidth, sh * ih, -.5 + dx, -.5 + dy, dw, dh); ctx.restore();
+  }
+  // The ground from the painted tiles (art batch 9), once they have loaded. Streets use the whole picture: the straight
+  // one turned for up-and-down roads, and the crossroads with kerbs added along any closed side for corners, tees and
+  // ends. Grass, water and bridges use the top 416 of 440 rows; their front edge is added where the tile in front is a
+  // different kind (or the board ends), after every top, so it hangs over the lower ground in front.
+  function paintedGround(t) {
+    const g0 = art("tile-grass-a"), g1 = art("tile-grass-b"), st = art("tile-street-straight"), sx = art("tile-street-cross"), wa = art("tile-water"), br = art("tile-bridge"); if (!(g0 && g1 && st && sx && wa && br)) return false;
+    const TOP = 416 / 440, EDGE = 24 / 416, K = 68 / 440, road = i => i >= 0 && (D.street.has(i) || i === s.depot), wet = i => s.tiles[i] === "W", kind = i => wet(i) ? "w" : D.street.has(i) ? (s.tiles[i] === "B" ? "b" : "s") : "g", fronts = [];
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const i = R.idx(c, r), kd = kind(i), h = (i * 2654435761) >>> 0, below = r < ROWS - 1 ? kind(i + COLS) : "edge";
+      const E = c < COLS - 1 && road(i + 1), Wd = c > 0 && road(i - 1), N = r > 0 && road(i - COLS), S = r < ROWS - 1 && road(i + COLS), ew = E || Wd, ns = N || S;
+      if (kd === "g") { const im = h % 2 ? g1 : g0; paintCell(im, c, r, {sh: TOP, ins: .014, flip: (h >>> 3) % 2}); if (below !== "g") fronts.push([im, c, r, (h >>> 3) % 2]); }
+      else if (kd === "w") { paintCell(wa, c, r, {sh: TOP, flip: h % 2}); if (below !== "w" && below !== "b") fronts.push([wa, c, r, false]); }
+      // A bridge's deck runs across the water: up and down when the road beside it is above or below (or the water
+      // is to its left and right).
+      else if (kd === "b") { const flat = j => road(j) && s.tiles[j] !== "B", side = (c < COLS - 1 && flat(i + 1)) || (c > 0 && flat(i - 1)), wetSide = (c < COLS - 1 && "WB".includes(s.tiles[i + 1])) || (c > 0 && "WB".includes(s.tiles[i - 1]));
+        paintCell(br, c, r, {sh: TOP, turn: ns && !side || wetSide && !side ? 1 : 0}); if (below !== "w" && below !== "b") fronts.push([br, c, r, false]); }
+      else if (ew && !ns) paintCell(st, c, r); else if (ns && !ew) paintCell(st, c, r, {turn: 1});
+      else { paintCell(sx, c, r); // corners, tees, crossings and ends: kerbs along the closed sides
+        if (!N) paintCell(st, c, r, {sh: K, dh: K}); if (!S) paintCell(st, c, r, {sy: 1 - K, sh: K, dy: 1 - K, dh: K}); if (!E) paintCell(st, c, r, {sh: K, dh: K, turn: 1}); if (!Wd) paintCell(st, c, r, {sh: K, dh: K, turn: 3});
+        // On a wide street the diagonal tile is road too, so that corner's kerb stub is paved over.
+        for (const [dc, dr, ok] of [[-1, -1, N && Wd], [1, -1, N && E], [-1, 1, S && Wd], [1, 1, S && E]]) if (ok && road(R.idx(c + dc, r + dr))) paintCell(sx, c, r, {sx: .4, sw: .2, sy: .4, sh: .2, dx: dc < 0 ? 0 : 1 - K * 1.25, dw: K * 1.25, dy: dr < 0 ? 0 : 1 - K * 1.25, dh: K * 1.25}); }
+      // Living water: soft ripples drifting by and glints that twinkle.
+      if (kd === "w" && !reduced()) { const x0 = X0(c); ctx.strokeStyle = "rgba(255,255,255,.28)"; ctx.lineWidth = Math.max(1.2, L.U * .02); ctx.lineCap = "round"; const ph = (t * .2 + c * .3 + r * .17) % 1, [x, y, kk] = P(x0 + .2 + ph * .6, r + .5); ctx.globalAlpha = Math.sin(ph * Math.PI); ctx.beginPath(); ctx.moveTo(x - kk * .12, y); ctx.quadraticCurveTo(x, y - kk * .04, x + kk * .12, y); ctx.stroke(); ctx.globalAlpha = 1;
+        const tw = Math.max(0, Math.sin(t * 2.2 + i * 1.7)); if (tw > .5) { const [gx, gy, gk] = P(x0 + .25 + (i * 7 % 10) / 20, r + .3 + (i % 5) / 12), rr = gk * .07 * tw; ctx.fillStyle = `rgba(255,255,255,${tw})`; ctx.beginPath(); ctx.moveTo(gx, gy - rr); ctx.lineTo(gx + rr * .25, gy); ctx.lineTo(gx, gy + rr); ctx.lineTo(gx - rr * .25, gy); ctx.closePath(); ctx.moveTo(gx - rr, gy); ctx.lineTo(gx, gy + rr * .25); ctx.lineTo(gx + rr, gy); ctx.lineTo(gx, gy - rr * .25); ctx.fill(); } } }
+    for (const [im, c, r, flip] of fronts) paintCell(im, c, r, {sy: TOP, sh: 1 - TOP, dy: 1, dh: EDGE, flip, ins: im === g0 || im === g1 ? .014 : 0});
+    return true;
+  }
   function drawGround(t) {
+    if (!paintedGround(t)) { drawGroundDrawn(t); }
+    // Welcome mats at unlit front doors: they glow when a piece is in hand, to show where lines should run.
+    const pulse = ghost ? .55 + .45 * Math.sin(t * 6) : 0;
+    s.tiles.forEach((k, i) => { if (!R.HOMES.has(k) || D.owned.has(i) || D.claimed.has(i)) return; const d = R.door(i); if (d < 0) return; const c = R.col(d), r = R.row(d);
+      fill(gq(X0(c) + .36, r + .02, X0(c) + .64, r + .2), ghost ? `rgba(34,203,182,${.35 + .4 * pulse})` : "rgba(255,240,210,.55)"); });
+    // A hint's spot: gold tiles with a dashed edge, for a few seconds.
+    if (hint && t < hint.until) for (const i of R.cover(s, hint.kind, hint.rot, hint.at) || []) { const c = R.col(i), r = R.row(i), q = gq(X0(c) + .05, r + .05, X0(c) + .95, r + .95); fill(q, `rgba(255,201,74,${.3 + .2 * Math.sin(t * 6)})`); path(q); ctx.strokeStyle = "#f39a2b"; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.lineDashOffset = -t * 20; ctx.stroke(); ctx.setLineDash([]); }
+    drawFoot(t);
+  }
+  // The ground drawn in code, until the painted tiles load: grass in two tones, streets with kerbs, water with a
+  // shimmer, bridges.
+  function drawGroundDrawn(t) {
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       const i = R.idx(c, r), k = s.tiles[i], x0 = X0(c), haze = (1 - r / ROWS) * .1;
       let g = (c + r) % 2 ? hex("#86d24c") : hex("#7bc645"); g = mix(g, hex("#c4e870"), haze);
@@ -206,13 +253,6 @@
     for (const i of D.street) { if (s.tiles[i] === "B") continue; const c = R.col(i), r = R.row(i), x0 = X0(c), on = j => D.street.has(j) || j === s.depot, ew = c > 0 && on(i - 1) && c < COLS - 1 && on(i + 1), ns = r > 0 && on(i - COLS) && r < ROWS - 1 && on(i + COLS);
       if (ew !== ns) { const [cx, cy, k] = P(x0 + .5, r + .5); ctx.fillStyle = "rgba(255,246,214,.85)"; ctx.beginPath(); if (ew) { ctx.roundRect(cx - k * .32, cy - k * .022, k * .2, k * .044, k * .02); ctx.roundRect(cx + k * .12, cy - k * .022, k * .2, k * .044, k * .02); } else { ctx.roundRect(cx - k * .025, cy - L.V * .33, k * .05, L.V * .2, k * .02); ctx.roundRect(cx - k * .025, cy + L.V * .13, k * .05, L.V * .2, k * .02); } ctx.fill(); } }
     for (const i of D.street) if (s.tiles[i] === "B") { const c = R.col(i), r = R.row(i); fill(gq(X0(c) + .07, r, X0(c) + .17, r + 1, .06), "#a0703f"); fill(gq(X0(c) + .83, r, X0(c) + .93, r + 1, .06), "#a0703f"); }
-    // Welcome mats at unlit front doors: they glow when a piece is in hand, to show where lines should run.
-    const pulse = ghost ? .55 + .45 * Math.sin(t * 6) : 0;
-    s.tiles.forEach((k, i) => { if (!R.HOMES.has(k) || D.owned.has(i) || D.claimed.has(i)) return; const d = R.door(i); if (d < 0) return; const c = R.col(d), r = R.row(d);
-      fill(gq(X0(c) + .36, r + .02, X0(c) + .64, r + .2), ghost ? `rgba(34,203,182,${.35 + .4 * pulse})` : "rgba(255,240,210,.55)"); });
-    // A hint's spot: gold tiles with a dashed edge, for a few seconds.
-    if (hint && t < hint.until) for (const i of R.cover(s, hint.kind, hint.rot, hint.at) || []) { const c = R.col(i), r = R.row(i), q = gq(X0(c) + .05, r + .05, X0(c) + .95, r + .95); fill(q, `rgba(255,201,74,${.3 + .2 * Math.sin(t * 6)})`); path(q); ctx.strokeStyle = "#f39a2b"; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.lineDashOffset = -t * 20; ctx.stroke(); ctx.setLineDash([]); }
-    drawFoot(t);
   }
   // The footprint of the piece in hand, on the ground under it: a soft shadow from the floating piece, then each tile it
   // will take as a bright rounded pad (teal when it fits; coral with a dashed edge when it won't, and a cross on any
