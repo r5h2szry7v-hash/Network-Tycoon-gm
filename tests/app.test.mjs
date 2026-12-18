@@ -157,3 +157,39 @@ test("links that leave the app's games open the phone's browser", async () => {
     }
   } finally { await context.close(); }
 });
+
+test("app feel: haptics on taps and wins, a Vibration switch, bar colours, no text selection", async () => {
+  const {context, page, errors} = await phone();
+  try {
+    await home(page);
+    await page.waitForSelector("#town-buzz");
+    await page.locator("#town-sound").click();
+    assert.ok((await page.evaluate(() => window.NTAppFeel.haptics)).includes("tap"), "a button press buzzes");
+    await page.evaluate(() => { window.NTAppFeel.haptics.length = 0; dispatchEvent(new CustomEvent("nt:progress", {detail: {event: "level_complete"}})); });
+    assert.deepEqual(await page.evaluate(() => window.NTAppFeel.haptics), ["win"], "a win gets the happy buzz");
+    await page.locator("#town-buzz").click();
+    assert.equal(await page.getAttribute("#town-buzz", "aria-pressed"), "false");
+    assert.equal(await page.evaluate(() => localStorage.getItem("nt-haptics")), "off");
+    await page.evaluate(() => { window.NTAppFeel.haptics.length = 0; window.NTJuice.play("tap"); dispatchEvent(new CustomEvent("nt:progress", {detail: {event: "level_fail"}})); });
+    assert.deepEqual(await page.evaluate(() => window.NTAppFeel.haptics), [], "switched off: no buzz at all");
+    const bars = await page.evaluate(() => window.NTAppFeel.bars.at(-1));
+    assert.match(bars.color, /^#[0-9a-f]{6}$/);
+    assert.equal(await page.evaluate(() => getComputedStyle(document.body).userSelect), "none");
+    if (SHOTS) await page.screenshot({path: join(SHOTS, "10-home-vibration-switch.png")});
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("app feel: music and sounds pause in the background and carry on after", async () => {
+  const {context, page, errors} = await phone();
+  try {
+    await home(page);
+    const states = await page.evaluate(async () => {
+      const ac = new AudioContext(); await ac.resume(); const osc = ac.createOscillator(); osc.connect(ac.destination); osc.start();
+      const before = ac.state; window.NTAppFeel.sleep(); await new Promise(r => setTimeout(r, 200)); const away = ac.state;
+      window.NTAppFeel.wake(); await new Promise(r => setTimeout(r, 200)); const back = ac.state; osc.stop(); return [before, away, back];
+    });
+    assert.deepEqual(states, ["running", "suspended", "running"]);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});

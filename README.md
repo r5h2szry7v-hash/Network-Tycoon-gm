@@ -32,13 +32,15 @@ After changing a game, run `npm run build:app` and `npx cap sync android` again,
 | `tools/app/build-app.mjs` | `npm run build:app`: copies the home page, shared files and those games from `public/` into `www/` (not in git), and checks nothing is missing. |
 | `app/web/app-mode.js` | Runs only inside the app: no offline worker or install prompt, the back button goes home (and closes the app from home), and feedback, privacy and other sites open in the phone's browser. |
 | `app/web/storage-bridge.js` | Copies every save into the app's own storage (Capacitor Preferences) and puts saves back if Android clears the WebView's storage. Save formats don't change. |
+| `app/web/app-feel.js` | Runs only inside the app: haptics (Vibration switch on the home page), music and sounds pause in the background, no pull-down bounce or text selection, and system bars in each page's colour (`AppBarsPlugin.java`). |
 | `app/web/cloud-save.js` | Replaces "Save across devices" in the app: Google and email sign-in don't work inside an app's WebView. |
 | `capacitor.config.json` | App name, ID and the status-bar style. |
 | `android/` | The Android Studio project (Android 16, API 36; portrait only). `MainActivity.java` serves each game folder's own `index.html`. |
 | `resources/` | Icon and splash sources, painted by `python3 tools/app/make-resources.py` from the Network biscuit. |
 
 To repaint the icon and splash: `python3 tools/app/make-resources.py`, then
-`npx @capacitor/assets@4.0.0 generate --android`, and commit the changed files under `android/app/src/main/res/`.
+`npx @capacitor/assets@4.0.0 generate --android`, then `rm -rf android/app/src/main/res/drawable-land-*` (the app is
+portrait only), and commit the changed files under `android/app/src/main/res/`.
 
 Check the app's web files in a headless phone browser with the internet cut off: `npm run build:app && npm run test:app`
 (add `APP_SHOTS=shots` to save a screenshot of every page).

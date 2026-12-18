@@ -4,7 +4,8 @@
 // Output: www/ (gitignored), which Capacitor copies into the app. It holds only what the app needs, copied from public/:
 //   - the home page, the shared files (scripts, fonts, icons, images) and the game folders listed in app/games.json;
 //   - not the retired games, the search landing pages, social images, the offline worker or the install manifest.
-// Every page gets three scripts first in its <head>: Capacitor's core, app-mode.js and storage-bridge.js (app/web/).
+// Every page gets four scripts first in its <head>: Capacitor's core, app-mode.js, storage-bridge.js and app-feel.js
+// (haptics, background pause, bar colours; all in app/web/).
 // They act only inside the app (Capacitor.isNativePlatform()), so public/ and the website are never changed.
 // In www/ only:
 //   - the home page's game list shows just the games in app/games.json;
@@ -32,7 +33,7 @@ const SKIP = new Set(["service-worker.js", "offline.html", "404.html", "manifest
 const TEXT = /\.(html|js|mjs|css|svg|json|webmanifest)$/;
 
 // The scripts every app page loads first (before color-mode.js reads any saved setting).
-const HEAD = '<script src="/app/capacitor.js"></script><script src="/app/app-mode.js"></script><script src="/app/storage-bridge.js"></script>';
+const HEAD = '<script src="/app/capacitor.js"></script><script src="/app/app-mode.js"></script><script src="/app/storage-bridge.js"></script><script src="/app/app-feel.js"></script>';
 
 function copyPublic() {
   rmSync(WWW, {recursive: true, force: true});
@@ -52,6 +53,7 @@ function addAppScripts() {
   cpSync(join(ROOT, "node_modules/@capacitor/core/dist/capacitor.js"), join(WWW, "app/capacitor.js"));
   writeFileSync(join(WWW, "app/app-mode.js"), readFileSync(join(APP, "web/app-mode.js"), "utf8").replace("__GAMES__", JSON.stringify(DIRS)));
   cpSync(join(APP, "web/storage-bridge.js"), join(WWW, "app/storage-bridge.js"));
+  cpSync(join(APP, "web/app-feel.js"), join(WWW, "app/app-feel.js"));
   cpSync(join(APP, "web/cloud-save.js"), join(WWW, "cloud-save.js"));
 }
 
