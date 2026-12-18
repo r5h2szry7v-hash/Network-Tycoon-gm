@@ -28,7 +28,7 @@ export function payout(wallet, {event, game, params = {}, date, daily = false}) 
   if(w.day.date!==date)w.day={date,repeat:0};
   const repeat=()=>{const n=Math.min(REPEAT_WIN,Math.max(0,REPEAT_DAILY_CAP-w.day.repeat));w.day.repeat+=n;return n;};
   if(event==="level_complete"){const level=Math.floor(Number(params.level));const key=game+":"+level;
-    if(!daily&&/^[a-z]+$/.test(game)&&level>0&&level<10000&&!w.cleared[key]&&params.kind!=="replay"){w.cleared[key]=1;amount=FIRST_CLEAR;}else amount=repeat();
+    if(!daily&&/^[a-z][a-z0-9]*$/.test(game)&&level>0&&level<10000&&!w.cleared[key]&&params.kind!=="replay"){w.cleared[key]=1;amount=FIRST_CLEAR;}else amount=repeat();
     // Games with star grades (Starlight) report newStars: stars above the level's best so far, each paying STAR_BONUS once.
     if(!daily)amount+=STAR_BONUS*Math.max(0,Math.min(3,Math.floor(Number(params.newStars))||0));}
   else if(event==="daily_pack"&&params.kind==="solve")amount=PACK_SOLVE+(params.how==="gold"?PACK_GOLD:0);

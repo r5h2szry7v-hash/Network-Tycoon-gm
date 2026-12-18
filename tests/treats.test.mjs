@@ -102,3 +102,11 @@ test("road finds add biscuits, but never more than GIFT_DAILY_CAP a day", async 
   assert.equal(gift(w, 1, "2026-12-15").amount, 1, "a new day starts again");
   assert.equal(normalizeWallet(JSON.parse(JSON.stringify(w))).day.gift, GIFT_DAILY_CAP, "the count survives a save");
 });
+
+// Game ids with a digit (Network Tycoon 2 is "tycoon2") once failed the letters-only check, so their first clears paid
+// the repeat rate and never counted toward the home road's stops.
+test("a game id with a digit (tycoon2) earns first clears and counts them", () => {
+  const {amount, wallet} = payout(normalizeWallet(null), {event: "level_complete", game: "tycoon2", params: {level: 1}, date: "2026-12-17"});
+  assert.equal(amount, FIRST_CLEAR);
+  assert.equal(wallet.cleared["tycoon2:1"], 1);
+});

@@ -1,7 +1,10 @@
 # Network Tycoon 2 (preview)
 
-Status: served at `/tycoon2/` (PR #292). Not linked from the home page and not in the sitemap (`noindex`); its page
-and pictures are cached when visited, not up front. The live Network Tycoon at `/tycoon/` is unchanged.
+Status: the site's Network Tycoon since Dec 17 2026, at `/tycoon2/`. It is the home town's tower (where every journey
+line meets; the last stop of each journey chapter: clear 1, 4 and 8 levels), in the games list, the sitemap and the
+offline cache (its painted pictures are cached on first play). Key art `images/key-art/tycoon2.webp` and share image
+`og/tycoon2.jpg` are rendered from the game's painted town. The original Network Tycoon is off the site but kept in the
+repo: see the `/tycoon/` row in `CLAUDE.md`.
 
 ## The idea
 
@@ -79,5 +82,5 @@ Existing events only: `game_start`, `level_start` and `level_complete` (`level` 
 
 ## Next
 
-- A home-page entry once it graduates from preview.
+- Painted key art (a scene, like the other games') to replace the rendered one.
 - Daily Town (one seeded level for everyone), more towns.

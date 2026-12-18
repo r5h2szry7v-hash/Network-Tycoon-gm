@@ -30,8 +30,16 @@ test("a broken save never stops the town from drawing", () => {
   assert.equal(townProgress(store({"nt-treats": "{oops", "nt-visits-flow": "nope"})).flow, 0);
 });
 
-// Explore the City was retired on Dec 10 2026: old links go to Network Tycoon.
-test("the retired Explore the City page redirects to Network Tycoon", () => {
-  const redirects = JSON.parse(readFileSync(new URL("../firebase.json", import.meta.url))).hosting.redirects;
-  for (const source of ["/rebuild", "/rebuild/**"]) assert.ok(redirects.some(r => r.source === source && r.destination === "/tycoon/" && r.type === 301), source);
+// Explore the City was retired on Dec 10 2026, and the original Network Tycoon on Dec 17 2026: old links to either go
+// to Network Tycoon 2. The original's code stays in the repo and the build, but its files are not uploaded.
+test("retired pages redirect to Network Tycoon 2, and the original Network Tycoon is not uploaded", () => {
+  const hosting = JSON.parse(readFileSync(new URL("../firebase.json", import.meta.url))).hosting;
+  for (const source of ["/rebuild", "/rebuild/**", "/tycoon", "/tycoon/**"]) assert.ok(hosting.redirects.some(r => r.source === source && r.destination === "/tycoon2/"), source);
+  for (const path of ["tycoon/**", "images/tycoon/**", "images/key-art/tycoon.webp", "og/tycoon.jpg"]) assert.ok(hosting.ignore.includes(path), path);
+});
+
+// Network Tycoon 2 is the town's tower, where every network line meets; its cleared levels light it like any game.
+test("Network Tycoon 2's cleared levels light the tower", () => {
+  const tiers = townProgress(store({"nt-treats": JSON.stringify({total: 0, cleared: cleared("tycoon2", 3)})}));
+  assert.equal(tiers.tycoon2, 2); assert.equal(tiers.tycoon, undefined);
 });

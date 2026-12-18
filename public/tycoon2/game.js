@@ -1,4 +1,4 @@
-// Network Tycoon 2 (preview): the page. Rules live in rules.js (window.NT2Rules) and levels in levels.js
+// Network Tycoon 2: the page. Rules live in rules.js (window.NT2Rules) and levels in levels.js
 // (window.NT2Levels). This file draws the town as a 2.5D diorama on one canvas (a flat three-quarter view, so every
 // tile is the same size and shapes on the town match the cards; buildings with fronts and roofs, soft shadows,
 // additive glows), runs the pick / place / undo loop and the Power-on finale at dusk, and adds the juice: poles that

@@ -2,13 +2,23 @@
   "hosting": {
     "public": "dist",
     "redirects": [
-      { "source": "/rebuild", "destination": "/tycoon/", "type": 301 },
-      { "source": "/rebuild/**", "destination": "/tycoon/", "type": 301 }
+      { "source": "/rebuild", "destination": "/tycoon2/", "type": 301 },
+      { "source": "/rebuild/**", "destination": "/tycoon2/", "type": 301 },
+      { "source": "/tycoon", "destination": "/tycoon2/", "type": 302 },
+      { "source": "/tycoon/**", "destination": "/tycoon2/", "type": 302 }
     ],
     "ignore": [
       "firebase.json",
       "**/.*",
-      "**/node_modules/**"
+      "**/node_modules/**",
+      "tycoon/**",
+      "images/tycoon/**",
+      "images/key-art/tycoon.webp",
+      "og/tycoon.jpg",
+      "tycoon-companions*.js",
+      "map-touch-pan*.js",
+      "images/companions/mack-rig.svg",
+      "images/companions/pooch-rig.svg"
     ],
     "headers": [
       {

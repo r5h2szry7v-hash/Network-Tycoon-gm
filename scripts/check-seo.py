@@ -3,7 +3,8 @@
 - robots.txt points at the sitemap.
 - Every sitemap page has a sensible title and description, a canonical (and og:url, if set) that match its
   address, valid JSON-LD (if any) and no noindex.
-- Every other page is marked noindex, so betas, feedback, offline and 404 pages stay out of search.
+- Every other page is marked noindex, so betas, feedback, offline and 404 pages stay out of search (pages firebase.json
+  leaves out of the upload are skipped: they are never served).
 """
 import json
 import os
@@ -52,8 +53,11 @@ for url in listed:
         except ValueError as exc:
             errors.append(f"{page}: JSON-LD does not parse ({exc})")
 
+# Files firebase.json leaves out of the upload (the original Network Tycoon, kept in the build) are never served.
+from fnmatch import fnmatch
+IGNORED = json.loads((Path(__file__).resolve().parent.parent / "firebase.json").read_text())["hosting"].get("ignore", [])
 for page in PUBLIC.rglob("*.html"):
-    if page in listed_files:
+    if page in listed_files or any(fnmatch(page.relative_to(PUBLIC).as_posix(), pat) for pat in IGNORED):
         continue
     if 'name="robots" content="noindex' not in page.read_text():
         errors.append(f"{page}: not in the sitemap, so it should be marked noindex")

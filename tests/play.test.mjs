@@ -1543,7 +1543,7 @@ test("Sky Atlas: finished regions pay once and show their constellation; a const
 // Home button and every other top-bar control must sit below it. Chromium can emulate the inset through CDP.
 test("Every page keeps its top bar clear of the iPhone Dynamic Island", async () => {
   const bad = [];
-  for (const route of ["/", "/tycoon/", "/flow/", "/paws/", "/match/", "/rescue/", "/starlight/", "/tangle/", "/tinker/", "/daily/", "/feedback/", "/privacy/"]) {
+  for (const route of ["/", "/tycoon2/", "/flow/", "/paws/", "/match/", "/rescue/", "/starlight/", "/tangle/", "/tinker/", "/daily/", "/feedback/", "/privacy/"]) {
     const {context, page} = await open(route, {}, {isMobile: true, hasTouch: true, insets: {top: 59, bottom: 34}});
     try {
       await page.waitForTimeout(800);
@@ -1635,7 +1635,7 @@ test("Road: chapter stops on the town map pay once, walk the pups on and badge e
     // The pups walk past the four cleared houses; once there, the badges show it and the walk is saved.
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("nt-road")).at === "1-4", null, {timeout: 15000});
     const badges = await page.$$eval(".town-door", els => Object.fromEntries(els.map(a => [a.dataset.game, a.dataset.stop])));
-    assert.deepEqual(badges, {starlight: "done", paws: "done", flow: "done", match: "done", tinker: "next", rescue: "open", tangle: "open", tycoon: "later"});
+    assert.deepEqual(badges, {starlight: "done", paws: "done", flow: "done", match: "done", tinker: "next", rescue: "open", tangle: "open", tycoon2: "later"});
     assert.match(await page.getAttribute('.town-door[data-game="tinker"]', "aria-label"), /Trail stop 5: Solve a Tinker Factory puzzle\. Up next/);
     await page.waitForFunction(() => document.getElementById("road-treats-n").textContent === "85", null, {timeout: 5000}); // rolled up when they arrive
     // Settling again pays nothing: each stop pays once.
