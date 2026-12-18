@@ -172,6 +172,12 @@ html.pref-reduced-motion .t2-cheer img{animation:none}
 .t2-help{margin:8px 0;padding:0;list-style:none;display:grid;gap:8px}
 .t2-help li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:14px;background:var(--page);font-weight:600;font-size:.92em}
 .t2-help li b{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--teal);color:#fff}
+/* Cards can be dragged onto the town: no page scroll while a finger is on them; the picture turns with its piece. */
+.t2-card{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.t2-card canvas{transition:transform .26s cubic-bezier(.2,1.5,.4,1)}
+html.pref-reduced-motion .t2-card canvas,html[data-portfolio-motion=reduce] .t2-card canvas{transition:none}
+.t2-chip{position:fixed;left:0;top:0;z-index:70;pointer-events:none;opacity:0;transition:opacity .12s;will-change:transform}
+.t2-chip.on{opacity:1}.t2-chip canvas{display:block;filter:drop-shadow(0 8px 10px #0004)}
 .t2-sync{margin:4px 0 2px}.t2-sync:empty{display:none}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 html.pref-reduced-motion .t2-pup,html.pref-reduced-motion .t2-drive{animation:none}

@@ -93,6 +93,23 @@
   const ART = {}; for (const n of NT2_PAINTED) { const im = new Image(); im.decoding = "async"; if (n.startsWith("card-")) im.onload = () => document.querySelectorAll(`canvas[data-k="${n.slice(5)}"]`).forEach(cv => cardArt(cv, cv.dataset.k)); im.src = `/images/tycoon2/${n}.webp`; ART[n] = im; }
   const art = n => { const im = ART[n]; return im && im.complete && im.naturalWidth ? im : null; };
   const spec = n => SP[n] || SP[n.replace(/-(on|off)$/, "")] || SP[n.split("-")[0]] || {w: .9, foot: .94};
+  // Each town's own colours. Only greens change (hue turned in degrees, saturation and brightness scaled), so soil,
+  // water, roads, homes and skies stay as painted: Maple Hollow spring green, Riverbend deep emerald, Tower Hill golden
+  // meadow, Lantern Ridge autumn amber, Zoomly's Turf mint. Trees follow their town (autumn orange, Zoomly purple).
+  const TINT = {2: {h: 26, s: 1.08, l: .9}, 3: {h: -26, s: .95, l: 1.05}, 4: {h: -46, s: 1.12, l: 1.07}, 5: {h: 42, s: .78, l: 1.08}};
+  const TREE_TINT = {2: {h: 18, s: 1.05, l: .92}, 3: {h: -22, s: 1, l: 1.04}, 4: {h: -66, s: 1.05, l: 1.02}, 5: {h: 168, s: .9, l: 1.05}};
+  const tints = {};
+  // A copy of a picture with its greens shifted, made once (the pixels are walked in HSV).
+  function tint(im, t) { const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext("2d", {willReadFrequently: true}); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height), px = d.data;
+    for (let i = 0; i < px.length; i += 4) { if (!px[i + 3]) continue; const r = px[i], gg = px[i + 1], b = px[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), dl = mx - mn; if (dl < 14) continue;
+      let h = mx === r ? (gg - b) / dl + (gg < b ? 6 : 0) : mx === gg ? (b - r) / dl + 2 : (r - gg) / dl + 4; h *= 60;
+      const w = Math.min(1, Math.max(0, (62 - Math.abs(h - 105)) / 16)); if (!w) continue; // greens only, fading out toward yellow and cyan
+      const nh = (h + t.h * w + 360) % 360, sv = Math.min(1, dl / mx * (1 + (t.s - 1) * w)), v = Math.min(255, mx * (1 + (t.l - 1) * w)), C = v * sv, X = C * (1 - Math.abs((nh / 60) % 2 - 1)), m = v - C, k = Math.floor(nh / 60) % 6;
+      const [rr, g2, bb] = [[C, X, 0], [X, C, 0], [0, C, X], [0, X, C], [X, 0, C], [C, 0, X]][k]; px[i] = rr + m; px[i + 1] = g2 + m; px[i + 2] = bb + m; }
+    g.putImageData(d, 0, 0); c.naturalWidth = c.width; c.naturalHeight = c.height; return c; } // sized like the picture it copies
+  // A picture in the current town's colours (or as painted where the town keeps them); null until it has loaded.
+  const townArt = (n, table = TINT, im = art(n)) => { const t = s && table[s.L.town]; if (!im || !t) return im; const key = n + "@" + s.L.town + (table === TREE_TINT ? "t" : ""); return tints[key] || (tints[key] = tint(im, t)); };
   // Each town's painted backdrop (sky, far scenery and meadow), loaded only when that town is played. grass: where
   // its plain meadow starts, as a share of its height; it is lined up just above the board.
   const BG = {1: ["maple-hollow", .25], 2: ["riverbend", .2], 3: ["tower-hill", .25], 4: ["lantern-ridge", .23], 5: ["zoomly-turf", .22]};
@@ -123,7 +140,7 @@
     // multiply pass darkens it; stars and the moon come out over its sky.
     // On wide screens it is not blown up past 1.8x the size that shows its whole sky: mirrored copies fill the sides
     // and its bottom edge is stretched down to the foot of the stage.
-    if (bg) { const [im, gr] = bg, iw = im.naturalWidth, ih = im.naturalHeight, k = Math.min(Math.max(W / iw, H / ih), horizon / (gr * ih) * 1.8), w = iw * k, h = ih * k, y = horizon - gr * h, x0 = (W - w) / 2, n = Math.ceil(x0 / w);
+    if (bg) { const [im0, gr] = bg, im = townArt("bg-" + BG[s.L.town][0], TINT, im0), iw = im0.naturalWidth, ih = im0.naturalHeight, k = Math.min(Math.max(W / iw, H / ih), horizon / (gr * ih) * 1.8), w = iw * k, h = ih * k, y = horizon - gr * h, x0 = (W - w) / 2, n = Math.ceil(x0 / w);
       for (let j = -n; j <= n; j++) { const x = x0 + j * w; ctx.save(); if (j % 2) { ctx.translate(x + w, 0); ctx.scale(-1, 1); } else ctx.translate(x, 0);
         ctx.drawImage(im, 0, y, w, h); if (y + h < H) ctx.drawImage(im, 0, ih - 4, iw, 4, 0, y + h - 1, w, H - y - h + 2); ctx.restore(); }
       if (sk.night > .2) { for (const [x, sy, p] of STARS) { const a = (sk.night - .2) * (.55 + .45 * Math.sin(t * 2 + p * 9)); ell(x * W, sy * horizon * .8, 1.1, 1.1, `rgba(255,255,240,${a})`); } }
@@ -165,7 +182,7 @@
     const a = P(-COLS / 2, ROWS), b = P(COLS / 2, ROWS), fr = L.front;
     ell((a[0] + b[0]) / 2, a[1] + fr * 1.05, (b[0] - a[0]) * .56, fr * .55, "rgba(30,40,20,.28)");
     // The painted board edge (art batch 9): its scalloped grass lip hangs from the front row, repeated along the board.
-    const be = art("board-edge"); if (be) { const h = fr * 1.12, w = h * be.naturalWidth / be.naturalHeight, y = a[1] - fr * .06; ctx.save(); ctx.beginPath(); ctx.rect(a[0], y - 2, b[0] - a[0], h + 4); ctx.clip();
+    const be = townArt("board-edge"); if (be) { const h = fr * 1.12, w = h * be.naturalWidth / be.naturalHeight, y = a[1] - fr * .06; ctx.save(); ctx.beginPath(); ctx.rect(a[0], y - 2, b[0] - a[0], h + 4); ctx.clip();
       for (let x = a[0]; x < b[0]; x += w - 1) ctx.drawImage(be, x, y, w, h); ctx.restore(); const tl = P(-COLS / 2, 0); fill([tl, P(COLS / 2, 0), b, a], "#4b8a37"); return; }
     fill([a, b, [b[0], b[1] + fr], [a[0], a[1] + fr]], vgrad(a[1], a[1] + fr, "#b07a4a", "#5e3a20")); path([a, b, [b[0], b[1] + fr], [a[0], a[1] + fr]]); ctx.fillStyle = pat("soil"); ctx.fill();
     // Strata: a darker band and a lighter seam, then a soft shade where the grass overhangs.
@@ -205,7 +222,7 @@
   // ends. Grass, water and bridges use the top 416 of 440 rows; their front edge is added where the tile in front is a
   // different kind (or the board ends), after every top, so it hangs over the lower ground in front.
   function paintedGround(t) {
-    const g0 = art("tile-grass-a"), g1 = art("tile-grass-b"), st = art("tile-street-straight"), sx = art("tile-street-cross"), wa = art("tile-water"), br = art("tile-bridge"); if (!(g0 && g1 && st && sx && wa && br)) return false;
+    const g0 = townArt("tile-grass-a"), g1 = townArt("tile-grass-b"), st = art("tile-street-straight"), sx = art("tile-street-cross"), wa = art("tile-water"), br = art("tile-bridge"); if (!(g0 && g1 && st && sx && wa && br)) return false;
     const TOP = 416 / 440, EDGE = 24 / 416, K = 68 / 440, road = i => i >= 0 && (D.street.has(i) || i === s.depot), wet = i => s.tiles[i] === "W", kind = i => wet(i) ? "w" : D.street.has(i) ? (s.tiles[i] === "B" ? "b" : "s") : "g", fronts = [];
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const i = R.idx(c, r), kd = kind(i), h = (i * 2654435761) >>> 0, below = r < ROWS - 1 ? kind(i + COLS) : art("board-edge") ? kind(i) : "edge";
       const E = c < COLS - 1 && road(i + 1), Wd = c > 0 && road(i - 1), N = r > 0 && road(i - COLS), S = r < ROWS - 1 && road(i + COLS), ew = E || Wd, ns = N || S;
@@ -267,7 +284,7 @@
   // will take as a bright rounded pad (teal when it fits; coral with a dashed edge when it won't, and a cross on any
   // tile that is taken). It glides and twists with the piece.
   function drawFoot(t) {
-    const cells = ghostCells(); if (!cells.length) return; const [ox, oz] = gOff(), ok = ghost.valid, pulse = .5 + .5 * Math.sin(t * 5);
+    const cells = ghostCells(); if (!cells.length) return; const ox = gv.ax, oz = gv.az, ok = ghost.valid, pulse = .5 + .5 * Math.sin(t * 5);
     ctx.save(); ctx.translate(ox * L.U, oz * L.V);
     if (gv.spin) { const [px, py] = P(gv.px, gv.pz), c = Math.cos(gv.spin), sn = Math.sin(gv.spin); ctx.translate(px, py); ctx.transform(c, sn * L.V / L.U, -sn * L.U / L.V, c, 0, 0); ctx.translate(-px, -py); }
     const pad = (i, ins, dy = 0) => { const c = R.col(i), r = R.row(i), [x0, y0, k] = P(X0(c) + ins, r + ins), [x1, y1] = P(X0(c) + 1 - ins, r + 1 - ins); ctx.beginPath(); ctx.roundRect(x0, y0 + dy, x1 - x0, y1 - y0, k * .16); return k; };
@@ -371,7 +388,7 @@
   function star(x, y, r, rot) { ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = rot - Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fillStyle = vgrad(y - r, y + r, "#fff3a8", "#f39a2b"); ctx.fill(); ctx.strokeStyle = "#a5600f"; ctx.lineWidth = Math.max(.8, r * .14); ctx.stroke(); }
   // A tree: trunk and three soft round crowns.
   function drawTree(i, t) {
-    const pn = (i * 40503 >>> 4) % 2 ? "tree-b" : "tree-a", pim = art(pn) || art("tree-a") || art("tree-b"); if (pim) return blit(pim, spot(pim, art(pn) ? pn : "tree-a", TX(R.col(i)), R.row(i) + .8));
+    const pn0 = (i * 40503 >>> 4) % 2 ? "tree-b" : "tree-a", pn = art(pn0) ? pn0 : "tree-a", pim = townArt(pn, TREE_TINT); if (pim) return blit(pim, spot(art(pn), pn, TX(R.col(i)), R.row(i) + .8));
     const c = R.col(i), r = R.row(i), h = (i * 40503) >>> 0, X = TX(c) + ((h % 20) - 10) / 100, Zr = r + .55, [x, y, k] = P(X, Zr), sway = reduced() ? 0 : Math.sin(t * 1.3 + i) * k * .012;
     ell(x + k * .1, y + k * .04, k * .32, k * .12, "rgba(30,40,20,.22)"); ctx.fillStyle = "#7a5233"; ctx.fillRect(x - k * .035, y - k * .3, k * .07, k * .3);
     const green = (h >>> 4) % 2 ? ["#8fcf6c", "#3f8a3e"] : ["#7cc36a", "#2f7a42"];
@@ -547,8 +564,8 @@
       // Camera: ease toward its target; a placed piece gives it a little kick.
       const e = reduced() ? 1 : 1 - Math.pow(.001, dt); cam.fx = lerp(cam.fx, cam.tx, e); cam.fy = lerp(cam.fy, cam.ty, e); cam.s = lerp(cam.s, cam.ts, e); cam.kick *= Math.pow(.02, dt);
       const sc = cam.s * (1 + cam.kick * .012);
-      { const g = reduced() ? 1 : 1 - Math.exp(-dt * 15), f = reduced() ? 1 : 1 - Math.exp(-dt * 22); gv.dx -= gv.dx * g; gv.dz -= gv.dz * g; gv.spin -= gv.spin * (reduced() ? 1 : 1 - Math.exp(-dt * 13)); gv.fx = lerp(gv.fx, gv.tfx, f); gv.fz = lerp(gv.fz, gv.tfz, f);
-        gv.hop = Math.max(0, gv.hop - dt * 3.2); gv.lift = reduced() ? .12 : .12 + .03 * Math.sin(t * 3) + Math.sin(gv.hop * Math.PI) * .22 * gv.hop; }
+      { const g = reduced() ? 1 : 1 - Math.exp(-dt * 15), f = reduced() ? 1 : 1 - Math.exp(-dt * (gv.drag ? 38 : 16)), a = reduced() ? 1 : 1 - Math.exp(-dt * 26); gv.dx -= gv.dx * g; gv.dz -= gv.dz * g; gv.ax -= gv.ax * a; gv.az -= gv.az * a; gv.spin -= gv.spin * (reduced() ? 1 : 1 - Math.exp(-dt * 13)); gv.fx = lerp(gv.fx, gv.tfx, f); gv.fz = lerp(gv.fz, gv.tfz, f);
+        gv.hop = Math.max(0, gv.hop - dt * 3.2); gv.lift = lerp(gv.lift, (gv.drag ? .26 : .12) + (reduced() ? 0 : .03 * Math.sin(t * 3) + Math.sin(gv.hop * Math.PI) * .22 * gv.hop), reduced() ? 1 : 1 - Math.exp(-dt * 14)); }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
       ctx.setTransform(dpr * sc, 0, 0, dpr * sc, dpr * (W / 2 - cam.fx * sc), dpr * (H / 2 - cam.fy * sc));
       const sk = sky(); glows.length = 0;
@@ -639,7 +656,9 @@
   const ghostCells = () => ghost && ghost.at >= 0 ? R.cover(s, ghost.kind, ghost.rot, ghost.at) || [] : [];
   // Where the piece in hand appears to be: offsets (in tiles) that ease to nothing, so it glides between tiles, leans a
   // little toward the finger while dragged, floats while held, and its footprint twists when it turns.
-  const gv = {dx: 0, dz: 0, fx: 0, fz: 0, tfx: 0, tfz: 0, spin: 0, lift: 0, hop: 0, px: 0, pz: 0};
+  // drag: the piece is held (on the town or dragged from a card): it floats right under the finger (fx, fz ease fast
+  // toward tfx, tfz) while its footprint (ax, az) snaps from tile to tile; let go and it settles into the footprint.
+  const gv = {dx: 0, dz: 0, fx: 0, fz: 0, tfx: 0, tfz: 0, ax: 0, az: 0, spin: 0, lift: 0, hop: 0, px: 0, pz: 0, drag: false};
   const gOff = () => [gv.dx + gv.fx, gv.dz + gv.fz];
   // The piece's top-left tile when its middle cell sits on a tile, kept on the board.
   function anchorFor(kind, rot, tile) { const cells = R.shape(kind, rot), mid = cells[Math.floor(cells.length / 2)], cw = Math.max(...cells.map(c => c[0])), ch = Math.max(...cells.map(c => c[1]));
@@ -647,7 +666,8 @@
   // The tile under the piece's middle cell.
   const midTile = () => { const cells = R.shape(ghost.kind, ghost.rot), m = cells[Math.floor(cells.length / 2)]; return R.idx(R.col(ghost.at) + m[0], R.row(ghost.at) + m[1]); };
   // Starts the glide from the old spot (and the twist, if it turned) to where the piece now is.
-  function glide(oldAt, turned) { if (oldAt < 0 || reduced()) return; gv.dx += R.col(oldAt) - R.col(ghost.at); gv.dz += R.row(oldAt) - R.row(ghost.at); if (turned) { gv.spin -= Math.PI / 2; gv.hop = 1; const m = midTile(); gv.px = TX(R.col(m)); gv.pz = R.row(m) + .5; } }
+  function glide(oldAt, turned) { if (oldAt < 0 || reduced()) return; const ddx = R.col(oldAt) - R.col(ghost.at), ddz = R.row(oldAt) - R.row(ghost.at); gv.ax += ddx; gv.az += ddz;
+    if (gv.drag && !turned) { gv.fx += ddx; gv.fz += ddz; } else { gv.dx += ddx; gv.dz += ddz; } if (turned) { gv.spin -= Math.PI / 2; gv.hop = 1; const m = midTile(); gv.px = TX(R.col(m)); gv.pz = R.row(m) + .5; } }
   const DESC = {two: "2 tiles", three: "3 in a row", four: "4 in a row", corner: "Turns a corner", tee: "Splits three ways", ell: "Long bend", zig: "Steps sideways", tower: "Lights 8 around", boost: "Boosts signal"};
   // A piece drawn on its card: raised grass blocks with poles and a glowing wire (or a tower or booster).
   function cardArt(cv, kind) {
@@ -668,12 +688,13 @@
   }
   // The hand: three card slots (an empty slot once the deck runs out) and the Next chip.
   function renderTray(dealt = -1) {
-    const box = $("cards"); box.innerHTML = "";
+    const box = $("cards"); box.innerHTML = ""; turnDeg.fill(0);
     s.hand.forEach((kind, n) => { const b = document.createElement("button"); b.className = "t2-card" + (dealt === n || dealt === 9 ? " deal" : "");
       if (!kind) { b.disabled = true; b.classList.add("empty"); b.innerHTML = "<span><b>Empty</b><small>No cards left</small></span>"; box.append(b); return; }
       const fits = R.spots(s, kind).length > 0; b.style.animationDelay = (dealt === 9 ? n * 90 : 0) + "ms"; b.setAttribute("aria-pressed", ghost?.slot === n ? "true" : "false"); b.disabled = !fits || phase !== "pick";
       b.innerHTML = `<canvas aria-hidden="true" data-k="${kind}"></canvas><span><b>${R.PIECES[kind].name}</b><small>${fits ? DESC[kind] : "No room"}</small></span>`;
-      b.onclick = () => pick(n); box.append(b); requestAnimationFrame(() => cardArt(b.querySelector("canvas"), kind)); });
+      b.onpointerdown = e => cardDown(e, n, b); b.onpointermove = cardMove; b.onpointerup = cardUp; b.onpointercancel = e => { if (cd && e.pointerId === cd.id) { cd = null; chip(null); gv.drag = false; } };
+      b.onclick = e => { if (e.detail === 0) tapCard(n); }; box.append(b); requestAnimationFrame(() => cardArt(b.querySelector("canvas"), kind)); });
     // Next: the card that fills the slot you play, and how many are left. Tap it for the whole deck.
     const nx = document.createElement("button"), up = R.next(s), more = Math.max(0, s.deck.length - s.ptr); nx.className = "t2-nextchip"; nx.id = "next-chip";
     // Its name is its visible text, with the next card's name added for screen readers.
@@ -690,7 +711,13 @@
       <div class="t2-deck">${rest.map((k, n) => `<div><i>${n + 1}</i><canvas data-k="${k}"></canvas><b>${R.PIECES[k].name}</b></div>`).join("")}</div><div class="t2-row"><button class="t2-btn go" id="d-ok" style="grid-column:1/-1">Back to the town</button></div>`);
     $("panel").querySelectorAll("canvas[data-k]").forEach(cv => requestAnimationFrame(() => cardArt(cv, cv.dataset.k))); $("d-ok").onclick = close;
   }
-  function buttons() { const one = ghost && R.shape(ghost.kind).length === 1; $("btn-rotate").disabled = !ghost || one; $("btn-place").disabled = !ghost || !ghost.valid; }
+  function buttons() { const one = ghost && R.shape(ghost.kind).length === 1; $("btn-rotate").disabled = !ghost || one; $("btn-place").disabled = !ghost || !ghost.valid; cardTurn(); }
+  // The picked card's picture turns with its piece (always clockwise, a quarter at a time); other cards sit upright.
+  const turnDeg = [0, 0, 0];
+  function cardTurn() { document.querySelectorAll("#cards .t2-card").forEach((b, k) => { const cv = b.querySelector("canvas"); if (!cv) return;
+    if (!ghost || ghost.slot !== k) { if (turnDeg[k]) { turnDeg[k] = 0; cv.style.transform = ""; } return; }
+    const cur = ((turnDeg[k] / 90) % 4 + 4) % 4; turnDeg[k] += ((ghost.rot - cur + 4) % 4) * 90; const odd = (turnDeg[k] / 90) % 2, sc = odd ? Math.min(1, cv.clientHeight / Math.max(1, cv.clientWidth)) * 1.05 : 1;
+    cv.style.transform = turnDeg[k] ? `rotate(${turnDeg[k]}deg) scale(${sc.toFixed(3)})` : ""; }); }
   // Picks a card. The piece waits in hand until the player taps or drags it onto the town; switching cards keeps the
   // piece where the last one was, so shapes are easy to compare in one place.
   function pick(n) {
@@ -709,7 +736,7 @@
     if (at !== ghost.at) { const first = ghost.at < 0, old = ghost.at; ghost.at = at; glide(old); check(); if (first) { sfx.thunk(0); cam.kick = .4; gv.hop = 1; } else sfx.tick(); }
   }
   // Turns the piece about its middle cell. On the town it skips the ways that won't fit there (when any way fits).
-  function rotate() { if (!ghost || R.shape(ghost.kind).length === 1) return; if (ghost.at < 0) { ghost.rot = (ghost.rot + 1) % 4; sfx.turn(); return; }
+  function rotate() { if (!ghost || R.shape(ghost.kind).length === 1) return; if (ghost.at < 0) { ghost.rot = (ghost.rot + 1) % 4; sfx.turn(); cardTurn(); return; }
     const m = midTile(), old = ghost.at, ways = [1, 2, 3, 4].map(k => (ghost.rot + k) % 4).map(r => [r, anchorFor(ghost.kind, r, m)]), ok = ways.find(([r, a]) => R.canPlace(s, ghost.kind, r, a)) || ways[0];
     [ghost.rot, ghost.at] = ok; glide(old, true); check(); sfx.turn(); J()?.press?.($("btn-rotate")); }
   // After a drag ends on a spot where the piece won't fit, it turns itself to a way that does fit there (the one that
@@ -888,6 +915,9 @@
   const aim = (e, [x, y]) => tileAt(x, y - (e.pointerType === "touch" ? L.U * .55 : 0));
   // Is a tile inside the box around some tiles (a tap anywhere on a hint's shape, its gaps included)?
   const near = (tiles, t) => t >= 0 && tiles.length && R.col(t) >= Math.min(...tiles.map(R.col)) && R.col(t) <= Math.max(...tiles.map(R.col)) && R.row(t) >= Math.min(...tiles.map(R.row)) && R.row(t) <= Math.max(...tiles.map(R.row));
+  // Floats the held piece to the finger: the offset (tiles) from its snapped spot to the point the finger aims at.
+  function floatTo(e, p) { if (!ghost || ghost.at < 0) return; const [x, y] = unCam(p[0], p[1] - (e.pointerType === "touch" ? L.U * .55 : 0)), m = midTile();
+    gv.drag = true; gv.tfx = clamp((x - L.cx) / L.U - TX(R.col(m)), -1.5, 1.5); gv.tfz = clamp((y - L.topY) / L.V - R.row(m) - .5, -1.5, 1.5); }
   for (const ev of ["pointerdown", "pointermove", "keydown"]) document.addEventListener(ev, () => { Q.busy = now(); }, {capture: true, passive: true});
   canvas.addEventListener("pointerdown", e => { if (phase !== "pick") return; const p = pos(e), tile = aim(e, p), raw = tileAt(...p); canvas.setPointerCapture?.(e.pointerId);
     if (!ghost) { if (raw >= 0 && s.L.folk === raw) say(`${cap(R.FOLKS[s.L.folkName].name)} lives here. Light this home to help!`, "pooch"); else if (raw >= 0) say("Pick a card first.", "mack"); return; }
@@ -896,11 +926,29 @@
     if (!down.on && hint && now() < hint.until && ghost.kind === hint.kind && near(R.cover(s, hint.kind, hint.rot, hint.at) || [], raw)) { ghost.rot = hint.rot; ghost.at = hint.at; check(); sfx.thunk(0); cam.kick = .4; down.moved = true; return; }
     if (!down.on) { moveGhost(raw >= 0 ? raw : tile); down.moved = true; } });
   canvas.addEventListener("pointermove", e => { if (!down || !ghost) return; const p = pos(e), tile = aim(e, p); if (tile >= 0 && tile !== down.tile) { down.moved = true; moveGhost(tile); down.tile = tile; }
-    // The piece leans a little toward the finger between tiles, so it feels held rather than stepped.
-    if (down.moved && ghost.at >= 0) { const [x, y] = unCam(p[0], p[1] - (e.pointerType === "touch" ? L.U * .55 : 0)), m = midTile(); gv.tfx = clamp(((x - L.cx) / L.U - TX(R.col(m))) * .35, -.22, .22); gv.tfz = clamp(((y - L.topY) / L.V - R.row(m) - .5) * .35, -.22, .22); } });
-  const letGo = () => { gv.tfx = gv.tfz = 0; if (down && ghost && down.on && !down.moved && performance.now() - down.t < 450) rotate(); else if (down && down.moved) fitTurn(); down = null; };
+    // The piece rides right under the finger; its footprint shows the tiles it will take.
+    if (down.moved) for (const ce of e.getCoalescedEvents?.() || [e]) floatTo(e, pos(ce)); });
+  const letGo = () => { gv.drag = false; gv.tfx = gv.tfz = 0; if (down && ghost && down.on && !down.moved && performance.now() - down.t < 450) rotate(); else if (down && down.moved) fitTurn(); down = null; };
   canvas.addEventListener("pointerup", letGo);
-  canvas.addEventListener("pointercancel", () => { gv.tfx = gv.tfz = 0; down = null; });
+  canvas.addEventListener("pointercancel", () => { gv.drag = false; gv.tfx = gv.tfz = 0; down = null; });
+  // Cards: tap to pick, tap the picked card again to turn it, or press and drag it straight onto the town. Over the
+  // tray a little card rides under the finger; on the town the piece itself takes over.
+  let cd = null;
+  const tapCard = n => { if (ghost && ghost.slot === n) rotate(); else pick(n); };
+  const chipEl = (() => { const d = document.createElement("div"); d.className = "t2-chip"; d.setAttribute("aria-hidden", "true"); d.append(document.createElement("canvas")); document.body.append(d); return d; })();
+  function chip(n) { if (n === null) { chipEl.classList.remove("on"); return; } const src = document.querySelectorAll("#cards .t2-card canvas")[n], cv = chipEl.firstChild; if (!src) return;
+    cv.width = src.width; cv.height = src.height; cv.style.width = src.clientWidth + "px"; cv.style.height = src.clientHeight + "px"; cv.style.marginLeft = -src.clientWidth / 2 + "px"; cv.style.marginTop = -src.clientHeight * 1.35 - 22 + "px"; cv.getContext("2d").drawImage(src, 0, 0); cv.style.transform = `${src.style.transform} scale(1.6)`; }
+  function cardDown(e, n, b) { if (phase !== "pick" || b.disabled || e.button > 0) return; cd = {n, x: e.clientX, y: e.clientY, moved: false, id: e.pointerId}; b.setPointerCapture?.(e.pointerId); }
+  function cardMove(e) {
+    if (!cd || e.pointerId !== cd.id) return; if (!cd.moved && Math.hypot(e.clientX - cd.x, e.clientY - cd.y) < 8) return;
+    if (!cd.moved) { cd.moved = true; if (!ghost || ghost.slot !== cd.n) pick(cd.n); if (!ghost) { cd = null; return; } chip(cd.n); }
+    const r = canvas.getBoundingClientRect(), last = (e.getCoalescedEvents?.() || []).slice(-1)[0] || e, p = [last.clientX - r.left, last.clientY - r.top], tile = aim(e, p), on = tile >= 0 && p[0] >= 0 && p[1] >= 0 && p[0] <= r.width && p[1] <= r.height;
+    chipEl.style.transform = `translate(${last.clientX}px,${last.clientY}px)`; chipEl.classList.toggle("on", !on);
+    if (on) { const first = ghost.at < 0; moveGhost(tile); floatTo(e, p); if (first) { gv.fx = gv.tfx; gv.fz = gv.tfz; gv.ax = gv.az = 0; } }
+    else if (ghost.at >= 0) { ghost.at = -1; gv.drag = false; check(); }
+  }
+  function cardUp(e) { if (!cd || e.pointerId !== cd.id) return; const c = cd; cd = null; chip(null); if (!c.moved) { tapCard(c.n); return; }
+    gv.drag = false; gv.tfx = gv.tfz = 0; if (ghost && ghost.at >= 0) { fitTurn(); gv.hop = 1; sfx.thunk(1); cam.kick = .5; } else if (ghost) say("Drop it on the town, or tap the town where it should go.", "pooch"); }
   canvas.tabIndex = 0;
   document.addEventListener("keydown", e => { if (!$("sheet").hidden) { if (e.key === "Escape" && phase !== "results") close(); return; } if (phase !== "pick") return;
     if (["1", "2", "3"].includes(e.key)) pick(+e.key - 1); else if ((e.key === "z" || e.key === "u") && !ghost) undoNow();

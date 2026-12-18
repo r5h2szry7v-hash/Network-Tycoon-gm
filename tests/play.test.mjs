@@ -4,7 +4,7 @@
 //   node --test tests/play.test.mjs   (serves dist/, building it if missing)
 /* global startGame, deck, matches, moves, state, endRound, useHelper -- Match Garden's page globals, read in page.evaluate */
 /* global TwinkleTangle, TangleRules, dataLayer -- Twinkle Tangle's page globals */
-/* global NT2 -- Network Tycoon 2's test hooks */
+/* global NT2, NT2Rules -- Network Tycoon 2's test hooks and rules */
 import assert from "node:assert/strict";
 import test from "node:test";
 import {createRequire} from "node:module";
@@ -2196,6 +2196,27 @@ test("Network Tycoon 2: the save control sits in the Towns sheet, which scrolls 
     await page.evaluate(() => document.getElementById("panel").scrollTo(0, 1e5)); await page.waitForTimeout(200);
     await page.click("#t-keep"); assert.ok(await page.locator("#sheet").isHidden(), "Keep playing is reachable and closes the sheet");
     assert.ok(await page.evaluate(() => !!document.querySelector("#t2-sync-park [data-cloud-slot]")), "the slot goes back when the sheet closes");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Network Tycoon 2: tapping the picked card again turns its piece (and the card picture), and a card can be dragged
+// straight onto the town, landing where it is let go.
+test("Network Tycoon 2: tap a picked card to turn it; drag a card onto the town", async () => {
+  const {context, page, errors} = await open("/tycoon2/", {networkTycoon2: JSON.stringify({v: 2, stars: {}, last: null, tips: {guide: 1, more: 1, drag: 1}})}, {viewport: {width: 393, height: 852}});
+  try {
+    await page.waitForFunction(() => window.NT2?.phase() === "pick", null, {timeout: 8000});
+    await page.evaluate(() => NT2.start("1-3")); await page.waitForFunction(() => NT2.phase() === "pick" && NT2.state().L.id === "1-3", null, {timeout: 8000});
+    const [slot, rot, at] = await page.evaluate(() => NT2.state().L.sol[0]); await page.waitForTimeout(700); // the cards finish dealing in
+    const card = page.locator("#cards .t2-card").nth(slot), box = await card.boundingBox(), cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+    await page.mouse.click(cx, cy); await page.mouse.click(cx, cy);
+    assert.deepEqual(await page.evaluate(() => [NT2.ghost()?.rot, /rotate\(90deg\)/.test(document.querySelectorAll("#cards .t2-card canvas")[NT2.ghost().slot].style.transform)]), [1, true], "the second tap turned the piece and its card");
+    await page.evaluate(r => { NT2.ghost().rot = r; }, rot);
+    const [tx, ty] = await page.evaluate(([at, rot]) => { const s = NT2.state(), cells = NT2Rules.cover(s, NT2.ghost().kind, rot, at), m = cells[Math.floor(cells.length / 2)], [x, y] = NT2.P(m % s.cols, Math.floor(m / s.cols)), r = document.getElementById("scene").getBoundingClientRect(); return [r.left + x, r.top + y]; }, [at, rot]);
+    await page.mouse.move(cx, cy); await page.mouse.down();
+    for (let k = 1; k <= 12; k++) await page.mouse.move(cx + (tx - cx) * k / 12, cy + (ty - cy) * k / 12);
+    await page.mouse.up();
+    assert.deepEqual(await page.evaluate(() => [NT2.ghost()?.at, NT2.ghost()?.valid]), [at, true], "the dragged piece lands where it was let go");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
