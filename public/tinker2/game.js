@@ -74,8 +74,8 @@
     3: {name: "The Backyard", wall: ["#bfe6ff", "#e8f7ff", "#16294a", "#0f1d36"], panel: ["#f2d3a2", "#ddb27a", "#3b3a4e", "#2c2b3e"], rim: ["#a8743f", "#4a4a66"], dot: ["#ffffff", "#7a86b8"], kind: "fence", art: "bg-backyard"},
     4: {name: "The Attic", wall: ["#e6efd8", "#c9dbb4", "#1d2a30", "#141e24"], panel: ["#d9e6c4", "#bcd2a2", "#2a3a40", "#1f2c32"], rim: ["#9a7448", "#4a5a60"], dot: ["#a8bf8a", "#3a4a50"], kind: "shelf", art: "bg-attic"},
     5: {name: "Mack's Workshop", wall: ["#ffd9c0", "#f0b896", "#2a1d30", "#1d1424"], panel: ["#f6c7a4", "#e4a47c", "#3e2e48", "#30223a"], rim: ["#a8603a", "#5a4068"], dot: ["#d88a5c", "#5a4068"], kind: "peg", art: "bg-workshop"},
-    // Workshop 6 (Dec 2026): the finale mixes parts from every room. Painted backdrop bg-tower (art batch 11) goes in art: once it lands; code art until then.
-    6: {name: "The Clock Tower", wall: ["#dfe9ff", "#bccdf2", "#1a1f3c", "#11152c"], panel: ["#f1dcb6", "#dcbf8e", "#343a5c", "#272c48"], rim: ["#9c7a4a", "#4a5078"], dot: ["#a9b8de", "#4a5584"], kind: "shelf", art: ""}};
+    // Workshop 6 (Dec 2026): the finale mixes parts from every room. Painted backdrop bg-tower (art batch 11).
+    6: {name: "The Clock Tower", wall: ["#dfe9ff", "#bccdf2", "#1a1f3c", "#11152c"], panel: ["#f1dcb6", "#dcbf8e", "#343a5c", "#272c48"], rim: ["#9c7a4a", "#4a5078"], dot: ["#a9b8de", "#4a5584"], kind: "shelf", art: "bg-tower"}};
   const room = () => ROOMS[L.room || 1] || ROOMS[1];
   // The room backdrop, drawn once per size: the wall, its panel, a window of light and the floor (night: lamp light).
   function backdrop() {
