@@ -113,7 +113,7 @@ html.pref-reduced-motion .t2-extra.can{animation:none}
 .t2-lv i{display:flex;gap:1px}.t2-lv em{width:7px;height:7px;border-radius:50%;background:#00000022}.t2-lv em.got{background:var(--gold);box-shadow:0 0 0 1px #c9801a}
 .t2-cards{display:grid;grid-template-columns:1fr 1fr 1fr 62px;gap:7px}
 .t2-card{position:relative;height:96px;padding:4px 4px 6px;border-radius:18px;border:2px solid var(--line);background:linear-gradient(180deg,var(--panel),color-mix(in srgb,var(--panel) 88%,var(--teal)));box-shadow:0 4px 0 color-mix(in srgb,var(--line) 70%,#000 10%),0 6px 12px var(--shadow);display:flex;flex-direction:column;align-items:center;justify-content:space-between;transition:transform .18s,border-color .18s,box-shadow .18s}
-.t2-card canvas{width:100%;height:54px;display:block}
+.t2-card canvas{width:100%;height:54px;display:block}.t2-art{display:block;width:100%}
 .t2-card b{font-size:.82em;font-weight:800;line-height:1}
 .t2-card small{display:block;font-size:.66em;color:var(--muted);font-weight:700;margin-top:1px}
 .t2-card[aria-pressed=true]{transform:translateY(-6px);border-color:var(--teal);box-shadow:0 0 0 3px #36d6c155,0 10px 0 var(--teal2),0 14px 18px var(--shadow)}
@@ -293,7 +293,7 @@ html.pref-reduced-motion .t2-btn:active,html.pref-reduced-motion .t2-icon:active
      shows in the Towns sheet, so it never floats over the Place button (with no slot it would pin itself bottom right). -->
 <div id="t2-sync-park" hidden><div class="nt-sync-slot t2-sync" id="t2-sync" data-cloud-slot></div></div>
 <div class="t2-sheet" id="sheet" hidden><div class="t2-panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title"></div></div>
-<script src="/tycoon2/game.js"></script>
+<script src="/pop-out.js"></script><script src="/tycoon2/game.js"></script>
 <script type="module">/* Shared settings and cloud save through the portfolio shell, without its top bar (this game keeps its own header). */import("/portfolio-shell.js").then(({mountPortfolioShell})=>mountPortfolioShell({gameId:"networkTycoon2",title:"Network Tycoon 2",bar:false,storageKeys:["networkTycoon2"]})).catch(()=>{})</script>
 </body>
 </html>
