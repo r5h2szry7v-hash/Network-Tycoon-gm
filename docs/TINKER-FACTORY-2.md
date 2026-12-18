@@ -1,0 +1,45 @@
+# Tinker Factory, rebuilt (prototype)
+
+Status: step 1 of 4, an unlisted page at `/tinker2/` for Gary to try on his phone (Dec 18 2026). It is not linked
+from the site, not in the sitemap (`noindex`) and not cached for offline play. The live Tinker Factory at `/tinker/` is
+unchanged. Plan doc: "Tinker Factory rebuilt from scratch" (Claude Doc, Dec 18).
+
+## The idea
+
+A side-view chain-reaction machine. Most of each machine is built; a few glowing spots wait for the parts in the
+player's hand. Drag a part onto a spot (or tap the part, then the spot), tap a placed part to turn it around, press
+**Go** and the machine runs for real. A ball that lands in Pooch's bowl wins. The verb is "build, then watch", which no
+other game in the portfolio has (Flow turns pipes, Tycoon 2 places lines).
+
+- **A broken run explains itself:** the run stops where it broke, a red ring pulses there and Mack says why (fell off,
+  ran out of push, never settled). The parts stay put, so Try again is one tap. The last run's path stays faint.
+- **Stars:** one for the win, one for the golden bolt, one for par (the fewest parts, from the solver). Every level's
+  stored answer earns all three.
+- **Hints:** the first per level is free (a see-through part on its spot); more cost 8 biscuits.
+- **Workshop 1, Mack's Garage:** 8 levels teaching the ramp, turning it around, the curve, the bumper, a button that
+  drops a second ball, a lid over the bowl, and a big machine with two balls.
+
+## Files
+
+- `public/tinker2/rules.js`: the machine, pure (`window.TinkerRules`, or `require()` in Node). A small home-made
+  physics step at 240 steps a second: gravity, bounce, rolling friction, balls against wooden lines and round bumpers,
+  plus buttons, gates and droppers. No `Math.sin`/`Math.cos` inside the step and arcs come from a rational formula, so
+  a placement plays the same on every device. `solve()` tries every way to place the hand.
+- `tools/tinker2/levels.src.mjs`: the hand-designed levels (600 x 900 world, y down).
+- `tools/tinker2/build-levels.mjs`: solves each level and writes `public/tinker2/levels.js` (par and answer). Run it
+  after any change to the levels or the physics; `--check` only reports.
+- `public/tinker2/game.js`, `index.html`: the page (canvas drawing, drag and snap, run, effects, win card).
+- Tests: `tests/tinker2-rules.test.mjs` (every answer wins in par with all three stars, no parts never wins, par is the
+  true fewest, at most half the placements win, runs repeat exactly) and one play test in `tests/play.test.mjs`.
+
+## Analytics
+
+Existing events only (`game_start`, `level_start`, `level_complete` with `moves` = parts placed, `level_fail`), sent
+from the `/tinker2/` path, so they report as game `tinker2`. No GTM change.
+
+## Next steps
+
+1. Gary plays it and says whether the feel is right (go or no-go).
+2. Art batch brief: about 15 painted parts, 5 rooms, Pooch's bowl and catch poses, the golden bolt.
+3. Workshops 2 to 5 (dominoes, seesaws, springs, fans, balloons, pulleys, gears), juice pass, level editor.
+4. Portfolio hookup (journey stops, Daily Pack, thank-you gift for old players), then swap `/tinker/` over.
