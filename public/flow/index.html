@@ -951,7 +951,10 @@ html.dark-mode #cookie-wallet{border-color:#000!important}
 /* Water juice: a squash when a pipe turns, a bounce as the winning water reaches each tile, and a fountain gush on the goal. */
 #pipe-grid .tile.turn-squash{animation:flow-squash .22s ease-out}
 #pipe-grid .tile.water-pop{animation:flow-pop .42s cubic-bezier(.3,1.6,.5,1)}
-#pipe-grid .tile.goal-gush{animation:flow-pop .6s cubic-bezier(.3,1.6,.5,1);overflow:visible;z-index:3}
+#pipe-grid .tile.goal-gush{animation:flow-pop .6s cubic-bezier(.3,1.6,.5,1);overflow:visible;z-index:5}
+/* The flower pot stays in front of the water ribbon (z-index 4) once the water reaches it, so the final stream
+   never paints over the pot or the bloom (Gary, Dec 18). */
+#pipe-grid .tile.goal.water-running{z-index:5}
 /* The bloom (Gary, Dec 14): the bud squeezes, then the flower grows past the tile, squashes, pops and settles a little
    big, over a ring of turning sunbeams. */
 #pipe-grid .tile.goal-gush .goal-bud{animation:flow-bud-squeeze .3s ease-in both}
