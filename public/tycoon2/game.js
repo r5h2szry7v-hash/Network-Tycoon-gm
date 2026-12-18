@@ -845,8 +845,10 @@
     setTimeout(() => { for (let k = 0; k < n; k++) setTimeout(() => sfx.star(k), 250 + k * 350); if (n) J()?.burst?.({x: innerWidth / 2, y: innerHeight * .35}, {big: true, count: 18, size: 12}); }, 60);
     say(n === 3 ? "Best. Town. Ever!" : "We did it! Want to try for more stars?", n === 3 ? "pooch" : "mack");
   }
-  function sheet(html) { const sh = $("sheet"); $("panel").innerHTML = html; sh.hidden = false; setTimeout(() => ($("panel").querySelector(".go") || $("panel").querySelector("button"))?.focus(), 50); }
-  function close() { $("sheet").hidden = true; }
+  // The save-across-devices control lives in the Towns sheet; every other sheet puts it back in its hidden slot first.
+  const parkSync = () => { const sy = $("t2-sync"), pk = $("t2-sync-park"); if (sy && pk && sy.parentElement !== pk) pk.append(sy); };
+  function sheet(html) { parkSync(); const sh = $("sheet"); $("panel").innerHTML = html; $("panel").classList.toggle("cheer", html.includes("t2-cheer")); $("panel").scrollTop = 0; sh.hidden = false; setTimeout(() => ($("panel").querySelector(".go") || $("panel").querySelector("button"))?.focus(), 50); }
+  function close() { $("sheet").hidden = true; parkSync(); }
   // A level is open once the one before it has a star (the first is always open).
   const isOpen = id => { const k = LEVELS.findIndex(l => l.id === id); return k <= 0 || (save.stars[LEVELS[k - 1].id] || 0) > 0; };
   function levels() {
@@ -854,6 +856,7 @@
       return `<section class="t2-tl"><h3><span>${tn.id}</span>${tn.name}<small>${got} / ${ls.length * 3}</small></h3><p>${tn.idea}</p><div class="t2-lv">${ls.map(l => { const st = save.stars[l.id] || 0, open = isOpen(l.id);
         return `<button data-id="${l.id}" ${open ? "" : "disabled"} class="${s && s.L.id === l.id ? "here" : ""}" aria-label="Level ${l.n}${open ? `, ${st} stars` : ", locked"}"><b>${l.n}</b><i>${[0, 1, 2].map(k => `<em class="${k < st ? "got" : ""}"></em>`).join("")}</i></button>`; }).join("")}</div></section>`; }).join("");
     sheet(`<h2 id="panel-title">Towns</h2><p>Earn a star to open the next level.</p><div class="t2-towns">${rows}</div><div class="t2-row"><button class="t2-btn go" id="t-keep" style="grid-column:1/-1">Keep playing</button></div>`);
+    const sy = $("t2-sync"); if (sy) $("panel").querySelector(".t2-towns").after(sy);
     $("panel").querySelectorAll(".t2-lv button").forEach(b => b.onclick = () => { close(); startLevel(b.dataset.id); });
     $("t-keep").onclick = close;
   }

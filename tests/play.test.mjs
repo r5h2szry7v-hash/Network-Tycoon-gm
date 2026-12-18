@@ -2183,3 +2183,19 @@ test("Network Tycoon 2: Turn finds a fit, and homes light when their pulse arriv
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+// Network Tycoon 2 on an iPhone 15 Pro: the shared "Save across devices" control has a slot, so it never pins itself
+// over the Place button; the slot shows in the Towns sheet, which scrolls down to Keep playing.
+test("Network Tycoon 2: the save control sits in the Towns sheet, which scrolls to Keep playing", async () => {
+  const {context, page, errors} = await open("/tycoon2/", {networkTycoon2: JSON.stringify({v: 2, stars: {"1-1": 3}, last: "1-2", tips: {guide: 1, more: 1, drag: 1}})}, {viewport: {width: 393, height: 852}, isMobile: true, hasTouch: true});
+  try {
+    await page.waitForFunction(() => window.NT2?.phase() === "pick", null, {timeout: 8000});
+    assert.equal(await page.evaluate(() => document.querySelector("[data-cloud-slot]")?.closest("#t2-sync-park") !== null), true, "the slot waits, hidden, off the board");
+    await page.click("#btn-towns");
+    assert.ok(await page.evaluate(() => !!document.querySelector("#panel [data-cloud-slot]")), "the Towns sheet shows the save control");
+    await page.evaluate(() => document.getElementById("panel").scrollTo(0, 1e5)); await page.waitForTimeout(200);
+    await page.click("#t-keep"); assert.ok(await page.locator("#sheet").isHidden(), "Keep playing is reachable and closes the sheet");
+    assert.ok(await page.evaluate(() => !!document.querySelector("#t2-sync-park [data-cloud-slot]")), "the slot goes back when the sheet closes");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
