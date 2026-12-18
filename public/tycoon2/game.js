@@ -43,8 +43,12 @@
   // Fits the board to the stage in a flat three-quarter view: every tile the same size, rows a little shorter than
   // they are wide, buildings rising toward the top of the screen.
   const DEPTH = .74, RISE = .9;
+  // Quality: on a device that can't keep up (frames slower than about 35 a second for two seconds), the town is drawn
+  // at a lower resolution, without cloud shadows and pollen. busy: when something last moved or the player acted; a
+  // still town redraws at half rate to save battery.
+  const Q = {low: false, slow: 0, busy: 0, n: 0};
   function layout() {
-    const r = canvas.getBoundingClientRect(); W = Math.max(200, r.width); H = Math.max(200, r.height); dpr = Math.min(2, devicePixelRatio || 1);
+    const r = canvas.getBoundingClientRect(); W = Math.max(200, r.width); H = Math.max(200, r.height); dpr = Math.min(Q.low ? 1.25 : 2, devicePixelRatio || 1);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     const U = Math.min((W - 16) / COLS, (H - 16) / (ROWS * DEPTH + 1.2 + .42)), boardH = ROWS * DEPTH * U, front = .42 * U, spare = H - (boardH + front + U * 1.2);
     const topY = U * 1.05 + Math.max(0, spare) * .55;
@@ -535,7 +539,10 @@
   // ---------------------------------------------------------------- one frame
   let last = now();
   function frame() {
-    const t = now(), dt = Math.min(.05, t - last); last = t;
+    const t0 = now(), idle = !reduced() && phase === "pick" && !ghost && !parts.length && t0 - Q.busy > 2.5 && Math.abs(cam.kick) < .02;
+    if (idle && Q.n++ % 2) { requestAnimationFrame(frame); return; }
+    const t = t0, dt = Math.min(.05, t - last); last = t;
+    if (!idle && !Q.low && s) { Q.slow = lerp(Q.slow, dt > 1 / 35 ? 1 : 0, .03); if (Q.slow > .8) { Q.low = true; cam.set = false; layout(); } }
     if (s && L.U) {
       // Camera: ease toward its target; a placed piece gives it a little kick.
       const e = reduced() ? 1 : 1 - Math.pow(.001, dt); cam.fx = lerp(cam.fx, cam.tx, e); cam.fy = lerp(cam.fy, cam.ty, e); cam.s = lerp(cam.s, cam.ts, e); cam.kick *= Math.pow(.02, dt);
@@ -555,7 +562,7 @@
           for (const j of R.around(i)) { if (!done.has(j)) continue; if (mineHere && (D.net.has(j) || j === s.depot)) drawWire(j, i, t, sk, false); if (theirs && k === "Z" && D.rnet.has(j)) drawWire(j, i, t, sk, true); }
           done.add(i); }
       }
-      clouds(t); motes(t, sk);
+      if (!Q.low) { clouds(t); motes(t, sk); }
       plugs(t);
       // The piece in hand, drawn see-through on top, with its wires to the network.
       if (ghost) { const a = .97; for (const i of gc) { for (const j of R.around(i)) if (D.all.has(j) || gc.has(j)) drawWire(j, i, t, sk, false, a); drawPole(i, t, sk, false, a); }
@@ -663,14 +670,15 @@
   function renderTray(dealt = -1) {
     const box = $("cards"); box.innerHTML = "";
     s.hand.forEach((kind, n) => { const b = document.createElement("button"); b.className = "t2-card" + (dealt === n || dealt === 9 ? " deal" : "");
-      if (!kind) { b.disabled = true; b.classList.add("empty"); b.innerHTML = "<span><b>Empty</b><small>No cards left</small></span>"; b.setAttribute("aria-label", "Empty slot"); box.append(b); return; }
+      if (!kind) { b.disabled = true; b.classList.add("empty"); b.innerHTML = "<span><b>Empty</b><small>No cards left</small></span>"; box.append(b); return; }
       const fits = R.spots(s, kind).length > 0; b.style.animationDelay = (dealt === 9 ? n * 90 : 0) + "ms"; b.setAttribute("aria-pressed", ghost?.slot === n ? "true" : "false"); b.disabled = !fits || phase !== "pick";
-      b.setAttribute("aria-label", `${R.PIECES[kind].name}: ${fits ? DESC[kind] : "no room"}`); b.innerHTML = `<canvas aria-hidden="true" data-k="${kind}"></canvas><span><b>${R.PIECES[kind].name}</b><small>${fits ? DESC[kind] : "No room"}</small></span>`;
+      b.innerHTML = `<canvas aria-hidden="true" data-k="${kind}"></canvas><span><b>${R.PIECES[kind].name}</b><small>${fits ? DESC[kind] : "No room"}</small></span>`;
       b.onclick = () => pick(n); box.append(b); requestAnimationFrame(() => cardArt(b.querySelector("canvas"), kind)); });
     // Next: the card that fills the slot you play, and how many are left. Tap it for the whole deck.
     const nx = document.createElement("button"), up = R.next(s), more = Math.max(0, s.deck.length - s.ptr); nx.className = "t2-nextchip"; nx.id = "next-chip";
-    nx.innerHTML = up.length ? `<small>Next</small><canvas aria-hidden="true" data-k="${up[0]}"></canvas><small>${more} left</small>` : `<small>Next</small><span class="none">Deck<br>empty</span>`;
-    nx.setAttribute("aria-label", up.length ? `Next card: ${R.PIECES[up[0]].name}. ${more} cards left in the deck. Tap to see them in order.` : "The deck is empty");
+    // Its name is its visible text, with the next card's name added for screen readers.
+    nx.innerHTML = up.length ? `<small>Next</small> <canvas aria-hidden="true" data-k="${up[0]}"></canvas> <small>${more} left</small><span class="sr-only">: ${R.PIECES[up[0]].name}. Tap to see the whole deck in order.</span>` : `<small>Next</small> <span class="none">Deck<br>empty</span>`;
+    
     nx.onclick = deckSheet; box.append(nx); if (up.length) requestAnimationFrame(() => cardArt(nx.querySelector("canvas"), up[0]));
     if (dealt >= 0) note(880, {dur: .08, vol: .06});
     buttons(); hud();
@@ -850,7 +858,7 @@
     $("t-keep").onclick = close;
   }
   function help() {
-    sheet(`<h2 id="panel-title">How to play</h2><ul class="t2-help"><li><b>1</b>Pick one of your three cards. The Next chip shows the card that comes after it; tap it to see the whole deck.</li><li><b>2</b>Tap the town to put the piece down. Drag to slide it, tap it to turn it, then press Place. It has to touch your lines.</li>
+    sheet(`<h2 id="panel-title">How to play</h2><ul class="t2-help"><li><b>1</b>Pick one of your three cards. The Next chip shows the card that comes after it; tap it to see the whole deck.</li><li><b>2</b>Tap the town to put the piece down, then drag to slide it. Tap it or press Turn to turn it: it skips the ways that don't fit. Press Place when it glows teal. It has to touch your lines.</li>
       <li><b>3</b>A home lights up when a line runs past its front door (the side facing you). A tower lights the homes in the eight tiles around it.</li><li><b>4</b>Light every home to clear the level. Use no more pieces than par for three stars.</li>
       <li><b>5</b>Undo and Restart are free. The cards always come in the same order, so every level has a best answer.</li><li><b>6</b>Later towns: signal reach (far homes stay dim; boosters help) and Zoomly's purple lines in the way.</li></ul><div class="t2-row"><button class="t2-btn go" id="h-ok" style="grid-column:1/-1">Let's play</button></div>`);
     $("h-ok").onclick = close;
@@ -877,6 +885,7 @@
   const aim = (e, [x, y]) => tileAt(x, y - (e.pointerType === "touch" ? L.U * .55 : 0));
   // Is a tile inside the box around some tiles (a tap anywhere on a hint's shape, its gaps included)?
   const near = (tiles, t) => t >= 0 && tiles.length && R.col(t) >= Math.min(...tiles.map(R.col)) && R.col(t) <= Math.max(...tiles.map(R.col)) && R.row(t) >= Math.min(...tiles.map(R.row)) && R.row(t) <= Math.max(...tiles.map(R.row));
+  for (const ev of ["pointerdown", "pointermove", "keydown"]) document.addEventListener(ev, () => { Q.busy = now(); }, {capture: true, passive: true});
   canvas.addEventListener("pointerdown", e => { if (phase !== "pick") return; const p = pos(e), tile = aim(e, p), raw = tileAt(...p); canvas.setPointerCapture?.(e.pointerId);
     if (!ghost) { if (raw >= 0 && s.L.folk === raw) say(`${cap(R.FOLKS[s.L.folkName].name)} lives here. Light this home to help!`, "pooch"); else if (raw >= 0) say("Pick a card first.", "mack"); return; }
     down = {tile: raw, on: ghostCells().includes(raw), moved: false, t: performance.now()};

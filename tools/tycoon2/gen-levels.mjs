@@ -65,6 +65,8 @@ function makeLevel(spec, n) {
     const rand = R.rng(seed ^ 0x5bd1e995), deck = Array.from({length: pMax + 6}, () => spec.pool[Math.floor(rand() * spec.pool.length)]);
     // Boosters only matter with a signal reach; towers need homes to stand among.
     if (!reach && deck.includes("boost")) continue;
+    // Never open with three of the same card: swap the third for the first different one further down.
+    if (deck[0] === deck[1] && deck[1] === deck[2]) { const j = deck.findIndex((k, x) => x > 2 && k !== deck[0]); if (j > 0) [deck[2], deck[j]] = [deck[j], deck[2]]; }
     const folkKey = FOLK_KEYS[(spec.town * 8 + n) % FOLK_KEYS.length];
     let level = {id: `${spec.town}-${n + 1}`, town: spec.town, n: n + 1, cols: tw.cols, rows: tw.rows, map: tw.map, deck, reach, par: 99, folk: tw.folk, folkName: folkKey};
     const sol = R.solve(R.start(level), level.reach ? 45 : 70); if (!sol || sol.length < pMin || sol.length > pMax) continue;
