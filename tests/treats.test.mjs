@@ -1,7 +1,7 @@
 // Treats payout rules (public/treats.js): first clears, capped repeat wins, Daily Pack bonuses, bad saves.
 import test from "node:test";
 import assert from "node:assert/strict";
-import {payout, normalizeWallet, importOnce, IMPORT_CAP, FIRST_CLEAR, REPEAT_WIN, REPEAT_DAILY_CAP, PACK_SOLVE, PACK_GOLD, PACK_COMPLETE, STAR_BONUS, ATLAS_REGION} from "../public/treats.js";
+import {payout, normalizeWallet, importOnce, IMPORT_CAP, FIRST_CLEAR, REPEAT_WIN, REPEAT_DAILY_CAP, PACK_SOLVE, PACK_GOLD, PACK_COMPLETE, STAR_BONUS, ATLAS_REGION, TINKER_THANKS} from "../public/treats.js";
 
 const win = (wallet, game, level, extra = {}) => payout(wallet, {event: "level_complete", game, params: {level, ...extra}, date: "2026-12-10", ...extra.opts});
 
@@ -109,4 +109,16 @@ test("a game id with a digit (tycoon2) earns first clears and counts them", () =
   const {amount, wallet} = payout(normalizeWallet(null), {event: "level_complete", game: "tycoon2", params: {level: 1}, date: "2026-12-17"});
   assert.equal(amount, FIRST_CLEAR);
   assert.equal(wallet.cleared["tycoon2:1"], 1);
+});
+
+// The wallet is normalized on every read: clears from /tycoon2/ and /tinker2/ used to be dropped there, so the road never counted them.
+test("clears from a game id with a digit survive a reload", () => {
+  const w = normalizeWallet(JSON.parse(JSON.stringify({total: 20, cleared: {"tinker2:1": 1, "tycoon2:3": 1, "2bad:1": 1}})));
+  assert.deepEqual(w.cleared, {"tinker2:1": 1, "tycoon2:3": 1});
+});
+
+test("old Tinker players get the thank-you gift once", () => {
+  const first = importOnce({total: 5}, "tinkerthanks", TINKER_THANKS);
+  assert.equal(first.amount, 50); assert.equal(first.wallet.total, 55);
+  assert.equal(importOnce(first.wallet, "tinkerthanks", TINKER_THANKS).amount, 0);
 });

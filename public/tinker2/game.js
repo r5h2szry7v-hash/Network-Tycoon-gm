@@ -348,7 +348,7 @@
   function paintCards() { handEl.querySelectorAll(".tk-card").forEach(b => { const k = b.dataset.type, cv2 = b.querySelector("canvas"), c = cv2.getContext("2d"), z = {ramp: .55, curve: .42, bumper: 1, spring: .7, seesaw: .48, trampoline: .62, fan: .85, pin: .9, gear: .62, conveyor: .55}[k]; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv2.width, cv2.height); c.scale(z, z); drawPart(c, k, false, 75 / z, (k === "curve" ? 44 : k === "seesaw" ? 30 : k === "fan" ? 46 : 50) / z); }); }
   function buildControls() {
     const types = T.ORDER.filter(k => L.hand[k]);
-    handEl.innerHTML = types.map(k => `<button class="tk-card" data-type="${k}" aria-pressed="false"><canvas width="150" height="96" aria-hidden="true"></canvas><b>${T.PARTS[k].name}</b><i></i></button>`).join("");
+    handEl.innerHTML = types.map(k => `<button class="tk-card" data-type="${k}" aria-pressed="false"><canvas width="150" height="96" aria-hidden="true"></canvas><b>${T.PARTS[k].name}</b> <i></i><span class="sr-only"> left</span></button>`).join("");
     paintCards(); handEl.querySelectorAll(".tk-card").forEach(b => { const k = b.dataset.type;
       b.onpointerdown = e => startDrag(e, k, null); b.onclick = () => { if (drag?.moved) return; pick = pick === k ? null : k; if (pick) talk(`${T.PARTS[k].says} Tap a glowing spot to put it there.`); render(); }; });
     slotsEl.innerHTML = L.slots.map((_, i) => `<button class="tk-slot" data-i="${i}"></button>`).join("");
@@ -357,7 +357,7 @@
   let preview = null;
   function render() {
     if (L) preview = T.build(L, place);
-    handEl.querySelectorAll(".tk-card").forEach(b => { const k = b.dataset.type; b.setAttribute("aria-pressed", String(pick === k)); b.disabled = left(k) <= 0 || phase === "run"; b.querySelector("i").textContent = left(k); b.setAttribute("aria-label", `${T.PARTS[k].name}, ${left(k)} left`); });
+    handEl.querySelectorAll(".tk-card").forEach(b => { const k = b.dataset.type; b.setAttribute("aria-pressed", String(pick === k)); b.disabled = left(k) <= 0 || phase === "run"; b.querySelector("i").textContent = left(k); });
     slotsEl.querySelectorAll(".tk-slot").forEach(b => { const i = +b.dataset.i, p = place[i]; b.disabled = phase === "run"; b.setAttribute("aria-label", `Spot ${i + 1}: ${p ? T.PARTS[p.type].name + (T.PARTS[p.type].flips ? (p.flip ? ", facing left" : ", facing right") : "") : "empty"}`); });
     placeSlotButtons();
     goBtn.textContent = {run: "Stop", fail: "Try again", win: "Next"}[phase] || "Go!"; goBtn.classList.toggle("long", phase === "fail"); goBtn.classList.toggle("ready", phase === "build" && place.some(Boolean));
@@ -401,12 +401,12 @@
     if (!miss.length) { talk("Your parts match the answer. Press Go!"); return render(); }
     if (hintsUsed > 0 && !(window.NTBiscuits?.spend?.(8, "Tinker hint"))) { talk("Another hint costs 8 biscuits. Clear a level to earn more."); return render(); }
     hintsUsed++; const i = miss[0], p = ans[i]; if (place[i] && place[i].type !== p.type) place[i] = null; if (place[i] && place[i].flip !== p.flip) { hint = null; talk(`Tap the ${T.PARTS[p.type].name.toLowerCase()} to turn it around.`); return render(); }
-    hint = {slot: i, ...p}; talk(`Try a ${T.PARTS[p.type].name.toLowerCase()} on the glowing spot${T.PARTS[p.type].flips ? `, facing ${p.flip ? "left" : "right"}` : ""}.`); $("hint-n").textContent = "8"; render();
+    hint = {slot: i, ...p}; talk(`Try a ${T.PARTS[p.type].name.toLowerCase()} on the glowing spot${T.PARTS[p.type].flips ? `, facing ${p.flip ? "left" : "right"}` : ""}.`); $("hint-n").textContent = "8"; $("btn-hint").setAttribute("aria-label", "Hint, 8 biscuits"); render();
   }
   function load(i) {
     { const R0 = ROOMS[LEVELS[i]?.room || 1] || ROOMS[1]; loadArt([R0.art, R0.art + "-night"]); }
     li = Math.max(0, Math.min(LEVELS.length - 1, i)); L = LEVELS[li]; place = Array(L.slots.length).fill(null); phase = "build"; mach = null; trail = []; mark = null; hint = null; hintsUsed = 0; won = null; finale = 0; pick = null; tries = 0; shownAt = Date.now();
-    $("level-name").textContent = L.name; const [ri, rn] = inRoom(L); $("room-name").textContent = room().name; $("level-n").textContent = `Level ${ri} of ${rn}`; $("hint-n").textContent = "free"; talk(L.tip); bg = null; buildControls(); layout(); render(); save.last = li; store();
+    $("level-name").textContent = L.name; const [ri, rn] = inRoom(L); $("room-name").textContent = room().name; $("level-n").textContent = `Level ${ri} of ${rn}`; $("hint-n").textContent = "free"; $("btn-hint").setAttribute("aria-label", "Hint, free"); talk(L.tip); bg = null; buildControls(); layout(); render(); save.last = li; store();
     track("level_start", {level: li + 1}); guide();
   }
   // The first-level guide (shared NTCoach, shown once): drag the part here, then press Go.

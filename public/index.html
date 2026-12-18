@@ -330,7 +330,7 @@ html[data-portfolio-motion=reduce] .gl-row{transition:none}
 <a class="gl-row paws" href="/paws/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/paws.webp')"></span><span class="gl-text"><b class="gl-name">Pawprint Pursuit</b><span class="gl-label">Dash · Dodge · Collect</span></span></a>
 <a class="gl-row flow" href="/flow/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/flow/assets/toon/menu-hero.webp')"></span><span class="gl-text"><b class="gl-name">Great Flow Expedition</b><span class="gl-label">Pipe Puzzle · Story · Flow</span></span></a>
 <a class="gl-row match" href="/match/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/match.webp')"></span><span class="gl-text"><b class="gl-name">Match Garden</b><span class="gl-label">Puzzle · Focus · Memory</span></span></a>
-<a class="gl-row tinker" href="/tinker/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/tinker.webp')"></span><span class="gl-text"><b class="gl-name">Tinker Factory</b><span class="gl-label">Tinker · Build · Solve</span></span></a>
+<a class="gl-row tinker" href="/tinker2/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/tinker.webp')"></span><span class="gl-text"><b class="gl-name">Tinker Factory</b><span class="gl-label">Tinker · Build · Solve</span></span></a>
 <a class="gl-row rescue" href="/rescue/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/rescue.webp')"></span><span class="gl-text"><b class="gl-name">Critter Rescue</b><span class="gl-label">Logic · Explore · Rescue</span></span></a>
 <a class="gl-row starlight" href="/starlight/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/starlight.webp')"></span><span class="gl-text"><b class="gl-name">Starlight Tracer</b><span class="gl-label">Space · Trace · Unwind</span></span></a>
 <a class="gl-row tangle" href="/tangle/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/tangle.webp')"></span><span class="gl-text"><b class="gl-name">Twinkle Tangle</b><span class="gl-label">Puzzle · Untangle · Glow</span></span></a>
@@ -406,7 +406,7 @@ if (closetLive()) {
   if (later) { window.__ntRoadPay = {from: result.total - result.treats, to: result.total}; setTimeout(() => { if (window.__ntRoadPay) { window.__ntRoadPay = null; el("road-treats-n").textContent = String(result.total); } }, 20000); }
   const next = ch.open[0], go = el("road-go");
   el("road-status").textContent = ch.complete ? `The whole trail is done! ${ch.prize} light up the town. New chapters are on the way.` : result.state.fresh ? `Mack and Pooch are ready to set off. First stop: ${next.text}. Every stop pays ${STOP_TREATS} biscuits.` : `${ch.done} of ${ch.stops.length} stops done. Next: ${next.text}.`;
-  if (next) { go.href = "/" + next.game + "/"; el("road-go-text").textContent = "Play " + GAME_NAMES[next.game]; } else go.hidden = true;
+  if (next) { go.href = "/" + (next.game === "tinker" ? "tinker2" : next.game) + "/"; el("road-go-text").textContent = "Play " + GAME_NAMES[next.game]; } else go.hidden = true;
   el("road").hidden = false; el("road-foot").hidden = false;
 }
 const progress = readProgress(read(SAVE_KEY)), today = dayKey(), games = gamesOn(today), won = dayTotals(progress.days[today]).won;

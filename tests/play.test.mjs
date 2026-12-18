@@ -1373,7 +1373,7 @@ test("Town: the home page town links all eight games and lights the ones played"
     const doors = await page.$$eval(".town-door", els => els.map(a => [a.getAttribute("href"), a.getAttribute("aria-label")]));
     assert.equal(doors.length, 8);
     assert.match(doors.find(d => d[0] === "/flow/")[1], /^Great Flow, lit up\. Trail stop 3: Clear 2 Great Flow levels\. Done\./);
-    assert.match(doors.find(d => d[0] === "/tinker/")[1], /^Tinker Factory, new to you\. Trail stop 5/);
+    assert.match(doors.find(d => d[0] === "/tinker2/")[1], /^Tinker Factory, new to you\. Trail stop 5/);
     assert.match(await page.textContent(".town-note"), /1 of 8 buildings lit/);
     assert.ok(await page.$eval("#town canvas", c => c.width > 300 && c.getContext("2d").getImageData(c.width / 2, c.height / 2, 1, 1).data[3] === 255));
     assert.deepEqual(errors, []);
@@ -1596,7 +1596,7 @@ test("Juice: Match praise for pairs in a row, a bouncy town tap and one sound sw
     assert.equal(await page.getAttribute("#town-sound", "aria-pressed"), "false");
     await page.click("#town-sound");
     assert.equal(await page.evaluate(() => localStorage.getItem("nt-sound")), "on");
-    await Promise.all([page.waitForURL(/\/tinker\/$/, {timeout: 5000}), page.click('.town-door[data-game="tinker"]')]);
+    await Promise.all([page.waitForURL(/\/tinker2\/$/, {timeout: 5000}), page.click('.town-door[data-game="tinker"]')]);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
@@ -1627,7 +1627,7 @@ test("Road: chapter stops on the town map pay once, walk the pups on and badge e
   const {context, page, errors} = await open("/", {"nt-treats": wallet, "nt-road": JSON.stringify({paid: {"1-1": 1}})});
   try {
     await page.waitForSelector("#road:not([hidden])");
-    assert.equal(await page.getAttribute("#road-go", "href"), "/tinker/");
+    assert.equal(await page.getAttribute("#road-go", "href"), "/tinker2/");
     assert.match(await page.textContent("#road-status"), /^4 of 8 stops done\. Next: Solve a Tinker Factory puzzle/);
     const paid = await page.evaluate(() => [JSON.parse(localStorage.getItem("nt-treats")).total, JSON.parse(localStorage.getItem("nt-road")).paid]);
     assert.deepEqual(paid, [85, {"1-match": 1, "1-starlight": 1, "1-paws": 1, "1-flow": 1}]);
@@ -2287,6 +2287,24 @@ test("Tinker Factory (new): the Workshop lid stays shut until a gear links the m
     await page.waitForFunction(() => Tinker2.state().phase === "fail", null, {timeout: 12000});
     await page.evaluate(i => { Tinker2.load(i); Tinker2.put(0, "gear", false); Tinker2.go(); }, li);
     await page.waitForFunction(() => Tinker2.state().phase === "win", null, {timeout: 12000});
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Tinker Factory swap (Dec 2026): a player of the first Tinker gets a one-time thank-you gift on the new page, and a
+// win on the new page stays counted in the wallet after a reload (clears from ids with a digit were once dropped).
+test("Tinker Factory (new): old players get the thank-you biscuits once and wins stay counted", async () => {
+  const {context, page, errors} = await open("/tinker2/", {"nt-coach-tinker2": "1", tinkerFactory: JSON.stringify({schemaVersion: 9, levelIndex: 2, solved: [0, 1]})});
+  try {
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("nt-treats") || "{}").imported?.tinkerthanks === 1, null, {timeout: 8000});
+    assert.equal(await page.evaluate(() => window.NTBiscuits.balance()), 50);
+    await page.evaluate(() => { Tinker2.load(0); Tinker2.put(0, "ramp", false); Tinker2.go(); });
+    await page.waitForFunction(() => Tinker2.state().phase === "win", null, {timeout: 10000});
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("nt-treats") || "{}").cleared?.["tinker2:1"] === 1, null, {timeout: 5000});
+    await page.reload(); await page.waitForTimeout(1200);
+    const w = await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")));
+    assert.equal(w.cleared["tinker2:1"], 1, "the clear survives the reload");
+    assert.ok(w.total - w.spent >= 50 && w.total - w.spent < 100, "the gift is not paid twice");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
