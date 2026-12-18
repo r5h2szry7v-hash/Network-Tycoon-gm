@@ -20,6 +20,12 @@ This repo is **Network Tycoon Games** (networktycoongames.com), a free portfolio
 
 Shared files in `public/`: `portfolio-shell.js`, `companion-layer.*`, `tycoon-companions.js` (Mack and Pooch lines for Tycoon), `cloud-save.js`, `analytics.js` (`window.ntTrack`), `color-mode.js`, `service-worker.js`, `treats.js` (the shared wallet, shown to players as **biscuits**, the one currency since Dec 2026; games spend with `window.NTBiscuits.spend(n, what)`) and `closet.js`/`closet-ui.js` (Mack and Pooch's closet, where Treats are spent; live since Dec 2026, switch `CLOSET_LIVE` in `treats.js`). Design and roadmap notes are in `docs/` and `design/`; the engagement and look-and-feel plan is `design/portfolio-engagement-roadmap.md`.
 
+## Android app (Capacitor 8, branch `capacitor-android` first)
+- One app, **Network Tycoon Games** (`com.networktycoongames.app`), bundling the games in `app/games.json` so they play offline. README.md, "Build the Android app", has Gary's Mac steps.
+- `npm run build:app` (`tools/app/build-app.mjs`) copies from `public/` into `www/` (gitignored) and puts `app/web/` scripts first in every page; they act only when `Capacitor.isNativePlatform()`. Never change `public/` for app-only behavior.
+- `npm run test:app`: `www/` on a 390×844 phone with the internet blocked, app mode forced by `window.NTAppTest`.
+- Gary builds on macOS Monterey 12 (Intel), Node 22: nothing that needs newer macOS, Node 24+ or Homebrew. No keystores or `local.properties` in git.
+
 ## Build and test
 - `npm ci` once. Node 22+ and Python 3 are required. Chromium and Playwright are pre-installed in cloud sessions.
 - `npm run build`: `scripts/build_site.py` runs source checks (including the solvability check for all 500 Great Flow levels), copies `public/` to `dist/`, and stages and minifies Tycoon. It **fails if the root `index.html` is out of date with `tycoon-src/`**: after any Tycoon edit, run `python3 tycoon-src/build.py` and commit the regenerated `index.html`. When `index.html` conflicts in a merge, regenerate it; never hand-merge it.

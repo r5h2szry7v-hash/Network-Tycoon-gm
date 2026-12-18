@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorPrimary">#1D2A6A</color>
+    <color name="colorPrimaryDark">#071A36</color>
+    <color name="colorAccent">#F68B2A</color>
+    <!-- Behind the status and navigation bars (the loading screen's navy). -->
+    <color name="nt_bars">#071A36</color>
+</resources>
