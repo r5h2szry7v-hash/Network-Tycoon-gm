@@ -57,4 +57,4 @@ from the `/tinker2/` path, so they report as game `tinker2`. No GTM change.
 1. Gary plays it and says whether the feel is right (go or no-go).
 2. Art batch 10 is wired in (`design/art/toon-repaint-batch10-tinker.md`).
 3. All five workshops are built (40 levels). Next: juice pass, level editor.
-4. Portfolio hookup (journey stops, Daily Pack, thank-you gift for old players), then swap `/tinker/` over.
+4. Swapped in (Dec 18 2026): home, town, road and links open `/tinker2/`; the old page stays only for the Daily Pack (`/tinker/?pack=`, or `?classic`); old players get 50 biscuits once. Still to do: a Daily Pack version of the new game, then retire the old page fully.

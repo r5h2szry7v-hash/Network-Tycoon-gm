@@ -34,10 +34,10 @@ a.back{display:block;margin-top:18px;color:#ffe9c7}
   const GAME_FIELD = "entry.1837911423";
   // Answers offered by the form's "Which game?" question; only these are pre-filled.
   const FORM_CHOICES = { flow: "Great Flow Expedition", match: "Match Garden", paws: "Pawprint Pursuit", rescue: "Critter Rescue",
-    starlight: "Starlight Tracer", tinker: "Tinker Factory", tycoon2: "Network Tycoon 2", home: "Game Picker Page" };
+    starlight: "Starlight Tracer", tinker: "Tinker Factory", tinker2: "Tinker Factory", tycoon2: "Network Tycoon 2", home: "Game Picker Page" };
 
   const names = { flow: "Great Flow Expedition", match: "Match Garden", paws: "Pawprint Pursuit", rescue: "Critter Rescue",
-    starlight: "Starlight Tracer", tangle: "Twinkle Tangle", tinker: "Tinker Factory", tycoon2: "Network Tycoon 2", home: "the game picker" };
+    starlight: "Starlight Tracer", tangle: "Twinkle Tangle", tinker: "Tinker Factory", tinker2: "Tinker Factory", tycoon2: "Network Tycoon 2", home: "the game picker" };
   const game = new URLSearchParams(location.search).get("game") || "";
   const name = names[game];
   if (name && game !== "home") {

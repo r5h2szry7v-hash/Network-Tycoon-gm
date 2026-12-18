@@ -31,6 +31,7 @@ GAME_PAGES = {
     "starlight": "starlight/index.html",
     "tangle": "tangle/index.html",
     "tinker": "tinker/index.html",
+    "tinker2": "tinker2/index.html",
     "tycoon2": "tycoon2/index.html",
 }
 # Always installed, even if no page references them directly.
@@ -123,7 +124,7 @@ for game, files in per_game.items():
 # pieces), which would quietly break that picture or script offline. Write the path out in full where
 # the page loads it, or add it here with the reason it stays online-only.
 ON_DEMAND = {
-    "/tinker2/": "new Tinker Factory prototype (Dec 2026): an unlisted page for Gary to try, not cached for offline play yet",
+    "/tinker2/art/": "Tinker Factory painted pieces (art batch 10); game.js builds the paths from its ART list and draws code art until each one loads",
     "/images/tycoon2/": "Network Tycoon 2 painted pieces (art batches 8 and 9); game.js builds the paths from NT2_PAINTED and each town's backdrop, the browser caches them on first play",
     # The original Network Tycoon (Dec 2026): kept in the repo and the build for later development, but not on the site.
     # firebase.json leaves these files out of the upload ("ignore") and sends /tycoon/ to Network Tycoon 2.

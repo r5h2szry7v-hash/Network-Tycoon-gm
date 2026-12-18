@@ -13,7 +13,8 @@ This repo is **Network Tycoon Games** (networktycoongames.com), a free portfolio
 | `/rescue/` | Critter Rescue (logic puzzle) | `public/rescue/` |
 | `/starlight/` | Starlight Tracer | `public/starlight/` |
 | `/tangle/` | Twinkle Tangle (120 levels, seasons, Midnight Knot) | `public/tangle/` |
-| `/tinker/` | Tinker Factory (chain-reaction puzzle) | `public/tinker/game.mjs` |
+| `/tinker2/` | **Tinker Factory**, rebuilt Dec 2026 (side-view chain-reaction machine: drop parts, press Go, roll a biscuit to Pooch; 40 levels in 5 workshops; design in `docs/TINKER-FACTORY-2.md`) | `public/tinker2/` (`game.js`, `rules.js`, `levels.js` from `tools/tinker2/build-levels.mjs`) |
+| *(Daily only)* `/tinker/` | Tinker Factory (original grid puzzle): still uploaded because the Daily Pack plays it (`/tinker/?pack=`); any other visit is sent to `/tinker2/` by a line in its `index.html` (`?classic` opens it anyway). Old players get a one-time 50-biscuit thank-you on the new page (`tinkerThanks()` in `treats.js`). | `public/tinker/game.mjs` |
 | `/daily/` | Daily Puzzle Pack (daily versions of several games) | `public/daily/`, `tools/daily-puzzle-pack/` |
 | `/feedback/` | Player feedback form | `public/feedback/` |
 

@@ -13,7 +13,7 @@ const GAMES = {
   rescue: {name: "Critter Rescue", short: "Rescue", href: "/rescue/", art: "/images/key-art/rescue.webp", wall: ["#9c6a43", "#6e4528"], roof: ["#3d5a45", "#25392b"], w: 160, h: 118, d: 54, kind: "cabin", save: "critterRescue.campaignWins"},
   starlight: {name: "Starlight Tracer", short: "Starlight", href: "/starlight/", art: "/images/key-art/starlight.webp", wall: ["#dfe3f2", "#a9b0cc"], roof: ["#7c87b5", "#4d5683"], w: 150, h: 120, d: 54, kind: "dome", save: "starlightTracer"},
   tangle: {name: "Twinkle Tangle", short: "Tangle", href: "/tangle/", art: "/images/key-art/tangle.webp", wall: ["#8e6ab8", "#64468c"], roof: ["#e0a63c", "#aa7420"], w: 165, h: 128, d: 54, kind: "hall", save: "twinkleTangle"},
-  tinker: {name: "Tinker Factory", short: "Tinker", href: "/tinker/", art: "/images/key-art/tinker.webp", wall: ["#8fa6a0", "#627a74"], roof: ["#7a5a3a", "#523a22"], w: 165, h: 126, d: 56, kind: "factory", save: "tinkerFactory"}
+  tinker: {name: "Tinker Factory", short: "Tinker", href: "/tinker2/", art: "/images/key-art/tinker.webp", wall: ["#8fa6a0", "#627a74"], roof: ["#7a5a3a", "#523a22"], w: 165, h: 126, d: 56, kind: "factory", save: "tinkerFactory"}
 };
 // Two layouts in virtual units: [game, x of the front-left ground corner, ground y, scale]. Back rows first.
 // Each lists the storybook trail too: a start point, waypoints ([x, y]) and stops (game ids, at each door) in road order.

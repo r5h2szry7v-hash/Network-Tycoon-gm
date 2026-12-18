@@ -6,7 +6,7 @@ export const TREATS_KEY = "nt-treats";
 export const FIRST_CLEAR = 10, REPEAT_WIN = 3, REPEAT_DAILY_CAP = 30, PACK_SOLVE = 10, PACK_GOLD = 5, PACK_COMPLETE = 25, TYCOON_GOAL = 20, STAR_BONUS = 2, ATLAS_REGION = 30;
 
 // A clean wallet, or a stored one repaired so a bad save never breaks a game.
-export function normalizeWallet(value) {const v=value&&typeof value==="object"?value:{};const total=Math.max(0,Math.floor(Number(v.total)||0));const cleared=v.cleared&&typeof v.cleared==="object"&&!Array.isArray(v.cleared)?Object.fromEntries(Object.entries(v.cleared).filter(([k,x])=>/^[a-z]+:\d{1,4}$/.test(k)&&x===1)):{};const day=v.day&&typeof v.day==="object"&&/^\d{4}-\d{2}-\d{2}$/.test(v.day.date)?{date:v.day.date,repeat:Math.max(0,Math.floor(Number(v.day.repeat)||0)),gift:Math.max(0,Math.floor(Number(v.day.gift)||0))}:{date:"",repeat:0,gift:0};const spent=Math.min(total,Math.max(0,Math.floor(Number(v.spent)||0)));const imported=Object.fromEntries(Object.keys(v.imported&&typeof v.imported==="object"?v.imported:{}).filter(k=>/^[a-z]+$/.test(k)&&v.imported[k]===1).map(k=>[k,1]));return {v:1,total,spent,cleared,day,imported};}
+export function normalizeWallet(value) {const v=value&&typeof value==="object"?value:{};const total=Math.max(0,Math.floor(Number(v.total)||0));const cleared=v.cleared&&typeof v.cleared==="object"&&!Array.isArray(v.cleared)?Object.fromEntries(Object.entries(v.cleared).filter(([k,x])=>/^[a-z][a-z0-9]*:\d{1,4}$/.test(k)&&x===1)):{};const day=v.day&&typeof v.day==="object"&&/^\d{4}-\d{2}-\d{2}$/.test(v.day.date)?{date:v.day.date,repeat:Math.max(0,Math.floor(Number(v.day.repeat)||0)),gift:Math.max(0,Math.floor(Number(v.day.gift)||0))}:{date:"",repeat:0,gift:0};const spent=Math.min(total,Math.max(0,Math.floor(Number(v.spent)||0)));const imported=Object.fromEntries(Object.keys(v.imported&&typeof v.imported==="object"?v.imported:{}).filter(k=>/^[a-z]+$/.test(k)&&v.imported[k]===1).map(k=>[k,1]));return {v:1,total,spent,cleared,day,imported};}
 
 // One-time welcome gift when the closet opens: Twinkle Tangle's own banked treats are added to the shared Treats once
 // (Tangle keeps its own for its wardrobe until that folds into the closet). Pure; capped so a damaged save can't flood it.
@@ -73,6 +73,10 @@ export const LEGACY = [["flow","greatFlowExpedition","coins",50],["paws","pawpri
 export function importLegacy(wallet,saves){let w=normalizeWallet(wallet),total=0;for(const [source,key,field,div] of LEGACY){const r=importOnce(w,source,Math.floor((Number(saves?.[key]?.[field])||0)/div),LEGACY_CAP);w=r.wallet;total+=r.amount;}return {amount:total,wallet:w};}
 function importOldCoins(){const w=readWallet();if(LEGACY.every(([s])=>w.imported[s]))return;const saves={};for(const [,key] of LEGACY){try{saves[key]=JSON.parse(localStorage.getItem(key)||"null");}catch{}}const r=importLegacy(w,saves);writeWallet(r.wallet);if(r.amount)window.dispatchEvent(new CustomEvent("nt:treats",{detail:{amount:r.amount,total:balance(r.wallet),note:"from your old game coins"}}));}
 
+// Tinker Factory was rebuilt (Dec 2026): anyone who played the first one gets a one-time thank-you gift on the new page.
+export const TINKER_THANKS = 50;
+function tinkerThanks(){if(!location.pathname.startsWith("/tinker2"))return;const w=readWallet();if(w.imported.tinkerthanks||!localStorage.getItem("tinkerFactory"))return;const r=importOnce(w,"tinkerthanks",TINKER_THANKS);writeWallet(r.wallet);if(r.amount)window.dispatchEvent(new CustomEvent("nt:treats",{detail:{amount:r.amount,total:balance(r.wallet),note:"thanks for playing the first Tinker Factory"}}));}
+
 // Network Tycoon Story chapters finished before its page loaded this module (it did not until Dec 2026) still count for
 // the home road: each finished chapter missing from the wallet pays and clears once, as a live chapter goal does.
 function syncTycoonChapters(){if(!location.pathname.startsWith("/tycoon"))return;let st=null;try{st=JSON.parse(localStorage.getItem("network-tycoon-prototype-v2")||"null")?.storyCampaign;}catch{}if(!st)return;
@@ -80,7 +84,7 @@ function syncTycoonChapters(){if(!location.pathname.startsWith("/tycoon"))return
   let w=readWallet(),total=0;for(const n of [...done].filter(n=>n>0&&n<1000).sort((a,b)=>a-b)){if(w.cleared["tycoon:"+n])continue;const r=payout(w,{event:"goal_reached",game:"tycoon",params:{goal:"chapter_"+n},date:today()});w=r.wallet;total+=r.amount;}
   if(!total)return;try{localStorage.setItem(TREATS_KEY,JSON.stringify(w));}catch{}window.dispatchEvent(new CustomEvent("nt:treats",{detail:{amount:total,total:balance(w),event:"goal_reached",daily:false,game:"tycoon"}}));}
 // Listens once per page; a module imported twice still pays each win once.
-if(typeof window!=="undefined"&&!window.__ntTreats){window.__ntTreats=true;const later=()=>setTimeout(()=>{importTangle();importOldCoins();syncTycoonChapters();},600);if(document.readyState==="complete")later();else addEventListener("load",later,{once:true});
+if(typeof window!=="undefined"&&!window.__ntTreats){window.__ntTreats=true;const later=()=>setTimeout(()=>{importTangle();importOldCoins();syncTycoonChapters();tinkerThanks();},600);if(document.readyState==="complete")later();else addEventListener("load",later,{once:true});
   window.addEventListener("nt:progress",e=>{const d=e.detail||{};const daily=!!window.NTDaily;
     const {amount,wallet}=payout(readWallet(),{event:d.event,game:d.game,params:d.params,date:today(),daily});if(!amount)return;
     try{localStorage.setItem(TREATS_KEY,JSON.stringify(wallet));}catch{}
