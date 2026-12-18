@@ -46,5 +46,5 @@ html.pref-reduced-motion .portfolio-companion,html.pref-reduced-motion .portfoli
 .portfolio-companion-setting input:checked+.portfolio-companion-switch{background:#4b9e70}
 .portfolio-companion-setting input:checked+.portfolio-companion-switch:after{transform:translateX(19px)}
 .portfolio-companion-setting input:focus-visible+.portfolio-companion-switch{outline:3px solid #4b9e70;outline-offset:3px}
-@media(prefers-reduced-motion:reduce){.portfolio-companion-switch,.portfolio-companion-switch:after{transition:none!important}}
+html[data-portfolio-motion=reduce] .portfolio-companion-switch,html[data-portfolio-motion=reduce] .portfolio-companion-switch:after{transition:none!important}
 html.pref-reduced-motion .portfolio-companion-switch,html.pref-reduced-motion .portfolio-companion-switch:after{transition:none!important}

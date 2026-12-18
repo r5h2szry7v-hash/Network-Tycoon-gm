@@ -18,6 +18,9 @@ let browser;
 test.before(async () => { browser = await launchBrowser(); });
 test.after(async () => { await browser?.close(); });
 
+// The shared Motion setting with Reduce motion picked (the device's reduced-motion setting is not read since Dec 2026).
+const REDUCE = {"portfolio.settings.v1": JSON.stringify({schemaVersion: 1, accessibility: {motion: "reduce"}})};
+
 async function open(route, storage = {}, {insets, ...options} = {}) {
   const context = await browser.newContext({viewport: {width: 390, height: 844}, serviceWorkers: "block", ...options});
   await context.route(/^https:\/\//, r => r.abort());
@@ -438,10 +441,10 @@ test("Twinkle Tangle: tonight's knot picks up where it was left, but a night sav
   }
 });
 
-test("Twinkle Tangle: Reduce Motion stills everything; the game's own switch brings the light show back", async () => {
+test("Twinkle Tangle: Reduce motion stills everything; without it the light show plays, whatever the device asks", async () => {
   for (const ignore of [false, true]) {
-    const save = JSON.stringify({v: 2, level: 1, unlocked: 1, best: {}, introSeen: true, seasonsSeen: ["spring"], ignoreDeviceReducedMotion: ignore});
-    const {context, page, errors} = await open("/tangle/", {twinkleTangle: save}, {reducedMotion: "reduce"});
+    const save = JSON.stringify({v: 2, level: 1, unlocked: 1, best: {}, introSeen: true, seasonsSeen: ["spring"]});
+    const {context, page, errors} = await open("/tangle/", {twinkleTangle: save, ...(ignore ? {} : REDUCE)}, {reducedMotion: "reduce"});
     try {
       assert.equal(await page.evaluate(() => document.documentElement.classList.contains("pref-reduced-motion")), !ignore);
       const move = await page.evaluate(() => { const s = TwinkleTangle.state(), b = TangleRules.bestMove(s.pos, TangleRules.getLevel(1).edges); return [s.pos[b[0]], b[1]]; });
@@ -498,7 +501,7 @@ test("Twinkle Tangle: the win card, festival map, wardrobe, stickers and setting
   const {readFileSync} = await import("node:fs");
   const AXE = readFileSync(new URL("../node_modules/axe-core/axe.min.js", import.meta.url), "utf8");
   for (const colorScheme of ["light", "dark"]) {
-    const {context, page, errors} = await open("/tangle/", {}, {isMobile: true, hasTouch: true, colorScheme, reducedMotion: "reduce"});
+    const {context, page, errors} = await open("/tangle/", REDUCE, {isMobile: true, hasTouch: true, colorScheme});
     const serious = async where => {
       await page.addScriptTag({content: AXE});
       const found = await page.evaluate(async () => (await axe.run(document, {runOnly: {type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]}}))
@@ -954,7 +957,7 @@ test("Tinker Factory: a new part's card plays a little demo of it, or a still pi
   const save = {schemaVersion: 9, puzzleGenerationVersion: 8, levelIndex: 100, solved: [...Array(100).keys()], layouts: {}, hintCredits: 0, bolts: 0,
     workshopRewardsClaimed: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], seenMechanics: others};
   for (const reduced of [false, true]) {
-    const {context, page, errors} = await open("/tinker/", {tinkerFactory: JSON.stringify(save)}, reduced ? {reducedMotion: "reduce"} : {});
+    const {context, page, errors} = await open("/tinker/", {tinkerFactory: JSON.stringify(save), ...(reduced ? REDUCE : {})});
     try {
       await page.waitForSelector("#intro-modal:not([hidden]) #intro-demo .demo-grid", {timeout: 5000});
       assert.equal(await page.locator("#intro-demo .demo-cell").count(), 9);
@@ -1052,9 +1055,10 @@ test("Home: named top buttons, a centred Play button, and the intro for returnin
     assert.equal(await page.isVisible("#portfolio-splash"), true, "it plays again when the app comes back after a long break");
   } finally { await fresh.close(); }
   // With Reduce Motion the intro still shows, as a still picture, and clears itself.
-  const calm = await browser.newContext({viewport: {width: 390, height: 844}, serviceWorkers: "block", reducedMotion: "reduce"});
+  const calm = await browser.newContext({viewport: {width: 390, height: 844}, serviceWorkers: "block"});
   try {
     await calm.route(/^https:\/\//, r => r.abort());
+    await calm.addInitScript(s => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, REDUCE);
     const page = await calm.newPage();
     await page.goto(base + "/", {waitUntil: "load"});
     assert.equal(await page.getAttribute("#portfolio-splash", "class"), "splash-overlay bi bi-calm");
@@ -2147,7 +2151,7 @@ test("Critter Rescue: more danger marks than dangers says a mark is on a safe ti
 // Network Tycoon 2 (preview): a picked card waits until the player puts it on the town; a hint marks the stored
 // answer's first move; undo takes a piece back; playing the answer lights every home in par, with three stars.
 test("Network Tycoon 2: hint, undo, and level 1 solved in par for three stars", async () => {
-  const {context, page, errors} = await open("/tycoon2/", {}, {reducedMotion: "reduce"});
+  const {context, page, errors} = await open("/tycoon2/", REDUCE);
   try {
     await page.waitForFunction(() => window.NT2?.phase() === "pick" && NT2.state().L.id === "1-1", null, {timeout: 8000});
     const sol = await page.evaluate(() => NT2.state().L.sol);
@@ -2344,6 +2348,29 @@ test("Scroll hint: Daily Pack shows a More pill above the Play button and drops 
     assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".nt-scroll-hint")).pointerEvents), "none", "taps pass through");
     await page.mouse.wheel(0, 400);
     await page.waitForSelector(".nt-scroll-hint:not(.on)", {state: "attached", timeout: 3000});
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Motion (Dec 2026): games play with full motion even when the device asks for reduced motion, like most games.
+// Reduce motion is the player's own choice, in a game's menu or switch, and it holds on every page.
+test("Motion: full motion despite the device's setting; a game's Reduce motion switch stills every game", async () => {
+  const {context, page, errors} = await open("/match/", {}, {reducedMotion: "reduce"});
+  try {
+    const state = () => page.evaluate(() => [document.documentElement.dataset.portfolioMotion, document.documentElement.classList.contains("pref-reduced-motion")]);
+    assert.deepEqual(await state(), ["full", false], "the device's setting is not followed");
+    for (const route of ["/", "/tangle/", "/starlight/", "/tycoon2/", "/tinker2/", "/daily/"]) {
+      await page.goto(base + route, {waitUntil: "load"});
+      assert.deepEqual(await state(), ["full", false], route + " starts in full motion");
+    }
+    await page.goto(base + "/rescue/", {waitUntil: "load"});
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.motion), "on", "Rescue animates");
+    await page.evaluate(() => document.querySelector("#settingsButton").click());
+    await page.locator("#motionToggle").check();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.motion), "off", "Rescue's switch stills it");
+    await page.goto(base + "/tangle/", {waitUntil: "load"});
+    assert.deepEqual(await state(), ["reduce", true], "and the choice holds in another game");
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("portfolio.settings.v1")).accessibility.motion), "reduce");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

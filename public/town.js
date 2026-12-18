@@ -28,7 +28,7 @@ const OX = .62, OY = -.4; // oblique depth: up and to the right, like Network Ty
 // On since Gary's painted set landed (Dec 2026); the code-drawn town still shows while a picture loads, and offline.
 const PAINTED = true;
 const TIER_TEXT = ["new to you", "visited", "lit up", "fully lit"];
-const motionOK = () => document.documentElement.dataset.portfolioMotion === "full" || (document.documentElement.dataset.portfolioMotion !== "reduce" && !matchMedia("(prefers-reduced-motion: reduce)").matches);
+const motionOK = () => document.documentElement.dataset.portfolioMotion !== "reduce";
 
 // How lit each building is, 0 to 3, from this device's visits and cleared levels (nothing is sent).
 export function townProgress(store = localStorage) {

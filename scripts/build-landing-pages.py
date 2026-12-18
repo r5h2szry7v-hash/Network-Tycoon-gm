@@ -103,7 +103,7 @@ h2{{margin:28px 4px 12px;font-size:20px;letter-spacing:-.3px}}
 .more img{{display:block;width:100%;height:auto;aspect-ratio:1200/630;background:#f3d9a8}}.more b{{display:block;padding:10px 14px 0;font-size:17px}}.more span{{display:block;padding:2px 14px 12px;color:var(--muted);font-size:14px;line-height:1.35}}
 .all{{display:inline-block;margin:16px 4px 0;font-weight:800}}
 footer{{margin:26px 4px 0;font-size:13px;color:var(--muted)}}footer a{{margin-right:14px}}
-html[data-portfolio-motion=reduce] .play{{transition:none}}@media (prefers-reduced-motion:reduce){{.play{{transition:none}}}}
+html[data-portfolio-motion=reduce] .play{{transition:none}}
 </style>
 <script src="/update-manager.js" defer></script></head>
 <body>

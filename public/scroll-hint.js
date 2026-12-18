@@ -11,7 +11,7 @@ style.textContent = `.nt-scroll-hint{position:fixed;z-index:2147482990;left:50%;
 @keyframes nt-scroll-bob{0%,100%{translate:0 0}50%{translate:0 4px}}
 html.dark-mode .nt-scroll-hint{background:#0e1630cc;border-color:#ffffff70}
 html[data-portfolio-motion=reduce] .nt-scroll-hint,html[data-portfolio-motion=reduce] .nt-scroll-hint i{animation:none;transition:opacity .2s;transform:translate(-50%,0)}
-@media (prefers-reduced-motion:reduce){html:not([data-portfolio-motion=full]) .nt-scroll-hint i{animation:none}}`;
+html[data-portfolio-motion=reduce] .nt-scroll-hint i{animation:none}`;
 document.head.append(style);
 const root = document.scrollingElement || doc, seen = new WeakSet(); let pill = null, target = null, start = 0, wait = 0;
 const isRoot = el => el === root || el === document.body || el === doc;

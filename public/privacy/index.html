@@ -37,7 +37,7 @@ a{color:#a14f0c}
 .switch:disabled{opacity:.6;cursor:not-allowed}
 .switch:focus-visible{outline:3px solid #f28c30;outline-offset:2px}
 #analytics-status{flex-basis:100%;margin:0;color:#5b6f75;font-size:.9rem}
-@media (prefers-reduced-motion:reduce){.switch::before{transition:none}}
+html[data-portfolio-motion=reduce] .switch::before{transition:none}
 </style>
 <script src="/update-manager.js" defer></script></head>
 <body>

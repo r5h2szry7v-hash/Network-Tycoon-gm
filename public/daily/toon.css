@@ -124,4 +124,4 @@ html.dark-mode .dp-toon .dp-avatar-dialog { border-color: #ffffff40; background:
 @keyframes dp-breathe { 0%, 100% { scale: 1; } 50% { scale: 1.03; } }
 @media (max-width: 690px) { .dp-toon .dp-columns { gap: 16px; } }
 @media (max-width: 390px) { .dp-toon .dp-game { padding: 8px 6px 10px; } .dp-toon .dp-house img { height: 84px; } }
-@media (prefers-reduced-motion: reduce) { .dp-toon :is(.dp-game, .dp-up-next, .dp-go, .dp-medal::after, .dp-house::before, .dp-house::after) { animation: none !important; } }
+ html[data-portfolio-motion=reduce] .dp-toon :is(.dp-game, html[data-portfolio-motion=reduce] .dp-up-next, html[data-portfolio-motion=reduce] .dp-go, html[data-portfolio-motion=reduce] .dp-medal::after, html[data-portfolio-motion=reduce] .dp-house::before, html[data-portfolio-motion=reduce] .dp-house::after){ animation: none !important; }

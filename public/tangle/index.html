@@ -26,14 +26,13 @@
 <script src="/tangle/themes/spring.js"></script>
 <script src="/tangle/confetti.js" defer></script>
 <script>
-/* Before first paint: reduced motion (the shared Motion setting, else the device unless the player chose to
-   ignore it) and the season's colours for the current colour mode. */
+/* Before first paint: reduced motion (only when the player picked Reduce motion; the device's setting is not
+   read) and the season's colours for the current colour mode. */
 (function(){
  var root=document.documentElement,save={},shared="system";
  try{save=JSON.parse(localStorage.getItem("twinkleTangle")||"{}")||{}}catch(e){}
  try{shared=((JSON.parse(localStorage.getItem("portfolio.settings.v1")||"{}")||{}).accessibility||{}).motion||"system"}catch(e){}
- var device=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
- if(shared==="reduce"||(shared!=="full"&&device&&save.ignoreDeviceReducedMotion!==true))root.classList.add("pref-reduced-motion");
+ if(shared==="reduce")root.classList.add("pref-reduced-motion");
  // The colours of the season played last (saved by the page), so a later season never flashes Spring's.
  var dark=window.NTColorMode?NTColorMode.isDark():!!(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches),mode=dark?"dark":"light",vars=null;
  try{vars=(JSON.parse(localStorage.getItem("twinkleTangle.paint")||"null")||{})[mode]}catch(e){}
@@ -239,7 +238,7 @@ html.dark-mode .tt-region.autumn{--sea:#38241a;--sea-edge:#a06a40}html.dark-mode
 .tt-trail .cord path{fill:none;stroke:var(--sea-edge);stroke-width:2.4;stroke-linecap:round}
 .tt-trail .cord .lit{stroke:#e0a82e}
 /* "You are here": Pooch's painted face (from her waving pose) rides on the current lantern, as on every game's map. */
-.nt-here-pup{position:absolute;top:-16px;right:-14px;width:30px;height:30px;border-radius:50%;background:#fff url(/images/companions/pooch-wave.webp) 38.6% 0/222% auto no-repeat;box-shadow:0 0 0 2px #fff,0 3px 8px #0004;pointer-events:none;animation:ntHerePup 1.4s ease-in-out infinite alternate}@keyframes ntHerePup{to{transform:translateY(-3px)}}html[data-portfolio-motion=reduce] .nt-here-pup{animation:none}@media(prefers-reduced-motion:reduce){html:not([data-portfolio-motion=full]) .nt-here-pup{animation:none}}
+.nt-here-pup{position:absolute;top:-16px;right:-14px;width:30px;height:30px;border-radius:50%;background:#fff url(/images/companions/pooch-wave.webp) 38.6% 0/222% auto no-repeat;box-shadow:0 0 0 2px #fff,0 3px 8px #0004;pointer-events:none;animation:ntHerePup 1.4s ease-in-out infinite alternate}@keyframes ntHerePup{to{transform:translateY(-3px)}}html[data-portfolio-motion=reduce] .nt-here-pup{animation:none}
 .tt-node{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;padding:0;border-radius:50%;border:2px solid var(--sea-edge);background:var(--tt-panel);color:var(--tt-ink);font-weight:800;font-size:1.02em;display:grid;place-items:center;cursor:pointer;line-height:1}
 .tt-node small{position:absolute;top:calc(100% + 1px);left:50%;transform:translateX(-50%);font-size:.6em;letter-spacing:-1px;white-space:nowrap}
 .tt-node.lit{background:#ffd86b;border-color:#c98a12;color:#3b2a3f;box-shadow:0 0 0 4px #ffd86b4d,0 0 14px #ffcf5c}
@@ -332,7 +331,7 @@ html[data-portfolio-motion=reduce] .tt-btn:active,html[data-portfolio-motion=red
 .nt-loader-text{margin:0;opacity:.9}
 @keyframes nt-loader-in{from{opacity:0}to{opacity:1}}
 @keyframes nt-loader-wobble{0%,100%{transform:rotate(-10deg) translateY(0)}50%{transform:rotate(10deg) translateY(-6px)}}
-@media(prefers-reduced-motion:reduce){.nt-loader-cookie{animation:none!important}}
+html[data-portfolio-motion=reduce] .nt-loader-cookie{animation:none!important}
 </style>
 <script>
 (function(){
@@ -479,7 +478,7 @@ html[data-portfolio-motion=reduce] .tt-btn:active,html[data-portfolio-motion=red
   <div class="dialog-head"><h2 id="settingsTitle">Settings</h2><button class="tt-icon" type="button" data-close aria-label="Close">✕</button></div>
   <label class="tt-setting">Colors<select id="colorSelect"><option value="system">Match my device</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
   <label class="tt-setting">Effects<select id="effectsSelect"><option value="auto">Automatic (lighter on slower phones)</option><option value="full">Full</option><option value="light">Light: smoother on older phones</option></select></label>
-  <label class="tt-switch"><span>Ignore device reduced-motion setting<small>Your device can ask for less motion. Turn this on to see the full light show anyway.</small></span><input type="checkbox" id="motionToggle" role="switch"><span aria-hidden="true"></span></label>
+  <label class="tt-switch"><span>Reduce motion<small>Keep the light show gentle. Changes every game.</small></span><input type="checkbox" id="motionToggle" role="switch"><span aria-hidden="true"></span></label>
   <!-- The shared "Mack & Pooch moments" switch (public/companion-layer.js) is added here. -->
   <!-- The shared "Save across devices" control (public/cloud-save.js) renders here, so it never floats over the board. -->
   <div class="nt-sync-slot tt-sync" data-cloud-slot></div>
@@ -500,12 +499,9 @@ function persist(){try{localStorage.setItem(R.SAVE_KEY,JSON.stringify(save))}cat
 function track(name,params){if(window.ntTrack)window.ntTrack(name,params)}
 function el(tag,attrs,parent){var n=document.createElementNS(NS,tag);for(var k in attrs)n.setAttribute(k,attrs[k]);if(parent)parent.appendChild(n);return n}
 
-/* Motion: the shared Motion setting wins; otherwise the device, unless the player ignores it here. */
-var motionQuery=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)");
-function sharedMotion(){try{return((JSON.parse(localStorage.getItem("portfolio.settings.v1")||"{}")||{}).accessibility||{}).motion||"system"}catch(e){return"system"}}
-function reduced(){var m=pack?pack.motion:sharedMotion();if(m==="reduce")return true;if(m==="full")return false;return!!(motionQuery&&motionQuery.matches&&!save.ignoreDeviceReducedMotion)}
+/* Motion: full unless the player picks Reduce motion, here or in any game (the shared setting; the device's is not read). */
+function reduced(){return pack?pack.motion==="reduce":!!(window.NTMotion&&window.NTMotion.reduced())}
 function applyMotion(){root.classList.toggle("pref-reduced-motion",reduced())}
-if(motionQuery&&motionQuery.addEventListener)motionQuery.addEventListener("change",applyMotion);
 document.addEventListener("portfolio:settings",applyMotion);
 
 /* Effects: light on a slow phone. "Automatic" starts light on a phone with little memory or few cores, and
@@ -1246,7 +1242,7 @@ function openStickers(){
  },function(){say("Pooch","The sticker album is stuck. Check your connection and try again.")});
 }
 $("stickersBtn").addEventListener("click",openStickers);
-$("settingsBtn").addEventListener("click",function(){$("motionToggle").checked=!!save.ignoreDeviceReducedMotion;$("effectsSelect").value=save.effects;applyTheme();$("settingsDialog").showModal()});
+$("settingsBtn").addEventListener("click",function(){$("motionToggle").checked=reduced();$("effectsSelect").value=save.effects;applyTheme();$("settingsDialog").showModal()});
 /* The sign-in sheet opens outside this modal dialog, so close Settings first or it would sit behind it. */
 $("settingsDialog").addEventListener("click",function(e){if(e.target.closest&&e.target.closest("[data-cloud-slot]"))$("settingsDialog").close()},true);
 document.querySelectorAll("dialog").forEach(function(d){
@@ -1254,7 +1250,7 @@ document.querySelectorAll("dialog").forEach(function(d){
 });
 $("colorSelect").addEventListener("change",function(){if(window.NTColorMode)NTColorMode.set(this.value)});
 $("effectsSelect").addEventListener("change",function(){save.effects=this.value;slowDrag=false;frameLog=[];persist();applyEffects()});
-$("motionToggle").addEventListener("change",function(){save.ignoreDeviceReducedMotion=this.checked;persist();applyMotion()});
+$("motionToggle").addEventListener("change",function(){if(window.NTMotion)window.NTMotion.set(this.checked);applyMotion()});
 
 /* Board size: as big as fits, keeping the 3:4 board. */
 function fit(){

@@ -79,7 +79,7 @@
     "transform:translate(-50%,16px);max-width:min(90vw,360px);padding:12px 18px;border-radius:999px;background:#102b3a;color:#fff;" +
     "font:700 15px/1.3 'DM Sans',system-ui,sans-serif;text-align:center;box-shadow:0 10px 30px #0006;opacity:0;pointer-events:none;" +
     "transition:opacity .2s,transform .2s}#nt-share-toast.show{opacity:1;transform:translate(-50%,0)}" +
-    "@media (prefers-reduced-motion:reduce){#nt-share-toast{transition:none}}";
+    "html[data-portfolio-motion=reduce] #nt-share-toast{transition:none}";
   document.head.append(style);
 
   document.addEventListener("click", event => {

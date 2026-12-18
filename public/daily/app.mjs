@@ -14,7 +14,6 @@ const completionStreak = pack.querySelector("#daily-completion-streak");
 const starScene = completion.querySelector(".dp-star-scene");
 const shareButton = pack.querySelector("#daily-share");
 const MEDAL_EMOJI = {Gold: "🥇", Silver: "🥈", Bronze: "🥉"};
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const MOTION_KEY = "nt-daily-motion-v1";
 const CELEBRATION_KEY = "nt-daily-star-date";
 const SETTINGS_KEY = "portfolio.settings.v1";
@@ -40,8 +39,8 @@ function plural(count, word) {
 
 function wantsReducedMotion() {
   const preference = motionPicker.value === "system" ? savedObject(SETTINGS_KEY)?.accessibility?.motion : motionPicker.value;
-  if (preference === "reduce" || preference === "full") return preference === "reduce";
-  return reducedMotion.matches;
+  // Full motion unless the player chose Reduced, here or in a game's menu (the device's setting is not read).
+  return preference === "reduce";
 }
 
 function applyMotion() {
@@ -332,7 +331,6 @@ window.addEventListener("storage", event => {
   if (event.key === MOTION_KEY || event.key === SETTINGS_KEY) applyMotion();
 });
 window.addEventListener("daily:cloud-restore", () => render());
-reducedMotion.addEventListener("change", applyMotion);
 window.addEventListener("pageshow", event => { if (event.persisted) render({consumeResult: true}); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
 applyMotion();

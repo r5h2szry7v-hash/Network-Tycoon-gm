@@ -29,7 +29,7 @@ html.dark-mode .nt-entry-ribbon{border-color:#ffffff59;background:linear-gradien
 export function playEntry(game) {
   const info = GAMES[game], url = new URLSearchParams(location.search), key = "nt-entry-" + game;
   if (!info || document.querySelector(".nt-entry")) return;
-  const forced = url.has("entry"), reduce = document.documentElement.dataset.portfolioMotion === "reduce" || (document.documentElement.dataset.portfolioMotion !== "full" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const forced = url.has("entry"), reduce = document.documentElement.dataset.portfolioMotion === "reduce";
   let last = 0; try { last = +sessionStorage.getItem(key) || 0; } catch {}
   if (!forced && (navigator.webdriver || window.NTDemo || window.NTPortal || reduce || Date.now() - last < GAP)) return;
   try { sessionStorage.setItem(key, String(Date.now())); } catch {}
