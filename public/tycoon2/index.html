@@ -16,10 +16,10 @@
 <script src="/tycoon2/rules.js"></script>
 <script src="/tycoon2/levels.js"></script>
 <script>
-/* Before first paint: reduced motion (the shared Motion setting, else the device unless the player chose to ignore it). */
-(function(){var root=document.documentElement,save={},shared="system";try{save=JSON.parse(localStorage.getItem("networkTycoon2")||"{}")||{}}catch(e){}
+/* Before first paint: reduced motion, only when the player picked Reduce motion (the device's setting is not read). */
+(function(){var root=document.documentElement,shared="system";
 try{shared=((JSON.parse(localStorage.getItem("portfolio.settings.v1")||"{}")||{}).accessibility||{}).motion||"system"}catch(e){}
-var device=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);if(shared==="reduce"||(shared!=="full"&&device&&save.ignoreDeviceReducedMotion!==true))root.classList.add("pref-reduced-motion")})();
+if(shared==="reduce")root.classList.add("pref-reduced-motion")})();
 </script>
 <style>
 :root{--page:#fff6ec;--page2:#ffe9d2;--ink:#4b3a2f;--muted:#76604f;--panel:#fffdf8;--line:#ecd9c4;--teal:#1fb8a5;--teal2:#14937f;--gold:#ffc94a;--coral:#e24b4a;--rival:#8e5bd6;--shadow:#4b3a2f26}
@@ -213,7 +213,7 @@ html.pref-reduced-motion .t2-btn:active,html.pref-reduced-motion .t2-icon:active
 .nt-loader-text{margin:0;opacity:.9}
 @keyframes nt-loader-in{from{opacity:0}to{opacity:1}}
 @keyframes nt-loader-wobble{0%,100%{transform:rotate(-10deg) translateY(0)}50%{transform:rotate(10deg) translateY(-6px)}}
-@media(prefers-reduced-motion:reduce){.nt-loader-cookie{animation:none!important}}
+html[data-portfolio-motion=reduce] .nt-loader-cookie{animation:none!important}
 </style>
 <script>
 (function(){

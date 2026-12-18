@@ -22,7 +22,7 @@ async function frame(browser, {viewport = desktop, reducedMotion = "no-preferenc
   const context = await browser.newContext({viewport, reducedMotion, colorScheme: dark ? "dark" : "light",
     isMobile: viewport.width < 500, hasTouch: viewport.width < 500});
   await context.route(/^https:\/\//, route => route.abort());
-  await context.addInitScript(({dark, date}) => {
+  await context.addInitScript(({dark, date, reduce}) => {
     const real = Date;
     const now = real.now.bind(real);
     const initial = now();
@@ -33,6 +33,8 @@ async function frame(browser, {viewport = desktop, reducedMotion = "no-preferenc
       static now() { return fixed(); }
     };
     sessionStorage.setItem("nt-intro-seen", "1");
+    // The device's reduced-motion setting is not read (Dec 2026): a reduced-motion run also picks the pack's Reduced motion.
+    if (reduce && !localStorage.getItem("nt-daily-motion-v1")) localStorage.setItem("nt-daily-motion-v1", "reduce");
     if (!localStorage.getItem("network-tycoon-player-preferences-v1")) {
       localStorage.setItem("network-tycoon-player-preferences-v1", JSON.stringify({darkMode: dark}));
     }
@@ -42,7 +44,7 @@ async function frame(browser, {viewport = desktop, reducedMotion = "no-preferenc
       if (this.classList?.contains("dp-rival")) window.rankAnimations.push([this.dataset.player, timing.duration]);
       return animate.call(this, frames, timing);
     };
-  }, {dark, date});
+  }, {dark, date, reduce: reducedMotion === "reduce"});
   const page = await context.newPage();
   page.setDefaultTimeout(11000);
   return {context, page};

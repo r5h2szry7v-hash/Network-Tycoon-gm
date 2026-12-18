@@ -1157,7 +1157,7 @@ document.getElementById("test-button").addEventListener("click",testFlow);docume
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!state.ended&&state.started)updateHud()});
 const shell=await mountPortfolioShell({daily,gameId:"greatFlowExpedition",storageKeys:[SAVE_KEY],title:"Great Flow Expedition",homeUrl:"/",inlineSettings:true});
 const shellNode=document.querySelector(".portfolio-shell"),homeAction=document.createElement("button");homeAction.type="button";homeAction.className="portfolio-shell__game-home";homeAction.textContent="Game home";homeAction.addEventListener("click",showGameHome);document.querySelector(".portfolio-shell__actions")?.append(homeAction);if(shellNode)shellNode.hidden=true;
-function syncMotion(){const settings=shell.getSettings();const reduce=settings.accessibility.motion==="reduce"||(settings.accessibility.motion==="system"&&matchMedia("(prefers-reduced-motion: reduce)").matches);root.dataset.portfolioMotion=reduce?"reduce":"full"}
+function syncMotion(){root.dataset.portfolioMotion=shell.getSettings().accessibility.motion==="reduce"?"reduce":"full"}
 document.addEventListener("portfolio:settings",syncMotion);syncMotion();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/service-worker.js",{scope:"/"}).catch(()=>{}));
 renderBoard();updateHud();updateResumeButton();window.addEventListener("resize",fitCookieCounter,{passive:true});if(needsEconomySave)save();

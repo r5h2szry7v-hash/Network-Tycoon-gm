@@ -207,10 +207,6 @@
   transition: none !important;
   scroll-behavior: auto !important;
 }
-@media (prefers-reduced-motion: reduce) {
-  .daily-pack[data-motion="full"] .dp-result.is-win .dp-result-mascot { animation-duration: .72s !important; }
-  .daily-pack[data-motion="full"] .dp-result.is-loss .dp-result-mascot { animation-duration: .63s !important; }
-}
 @media (max-width: 690px) {
   .dp-columns { grid-template-columns: 1fr; }
   .dp-topbar { gap: 8px; }

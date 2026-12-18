@@ -14,7 +14,7 @@ html.dark-mode .nt-candy:is(#nt-candy,.nt-candy){border-color:#000a;box-shadow:i
 .nt-candy:is(#nt-candy,.nt-candy).green{background:linear-gradient(105deg,#fff0 38%,#ffffffc4 50%,#fff0 62%) 110% 0/260% 100% no-repeat,linear-gradient(180deg,var(--c1),var(--c2));animation:nt-shine 4.2s ease-in-out 1.6s infinite}
 @keyframes nt-shine{0%,72%{background-position:110% 0,0 0}100%{background-position:-10% 0,0 0}}
 html[data-portfolio-motion=reduce] .nt-candy.green{animation:none}
-@media (prefers-reduced-motion:reduce){html:not([data-portfolio-motion=full]) .nt-candy.green{animation:none}}
+html[data-portfolio-motion=reduce] .nt-candy.green{animation:none}
 /* Game menus in the storybook look (new look, Dec 2026). Each game's own menu (reached from inside the game, since every
 visit now lands in play) becomes the same thing: the painted town behind, a cream candy card that pops in, the game's
 lit house dropping onto its top edge, the name in Lilita One, a green candy Play button and cream candy buttons for the

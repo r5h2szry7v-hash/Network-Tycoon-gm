@@ -1660,7 +1660,7 @@ removeButton.addEventListener("click", () => {
 // Removing a part is instant: the bench updates at once while the part arcs back to its tray slot, so taps never wait on the animation.
 function motionReduced() {
   const pref = document.documentElement.dataset.portfolioMotion;
-  return pref === "reduce" || (pref !== "full" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  return pref === "reduce";
 }
 function removePart(index) {
   const tile = placements[index];
@@ -1876,7 +1876,7 @@ async function playFirstPuzzleDemo() {
 }
 function triggerFailureShake() {
   const motion = document.documentElement.dataset.portfolioMotion;
-  if (motion === "reduce" || (motion !== "full" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)) return;
+  if (motion === "reduce") return;
   app.classList.remove("machine-failure-shake");
   void app.offsetWidth;
   app.classList.add("machine-failure-shake");

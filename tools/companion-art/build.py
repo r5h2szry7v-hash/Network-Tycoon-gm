@@ -234,7 +234,6 @@ STYLE = {
 def anim_css(dog):
     blink, delay, pant = STYLE[dog]
     return (
-        '@media (prefers-reduced-motion:no-preference){'
         '#eye-l,#eye-r{transform-box:fill-box;transform-origin:50% 62%;'
         f'animation:blink {blink}s {delay}s infinite}}'
         '#eye-l .in,#eye-r .in{transform-box:fill-box;transform-origin:50% 62%;'
@@ -243,7 +242,7 @@ def anim_css(dog):
         f'animation:pant {pant}s ease-in-out infinite}}'
         '@keyframes blink{0%,86%,93%,100%{transform:scaleY(1)}89.5%{transform:scaleY(.1)}}'
         '@keyframes shut{0%,86.5%,92.5%,100%{transform:scaleY(1)}88.5%,90.5%{transform:scaleY(0)}}'
-        '@keyframes pant{0%,100%{transform:scale(1,1)}50%{transform:scale(1.03,1.09)}}}'
+        '@keyframes pant{0%,100%{transform:scale(1,1)}50%{transform:scale(1.03,1.09)}}'
     )
 
 

@@ -20,7 +20,8 @@
   }
   const settings = parse("portfolio.settings.v1");
   const motion = local("nt-daily-motion-v1");
-  const preference = motion && motion !== "system" ? motion : settings?.accessibility?.motion ?? "system";
+  // "reduce" or "full": the pack's own Motion choice, else the shared one. Never the device's setting (Dec 2026).
+  const preference = (motion && motion !== "system" ? motion : settings?.accessibility?.motion) === "reduce" ? "reduce" : "full";
   // color-mode.js loads first on every game page and owns the colour setting.
   const colorMode = window.NTColorMode?.mode() ?? "system";
   const dark = window.NTColorMode?.isDark(colorMode) ?? matchMedia("(prefers-color-scheme: dark)").matches;

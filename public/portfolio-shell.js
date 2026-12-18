@@ -38,7 +38,8 @@ function normalizeSettings(input) {
   const value = input && typeof input === "object" ? input : {};
   const appearance = value.appearance && typeof value.appearance === "object" ? value.appearance : {};
   const accessibility = value.accessibility && typeof value.accessibility === "object" ? value.accessibility : {};
-  const motion = ["system", "reduce", "full"].includes(accessibility.motion) ? accessibility.motion : "system";
+  // Motion is "full" or "reduce". The device's reduced-motion setting is not read (Dec 2026), so the old default "system" is full motion.
+  const motion = accessibility.motion === "reduce" ? "reduce" : "full";
   const colorMode = ["system", "light", "dark"].includes(appearance.colorMode) ? appearance.colorMode : "system";
   const scale = Number(accessibility.textScale);
   const themeByGame = value.themeByGame && typeof value.themeByGame === "object" ? value.themeByGame : {};
@@ -80,9 +81,8 @@ function applySettings(settings, gameId, themes) {
   const selectedTheme = themeList.find(theme => theme.id === settings.themeByGame[gameId]) || themeList[0] || null;
   root.dataset.portfolioColorMode = settings.appearance.colorMode;
   root.style.colorScheme = settings.appearance.colorMode === "system" ? "light dark" : settings.appearance.colorMode;
-  const reduce = settings.accessibility.motion === "reduce" ||
-    (settings.accessibility.motion === "system" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-  root.dataset.portfolioMotion = reduce ? "reduce" : "full";
+  // A Daily Pack round brings its own motion.
+  root.dataset.portfolioMotion = (window.NTDaily?.motion || settings.accessibility.motion) === "reduce" ? "reduce" : "full";
   root.style.setProperty("--portfolio-text-scale", String(settings.accessibility.textScale));
   for (const name of activeThemeTokens) root.style.removeProperty(name);
   activeThemeTokens = new Set();
@@ -109,11 +109,10 @@ function installStyles() {
     ".portfolio-shell__setting{display:grid;gap:4px;min-width:0;font-size:.76em;font-weight:800}.portfolio-shell__feedback{align-self:end;justify-self:start;padding:6px 2px;color:inherit;font-size:.78em;font-weight:800;text-decoration:underline;text-underline-offset:3px}.portfolio-shell__setting span{opacity:.74}.portfolio-shell select,.portfolio-shell button{min-height:36px;border:1px solid color-mix(in srgb,CanvasText 18%,transparent);border-radius:10px;padding:6px 9px;background:Canvas;color:CanvasText;font:inherit}.portfolio-shell select{width:100%;min-width:0}.portfolio-shell__status{grid-column:1/-1;padding-top:2px;font-size:.76em;opacity:.72;overflow-wrap:anywhere}.portfolio-shell__game-settings{font-weight:800;white-space:nowrap}",
     ".portfolio-shell select:focus-visible,.portfolio-shell button:focus-visible,.portfolio-shell a:focus-visible{outline:3px solid #5b8def;outline-offset:2px}.portfolio-shell__actions .cloud-account-button{grid-column:1/-1;justify-self:stretch;min-height:36px;padding:8px 12px;border-radius:11px;font:800 12px/1.15 system-ui,sans-serif}",
     "html[data-portfolio-motion=reduce] *,html[data-portfolio-motion=reduce] *::before,html[data-portfolio-motion=reduce] *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}",
-    ".portfolio-shell__tools{display:flex;align-items:center;gap:8px;flex:none}.portfolio-shell__treats{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 11px 0 9px;border-radius:999px;background:linear-gradient(180deg,#fff4d6,#ffe2a6);color:#5a3a06;box-shadow:inset 0 1px 0 #fffb,inset 0 -2px 0 #e9b95c,0 2px 6px #8a5a1033;font-weight:900;font-variant-numeric:tabular-nums}button.portfolio-shell__treats{position:relative;border:0;font:inherit;font-weight:900;cursor:pointer}button.portfolio-shell__treats::after{content:'';position:absolute;inset:-4px -2px}button.portfolio-shell__treats:focus-visible{outline:3px solid #5b8def;outline-offset:2px}.portfolio-shell__treat-icon{display:block;width:22px;height:22px;object-fit:contain;filter:drop-shadow(0 1px 1px #7a4a0844)}.portfolio-shell__treats.hop{animation:ntTreatHop .5s cubic-bezier(.2,1.6,.4,1)}@keyframes ntTreatHop{40%{transform:translateY(-4px) scale(1.08)}}html.dark-mode .portfolio-shell__treats{background:linear-gradient(180deg,#4a3515,#3a2a10);color:#ffe1a0;box-shadow:inset 0 1px 0 #ffffff1f,inset 0 -2px 0 #24190a,0 2px 6px #0006}html[data-portfolio-motion=reduce] .portfolio-shell__treats.hop{animation:none}@media(prefers-reduced-motion:reduce){html:not([data-portfolio-motion=full]) .portfolio-shell__treats.hop{animation:none}}",
+    ".portfolio-shell__tools{display:flex;align-items:center;gap:8px;flex:none}.portfolio-shell__treats{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 11px 0 9px;border-radius:999px;background:linear-gradient(180deg,#fff4d6,#ffe2a6);color:#5a3a06;box-shadow:inset 0 1px 0 #fffb,inset 0 -2px 0 #e9b95c,0 2px 6px #8a5a1033;font-weight:900;font-variant-numeric:tabular-nums}button.portfolio-shell__treats{position:relative;border:0;font:inherit;font-weight:900;cursor:pointer}button.portfolio-shell__treats::after{content:'';position:absolute;inset:-4px -2px}button.portfolio-shell__treats:focus-visible{outline:3px solid #5b8def;outline-offset:2px}.portfolio-shell__treat-icon{display:block;width:22px;height:22px;object-fit:contain;filter:drop-shadow(0 1px 1px #7a4a0844)}.portfolio-shell__treats.hop{animation:ntTreatHop .5s cubic-bezier(.2,1.6,.4,1)}@keyframes ntTreatHop{40%{transform:translateY(-4px) scale(1.08)}}html.dark-mode .portfolio-shell__treats{background:linear-gradient(180deg,#4a3515,#3a2a10);color:#ffe1a0;box-shadow:inset 0 1px 0 #ffffff1f,inset 0 -2px 0 #24190a,0 2px 6px #0006}html[data-portfolio-motion=reduce] .portfolio-shell__treats.hop{animation:none}",
     "@media(max-width:420px){.portfolio-shell{padding:calc(6px + env(safe-area-inset-top,0px)) calc(9px + env(safe-area-inset-right,0px)) 6px calc(9px + env(safe-area-inset-left,0px));gap:7px}.portfolio-shell__brand{gap:7px}.portfolio-shell__title{max-width:calc(100vw - 190px);font-size:.86em}.portfolio-shell__actions{right:7px;padding:10px;gap:7px}}",
     // New look (Dec 2026): the bar matches the home screen. Cream candy bar, candy circle Home and settings buttons, the game name in the chunky title font.
     ".portfolio-shell{background:linear-gradient(180deg,#fffdf6f0,#ffefd2f0);color:#4a2c0c;border-bottom:0;box-shadow:inset 0 -4px 0 #f0c98a,0 6px 16px #2a1a0a2e}.portfolio-shell__home,.portfolio-shell__toggle{border:2.5px solid #fff!important;border-radius:50%!important;background:linear-gradient(180deg,#fffdf6,#ffe7bd)!important;color:#4a2c0c!important;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #e2ad5c,0 3px 8px #2a1a0a40!important}.portfolio-shell__home:hover,.portfolio-shell__toggle:hover{background:linear-gradient(180deg,#fffef9,#ffefcf)!important}.portfolio-shell__home:active,.portfolio-shell__toggle:active{transform:translateY(2px)}.portfolio-shell__home svg,.portfolio-shell__toggle svg{width:22px;height:22px;stroke-width:2.2}.portfolio-shell__title{opacity:1;font:400 1.22em/1.1 'Lilita One',Outfit,system-ui,sans-serif;letter-spacing:.01em;color:#4a2c0c}.portfolio-shell__treats{min-height:40px;border:2.5px solid #fff;box-shadow:inset 0 1px 0 #fffb,inset 0 -3px 0 #e9b95c,0 3px 8px #2a1a0a33}.portfolio-shell__actions{border:3px solid #fff;border-radius:22px;background:linear-gradient(180deg,#fffdf6,#fff0d4);color:#4a2c0c;box-shadow:inset 0 -5px 0 #f0c98a,0 14px 38px #2a1a0a4d}html.dark-mode .portfolio-shell{background:linear-gradient(180deg,#2f2945f0,#241f36f0);color:#fff1da;box-shadow:inset 0 -4px 0 #15111f,0 6px 16px #0008}html.dark-mode .portfolio-shell__home,html.dark-mode .portfolio-shell__toggle{border-color:#ffffff59!important;background:linear-gradient(180deg,#3d3656,#29233a)!important;color:#fff1da!important;box-shadow:inset 0 2px 0 #ffffff26,inset 0 -4px 0 #15111f,0 3px 8px #0009!important}html.dark-mode .portfolio-shell__title{color:#fff1da}html.dark-mode .portfolio-shell__actions{border-color:#ffffff40;background:linear-gradient(180deg,#2f2945,#241f36);color:#fff1da;box-shadow:0 14px 38px #000a}",
-    "@media(prefers-reduced-motion:reduce){html:not([data-portfolio-motion=full]) *,html:not([data-portfolio-motion=full]) *::before,html:not([data-portfolio-motion=full]) *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}"
   ].join("");
   document.head.appendChild(style);
 }
@@ -217,7 +216,7 @@ export async function mountPortfolioShell(options = {}) {
   if (options.inlineSettings !== false) {
     themeSelect = addSelect("Theme", "Game theme", themes.map(theme => [theme.id, theme.label]));
     modeSelect = addSelect("Color", "Color mode", [["system", "Device color mode"], ["light", "Light"], ["dark", "Dark"]]);
-    motionSelect = addSelect("Motion", "Motion preference", [["system", "Device motion"], ["reduce", "Reduce motion"], ["full", "Full motion"]]);
+    motionSelect = addSelect("Motion", "Motion preference", [["full", "Full motion"], ["reduce", "Reduce motion"]]);
     scaleSelect = addSelect("Text", "Text size", [["0.9", "90%"], ["1", "100%"], ["1.1", "110%"], ["1.25", "125%"]]);
     // Sound for pages with the shared feel kit (public/juice.js): on by default, one switch for the whole site.
     if (window.NTJuice) { const soundSelect = addSelect("Sound", "Sound effects", [["on", "Sound on"], ["off", "Sound off"]]); soundSelect.value = window.NTJuice.sound.on() ? "on" : "off"; soundSelect.addEventListener("change", () => window.NTJuice.sound.set(soundSelect.value === "on")); window.addEventListener("nt:sound", e => { soundSelect.value = e.detail?.on ? "on" : "off"; }); }
@@ -330,6 +329,9 @@ export async function mountPortfolioShell(options = {}) {
     if (mode && mode !== current.appearance.colorMode) publish({ ...current, appearance: { ...current.appearance, colorMode: mode } });
   };
   if (colorMode) document.addEventListener("nt:color-mode", colorModeChanged);
+  // A game's own Reduce motion switch (NTMotion, color-mode.js) is saved like the menu's.
+  const motionChanged = event => { const motion = event.detail?.reduce ? "reduce" : "full"; if (motion !== current.accessibility.motion) void save({ accessibility: { motion } }); };
+  if (!daily) document.addEventListener("nt:motion", motionChanged);
 
   const connectCloud = () => {
     if (disposed || cloudConnected) return Promise.resolve();
@@ -365,21 +367,15 @@ export async function mountPortfolioShell(options = {}) {
     void connectCloud();
   }
 
-  const media = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-  const mediaHandler = () => {
-    if (current.accessibility.motion === "system") applySettings(current, gameId, themes);
-  };
-  media?.addEventListener?.("change", mediaHandler);
-
   return {
     getSettings: () => JSON.parse(JSON.stringify(current)),
     updateSettings: save,
     dispose() {
       disposed = true;
       document.removeEventListener("nt:color-mode", colorModeChanged);
+      document.removeEventListener("nt:motion", motionChanged);
       authUnsubscribe();
       window.removeEventListener("online", onlineHandler);
-      media?.removeEventListener?.("change", mediaHandler);
       document.removeEventListener("pointerdown", outsideClose);
       document.removeEventListener("keydown", escapeClose);
       shell.remove();

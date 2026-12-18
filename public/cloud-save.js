@@ -251,7 +251,7 @@ button.nt-sync.nt-sync:focus-visible{outline:3px solid #2aa58f;outline-offset:3p
 button.nt-sync.nt-sync--dark{background:#ffffff12;border-color:#ffffff2e;color:#f2f7fb;box-shadow:none}
 button.nt-sync.nt-sync--dark:hover{border-color:#ffffff55;box-shadow:none}
 .nt-sync--dark .nt-sync__status{color:#b7c6d3}.nt-sync--dark .nt-sync__chev{color:#9fb3c4}
-@media (prefers-reduced-motion:reduce){button.nt-sync.nt-sync{transition:none}button.nt-sync.nt-sync:hover{transform:none}}
+html[data-portfolio-motion=reduce] button.nt-sync.nt-sync{transition:none}html[data-portfolio-motion=reduce] button.nt-sync.nt-sync:hover{transform:none}
 html[data-portfolio-motion=reduce] button.nt-sync.nt-sync{transition:none}html[data-portfolio-motion=reduce] button.nt-sync.nt-sync:hover{transform:none}
 
 .cloud-prompt{position:fixed;inset:auto;margin:0;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:10001;width:min(calc(100% - 24px),420px);background:#fff;border:1px solid #d6e1e4;border-radius:18px;padding:16px 16px 10px;box-shadow:0 18px 50px #061c2b40;color:#183847;font-family:system-ui,sans-serif}
