@@ -19,7 +19,7 @@
   // so the code art stays as the fallback. A newly loaded picture redraws the room and the hand.
   const ART = {}, art = k => { const i = ART[k]; return i && i.complete && i.naturalWidth ? i : null; }; let artDirty = false;
   function loadArt(keys) { for (const k of keys) if (k && !ART[k]) { const i = ART[k] = new Image(); i.decoding = "async"; i.onload = () => { bg = null; artDirty = true; }; i.src = `/tinker2/art/${k}.webp`; } }
-  loadArt(["plank", "ramp", "curve", "bumper", "bumper-hit", "ball", "pipe", "bowl", "bolt", "button-up", "button-down", "lid", "hopper", "pooch-catch", "domino", "seesaw", "spring", "trampoline", "fan"]);
+  loadArt(["plank", "ramp", "curve", "bumper", "bumper-hit", "ball", "pipe", "bowl", "bolt", "button-up", "button-down", "lid", "hopper", "pooch-catch", "domino", "seesaw", "spring", "trampoline", "fan", "pin", "balloon", "bucket", "pulley"]);
   let li = 0, L = null, place = [], phase = "build", mach = null, acc = 0, last = 0, fx = [], shake = 0, flash = {}, trail = [], mark = null, hint = null, hintsUsed = 0, tries = 0, shownAt = 0, won = null, bg = null, view = {s: 1, x: 0, y: 0, w: 0, h: 0, d: 1};
   let drag = null, pick = null, finale = 0;
 
@@ -51,7 +51,9 @@
   // The workshops: each a room with its own wall colours and panel (code-drawn until the painted rooms land).
   const ROOMS = {1: {name: "Mack's Garage", wall: ["#ffe9cf", "#f6cfa6", "#1d2440", "#141a2e"], panel: ["#f3cf9f", "#e9b983", "#2c3456", "#232a48"], rim: ["#c98f55", "#3a4470"], dot: ["#cf9d68", "#1a2040"], kind: "peg", art: "bg-garage"},
     2: {name: "The Toy Shelf", wall: ["#efe4ff", "#d9c8f5", "#221d40", "#17132e"], panel: ["#f7d9b0", "#e8bd86", "#3a2f52", "#2c2442"], rim: ["#b07a48", "#4a3d6a"], dot: ["#c6a0ec", "#6a5a9a"], kind: "shelf", art: "bg-toyshelf"},
-    3: {name: "The Backyard", wall: ["#bfe6ff", "#e8f7ff", "#16294a", "#0f1d36"], panel: ["#f2d3a2", "#ddb27a", "#3b3a4e", "#2c2b3e"], rim: ["#a8743f", "#4a4a66"], dot: ["#ffffff", "#7a86b8"], kind: "fence", art: "bg-backyard"}};
+    3: {name: "The Backyard", wall: ["#bfe6ff", "#e8f7ff", "#16294a", "#0f1d36"], panel: ["#f2d3a2", "#ddb27a", "#3b3a4e", "#2c2b3e"], rim: ["#a8743f", "#4a4a66"], dot: ["#ffffff", "#7a86b8"], kind: "fence", art: "bg-backyard"},
+    4: {name: "The Attic", wall: ["#e6efd8", "#c9dbb4", "#1d2a30", "#141e24"], panel: ["#d9e6c4", "#bcd2a2", "#2a3a40", "#1f2c32"], rim: ["#9a7448", "#4a5a60"], dot: ["#a8bf8a", "#3a4a50"], kind: "shelf", art: "bg-attic"},
+    5: {name: "Mack's Workshop", wall: ["#ffd9c0", "#f0b896", "#2a1d30", "#1d1424"], panel: ["#f6c7a4", "#e4a47c", "#3e2e48", "#30223a"], rim: ["#a8603a", "#5a4068"], dot: ["#d88a5c", "#5a4068"], kind: "peg", art: "bg-workshop"}};
   const room = () => ROOMS[L.room || 1] || ROOMS[1];
   // The room backdrop, drawn once per size: the wall, its panel, a window of light and the floor (night: lamp light).
   function backdrop() {
@@ -91,13 +93,13 @@
     // The fixed machine: shelves and walls as wooden planks.
     for (const s of L.segs || []) plank(g, s[0], s[1], s[2], s[3], 16, WOOD);
     // The start chute: a blue pipe that comes down from the ceiling and bends toward the way the ball rolls.
-    const st = L.start, dir = (st.vx || 0) >= 0 ? 1 : -1; g.save(); g.translate(st.x, st.y); g.scale(dir, 1); const pp = art("pipe");
+    const st = L.start, dir = (st.vx || 0) >= 0 ? 1 : -1; if (!st.balloon) { g.save(); g.translate(st.x, st.y); g.scale(dir, 1); const pp = art("pipe");
     // The painted pipe: its straight top part stretched up to the ceiling, then the bend with the spout around the ball.
     if (pp) { const w = 76.8, h = 230.4, x0 = -70, y0 = -194, top = -st.y - 40; if (top < y0 + 60) g.drawImage(pp, 0, 90, 256, 200, x0, top, w, y0 + 60 - top); g.drawImage(pp, x0, y0, w, h); g.restore(); }
     else {
     gr = g.createLinearGradient(-48, 0, -4, 0); gr.addColorStop(0, "#245a9e"); gr.addColorStop(.45, "#5fa8f0"); gr.addColorStop(1, "#245a9e");
     g.fillStyle = gr; g.beginPath(); g.moveTo(-48, -st.y - 20); g.lineTo(-48, -10); g.quadraticCurveTo(-48, 22, -14, 22); g.lineTo(4, 22); g.lineTo(4, -22); g.lineTo(-4, -22); g.lineTo(-4, -st.y - 20); g.closePath(); g.fill(); g.lineWidth = 3; g.strokeStyle = "#173a66"; g.stroke();
-    g.fillStyle = "#3f8fe0"; rr(g, -2, -27, 12, 54, 5); g.fill(); g.stroke(); g.globalAlpha = .45; g.fillStyle = "#fff"; g.fillRect(-40, -st.y, 6, st.y - 14); g.globalAlpha = 1; g.restore(); }
+    g.fillStyle = "#3f8fe0"; rr(g, -2, -27, 12, 54, 5); g.fill(); g.stroke(); g.globalAlpha = .45; g.fillStyle = "#fff"; g.fillRect(-40, -st.y, 6, st.y - 14); g.globalAlpha = 1; g.restore(); } }
     g.restore(); return c;
   }
   // Pooch's red bowl, with his name on it.
@@ -121,6 +123,8 @@
     else if (im && type === "fan") { c.translate(x, y); c.scale(m, 1); const on = opt.on !== false;
       if (on && opt.air) { c.lineCap = "round"; for (let i = 0; i < 6; i++) { const k = ((opt.t || 0) * .9 + i / 6) % 1, ly = (i % 3 - 1) * 30 + Math.sin(k * 6 + i) * 4; c.globalAlpha = (opt.alpha ?? 1) * .5 * (1 - k); c.strokeStyle = "#ffffff"; c.lineWidth = 4; c.beginPath(); c.moveTo(56 + k * 180, ly); c.lineTo(56 + k * 180 + 40, ly); c.stroke(); } c.globalAlpha = opt.alpha ?? 1; }
       if (!on) c.filter = "grayscale(1) brightness(.8)"; c.drawImage(im, -21.6, -38.4, 76.8, 76.8); c.filter = "none"; }
+    else if (type === "pin") { c.translate(x, y); c.scale(-m, 1); if (im) c.drawImage(im, -36, -20, 72, 40);
+      else { c.fillStyle = "#c9ced8"; c.beginPath(); c.moveTo(-34, 0); c.lineTo(-6, -3); c.lineTo(-6, 3); c.fill(); const g = c.createLinearGradient(0, -14, 0, 14); g.addColorStop(0, "#ffe08a"); g.addColorStop(1, "#b07a10"); c.fillStyle = g; rr(c, -8, -8, 22, 16, 5); c.fill(); rr(c, 12, -16, 10, 32, 5); c.fill(); } }
     else if (type === "ramp") { const sq = 1 + hit * .06; c.translate(x, y); c.scale(sq, 1 / sq); plank(c, -56 * m, -24, 56 * m, 24, 18, TEAL); for (const k of [-.6, .6]) { c.fillStyle = "#e8fff8"; c.beginPath(); c.arc(56 * k * m, 24 * k, 3.4, 0, 7); c.fill(); c.strokeStyle = "#0c4e45"; c.lineWidth = 1.5; c.stroke(); } }
     else if (type === "curve") { c.translate(x, y); c.scale(m, 1); const pts = T.arc(56, -56, 112, 1, 18); c.lineCap = "round"; c.lineJoin = "round";
       const path = () => { c.beginPath(); pts.forEach(([px, py], i) => i ? c.lineTo(px, py) : c.moveTo(px, py)); };
@@ -218,6 +222,13 @@
     const wd = st ? st.world : preview;
     for (const d of wd?.dominoes || []) drawDomino(c, d);
     for (const q of wd?.seesaws || []) if (!(drag && drag.from === q.tag)) drawPart(c, "seesaw", false, q.x, q.y - 10, {k: q.k});
+    // Bucket lifts: the pulley wheel up top, ropes down to the bucket and the platform, which ride with the run.
+    for (const q of wd?.lifts || []) { const a = q.at, top = Math.min(q.bucket[1], q.plat[1] - q.dy) - 90, pl = art("pulley"), bk = art("bucket");
+      c.strokeStyle = "#7a5a32"; c.lineWidth = 3; c.beginPath(); c.moveTo(a.bx, a.by - 40); c.lineTo(a.bx, top); c.lineTo(a.px, top); c.lineTo(a.px, a.py); c.stroke();
+      for (const x of [a.bx, a.px]) { if (pl) c.drawImage(pl, x - 26, top - 26, 52, 52); else { c.fillStyle = "#d8a832"; c.beginPath(); c.arc(x, top, 18, 0, 7); c.fill(); } }
+      if (bk) c.drawImage(bk, a.bx - 40, a.by - 66, 80, 80); else { c.fillStyle = "#9aa6b8"; rr(c, a.bx - 30, a.by - 34, 60, 48, 8); c.fill(); }
+      plank(c, a.px - a.w * a.cs, a.py - a.w * a.sn, a.px + a.w * a.cs, a.py + a.w * a.sn, 14, TEAL); }
+    for (const [x, y, d] of L.pins || []) drawPart(c, "pin", (d || 1) < 0, x, y);
     for (const f of wd?.fans || []) if (f.tag === "f") drawPart(c, "fan", f.dir < 0, f.x, f.y, {on: f.on, air: f.on && phase === "run", t});
     drawProps(c, st, t);
     // Empty slots glow; the one under a dragged part glows brighter.
@@ -232,6 +243,11 @@
     const pc = finale && art("pooch-catch"); if (pc) { const h = 130; c.save(); c.translate(px, py - hop); if (side < 0) c.scale(-1, 1); c.drawImage(pc, -h / 2, -h, h, h); c.restore(); }
     else if (pooch.complete && pooch.naturalWidth) { const h = side ? 120 : 104, w = h * pooch.naturalWidth / pooch.naturalHeight; c.save(); c.translate(px, py - hop); if (side < 0) c.scale(-1, 1); c.drawImage(pooch, -w / 2, -h, w, h); c.restore(); }
     bowl(c, L.goal.x, L.goal.y);
+    // Balloons on their strings (before Go they wait where the level puts them).
+    const bl = art("balloon"), bls = st ? st.world.balloons : (preview?.balloons || []);
+    for (const q of bls) { if (!q.live) continue; const bob = phase === "run" || reduced() ? 0 : Math.sin(t * 2 + q.x) * 3, x = q.x, y = q.y + bob;
+      c.strokeStyle = "#5a4a3a"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y + (bl ? 58 : T.BR)); c.quadraticCurveTo(x + (bl ? 2 : 6), y + T.BR + T.BT / 2 + (bl ? 14 : 0), x, y + T.BR + T.BT - 12); c.stroke();
+      if (bl) c.drawImage(bl, x - 30, y - 30, 60, 90); else { const g = c.createRadialGradient(x - 9, y - 10, 3, x, y, T.BR); g.addColorStop(0, "#ffb0b0"); g.addColorStop(1, "#d8202a"); c.fillStyle = g; c.beginPath(); c.ellipse(x, y, T.BR - 2, T.BR + 2, 0, 0, 7); c.fill(); } }
     if (st) for (const b of st.balls) if (b.live || st.win) drawBall(c, b);
     if (!st && phase !== "run") { drawBall(c, {x: L.start.x, y: L.start.y, vx: 0, vy: 0}); for (const [x, y] of L.balls || []) drawBall(c, {x, y, vx: 0, vy: 0}); }
     if (finale && biscuitImg.complete) { const k = Math.min(1, (t - finale) * 1.6), bx = L.goal.x + (px - L.goal.x) * k, by = L.goal.y - 40 - Math.sin(k * Math.PI) * 120 + (py - 90 - L.goal.y + 40) * k, s = 44 * (1 - k * .3); c.drawImage(biscuitImg, bx - s / 2, by - s / 2, s, s); }
@@ -255,6 +271,9 @@
       else if (e.k === "domino") sfx("flip");
       else if (e.k === "thud") { puff(e.x, e.y - 4, 4, "#fff1dc"); }
       else if (e.k === "tip") { sfx("slam"); if (!reduced()) shake = Math.max(shake, .3); }
+      else if (e.k === "pop") { sfx("pop"); puff(e.x, e.y, 16, "#ff6a6a", 220); if (!reduced()) shake = Math.max(shake, .3); }
+      else if (e.k === "boing") { if (mach.st.t - lastLand > .12) { lastLand = mach.st.t; sfx("flip"); } }
+      else if (e.k === "lift") sfx("whoosh");
       else if (e.k === "blow") { if (mach.st.t - lastLand > .12) { lastLand = mach.st.t; sfx("whoosh"); } puff(e.x, e.y, 4, "#ffffff", 120); }
       else if (e.k === "fan") { sfx("coin", 3); puff(e.x, e.y, 8, "#bff5c8", 140); }
       else if (e.k === "fling") { sfx("whoosh"); puff(e.x, e.y + 10, 10, "#fff1dc", 160); }
@@ -278,7 +297,7 @@
       setTimeout(() => winCard(n, r), reduced() ? 400 : 1300);
     } else {
       phase = "fail"; mark = {x: Math.max(30, Math.min(T.W - 30, st.at.x)), y: Math.min(820, st.at.y)}; sfx("miss"); track("level_fail", {level: li + 1});
-      talk({fell: "The ball fell off here. Something needs to catch it.", stopped: "The ball ran out of push here.", slow: "Close! It never settled in the bowl. Try another way."}[st.reason] || "Not quite. Try another way.");
+      talk({fell: "The ball fell off here. Something needs to catch it.", stopped: "The ball ran out of push here.", slow: "Close! It never settled in the bowl. Try another way.", floated: "The balloon floated away with the ball. Pop it first!", stuck: "The balloon is stuck up there with the ball. Pop it!"}[st.reason] || "Not quite. Try another way.");
     }
     render();
   }
@@ -312,7 +331,7 @@
   // The hand and the slot buttons are built once per level (rebuilding them mid-tap would swallow the click);
   // render() only updates them.
   // Each hand card's little picture of its part (painted again when a painted picture arrives).
-  function paintCards() { handEl.querySelectorAll(".tk-card").forEach(b => { const k = b.dataset.type, cv2 = b.querySelector("canvas"), c = cv2.getContext("2d"), z = {ramp: .55, curve: .42, bumper: 1, spring: .7, seesaw: .48, trampoline: .62, fan: .85}[k]; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv2.width, cv2.height); c.scale(z, z); drawPart(c, k, false, 75 / z, (k === "curve" ? 44 : k === "seesaw" ? 30 : k === "fan" ? 46 : 50) / z); }); }
+  function paintCards() { handEl.querySelectorAll(".tk-card").forEach(b => { const k = b.dataset.type, cv2 = b.querySelector("canvas"), c = cv2.getContext("2d"), z = {ramp: .55, curve: .42, bumper: 1, spring: .7, seesaw: .48, trampoline: .62, fan: .85, pin: .9}[k]; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv2.width, cv2.height); c.scale(z, z); drawPart(c, k, false, 75 / z, (k === "curve" ? 44 : k === "seesaw" ? 30 : k === "fan" ? 46 : 50) / z); }); }
   function buildControls() {
     const types = T.ORDER.filter(k => L.hand[k]);
     handEl.innerHTML = types.map(k => `<button class="tk-card" data-type="${k}" aria-pressed="false"><canvas width="150" height="96" aria-hidden="true"></canvas><b>${T.PARTS[k].name}</b><i></i></button>`).join("");

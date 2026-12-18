@@ -18,9 +18,14 @@
     spring: {name: "Spring", flips: false, says: "Throws a ball that lands on it high into the air."},
     seesaw: {name: "Seesaw", flips: true, says: "Drop a ball on the high end and the other end flings up. Tap it to tip the other way."},
     trampoline: {name: "Trampoline", flips: true, says: "Bounces a ball up and off to one side. Tap it to face the other way."},
-    fan: {name: "Fan", flips: true, says: "Blows a ball along in front of it. Tap it to face the other way."}
+    fan: {name: "Fan", flips: true, says: "Blows a ball along in front of it. Tap it to face the other way."},
+    pin: {name: "Pin", flips: true, says: "Pops a balloon that floats into its point. Tap it to point the other way."}
   };
-  const ORDER = ["ramp", "curve", "bumper", "seesaw", "spring", "trampoline", "fan"];
+  const ORDER = ["ramp", "curve", "bumper", "seesaw", "spring", "trampoline", "fan", "pin"];
+  // Balloons rise toward BUP pixels a second carrying the ball tied under them, sliding along any sloped shelf they
+  // float into (BR = balloon radius, BT = string length).
+  // A bucket lift lowers its bucket and raises its platform by dy over LK ticks, then tips the platform over LD ticks.
+  const BUP = 150, BR = 26, BT = 48, LK = 240, LD = 48;
   // A fan's air: FA is its push (pixels a second, every second) at the fan, fading to 40% at the end of its reach.
   const FA = 2400, FAN = {len: 260, h: 56};
   // Turning without trigonometry: the rational formula gives [sin, cos] of the angle 2 * atan(t) (t = 1 is 90 degrees).
@@ -43,10 +48,15 @@
     else if (type === "seesaw") out.seesaws = [seesaw(x, y + 10, flip ? -1 : 1, tag)];
     else if (type === "trampoline") out.segs.push(seg(x - 44 * m, y - 20, x + 44 * m, y + 20, 0, .0002, tag)), out.segs[0].spring = 700;
     else if (type === "fan") { const f = fan(x, y, m, tag, true); out.fans = [f]; out.segs.push(...f.body); }
+    else if (type === "pin") out.segs.push(seg(x - 30 * m, y, x + 18 * m, y, .2, .0003, tag)), out.pins = [{x: x + 34 * m, y, tag}];
     return out;
   }
   // A fan facing dir (1 right, -1 left): a solid box 44 x 64 around (x, y) and the air in front of it.
   const fan = (x, y, dir, tag, on, id = null, len = FAN.len) => ({x, y, dir, len, h: FAN.h, on, id, tag, body: poly([[x - 22, y - 32], [x + 22, y - 32], [x + 22, y + 32], [x - 22, y + 32], [x - 22, y - 32]], .2, .0003, tag)});
+  // A bucket lift's moving pieces right now: the bucket (two sides and a floor) lowered by its progress, and the
+  // platform raised by the same amount, then tipping toward q.dump once it is up.
+  function liftSegs(q) { const off = q.dy * q.k / LK, bx = q.bucket[0], by = q.bucket[1] + off, [px, py] = [q.plat[0], q.plat[1] - off], w = q.w || 50, [sn, cs] = rot(.22 * q.j / LD * (q.dump || 1));
+    q.segs = [seg(bx - 32, by - 34, bx - 26, by + 14, .1), seg(bx - 26, by + 14, bx + 26, by + 14, 0, .02), seg(bx + 26, by + 14, bx + 32, by - 34, .1), seg(px - w * cs, py - w * sn, px + w * cs, py + w * sn, .1, .0003, "l")]; q.at = {bx, by, px, py, sn, cs, w}; }
   // A seesaw on its pivot: tilt 1 has the right end down, -1 the left end down.
   const seesaw = (x, y, tilt, tag) => ({x, y, half: 84, k: tilt * KS, to: tilt * KS, tag, flung: new Set()});
   // The board's current line: the pivot plus and minus half its length along the tilt.
@@ -67,13 +77,21 @@
     (L.slots || []).forEach(([x, y], i) => { const p = placement[i]; if (p && p.type === "seesaw") seesaws.push(...partShape(p.type, p.flip, x, y, i).seesaws); });
     const dominoes = []; for (const row of L.dominoes || []) for (let i = 0; i < row.n; i++) dominoes.push({x: row.x + row.dir * i * row.gap, y: row.y, dir: row.dir, gap: row.gap, k: 0, falling: false, row: dominoes.length - i, last: i === row.n - 1});
     const gates = (L.gates || []).map(q => ({id: q.id, open: false, s: seg(q.a[0], q.a[1], q.b[0], q.b[1], .2)}));
-    return {segs, circles, gates, seesaws, dominoes, fans};
+    // Pins (their points pop balloons), balloons with the ball tied under them, and bucket lifts.
+    const pins = (L.pins || []).map(([x, y, d]) => ({x: x + 34 * (d || 1), y, tag: "p"})); for (const [x, y, d] of L.pins || []) segs.push(seg(x - 30 * (d || 1), y, x + 18 * (d || 1), y, .2));
+    (L.slots || []).forEach(([x, y], i) => { const p = placement[i]; if (p && p.type === "pin") pins.push(...partShape(p.type, p.flip, x, y, i).pins); });
+    const balloons = (L.balloons || []).map(([x, y], i) => ({x, y, i, vx: 0, vy: 0, live: true, stuck: false, still: 0}));
+    if (L.start.balloon) balloons.unshift({x: L.start.x, y: L.start.y - BR - BT, i: -1, vx: 0, vy: 0, live: true, stuck: false, still: 0, start: true});
+    const lifts = (L.lifts || []).map(q => ({...q, k: 0, j: 0, on: false, segs: []})); for (const q of lifts) liftSegs(q);
+    return {segs, circles, gates, seesaws, dominoes, fans, pins, balloons, lifts};
   }
   // A running machine. step() moves it on by one tick (1/240 s) and returns what happened in it, for sound and sparkle.
   function machine(L, placement = []) {
     const world = build(L, placement), balls = [{x: L.start.x, y: L.start.y, vx: L.start.vx || 0, vy: L.start.vy || 0, live: true, still: 0, id: 0}];
     // Resting balls sleep (never "stop") until something sets them moving.
     for (const [x, y] of L.balls || []) balls.push({x, y, vx: 0, vy: 0, live: true, still: 0, id: balls.length, asleep: true});
+    // A ball tied under each balloon rides it up until the balloon pops.
+    for (const q of world.balloons) { if (q.start) { q.ball = 0; balls[0].tied = q; continue; } q.ball = balls.length; balls.push({x: q.x, y: q.y + BR + BT, vx: 0, vy: 0, live: true, still: 0, id: balls.length, tied: q}); }
     const droppers = (L.droppers || []).map(d => ({...d, out: false})), buttons = (L.buttons || []).map(b => ({...b, down: false}));
     const st = {t: 0, balls, world, droppers, buttons, bolt: !!L.bolt, gotBolt: false, done: false, win: false, reason: "", at: null, touched: new Set(), trail: []};
     const boltR2 = (R + 18) ** 2, g = L.goal;
@@ -106,15 +124,30 @@
         if (!q.flung.size) { const sg = seesawSeg(q); for (const b of balls) { if (!b.live) continue; const side = Math.sign(b.x - q.x); if (side !== -dir) continue; let t = (b.x - sg.ax) * sg.ux + (b.y - sg.ay) * sg.uy; t = Math.max(0, Math.min(sg.len, t)); const px = sg.ax + sg.ux * t, py = sg.ay + sg.uy * t; if ((b.x - px) ** 2 + (b.y - py) ** 2 < (R + 4) ** 2) { const reach = Math.abs(b.x - q.x) / q.half, nx = sg.uy, ny = -sg.ux, up = ny < 0 ? 1 : -1; b.vx += nx * up * 900 * reach; b.vy += ny * up * 900 * reach; b.asleep = false; q.flung.add(b.id); ev.push({k: "fling", x: b.x, y: b.y}); } } }
         if (q.k === q.to) q.wait = 36; }
       for (const q of world.seesaws) if (q.k === q.to && q.flung.size && --q.wait <= 0) q.flung.clear();
+      // Balloons float up until a shelf stops them or a pin's point pops them (dropping their ball); one that floats off the top is gone.
+      for (const q of world.balloons) { if (!q.live) continue; const b = balls[q.ball];
+        for (const p of world.pins) if ((p.x - q.x) ** 2 + (p.y - q.y) ** 2 < (BR + 3) ** 2) { q.live = false; ev.push({k: "pop", x: q.x, y: q.y, tag: p.tag}); if (p.tag !== "p") touch(p.tag, 300, b, ev); b.tied = null; b.vx = q.vx; b.vy = q.vy; break; }
+        if (!q.live) continue; q.vy += (-BUP - q.vy) * 4 * DT; q.vx *= 1 - 1.5 * DT; blow(q, ev, .22); q.x += q.vx * DT; q.y += q.vy * DT;
+        for (const sg of world.segs.concat(world.gates.filter(o => !o.open).map(o => o.s))) { let t = (q.x - sg.ax) * sg.ux + (q.y - sg.ay) * sg.uy; t = t < 0 ? 0 : t > sg.len ? sg.len : t; let ex = q.x - sg.ax - sg.ux * t, ey = q.y - sg.ay - sg.uy * t; const d2 = ex * ex + ey * ey; if (d2 >= BR * BR) continue;
+          const d = Math.sqrt(d2) || 1, nx = ex / d, ny = ey / d; q.x += nx * (BR - d); q.y += ny * (BR - d); const vn = q.vx * nx + q.vy * ny; if (vn < 0) { q.vx -= vn * nx; q.vy -= vn * ny; } }
+        q.still = Math.abs(q.vx) + Math.abs(q.vy) < 6 ? q.still + DT : 0; q.stuck = q.still > .4;
+        if (q.y < -80) { q.live = false; b.live = false; b.lost = "floated"; b.at = {x: q.x, y: 30}; ev.push({k: "lost", ball: b.id}); } }
+      // A ball sitting in a lift's bucket starts it: the bucket sinks, the platform rises, then tips.
+      for (const q of world.lifts) { if (!q.on) { const {bx, by} = q.at; if (balls.some(b => b.live && !b.tied && Math.abs(b.x - bx) < 26 && b.y > by - 30 && b.y < by + 14)) { q.on = true; ev.push({k: "lift", x: bx, y: by}); } continue; }
+        if (q.k < LK) q.k++; else if (q.j < LD) { q.j++; if (q.j === 1) ev.push({k: "tip", x: q.plat[0], y: q.plat[1] - q.dy}); } else continue; liftSegs(q); }
     }
     function step() {
       if (st.done) return [];
       const ev = []; st.t += DT; parts(ev);
       for (const b of balls) {
         if (!b.live) continue;
+        if (b.tied) { const q = b.tied; b.x = q.x; b.y = q.y + BR + BT; b.vx = q.vx; b.vy = q.vy; continue; }
         b.vy += G * DT; blow(b, ev); const sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy); if (sp > MAXV) { b.vx *= MAXV / sp; b.vy *= MAXV / sp; }
         b.x += b.vx * DT; b.y += b.vy * DT;
         for (const s of world.segs) { const v = hitSeg(b, s); if (v > 0 && s.tag !== null) touch(s.tag, v, b, ev); else if (v > 140) ev.push({k: "land", x: b.x, y: b.y, v}); }
+        for (const q of world.lifts) for (const sg of q.segs) { const v = hitSeg(b, sg); if (v > 140) ev.push({k: "land", x: b.x, y: b.y, v}); }
+        // A loose ball bumping a balloon bounces off it softly.
+        for (const q of world.balloons) if (q.live) { const ex = b.x - q.x, ey = b.y - q.y, rr = R + BR, d2 = ex * ex + ey * ey; if (d2 < rr * rr) { const d = Math.sqrt(d2) || 1, nx = ex / d, ny = ey / d; b.x = q.x + nx * rr; b.y = q.y + ny * rr; const vn = b.vx * nx + b.vy * ny; if (vn < 0) { b.vx -= 1.5 * vn * nx; b.vy -= 1.5 * vn * ny; ev.push({k: "boing", x: q.x, y: q.y}); } } }
         for (const q of world.gates) if (!q.open) { const v = hitSeg(b, q.s); if (v > 140) ev.push({k: "land", x: b.x, y: b.y, v}); }
         for (const d of world.dominoes) { const v = hitSeg(b, dominoSeg(d)); if (!v) continue; if (!d.falling) { if (v > 40) { d.falling = true; ev.push({k: "domino", x: d.x, y: d.y - DH / 2, n: 0}); } } else if (d.k < KD) b.vx = d.dir * Math.max(d.dir * b.vx, 160); }
         for (const q of world.seesaws) { if (q.flung.has(b.id)) continue; const [sg, ...lips] = seesawSegs(q); for (const lp of lips) hitSeg(b, lp); const v = hitSeg(b, sg); if (!v) continue; if (q.tag !== "s") touch(q.tag, v, b, ev); const high = q.k > 0 ? -1 : 1; if (q.k === q.to && v > 110 && Math.sign(b.x - q.x) === high && Math.abs(b.x - q.x) > 20) { q.to = -q.to; ev.push({k: "tip", x: q.x, y: q.y}); } }
@@ -129,13 +162,13 @@
         else if (b.still > 1.1) { b.live = false; b.lost = "stopped"; b.at = {x: b.x, y: b.y}; ev.push({k: "lost", ball: b.id}); }
       }
       if (Math.round(st.t / DT) % 12 === 0) for (const b of balls) if (b.live) st.trail.push([Math.round(b.x), Math.round(b.y)]);
-      const moving = world.dominoes.some(d => d.falling && d.k < KD) || world.seesaws.some(q => q.k !== q.to);
-      if ((!moving && !balls.some(b => b.live && !b.asleep)) || st.t > LIMIT) { st.done = true; const last = balls.filter(b => b.lost).pop() || balls[0]; st.reason = st.t > LIMIT ? "slow" : last.lost; st.at = last.at || {x: last.x, y: last.y}; }
+      const moving = world.dominoes.some(d => d.falling && d.k < KD) || world.seesaws.some(q => q.k !== q.to) || world.balloons.some(q => q.live && !q.stuck) || world.lifts.some(q => q.on && (q.k < LK || q.j < LD));
+      if ((!moving && !balls.some(b => b.live && !b.asleep && !(b.tied && b.tied.stuck))) || st.t > LIMIT) { st.done = true; const last = balls.filter(b => b.lost).pop() || balls[0]; st.reason = st.t > LIMIT ? "slow" : last.lost || (balls.some(b => b.live && b.tied) ? "stuck" : "stopped"); st.at = last.at || {x: last.x, y: last.y}; }
       return ev;
     }
-    // Running fans push a ball in their air sideways, harder close up. The first gust a ball meets from a fan sends "blow".
-    function blow(b, ev) { for (const f of world.fans) { if (!f.on) continue; const dx = (b.x - f.x) * f.dir - 22; if (dx < 0 || dx > f.len || Math.abs(b.y - f.y) > f.h) continue;
-      b.vx += f.dir * FA * (1 - .6 * dx / f.len) * DT; b.asleep = false; const key = "fan" + f.x + "," + f.y; if (!b[key]) { b[key] = 1; if (f.tag !== "f") touch(f.tag, 200, b, ev); ev.push({k: "blow", x: b.x, y: b.y, tag: f.tag}); } } }
+    // Running fans push a ball in their air sideways, harder close up (k: a balloon feels a little of it). The first gust a ball meets from a fan sends "blow".
+    function blow(b, ev, k = 1) { for (const f of world.fans) { if (!f.on) continue; const dx = (b.x - f.x) * f.dir - 22; if (dx < 0 || dx > f.len || Math.abs(b.y - f.y) > f.h) continue;
+      b.vx += f.dir * FA * k * (1 - .6 * dx / f.len) * DT; b.asleep = false; const key = "fan" + f.x + "," + f.y; if (!b[key]) { b[key] = 1; if (f.tag !== "f") touch(f.tag, 200, b, ev); ev.push({k: "blow", x: b.x, y: b.y, tag: f.tag}); } } }
     // A part the ball reached for the first time sends a "part" event (the rising note); every hit sends "hit".
     function touch(tag, v, b, ev) { if (!st.touched.has(tag)) { st.touched.add(tag); ev.push({k: "part", tag, n: st.touched.size}); } ev.push({k: "hit", tag, v, x: b.x, y: b.y}); }
     return {st, step};
@@ -153,6 +186,6 @@
   }
   // The solver: runs every placement and keeps the winners, fewest parts first (bolt runs before others).
   function solve(L) { const all = placements(L), wins = []; for (const p of all) { const r = run(L, p); if (r.win) wins.push({p, parts: r.parts, bolt: r.bolt}); } wins.sort((a, b) => a.parts - b.parts || b.bolt - a.bolt); return {total: all.length, wins, par: wins.length ? wins[0].parts : null}; }
-  const api = {W, H, R, SLOT, DT, PARTS, ORDER, KD, KS, TS, DH, FA, FAN, rot, arc, partShape, seesawSeg, seesawSegs, dominoSeg, build, machine, run, stars, placements, solve, TRIES};
+  const api = {W, H, R, SLOT, DT, PARTS, ORDER, KD, KS, TS, DH, FA, FAN, BUP, BR, BT, LK, LD, rot, arc, partShape, seesawSeg, seesawSegs, dominoSeg, build, machine, run, stars, placements, solve, TRIES};
   if (typeof module === "object" && module.exports) module.exports = api; else root.TinkerRules = api;
 })(typeof window !== "undefined" ? window : globalThis);

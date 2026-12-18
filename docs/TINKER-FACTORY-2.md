@@ -24,6 +24,9 @@ other game in the portfolio has (Flow turns pipes, Tycoon 2 places lines).
   balls (they rest until something hits them). A level's `room` picks its backdrop and its place in the Levels list.
 - **Workshop 3, The Backyard:** 8 levels with the spring, the trampoline (an angled spring that bounces the ball off to
   one side) and the fan (pushes balls along in front of it; a level's own fan can stay off until a button `powers` it).
+- **Workshop 4, The Attic:** 8 levels with balloons (a ball tied under a balloon floats up, sliding along sloped
+  shelves; a fan nudges it), the pin (its point pops a balloon and drops the ball) and bucket lifts (a ball in the
+  bucket lowers it, raising a platform that then tips). `start.balloon` ties the starting ball to a balloon.
 - **Art:** Gary's painted batch 10 lives in `public/tinker2/art/` (parts, rooms with night versions, Pooch's catch).
   `game.js` draws each picture once it has loaded and keeps the code-drawn piece as the fallback. On screens wider than
   the machine, a blurred copy of the room fills the sides.
@@ -50,5 +53,5 @@ from the `/tinker2/` path, so they report as game `tinker2`. No GTM change.
 
 1. Gary plays it and says whether the feel is right (go or no-go).
 2. Art batch 10 is wired in (`design/art/toon-repaint-batch10-tinker.md`).
-3. Workshops 4 and 5 (balloons, pulleys, pins, gears, conveyors, switches), juice pass, level editor. Workshops 2 and 3 are done.
+3. Workshop 5 (gears, conveyors, switches), juice pass, level editor. Workshops 2 to 4 are done.
 4. Portfolio hookup (journey stops, Daily Pack, thank-you gift for old players), then swap `/tinker/` over.

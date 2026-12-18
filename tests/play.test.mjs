@@ -2264,6 +2264,20 @@ test("Tinker Factory (new): the Toy Shelf seesaw flings the sleepy ball to Pooch
   } finally { await context.close(); }
 });
 
+// Tinker Factory (new), workshop 4: a balloon floats off with its ball until a pin pops it over the bowl.
+test("Tinker Factory (new): the Attic balloon floats away without a pin and drops its ball to Pooch with one", async () => {
+  const {context, page, errors} = await open("/tinker2/?all", {"nt-coach-tinker2": "1"});
+  try {
+    await page.waitForFunction(() => window.Tinker2?.state().phase === "build", null, {timeout: 8000});
+    const li = await page.evaluate(() => { const i = Tinker2.levels.findIndex(L => L.id === "4-1"); Tinker2.load(i); Tinker2.go(); return i; });
+    await page.waitForFunction(() => Tinker2.state().phase === "fail", null, {timeout: 20000});
+    assert.match(await page.textContent("#say"), /floated away/);
+    await page.evaluate(i => { Tinker2.load(i); Tinker2.put(0, "pin", false); Tinker2.go(); }, li);
+    await page.waitForFunction(() => Tinker2.state().phase === "win", null, {timeout: 20000});
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Scroll hint (public/scroll-hint.js): on a phone the Daily Pack hides two games and the leaderboard below its pinned Play
 // button. A quiet "More" pill waits just above that button, lets taps through, and goes once the player scrolls.
 test("Scroll hint: Daily Pack shows a More pill above the Play button and drops it after a scroll", async () => {
