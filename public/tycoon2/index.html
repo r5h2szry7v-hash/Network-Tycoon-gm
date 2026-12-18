@@ -148,7 +148,7 @@ html.dark-mode .t2-panel h2{color:#4fe0c9}
 .t2-panel p{margin:6px 0;text-align:center;color:var(--muted);font-weight:600}
 .t2-cheer{display:flex;justify-content:center;gap:0;margin:-62px 0 -6px;height:96px}.t2-cheer img{height:96px;filter:drop-shadow(0 4px 6px #0004);animation:t2-hop .7s cubic-bezier(.2,1.6,.4,1) .3s both}.t2-cheer img+img{animation-delay:.45s}
 html.pref-reduced-motion .t2-cheer img{animation:none}
-.t2-panel{overflow:visible}
+.t2-panel.cheer{overflow:visible} /* only the results sheet lets the pups peek over its top; other sheets scroll */
 .t2-bigstars{display:flex;justify-content:center;gap:6px;margin:10px 0 4px}
 .t2-bigstars span{width:64px;height:64px;filter:grayscale(1) opacity(.35)}
 .t2-bigstars span.got{filter:none;animation:t2-starpop .6s cubic-bezier(.2,1.8,.4,1) both}
@@ -172,6 +172,13 @@ html.pref-reduced-motion .t2-cheer img{animation:none}
 .t2-help{margin:8px 0;padding:0;list-style:none;display:grid;gap:8px}
 .t2-help li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:14px;background:var(--page);font-weight:600;font-size:.92em}
 .t2-help li b{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--teal);color:#fff}
+/* Cards can be dragged onto the town: no page scroll while a finger is on them; the picture turns with its piece. */
+.t2-card{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.t2-card canvas{transition:transform .26s cubic-bezier(.2,1.5,.4,1)}
+html.pref-reduced-motion .t2-card canvas,html[data-portfolio-motion=reduce] .t2-card canvas{transition:none}
+.t2-chip{position:fixed;left:0;top:0;z-index:70;pointer-events:none;opacity:0;transition:opacity .12s;will-change:transform}
+.t2-chip.on{opacity:1}.t2-chip canvas{display:block;filter:drop-shadow(0 8px 10px #0004)}
+.t2-sync{margin:4px 0 2px}.t2-sync:empty{display:none}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 html.pref-reduced-motion .t2-pup,html.pref-reduced-motion .t2-drive{animation:none}
 html.pref-reduced-motion .t2-banner.show{animation:t2-fade 2.1s both}
@@ -282,6 +289,9 @@ html.pref-reduced-motion .t2-btn:active,html.pref-reduced-motion .t2-icon:active
   <button class="t2-btn go" id="btn-place">Place</button>
  </div>
 </section>
+<!-- The shared "Save across devices" control (public/cloud-save.js) renders into this slot. It waits, hidden, here and
+     shows in the Towns sheet, so it never floats over the Place button (with no slot it would pin itself bottom right). -->
+<div id="t2-sync-park" hidden><div class="nt-sync-slot t2-sync" id="t2-sync" data-cloud-slot></div></div>
 <div class="t2-sheet" id="sheet" hidden><div class="t2-panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title"></div></div>
 <script src="/tycoon2/game.js"></script>
 <script type="module">/* Shared settings and cloud save through the portfolio shell, without its top bar (this game keeps its own header). */import("/portfolio-shell.js").then(({mountPortfolioShell})=>mountPortfolioShell({gameId:"networkTycoon2",title:"Network Tycoon 2",bar:false,storageKeys:["networkTycoon2"]})).catch(()=>{})</script>
