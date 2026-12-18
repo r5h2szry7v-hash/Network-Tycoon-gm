@@ -4,7 +4,8 @@
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? "")) return;
   const utc = new Date(date + "T12:00:00Z");
   if (!Number.isFinite(+utc) || utc.toISOString().slice(0, 10) !== date) return;
-  const game = location.pathname.split("/")[1];
+  // The rebuilt Tinker Factory (/tinker2/, Dec 2026) plays the Daily "tinker" puzzle, so its results keep the same id.
+  const game = {tinker2: "tinker"}[location.pathname.split("/")[1]] || location.pathname.split("/")[1];
   // The Daily game ids; progress.mjs GAMES is the full list, and puzzles.test.mjs keeps the two in step.
   if (!["match", "tinker", "paws", "flow", "rescue", "tangle"].includes(game)) return;
 

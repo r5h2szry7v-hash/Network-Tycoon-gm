@@ -204,6 +204,13 @@
   }
   // The solver: runs every placement and keeps the winners, fewest parts first (bolt runs before others).
   function solve(L) { const all = placements(L), wins = []; for (const p of all) { const r = run(L, p); if (r.win) wins.push({p, parts: r.parts, bolt: r.bolt}); } wins.sort((a, b) => a.parts - b.parts || b.bolt - a.bolt); return {total: all.length, wins, par: wins.length ? wins[0].parts : null}; }
-  const api = {W, H, R, SLOT, DT, PARTS, ORDER, KD, KS, TS, DH, FA, FAN, BUP, BR, BT, LK, LD, GR, BELT, rot, arc, partShape, seesawSeg, seesawSegs, dominoSeg, build, machine, run, stars, placements, solve, TRIES};
+  // The Daily Pack machine (Dec 2026): Monday (tier 0) to Sunday (tier 6) climbs through the workshops, rnd (0..1, from
+  // the date) picks one of that day's levels, and one spare part the level doesn't need joins the hand as a red herring.
+  // A spare part only adds choices, so the stored answer still wins.
+  const DAILY_POOLS = [["1-3", "1-4", "1-5", "1-6", "1-7", "1-8"], ["2-1", "2-2", "2-3", "2-4", "2-5", "2-6"], ["3-1", "3-2", "3-3", "3-4", "3-5", "3-6"], ["4-1", "4-2", "4-3", "4-4", "4-5"], ["5-1", "5-2", "5-3", "5-4", "5-5"], ["2-7", "2-8", "3-7", "4-6", "4-7"], ["3-8", "4-8", "5-6", "5-7", "5-8"]];
+  function daily(levels, tier, rnd, rnd2) { const ids = DAILY_POOLS[Math.max(0, Math.min(6, tier | 0))], pool = levels.filter(L => ids.includes(L.id)), L0 = pool[Math.floor(rnd * pool.length) % pool.length];
+    const spare = ORDER.filter(k => !L0.hand[k]), extra = spare[Math.floor(rnd2 * spare.length) % spare.length], hand = {...L0.hand}; if (extra) hand[extra] = 1;
+    return {...L0, hand, from: L0.id, id: "daily", spare: extra}; }
+  const api = {W, H, R, SLOT, DT, PARTS, ORDER, KD, KS, TS, DH, FA, FAN, BUP, BR, BT, LK, LD, GR, BELT, rot, arc, partShape, seesawSeg, seesawSegs, dominoSeg, build, machine, run, stars, placements, solve, TRIES, DAILY_POOLS, daily};
   if (typeof module === "object" && module.exports) module.exports = api; else root.TinkerRules = api;
 })(typeof window !== "undefined" ? window : globalThis);

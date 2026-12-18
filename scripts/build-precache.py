@@ -30,7 +30,6 @@ GAME_PAGES = {
     "rescue": "rescue/index.html",
     "starlight": "starlight/index.html",
     "tangle": "tangle/index.html",
-    "tinker": "tinker/index.html",
     "tinker2": "tinker2/index.html",
     "tycoon2": "tycoon2/index.html",
 }
@@ -124,10 +123,14 @@ for game, files in per_game.items():
 # pieces), which would quietly break that picture or script offline. Write the path out in full where
 # the page loads it, or add it here with the reason it stays online-only.
 ON_DEMAND = {
+    "/tinker2/editor.html": "Tinker Factory level workbench, a tool for making levels; not linked and online only",
     "/tinker2/art/": "Tinker Factory painted pieces (art batch 10); game.js builds the paths from its ART list and draws code art until each one loads",
     "/images/tycoon2/": "Network Tycoon 2 painted pieces (art batches 8 and 9); game.js builds the paths from NT2_PAINTED and each town's backdrop, the browser caches them on first play",
     # The original Network Tycoon (Dec 2026): kept in the repo and the build for later development, but not on the site.
     # firebase.json leaves these files out of the upload ("ignore") and sends /tycoon/ to Network Tycoon 2.
+    # The original Tinker Factory (Dec 2026): replaced by /tinker2/ and kept in the repo for later, but not on the site.
+    # firebase.json leaves its files out of the upload ("ignore") and sends /tinker/ to the new game.
+    "/tinker/": "original Tinker Factory page and code; not uploaded",
     "/tycoon/": "original Network Tycoon page and code; not uploaded",
     "/images/tycoon/": "original Network Tycoon menu icons; not uploaded",
     "/images/key-art/tycoon.webp": "original Network Tycoon key art; not uploaded",

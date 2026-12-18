@@ -206,7 +206,8 @@ test("every copy of the Daily game list matches GAMES", () => {
   const read = path => readFileSync(new URL("../../" + path, import.meta.url), "utf8");
   const listIn = (text, pattern) => JSON.stringify(JSON.parse(pattern.exec(text)[1]));
   assert.equal(listIn(read("public/daily/native.js"), /if \(!(\[[^\]]+\])\.includes\(game\)\)/), ids);
-  assert.equal(listIn(read("public/service-worker.js"), /first === "daily"\) return (\[[^\]]+\])/), ids);
+  // The service worker caches each game's page group, named by its route (route, when a game has one).
+  assert.equal(listIn(read("public/service-worker.js"), /first === "daily"\) return (\[[^\]]+\])/), JSON.stringify(GAMES.map(game => game.route || game.id)));
   const words = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
   // The dashboard's first paint; app.mjs then counts the games offered on the day.
   assert.match(read("public/daily/index.html"), new RegExp(`>${words[GAMES.length]} fresh puzzles every day\\.<`));

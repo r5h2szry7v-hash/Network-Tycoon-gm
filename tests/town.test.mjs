@@ -36,6 +36,9 @@ test("retired pages redirect to Network Tycoon 2, and the original Network Tycoo
   const hosting = JSON.parse(readFileSync(new URL("../firebase.json", import.meta.url))).hosting;
   for (const source of ["/rebuild", "/rebuild/**", "/tycoon", "/tycoon/**"]) assert.ok(hosting.redirects.some(r => r.source === source && r.destination === "/tycoon2/"), source);
   for (const path of ["tycoon/**", "images/tycoon/**", "images/key-art/tycoon.webp", "og/tycoon.jpg"]) assert.ok(hosting.ignore.includes(path), path);
+  // The original Tinker Factory went the same way (Dec 2026): the rebuilt game at /tinker2/ replaces it, Daily Pack included.
+  for (const source of ["/tinker", "/tinker/**"]) assert.ok(hosting.redirects.some(r => r.source === source && r.destination === "/tinker2/"), source);
+  assert.ok(hosting.ignore.includes("tinker/**"));
 });
 
 // Network Tycoon 2 is the town's tower, where every network line meets; its cleared levels light it like any game.

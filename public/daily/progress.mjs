@@ -10,7 +10,7 @@ export const CLOUD_ID = "dailyPuzzlePack";
 // `since` (its first pack date) so that earlier days, which never offered it, still count as complete.
 export const GAMES = [
   {id: "match", name: "Match Garden", detail: "Find matching cards"},
-  {id: "tinker", name: "Tinker Factory", detail: "Build a marble machine"},
+  {id: "tinker", name: "Tinker Factory", detail: "Build a chain-reaction machine", route: "tinker2"},
   {id: "paws", name: "Pawprint Pursuit", detail: "Collect treats and escape"},
   {id: "flow", name: "Great Flow Expedition", detail: "Connect the water route"},
   {id: "rescue", name: "Critter Rescue", detail: "Read clues and clear a trail"},

@@ -47,10 +47,10 @@ test("on a return visit the service worker answers hashed code without the netwo
   const context = await browser.newContext();
   await context.route(/^https:\/\//, r => r.abort());
   const page = await context.newPage();
-  await page.goto(base + "/tinker/", {waitUntil: "load"});
+  await page.goto(base + "/tinker2/", {waitUntil: "load"});
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload({waitUntil: "load"});
-  await page.waitForFunction(async () => !!await caches.match("/tinker/"));
+  await page.waitForFunction(async () => !!await caches.match("/tinker2/"));
   const fromNetwork = [];
   context.on("request", request => {
     if (request.serviceWorker() && HASHED.test(new URL(request.url()).pathname)) fromNetwork.push(request.url());

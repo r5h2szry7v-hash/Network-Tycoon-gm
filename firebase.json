@@ -5,13 +5,16 @@
       { "source": "/rebuild", "destination": "/tycoon2/", "type": 301 },
       { "source": "/rebuild/**", "destination": "/tycoon2/", "type": 301 },
       { "source": "/tycoon", "destination": "/tycoon2/", "type": 302 },
-      { "source": "/tycoon/**", "destination": "/tycoon2/", "type": 302 }
+      { "source": "/tycoon/**", "destination": "/tycoon2/", "type": 302 },
+      { "source": "/tinker", "destination": "/tinker2/", "type": 302 },
+      { "source": "/tinker/**", "destination": "/tinker2/", "type": 302 }
     ],
     "ignore": [
       "firebase.json",
       "**/.*",
       "**/node_modules/**",
       "tycoon/**",
+      "tinker/**",
       "images/tycoon/**",
       "images/key-art/tycoon.webp",
       "og/tycoon.jpg",
