@@ -173,5 +173,9 @@
   // after the game's win card appears. Loaded from here, not treats.js, so the modules don't import each other in a loop.
   window.addEventListener("nt:treats", e => { const d = e.detail || {}; if (d.daily || !d.game || window.NTDaily || window.NTPortal || location.pathname.startsWith("/daily")) return; setTimeout(() => import("/stop-cleared.js").then(m => m.check(d.game)).catch(() => {}), 1500); });
 
+  // The scroll hint (public/scroll-hint.js): a small "More" pill where a page or panel hides more below the fold. Fetched after load.
+  const hintLoad = () => setTimeout(() => import("/scroll-hint.js").catch(() => {}), 600);
+  if (document.readyState === "complete") hintLoad(); else addEventListener("load", hintLoad, {once: true});
+
   window.NTJuice = {burst, fly, press, hop, shake, popIn, countUp, praise, play, sparkle, ring, glint, glow, spotlight, soothe, sound: {on: soundOn, set: setSound}, mixer, reduced, auto: true, autoSound: true};
 })();
