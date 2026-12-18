@@ -1,13 +1,13 @@
 """Paint the Android app's icon and splash sources in resources/ from the Network biscuit (the cookie network mark) and
 its app-icon tile (tools/brand/blue-tile.py): the orange biscuit on a yellow glow fading to deep blue.
-Then @capacitor/assets turns them into every Android size (see the README, "Build the Android app").
+Then @capacitor/assets turns them into every Android size (see the README, "Build the Android app"); the app is
+portrait only and the splash is the same in dark mode, so delete the landscape splash folders it also makes.
 Run from the repo root: python3 tools/app/make-resources.py   (needs numpy and Pillow)
 
   resources/icon-only.png         1024  the whole tile (older Android, and Play's listing)
   resources/icon-foreground.png   1024  the biscuit alone, sized like the tile's (@capacitor/assets insets it to the icon's visible area)
   resources/icon-background.png   1024  the glow and blue, no biscuit
   resources/splash.png            2732  the glow and blue with a smaller biscuit (launch screen)
-  resources/splash-dark.png       2732  the same (the brand looks the same in dark mode)
 """
 import os
 import numpy as np
@@ -45,5 +45,5 @@ if __name__ == '__main__':
     biscuit(1024, .84).save('resources/icon-foreground.png', optimize=True)
     tile(1024).convert('RGB').save('resources/icon-background.png', optimize=True)
     splash = Image.alpha_composite(tile(2732, .55), biscuit(2732, .34)).convert('RGB')
-    splash.save('resources/splash.png', optimize=True); splash.save('resources/splash-dark.png', optimize=True)
-    print('resources/: icon-only, icon-foreground, icon-background, splash, splash-dark')
+    splash.save('resources/splash.png', optimize=True)
+    print('resources/: icon-only, icon-foreground, icon-background, splash')

@@ -66,7 +66,7 @@ export default [
   },
   // The Android app's page scripts (app/web/, copied into www/ by tools/app/build-app.mjs, which fills in __GAMES__).
   {
-    files: ["app/web/app-mode.js", "app/web/storage-bridge.js"],
+    files: ["app/web/app-mode.js", "app/web/storage-bridge.js", "app/web/app-feel.js"],
     languageOptions: {sourceType: "script", globals: {...globals.browser, __GAMES__: "readonly"}},
   },
   {
