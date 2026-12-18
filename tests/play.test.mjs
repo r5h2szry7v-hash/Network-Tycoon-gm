@@ -2072,6 +2072,9 @@ test("Great Flow: winning water bounces each pipe and the goal gushes", async ()
     await page.evaluate(() => document.getElementById("test-button").click());
     await page.waitForFunction(() => document.querySelector("#pipe-grid .tile.goal.goal-gush"), null, {timeout: 6000});
     assert.ok(await page.evaluate(() => document.querySelectorAll("#pipe-grid .tile.pipe.water-pop").length >= 5), "the pipes on the path bounced");
+    // The flower pot stays in front of the water ribbon, so the last stream never paints over it (Gary, Dec 18).
+    const layers = await page.evaluate(() => ({goal: +getComputedStyle(document.querySelector("#pipe-grid .tile.goal")).zIndex, ribbon: +getComputedStyle(document.getElementById("flow-ribbon")).zIndex, gridStacks: getComputedStyle(document.getElementById("pipe-grid")).zIndex !== "auto"}));
+    assert.ok(layers.goal > layers.ribbon && !layers.gridStacks, JSON.stringify(layers));
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
