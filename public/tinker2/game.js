@@ -413,7 +413,7 @@
     addEventListener("pointermove", moveDrag); addEventListener("pointerup", endDrag); addEventListener("pointercancel", endDrag);
   }
   function moveDrag(e) {
-    if (!drag || e.pointerId !== drag.id) return; drag.px = e.clientX; drag.py = e.clientY; if (!drag.moved && Math.hypot(drag.px - drag.x0, drag.py - drag.y0) > 10) { drag.moved = true; toBuild(); document.body.classList.add("tk-dragging"); }
+    if (!drag || e.pointerId !== drag.id) return; drag.px = e.clientX; drag.py = e.clientY; if (!drag.moved && Math.hypot(drag.px - drag.x0, drag.py - drag.y0) > 10) { drag.moved = true; toBuild(); document.body.classList.add("tk-dragging"); if (drag.from == null && pick !== drag.type) window.NTPopOut?.pop(handEl.querySelector(`.tk-card[data-type="${drag.type}"]`)); }
     if (!drag.moved) return; const [wx, wy] = toWorld(drag.px, drag.py - (drag.touch ? 60 : 0)); let best = null, bd = 85;
     L.slots.forEach(([x, y], i) => { const d = Math.hypot(x - wx, y - wy); if (d < bd && (!place[i] || i === drag.from)) { bd = d; best = i; } });
     if (best !== drag.slot && best != null) sfx("tap"); drag.slot = best;
@@ -422,7 +422,7 @@
     if (!drag || e.pointerId !== drag.id) return; removeEventListener("pointermove", moveDrag); removeEventListener("pointerup", endDrag); removeEventListener("pointercancel", endDrag);
     const d = drag; document.body.classList.remove("tk-dragging");
     // The click that follows a drag must not also count as a tap, so the drag clears on the next tick.
-    if (d.moved) { if (d.from != null) place[d.from] = null; if (d.slot != null) { putPart(d.slot, d.type, d.flip); onPlaced?.(); } else { sfx("tap"); talk(`${T.PARTS[d.type].name} back in the box.`); } setTimeout(() => { drag = null; render(); }, 0); }
+    if (d.moved) { if (d.from != null) place[d.from] = null; if (d.slot != null) { putPart(d.slot, d.type, d.flip); onPlaced?.(); } else { sfx("tap"); talk(`${T.PARTS[d.type].name} back in the box.`); } setTimeout(() => { drag = null; render(); handEl.querySelectorAll(".tk-card:not([aria-pressed=true])").forEach(b => window.NTPopOut?.settle(b)); }, 0); }
     else drag = null;
   }
   let onPlaced = null;
@@ -448,6 +448,8 @@
       {at: () => goBtn, text: "Now press Go and watch your machine work!", until: "tap"}
     ]);
   }
+  // The tray pop-out (public/pop-out.js): a picked part springs out of its card.
+  const popWatch = () => window.NTPopOut?.watch(handEl, ".tk-card", "canvas"); if (window.NTPopOut) popWatch(); else addEventListener("load", popWatch, {once: true});
   goBtn.onclick = go; $("btn-clear").onclick = () => { toBuild(); place = place.map(() => null); sfx("tap"); talk("All parts back in the box."); render(); }; $("btn-hint").onclick = giveHint; $("btn-levels").onclick = levels; if (daily || trying) $("btn-levels").style.display = "none"; if (daily || trying) { const tag = document.querySelector(".tk-sub i"); if (tag) tag.textContent = daily ? "Daily" : "Test"; }
   $("sheet").addEventListener("click", e => { if (e.target.id === "sheet" && phase !== "win") closeSheet(); }); addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheet").hidden && phase !== "win") closeSheet(); });
   const soundBtn = $("btn-sound"), syncSound = () => soundBtn.setAttribute("aria-pressed", String(J()?.sound?.on?.() !== false)); soundBtn.onclick = () => { J()?.sound?.set?.(!(J()?.sound?.on?.())); syncSound(); }; addEventListener("nt:sound", syncSound); syncSound();

@@ -692,7 +692,7 @@
     s.hand.forEach((kind, n) => { const b = document.createElement("button"); b.className = "t2-card" + (dealt === n || dealt === 9 ? " deal" : "");
       if (!kind) { b.disabled = true; b.classList.add("empty"); b.innerHTML = "<span><b>Empty</b><small>No cards left</small></span>"; box.append(b); return; }
       const fits = R.spots(s, kind).length > 0; b.style.animationDelay = (dealt === 9 ? n * 90 : 0) + "ms"; b.setAttribute("aria-pressed", ghost?.slot === n ? "true" : "false"); b.disabled = !fits || phase !== "pick";
-      b.innerHTML = `<canvas aria-hidden="true" data-k="${kind}"></canvas><span><b>${R.PIECES[kind].name}</b><small>${fits ? DESC[kind] : "No room"}</small></span>`;
+      b.innerHTML = `<span class="t2-art"><canvas aria-hidden="true" data-k="${kind}"></canvas></span><span><b>${R.PIECES[kind].name}</b><small>${fits ? DESC[kind] : "No room"}</small></span>`;
       b.onpointerdown = e => cardDown(e, n, b); b.onpointermove = cardMove; b.onpointerup = cardUp; b.onpointercancel = e => { if (cd && e.pointerId === cd.id) { cd = null; chip(null); gv.drag = false; } };
       b.onclick = e => { if (e.detail === 0) tapCard(n); }; box.append(b); requestAnimationFrame(() => cardArt(b.querySelector("canvas"), kind)); });
     // Next: the card that fills the slot you play, and how many are left. Tap it for the whole deck.
@@ -950,6 +950,8 @@
   function cardUp(e) { if (!cd || e.pointerId !== cd.id) return; const c = cd; cd = null; chip(null); if (!c.moved) { tapCard(c.n); return; }
     gv.drag = false; gv.tfx = gv.tfz = 0; if (ghost && ghost.at >= 0) { fitTurn(); gv.hop = 1; sfx.thunk(1); cam.kick = .5; } else if (ghost) say("Drop it on the town, or tap the town where it should go.", "pooch"); }
   canvas.tabIndex = 0;
+  // The tray pop-out (public/pop-out.js): a picked card's piece springs out of it.
+  window.NTPopOut?.watch($("cards"), ".t2-card", ".t2-art");
   document.addEventListener("keydown", e => { if (!$("sheet").hidden) { if (e.key === "Escape" && phase !== "results") close(); return; } if (phase !== "pick") return;
     if (["1", "2", "3"].includes(e.key)) pick(+e.key - 1); else if ((e.key === "z" || e.key === "u") && !ghost) undoNow();
     else if (ghost && e.key.startsWith("Arrow")) { e.preventDefault(); if (ghost.at < 0) { moveGhost(s.depot - COLS, true); return; } const c = R.col(ghost.at) + (e.key === "ArrowRight") - (e.key === "ArrowLeft"), r = R.row(ghost.at) + (e.key === "ArrowDown") - (e.key === "ArrowUp"); if (c >= 0 && r >= 0 && c < COLS && r < ROWS) { moveGhost(R.idx(c, r), true); } }
