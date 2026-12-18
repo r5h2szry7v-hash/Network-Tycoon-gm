@@ -5,8 +5,8 @@
 // slots wait for the parts in the player's hand. Press Go and balls roll for real: a small home-made physics step
 // (gravity, bounce, rolling friction) at a fixed 240 steps a second. No trigonometry runs inside the step and arcs are
 // built from a rational formula, so the same placement gives the same result on every device.
-// Win: a ball drops into the bowl. Stars: one for the win, one for the golden bolt, one for par (the fewest parts, found
-// by the solver here, which tries every way to place the hand). Loaded as window.TinkerRules, or with require().
+// Win: a ball drops into the bowl. Stars: one for the win, one for the golden bolt, one for solving it in 3 tries (presses
+// of Go) or fewer. The solver here tries every way to place the hand, for the stored answer and par (fewest parts). Loaded as window.TinkerRules, or with require().
 (function (root) {
   "use strict";
   const W = 600, H = 900, R = 14, G = 980, DT = 1 / 240, MAXV = 1700, LIMIT = 16, SLOT = 120;
@@ -91,8 +91,9 @@
   }
   // Runs a machine to the end without drawing it.
   function run(L, placement) { const m = machine(L, placement); while (!m.st.done) m.step(); const s = m.st; return {win: s.win, bolt: s.gotBolt, t: s.t, reason: s.reason, at: s.at, parts: placement.filter(Boolean).length}; }
-  // Stars for a finished run: 1 for the win, +1 for the bolt (or none on the level), +1 for using par parts or fewer.
-  const stars = (L, r) => r.win ? 1 + (r.bolt || !L.bolt ? 1 : 0) + (r.parts <= L.par ? 1 : 0) : 0;
+  // Stars for a finished level: 1 for the win, +1 for the bolt (or no bolt on the level), +1 for winning within TRIES
+  // presses of Go (r.tries, counting the winning one).
+  const TRIES = 3, stars = (L, r) => r.win ? 1 + (r.bolt || !L.bolt ? 1 : 0) + ((r.tries || 1) <= TRIES ? 1 : 0) : 0;
   // Every way to place the hand: each slot stays empty or takes one part left in the hand, facing either way.
   function placements(L) {
     const out = [], hand = {...L.hand}, n = L.slots.length, cur = Array(n).fill(null);
@@ -101,6 +102,6 @@
   }
   // The solver: runs every placement and keeps the winners, fewest parts first (bolt runs before others).
   function solve(L) { const all = placements(L), wins = []; for (const p of all) { const r = run(L, p); if (r.win) wins.push({p, parts: r.parts, bolt: r.bolt}); } wins.sort((a, b) => a.parts - b.parts || b.bolt - a.bolt); return {total: all.length, wins, par: wins.length ? wins[0].parts : null}; }
-  const api = {W, H, R, SLOT, DT, PARTS, ORDER, arc, partShape, build, machine, run, stars, placements, solve};
+  const api = {W, H, R, SLOT, DT, PARTS, ORDER, arc, partShape, build, machine, run, stars, placements, solve, TRIES};
   if (typeof module === "object" && module.exports) module.exports = api; else root.TinkerRules = api;
 })(typeof window !== "undefined" ? window : globalThis);

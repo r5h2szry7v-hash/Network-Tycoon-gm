@@ -1,6 +1,6 @@
 // Tinker Factory rebuild prototype: the machine (public/tinker2/rules.js) and workshop 1 (public/tinker2/levels.js,
-// built by tools/tinker2/build-levels.mjs). Every level wins with its stored answer in par, nothing wins with no parts,
-// par is the true fewest parts, a 3-star answer exists, most placements fail, and a run gives the same result each time.
+// built by tools/tinker2/build-levels.mjs). Every level wins with its stored answer (bolt included), nothing wins with no
+// parts, par is the true fewest parts, most placements fail, and a run gives the same result each time.
 //   node --test tests/tinker2-rules.test.mjs
 import {test} from "node:test";
 import assert from "node:assert/strict";
@@ -13,11 +13,11 @@ test("workshop 1 has 8 levels with unique ids", () => {
   assert.equal(new Set(LEVELS.map(L => L.id)).size, 8);
 });
 
-for (const L of LEVELS) test(`level ${L.id} ${L.name}: answer wins in par with the bolt, empty fails, par is the fewest`, () => {
+for (const L of LEVELS) test(`level ${L.id} ${L.name}: answer wins with the bolt, empty fails, par is the fewest`, () => {
   const r = T.run(L, L.answer);
   assert.ok(r.win, "stored answer wins");
-  assert.equal(r.parts, L.par);
-  assert.equal(T.stars(L, r), 3, "the answer earns all three stars");
+  assert.ok(r.parts >= L.par);
+  assert.equal(T.stars(L, {...r, tries: 1}), 3, "the answer on the first try earns all three stars");
   assert.equal(T.run(L, []).win, false, "no parts never wins");
   const s = T.solve(L);
   assert.equal(s.par, L.par);
@@ -29,9 +29,16 @@ test("the same placement gives the same run every time", () => {
   assert.deepEqual(a, b);
 });
 
-test("stars: a win without the bolt or over par loses a star each", () => {
+test("stars: a win without the bolt, or after more than 3 tries, loses a star each", () => {
   const L = LEVELS.find(v => v.bolt);
-  assert.equal(T.stars(L, {win: true, bolt: false, parts: L.par}), 2);
-  assert.equal(T.stars(L, {win: true, bolt: true, parts: L.par + 1}), 2);
-  assert.equal(T.stars(L, {win: false, bolt: true, parts: 0}), 0);
+  assert.equal(T.stars(L, {win: true, bolt: true, tries: 3}), 3);
+  assert.equal(T.stars(L, {win: true, bolt: false, tries: 1}), 2);
+  assert.equal(T.stars(L, {win: true, bolt: true, tries: 4}), 2);
+  assert.equal(T.stars(L, {win: true, bolt: false, tries: 9}), 1);
+  assert.equal(T.stars(L, {win: false, bolt: true, tries: 1}), 0);
+});
+
+test("later levels hide the bolt off the easy path: some winning placements miss it", () => {
+  const misses = LEVELS.filter(L => L.bolt && T.solve(L).wins.some(w => !w.bolt));
+  assert.ok(misses.length >= 2, misses.map(L => L.id).join(","));
 });

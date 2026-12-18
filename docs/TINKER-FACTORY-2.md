@@ -13,8 +13,9 @@ other game in the portfolio has (Flow turns pipes, Tycoon 2 places lines).
 
 - **A broken run explains itself:** the run stops where it broke, a red ring pulses there and Mack says why (fell off,
   ran out of push, never settled). The parts stay put, so Try again is one tap. The last run's path stays faint.
-- **Stars:** one for the win, one for the golden bolt, one for par (the fewest parts, from the solver). Every level's
-  stored answer earns all three.
+- **Stars:** one for the win, one for the golden bolt, one for solving it in 3 tries (presses of Go) or fewer (Gary,
+  Dec 18: par was always met, because most levels have one answer). From level 6 the bolt sits off the easy path, so
+  some winning machines miss it. The status bar counts tries.
 - **Hints:** the first per level is free (a see-through part on its spot); more cost 8 biscuits.
 - **Workshop 1, Mack's Garage:** 8 levels teaching the ramp, turning it around, the curve, the bumper, a button that
   drops a second ball, a lid over the bowl, and a big machine with two balls.
@@ -29,8 +30,8 @@ other game in the portfolio has (Flow turns pipes, Tycoon 2 places lines).
 - `tools/tinker2/build-levels.mjs`: solves each level and writes `public/tinker2/levels.js` (par and answer). Run it
   after any change to the levels or the physics; `--check` only reports.
 - `public/tinker2/game.js`, `index.html`: the page (canvas drawing, drag and snap, run, effects, win card).
-- Tests: `tests/tinker2-rules.test.mjs` (every answer wins in par with all three stars, no parts never wins, par is the
-  true fewest, at most half the placements win, runs repeat exactly) and one play test in `tests/play.test.mjs`.
+- Tests: `tests/tinker2-rules.test.mjs` (every answer wins and gets the bolt, no parts never wins, par is the true
+  fewest, at most half the placements win, some bolts are off the easy path, runs repeat exactly) and one play test in `tests/play.test.mjs`.
 
 ## Analytics
 

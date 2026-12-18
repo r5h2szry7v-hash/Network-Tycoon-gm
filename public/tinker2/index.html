@@ -44,6 +44,7 @@ html.dark-mode .tk-name{color:#ffb06a}
 .tk-level{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font:400 1.02em/1 'Lilita One','Outfit',sans-serif}
 .tk-pill .lbl{font-size:.72em;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .tk-pill b{font:400 1.15em/1 'Lilita One',sans-serif}
+.tk-tries.over{border-color:#f0b48a}.tk-tries.over b{color:#c2410c}
 .tk-bolt{padding:0 9px;filter:grayscale(1) opacity(.55)}.tk-bolt.got{filter:none}.tk-bolt[hidden]{display:none}.tk-bolt svg{width:20px;height:20px}
 .tk-stage{position:relative;flex:1 1 auto;min-height:0}
 #scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -102,6 +103,7 @@ html.pref-reduced-motion .tk-stars svg.got{animation:none}
 .tk-lv button b{font:400 1.3em/1 'Lilita One',sans-serif}.tk-lv button.here{border-color:var(--orange)}
 .tk-lv button:disabled{opacity:.4}
 .tk-lv i{display:flex;gap:2px}.tk-lv em{width:9px;height:9px;border-radius:50%;background:#00000022}.tk-lv em.got{background:#ffc94a;box-shadow:0 0 0 1px #c9801a}
+.tk-sync{margin:0 0 12px}.tk-sync:empty{display:none}
 body.tk-dragging{cursor:grabbing}
 </style>
 <script src="/feedback-link.js" defer></script><script src="/update-manager.js" defer></script></head>
@@ -123,7 +125,7 @@ body.tk-dragging{cursor:grabbing}
 <div class="tk-status">
  <div class="tk-pill tk-level" id="level-name">First roll</div>
  <div class="tk-pill tk-bolt" id="bolt-chip" title="Golden bolt"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bolt"/></svg><span class="sr-only">Golden bolt on this level</span></div>
- <div class="tk-pill"><span class="lbl">Parts</span><b id="parts-used">0</b><span class="lbl">Par</span><b id="par">1</b></div>
+ <div class="tk-pill tk-tries" id="tries-pill" title="Solve it within 3 tries for a star"><span class="lbl">Tries</span><b id="tries">0</b><span class="lbl">of 3</span></div>
 </div>
 <main class="tk-stage" id="stage">
  <canvas id="scene" role="img" aria-label="Mack's machine"></canvas>
@@ -140,6 +142,9 @@ body.tk-dragging{cursor:grabbing}
   <button class="tk-go" id="btn-go">Go!</button>
  </div>
 </section>
+<!-- The shared "Save across devices" control (public/cloud-save.js) renders into this slot. It waits, hidden, here and
+     shows in the Levels sheet, so it never floats over the Go button (with no slot it would pin itself bottom right). -->
+<div id="tk-sync-park" hidden><div class="nt-sync-slot tk-sync" id="tk-sync" data-cloud-slot></div></div>
 <div class="tk-sheet" id="sheet" hidden><div class="tk-panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title"></div></div>
 <script src="/tinker2/game.js"></script>
 <script type="module">/* Shared settings, biscuits and cloud save through the portfolio shell, without its top bar (this page keeps its own header). */import("/portfolio-shell.js").then(({mountPortfolioShell})=>mountPortfolioShell({gameId:"tinkerFactory2",title:"Tinker Factory",bar:false,storageKeys:["tinkerFactory2"]})).catch(()=>{})</script>

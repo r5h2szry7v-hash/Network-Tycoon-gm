@@ -15,7 +15,7 @@
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
   const pooch = new Image(); pooch.src = "/images/dog-tan.webp";
   const biscuitImg = new Image(); biscuitImg.src = "/images/brand/biscuit-whole.webp";
-  let li = 0, L = null, place = [], phase = "build", mach = null, acc = 0, last = 0, fx = [], shake = 0, flash = {}, trail = [], mark = null, hint = null, hintsUsed = 0, shownAt = 0, won = null, bg = null, view = {s: 1, x: 0, y: 0, w: 0, h: 0, d: 1};
+  let li = 0, L = null, place = [], phase = "build", mach = null, acc = 0, last = 0, fx = [], shake = 0, flash = {}, trail = [], mark = null, hint = null, hintsUsed = 0, tries = 0, shownAt = 0, won = null, bg = null, view = {s: 1, x: 0, y: 0, w: 0, h: 0, d: 1};
   let drag = null, pick = null, finale = 0;
 
   // ---- Layout: the world (600 x 900) fits the stage; the slot buttons sit over their slots. ----
@@ -181,12 +181,12 @@
   function go() {
     if (phase === "win") return next();
     if (phase === "run") { phase = "build"; mach = null; render(); return; }
-    phase = "run"; mach = T.machine(L, place); acc = 0; mark = null; hint = null; sfx("whoosh"); talk("Here it goes!"); render();
+    phase = "run"; tries++; mach = T.machine(L, place); acc = 0; mark = null; hint = null; sfx("whoosh"); talk("Here it goes!"); render();
   }
   function end() {
     const st = mach.st; trail = st.trail.slice();
     if (st.win) {
-      const r = {win: true, bolt: st.gotBolt, parts: place.filter(Boolean).length}, n = T.stars(L, r), id = L.id; won = r; phase = "win"; finale = performance.now() / 1000;
+      const r = {win: true, bolt: st.gotBolt, parts: place.filter(Boolean).length, tries}, n = T.stars(L, r), id = L.id; won = r; phase = "win"; finale = performance.now() / 1000;
       const first = !save.stars[id]; save.stars[id] = Math.max(save.stars[id] || 0, n); if (r.bolt) save.bolts[id] = 1; save.last = Math.min(LEVELS.length - 1, li + 1); store();
       sfx("win"); puff(L.goal.x, L.goal.y - 30, 28, "#ffd23a", 260); puff(L.goal.x, L.goal.y - 30, 18, "#7fe0c8", 220); talk("Pooch got a biscuit!");
       track("level_complete", {level: li + 1, moves: r.parts, seconds: Math.max(0, Math.round((Date.now() - shownAt) / 1000)), kind: first ? "first" : "replay"});
@@ -200,7 +200,7 @@
   function talk(text) { say.textContent = text; }
   // The win card: three stars, each with what it was for, then Next.
   function winCard(n, r) {
-    const rows = [["Pooch got the biscuit", true], [L.bolt ? "Picked up the golden bolt" : "No bolt on this level", r.bolt || !L.bolt], [`Used par: ${L.par} part${L.par === 1 ? "" : "s"}`, r.parts <= L.par]];
+    const rows = [["Pooch got the biscuit", true], [L.bolt ? "Picked up the golden bolt" : "No bolt on this level", r.bolt || !L.bolt], [r.tries <= T.TRIES ? `Solved in ${r.tries} ${r.tries === 1 ? "try" : "tries"}` : `Solved in ${r.tries} tries (${T.TRIES} or fewer earns this star)`, r.tries <= T.TRIES]];
     sheet(`<p class="tk-kick">Level ${li + 1} cleared</p><h2 id="panel-title">${L.name}</h2><div class="tk-stars">${rows.map(([, ok], i) => `<svg class="${ok ? "got" : ""}" style="--d:${i * .18}s" viewBox="0 0 24 24"><use href="#i-star"/></svg>`).join("")}</div>
       <ul class="tk-why">${rows.map(([t, ok]) => `<li class="${ok ? "ok" : ""}">${t}</li>`).join("")}</ul>
       <div class="tk-row"><button class="tk-btn" id="w-again">Play again</button>${li < LEVELS.length - 1 ? `<button class="tk-btn go" id="w-next">Next level</button>` : `<button class="tk-btn go" id="w-levels">All levels</button>`}</div>`);
@@ -209,13 +209,15 @@
     ($("w-next") || $("w-levels")).focus();
   }
   const next = () => load(Math.min(LEVELS.length - 1, li + 1));
-  function sheet(html) { $("panel").innerHTML = html; $("sheet").hidden = false; }
-  function closeSheet() { $("sheet").hidden = true; }
+  // The sheet's content is replaced each time, so the save control goes back to its hidden park first.
+  const parkSync = () => { const sy = $("tk-sync"), pk = $("tk-sync-park"); if (sy && pk && sy.parentElement !== pk) pk.append(sy); };
+  function sheet(html) { parkSync(); $("panel").innerHTML = html; $("sheet").hidden = false; }
+  function closeSheet() { $("sheet").hidden = true; parkSync(); }
   const open = i => i === 0 || !!save.stars[LEVELS[i - 1].id] || /[?&]all\b/.test(location.search);
   // The level list: 8 machines in Mack's garage, each with its best stars.
   function levels() {
     sheet(`<p class="tk-kick">Workshop 1</p><h2 id="panel-title">Mack's Garage</h2><div class="tk-lv">${LEVELS.map((v, i) => `<button data-i="${i}" ${open(i) ? "" : "disabled"} class="${i === li ? "here" : ""}"><b>${i + 1}</b><i>${[0, 1, 2].map(k => `<em class="${(save.stars[v.id] || 0) > k ? "got" : ""}"></em>`).join("")}</i></button>`).join("")}</div><div class="tk-row"><button class="tk-btn" id="lv-close">Close</button></div>`);
-    $("panel").querySelectorAll("[data-i]").forEach(b => b.onclick = () => { closeSheet(); load(+b.dataset.i); }); $("lv-close").onclick = closeSheet;
+    $("panel").querySelectorAll("[data-i]").forEach(b => b.onclick = () => { closeSheet(); load(+b.dataset.i); }); $("lv-close").onclick = closeSheet; const sy = $("tk-sync"); if (sy) $("panel").querySelector(".tk-lv").after(sy);
   }
 
   // ---- The hand and the slots. ----
@@ -235,7 +237,7 @@
     slotsEl.querySelectorAll(".tk-slot").forEach(b => { const i = +b.dataset.i, p = place[i]; b.disabled = phase === "run"; b.setAttribute("aria-label", `Spot ${i + 1}: ${p ? T.PARTS[p.type].name + (T.PARTS[p.type].flips ? (p.flip ? ", facing left" : ", facing right") : "") : "empty"}`); });
     placeSlotButtons();
     goBtn.textContent = {run: "Stop", fail: "Try again", win: "Next"}[phase] || "Go!"; goBtn.classList.toggle("long", phase === "fail"); goBtn.classList.toggle("ready", phase === "build" && place.some(Boolean));
-    $("parts-used").textContent = place.filter(Boolean).length; $("par").textContent = L.par;
+    $("tries").textContent = Math.min(tries, 99); $("tries-pill").classList.toggle("over", tries > T.TRIES || (tries === T.TRIES && phase === "fail"));
     $("bolt-chip").hidden = !L.bolt; $("bolt-chip").classList.toggle("got", !!save.bolts[L.id]);
     $("btn-clear").disabled = phase === "run" || !place.some(Boolean); $("btn-hint").disabled = phase === "run";
   }
@@ -269,7 +271,7 @@
     else drag = null;
   }
   let onPlaced = null;
-  // A hint: one part of the par answer the player doesn't have yet. The first per level is free; more cost 8 biscuits.
+  // A hint: one part of the stored answer the player doesn't have yet. The first per level is free; more cost 8 biscuits.
   function giveHint() {
     toBuild(); const ans = L.answer || [], miss = ans.map((p, i) => p && !(place[i] && place[i].type === p.type && place[i].flip === p.flip) ? i : -1).filter(i => i >= 0);
     if (!miss.length) { talk("Your parts match the answer. Press Go!"); return render(); }
@@ -278,7 +280,7 @@
     hint = {slot: i, ...p}; talk(`Try a ${T.PARTS[p.type].name.toLowerCase()} on the glowing spot${T.PARTS[p.type].flips ? `, facing ${p.flip ? "left" : "right"}` : ""}.`); $("hint-n").textContent = "8"; render();
   }
   function load(i) {
-    li = Math.max(0, Math.min(LEVELS.length - 1, i)); L = LEVELS[li]; place = Array(L.slots.length).fill(null); phase = "build"; mach = null; trail = []; mark = null; hint = null; hintsUsed = 0; won = null; finale = 0; pick = null; shownAt = Date.now();
+    li = Math.max(0, Math.min(LEVELS.length - 1, i)); L = LEVELS[li]; place = Array(L.slots.length).fill(null); phase = "build"; mach = null; trail = []; mark = null; hint = null; hintsUsed = 0; won = null; finale = 0; pick = null; tries = 0; shownAt = Date.now();
     $("level-name").textContent = L.name; $("level-n").textContent = `Level ${li + 1} of ${LEVELS.length}`; $("hint-n").textContent = "free"; talk(L.tip); bg = null; buildControls(); layout(); render(); save.last = li; store();
     track("level_start", {level: li + 1}); guide();
   }
