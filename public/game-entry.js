@@ -4,6 +4,8 @@
 // and the game is ready. About 1.9 s; a tap anywhere skips it. Played once per game per visit (30 minutes),
 // never with Reduce Motion, and not under automation unless the page has ?entry (so tests start straight in play).
 const GAMES = {flow: ["Great Flow Expedition", "Turn the pipes, then let the water flow."], paws: ["Pawprint Pursuit", "Grab every treat, then find the way out."], match: ["Match Garden", "Find the pairs to make the garden bloom."], rescue: ["Critter Rescue", "Read the clues and clear a safe trail."], starlight: ["Starlight Tracer", "Trace the stars to light up the sky."], tangle: ["Twinkle Tangle", "Untangle the lights so no strands cross."], tinker: ["Tinker Factory", "Build a machine that rolls the marble home."], tinker2: ["Tinker Factory", "Drop in the parts, press Go, roll a biscuit to Pooch."], tycoon2: ["Network Tycoon 2", "Run lines past front doors. Light up every home."]};
+// The town house each game's arrival shows, where its picture's name differs from the game's folder (/tinker2/ lives in the tinker house).
+const HOUSE = {tinker2: "tinker"};
 const GAP = 18e5, CSS = `.nt-entry{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;background:#8fd0ff url(/images/town/backdrop-tall-day.webp) center 30%/cover;cursor:pointer;animation:nt-entry-in .25s ease-out both}
 @media (min-aspect-ratio:1/1){.nt-entry{background-image:url(/images/town/backdrop-wide-day.webp)}}
 html.dark-mode .nt-entry{background-color:#1c1838;background-image:url(/images/town/backdrop-tall-night.webp)}
@@ -35,7 +37,7 @@ export function playEntry(game) {
   try { sessionStorage.setItem(key, String(Date.now())); } catch {}
   const style = document.createElement("style"); style.textContent = CSS; document.head.append(style);
   const wrap = document.createElement("div"); wrap.className = "nt-entry"; wrap.setAttribute("role", "status"); wrap.setAttribute("aria-label", info[0]);
-  wrap.innerHTML = `<div class="nt-entry-stage" aria-hidden="true"><div class="nt-entry-house"><img src="/images/town/thumb/${game}-on.webp" alt="" width="200" height="300"></div><div class="nt-entry-ribbon"><b>${info[0]}</b><span>${info[1]}</span></div></div>`;
+  wrap.innerHTML = `<div class="nt-entry-stage" aria-hidden="true"><div class="nt-entry-house"><img src="/images/town/thumb/${HOUSE[game] || game}-on.webp" alt="" width="200" height="300"></div><div class="nt-entry-ribbon"><b>${info[0]}</b><span>${info[1]}</span></div></div>`;
   document.body.append(wrap);
   const J = window.NTJuice, house = wrap.querySelector(".nt-entry-house");
   let done = false;
