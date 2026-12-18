@@ -31,7 +31,7 @@ GAME_PAGES = {
     "starlight": "starlight/index.html",
     "tangle": "tangle/index.html",
     "tinker": "tinker/index.html",
-    "tycoon": "tycoon/index.html",
+    "tycoon2": "tycoon2/index.html",
 }
 # Always installed, even if no page references them directly.
 CORE_EXTRAS = [
@@ -123,8 +123,16 @@ for game, files in per_game.items():
 # pieces), which would quietly break that picture or script offline. Write the path out in full where
 # the page loads it, or add it here with the reason it stays online-only.
 ON_DEMAND = {
-    "/tycoon2/": "Network Tycoon 2 preview (feat/nt2-lab): not linked from the home page yet, so not cached for offline play",
-    "/images/tycoon2/": "Network Tycoon 2 painted pieces (art batch 8), listed in NT2_PAINTED in public/tycoon2/game.js; preview only, not cached for offline play",
+    "/images/tycoon2/": "Network Tycoon 2 painted pieces (art batches 8 and 9); game.js builds the paths from NT2_PAINTED and each town's backdrop, the browser caches them on first play",
+    # The original Network Tycoon (Dec 2026): kept in the repo and the build for later development, but not on the site.
+    # firebase.json leaves these files out of the upload ("ignore") and sends /tycoon/ to Network Tycoon 2.
+    "/tycoon/": "original Network Tycoon page and code; not uploaded",
+    "/images/tycoon/": "original Network Tycoon menu icons; not uploaded",
+    "/images/key-art/tycoon.webp": "original Network Tycoon key art; not uploaded",
+    "/tycoon-companions.": "original Network Tycoon's Mack and Pooch lines; not uploaded",
+    "/map-touch-pan.": "original Network Tycoon map panning; not uploaded",
+    "/images/companions/mack-rig.svg": "original Network Tycoon companion rig; not uploaded",
+    "/images/companions/pooch-rig.svg": "original Network Tycoon companion rig; not uploaded",
     "/tangle/art/": "Twinkle Tangle painted seasons (polish pass); listed per season in TANGLE_PAINTED, cached on first play",
     "/images/rescue/": "Critter Rescue painted art (art batch 5); pic() builds the paths, the browser caches them on first play",
     "/images/companions/mack-explain.webp": "first-play guide pose, loaded by coach.js only for new players",
