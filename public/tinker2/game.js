@@ -19,7 +19,7 @@
   // so the code art stays as the fallback. A newly loaded picture redraws the room and the hand.
   const ART = {}, art = k => { const i = ART[k]; return i && i.complete && i.naturalWidth ? i : null; }; let artDirty = false;
   function loadArt(keys) { for (const k of keys) if (k && !ART[k]) { const i = ART[k] = new Image(); i.decoding = "async"; i.onload = () => { bg = null; artDirty = true; }; i.src = `/tinker2/art/${k}.webp`; } }
-  loadArt(["plank", "ramp", "curve", "bumper", "bumper-hit", "ball", "pipe", "bowl", "bolt", "button-up", "button-down", "lid", "hopper", "pooch-catch", "domino", "seesaw", "spring", "trampoline", "fan", "pin", "balloon", "bucket", "pulley"]);
+  loadArt(["plank", "ramp", "curve", "bumper", "bumper-hit", "ball", "pipe", "bowl", "bolt", "button-up", "button-down", "lid", "hopper", "pooch-catch", "domino", "seesaw", "spring", "trampoline", "fan", "pin", "balloon", "bucket", "pulley", "gear", "conveyor", "switch"]);
   let li = 0, L = null, place = [], phase = "build", mach = null, acc = 0, last = 0, fx = [], shake = 0, flash = {}, trail = [], mark = null, hint = null, hintsUsed = 0, tries = 0, shownAt = 0, won = null, bg = null, view = {s: 1, x: 0, y: 0, w: 0, h: 0, d: 1};
   let drag = null, pick = null, finale = 0;
 
@@ -123,6 +123,12 @@
     else if (im && type === "fan") { c.translate(x, y); c.scale(m, 1); const on = opt.on !== false;
       if (on && opt.air) { c.lineCap = "round"; for (let i = 0; i < 6; i++) { const k = ((opt.t || 0) * .9 + i / 6) % 1, ly = (i % 3 - 1) * 30 + Math.sin(k * 6 + i) * 4; c.globalAlpha = (opt.alpha ?? 1) * .5 * (1 - k); c.strokeStyle = "#ffffff"; c.lineWidth = 4; c.beginPath(); c.moveTo(56 + k * 180, ly); c.lineTo(56 + k * 180 + 40, ly); c.stroke(); } c.globalAlpha = opt.alpha ?? 1; }
       if (!on) c.filter = "grayscale(1) brightness(.8)"; c.drawImage(im, -21.6, -38.4, 76.8, 76.8); c.filter = "none"; }
+    else if (type === "gear") { c.translate(x, y); c.rotate(opt.a || 0); const r = T.GR + 4;
+      if (im) c.drawImage(im, -r, -r, 2 * r, 2 * r); else { c.fillStyle = "#8a4fd8"; c.beginPath(); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, q = i % 2 ? r - 10 : r; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.fill(); c.fillStyle = "#fff3dc"; c.beginPath(); c.arc(0, 0, 14, 0, 7); c.fill(); } }
+    else if (type === "conveyor") { c.translate(x, y); const on = opt.on !== false; if (!on) c.filter = "grayscale(1) brightness(.85)";
+      if (im) c.drawImage(im, -64, -13, 128, 27); else { c.fillStyle = "#2c2c34"; rr(c, -62, -12, 124, 24, 12); c.fill(); } c.filter = "none";
+      // Little arrows riding the belt show which way it runs.
+      if (on) { c.fillStyle = "#ffd23a"; const off = ((opt.t || 0) * 60 % 30) * m; for (let k = -2; k <= 2; k++) { const ax = k * 24 + off; if (Math.abs(ax) > 46) continue; c.beginPath(); c.moveTo(ax + 5 * m, -1); c.lineTo(ax - 3 * m, -5); c.lineTo(ax - 3 * m, 3); c.fill(); } } }
     else if (type === "pin") { c.translate(x, y); c.scale(-m, 1); if (im) c.drawImage(im, -36, -20, 72, 40);
       else { c.fillStyle = "#c9ced8"; c.beginPath(); c.moveTo(-34, 0); c.lineTo(-6, -3); c.lineTo(-6, 3); c.fill(); const g = c.createLinearGradient(0, -14, 0, 14); g.addColorStop(0, "#ffe08a"); g.addColorStop(1, "#b07a10"); c.fillStyle = g; rr(c, -8, -8, 22, 16, 5); c.fill(); rr(c, 12, -16, 10, 32, 5); c.fill(); } }
     else if (type === "ramp") { const sq = 1 + hit * .06; c.translate(x, y); c.scale(sq, 1 / sq); plank(c, -56 * m, -24, 56 * m, 24, 18, TEAL); for (const k of [-.6, .6]) { c.fillStyle = "#e8fff8"; c.beginPath(); c.arc(56 * k * m, 24 * k, 3.4, 0, 7); c.fill(); c.strokeStyle = "#0c4e45"; c.lineWidth = 1.5; c.stroke(); } }
@@ -192,7 +198,7 @@
   }
   // Buttons (press a ball onto them), gates (striped bars) and droppers (a hopper holding a ball).
   function drawProps(c, st, t) {
-    for (const u of st ? st.buttons : (L.buttons || [])) { c.save(); c.translate(u.x, u.y); const bi = art(u.down ? "button-down" : "button-up"); if (bi) { const w2 = u.w + 18, h = w2 / 2; c.drawImage(bi, -w2 / 2, 17 - h, w2, h); c.restore(); continue; } c.fillStyle = "#4a3a30"; rr(c, -u.w / 2 - 6, 4, u.w + 12, 12, 5); c.fill(); const dn = u.down ? 6 : 0; const g = c.createLinearGradient(0, -8 + dn, 0, 6); g.addColorStop(0, u.down ? "#8ff0a0" : "#ff9a8a"); g.addColorStop(1, u.down ? "#22a04a" : "#d8322a"); c.fillStyle = g; rr(c, -u.w / 2, -8 + dn, u.w, 12, 6); c.fill(); c.lineWidth = 2; c.strokeStyle = "#3a1a10"; c.stroke(); c.restore(); }
+    for (const u of st ? st.buttons : (L.buttons || [])) { c.save(); c.translate(u.x, u.y); const sw = u.kind === "switch" && art("switch"); if (sw) { c.save(); c.translate(0, -12); if (u.down) c.scale(1, -1); c.drawImage(sw, -21, -28, 42, 56); c.restore(); c.restore(); continue; } const bi = art(u.down ? "button-down" : "button-up"); if (bi) { const w2 = u.w + 18, h = w2 / 2; c.drawImage(bi, -w2 / 2, 17 - h, w2, h); c.restore(); continue; } c.fillStyle = "#4a3a30"; rr(c, -u.w / 2 - 6, 4, u.w + 12, 12, 5); c.fill(); const dn = u.down ? 6 : 0; const g = c.createLinearGradient(0, -8 + dn, 0, 6); g.addColorStop(0, u.down ? "#8ff0a0" : "#ff9a8a"); g.addColorStop(1, u.down ? "#22a04a" : "#d8322a"); c.fillStyle = g; rr(c, -u.w / 2, -8 + dn, u.w, 12, 6); c.fill(); c.lineWidth = 2; c.strokeStyle = "#3a1a10"; c.stroke(); c.restore(); }
     for (const q of L.gates || []) { const open = st?.world.gates.find(o => o.id === q.id)?.open, k = open ? Math.min(1, (t - (q.t0 ??= t)) * 4) : (q.t0 = undefined, 0); c.save(); c.globalAlpha = 1 - k * .85; c.translate(0, -k * 30); const [ax, ay] = q.a, [bx, by] = q.b, lidImg = art("lid"); if (lidImg) { c.translate(ax, ay); c.rotate(Math.atan2(by - ay, bx - ax)); c.drawImage(lidImg, -8, -10, Math.hypot(bx - ax, by - ay) + 16, 20); c.restore(); continue; } c.lineCap = "round"; c.lineWidth = 14; c.strokeStyle = "#3a2a10"; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.setLineDash([12, 12]); c.lineWidth = 10; c.strokeStyle = "#ffc93a"; c.stroke(); c.lineDashOffset = 12; c.strokeStyle = "#2a2a2a"; c.stroke(); c.setLineDash([]); c.restore(); }
     for (const d of st ? st.droppers : (L.droppers || [])) { c.save(); c.translate(d.x, d.y); const hp = art("hopper"); if (hp) { if (!d.out) drawBall(c, {x: 0, y: -24, vx: 0, vy: 0}); c.drawImage(hp, -34, -44, 68, 51); c.restore(); continue; } c.fillStyle = "#6d7d9a"; rr(c, -26, -34, 52, 26, 8); c.fill(); c.lineWidth = 2.5; c.strokeStyle = "#2c3446"; c.stroke(); if (!d.out) drawBall(c, {x: 0, y: -2, vx: 0, vy: 0}); c.restore(); }
   }
@@ -229,13 +235,20 @@
       if (bk) c.drawImage(bk, a.bx - 40, a.by - 66, 80, 80); else { c.fillStyle = "#9aa6b8"; rr(c, a.bx - 30, a.by - 34, 60, 48, 8); c.fill(); }
       plank(c, a.px - a.w * a.cs, a.py - a.w * a.sn, a.px + a.w * a.cs, a.py + a.w * a.sn, 14, TEAL); }
     for (const [x, y, d] of L.pins || []) drawPart(c, "pin", (d || 1) < 0, x, y);
+    // The level's belts, and its gears: a driver sits on a little motor; an output gear has a dotted line to what it works.
+    for (const q of L.belts || []) { const on = !q.id || !!st?.world.segs.find(sg => sg.belt && sg.id === q.id && !sg.off); drawPart(c, "conveyor", (q.dir || 1) < 0, q.x, q.y, {on, t: phase === "run" ? t : 0}); }
+    for (const q of wd?.gears || []) { if (q.tag !== "g") continue; const tgt = q.opens ? L.gates?.find(o => o.id === q.opens) : null, dd = q.drops ? L.droppers?.find(o => o.id === q.drops) : null, to = tgt ? [(tgt.a[0] + tgt.b[0]) / 2, (tgt.a[1] + tgt.b[1]) / 2] : dd ? [dd.x, dd.y] : null;
+      if (to) { c.save(); c.setLineDash([6, 8]); c.strokeStyle = q.on ? "#ffd23a" : "#6b4a2a88"; c.lineWidth = 3; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(...to); c.stroke(); c.restore(); }
+      drawPart(c, "gear", false, q.x, q.y, {a: q.on ? t * 2 * (q.spin || 1) : 0});
+      // The motor: a grey box on the driver's hub with a light that turns green when it runs.
+      if (q.drive) { c.fillStyle = "#3a4458"; rr(c, q.x - 17, q.y - 17, 34, 34, 9); c.fill(); c.lineWidth = 2.5; c.strokeStyle = "#1d2230"; c.stroke(); c.fillStyle = q.on ? "#7dff9a" : "#ff6a6a"; c.beginPath(); c.arc(q.x, q.y, 6, 0, 7); c.fill(); } }
     for (const f of wd?.fans || []) if (f.tag === "f") drawPart(c, "fan", f.dir < 0, f.x, f.y, {on: f.on, air: f.on && phase === "run", t});
     drawProps(c, st, t);
     // Empty slots glow; the one under a dragged part glows brighter.
     L.slots.forEach(([x, y], i) => { if (place[i]) return; if (phase === "run") return; const hot = drag && drag.slot === i, pulse = reduced() ? .5 : .5 + .5 * Math.sin(t * 3 + i);
       c.save(); c.setLineDash([10, 8]); c.lineWidth = hot ? 5 : 3; c.strokeStyle = hot ? "#ffb02e" : `rgba(255,255,255,${.55 + pulse * .35})`; c.fillStyle = hot ? "#ffd27a55" : `rgba(255,240,200,${.16 + pulse * .12})`; rr(c, x - 52, y - 52, 104, 104, 22); c.fill(); c.stroke(); c.setLineDash([]);
       c.fillStyle = hot ? "#ffb02e" : "#ffffffcc"; c.font = "400 34px 'Lilita One',sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("+", x, y + 2); c.restore(); });
-    place.forEach((p, i) => { if (p && p.type !== "seesaw" && !(drag && drag.from === i)) drawPart(c, p.type, p.flip, ...L.slots[i], {hit: hitOf(i), air: phase === "run", t}); });
+    place.forEach((p, i) => { if (!p || p.type === "seesaw" || (drag && drag.from === i)) return; const gq = p.type === "gear" && st?.world.gears.find(q => q.tag === i); drawPart(c, p.type, p.flip, ...L.slots[i], {hit: hitOf(i), air: phase === "run", t: phase === "run" ? t : 0, a: gq && gq.on ? t * 2 * (gq.spin || 1) : 0}); });
     if (hint && phase === "build" && !place[hint.slot]) drawPart(c, hint.type, hint.flip, ...L.slots[hint.slot], {alpha: .35 + .25 * Math.sin(t * 5)});
     if (L.bolt && !(st?.gotBolt) && !(won && won.bolt)) drawBolt(c, L.bolt.x, L.bolt.y, t);
     // Pooch waits beside his bowl (or peeks over it when walls box it in) and hops on the catch.
@@ -274,6 +287,7 @@
       else if (e.k === "pop") { sfx("pop"); puff(e.x, e.y, 16, "#ff6a6a", 220); if (!reduced()) shake = Math.max(shake, .3); }
       else if (e.k === "boing") { if (mach.st.t - lastLand > .12) { lastLand = mach.st.t; sfx("flip"); } }
       else if (e.k === "lift") sfx("whoosh");
+      else if (e.k === "gear") { sfx("flip"); puff(e.x, e.y, 6, "#e0c8ff", 120); }
       else if (e.k === "blow") { if (mach.st.t - lastLand > .12) { lastLand = mach.st.t; sfx("whoosh"); } puff(e.x, e.y, 4, "#ffffff", 120); }
       else if (e.k === "fan") { sfx("coin", 3); puff(e.x, e.y, 8, "#bff5c8", 140); }
       else if (e.k === "fling") { sfx("whoosh"); puff(e.x, e.y + 10, 10, "#fff1dc", 160); }
@@ -331,7 +345,7 @@
   // The hand and the slot buttons are built once per level (rebuilding them mid-tap would swallow the click);
   // render() only updates them.
   // Each hand card's little picture of its part (painted again when a painted picture arrives).
-  function paintCards() { handEl.querySelectorAll(".tk-card").forEach(b => { const k = b.dataset.type, cv2 = b.querySelector("canvas"), c = cv2.getContext("2d"), z = {ramp: .55, curve: .42, bumper: 1, spring: .7, seesaw: .48, trampoline: .62, fan: .85, pin: .9}[k]; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv2.width, cv2.height); c.scale(z, z); drawPart(c, k, false, 75 / z, (k === "curve" ? 44 : k === "seesaw" ? 30 : k === "fan" ? 46 : 50) / z); }); }
+  function paintCards() { handEl.querySelectorAll(".tk-card").forEach(b => { const k = b.dataset.type, cv2 = b.querySelector("canvas"), c = cv2.getContext("2d"), z = {ramp: .55, curve: .42, bumper: 1, spring: .7, seesaw: .48, trampoline: .62, fan: .85, pin: .9, gear: .62, conveyor: .55}[k]; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv2.width, cv2.height); c.scale(z, z); drawPart(c, k, false, 75 / z, (k === "curve" ? 44 : k === "seesaw" ? 30 : k === "fan" ? 46 : 50) / z); }); }
   function buildControls() {
     const types = T.ORDER.filter(k => L.hand[k]);
     handEl.innerHTML = types.map(k => `<button class="tk-card" data-type="${k}" aria-pressed="false"><canvas width="150" height="96" aria-hidden="true"></canvas><b>${T.PARTS[k].name}</b><i></i></button>`).join("");
