@@ -1129,6 +1129,20 @@ test("Games: the storybook arrival shows the game's house and name, then gets ou
   } finally { await context.close(); }
 });
 
+// The arrival's house picture loads for every game (Tinker Factory's /tinker2/ showed a broken picture: there is no
+// tinker2 house, it lives in the tinker one).
+test("Games: every game's storybook arrival shows its house picture", {timeout: 90000}, async () => {
+  for (const route of ["/tycoon2/", "/paws/", "/flow/", "/match/", "/tinker2/", "/rescue/", "/starlight/", "/tangle/"]) {
+    const {context, page, errors} = await open(route + "?entry");
+    try {
+      await page.locator(".nt-entry-house img").waitFor({timeout: 8000});
+      await page.waitForFunction(() => document.querySelector(".nt-entry-house img")?.complete, null, {timeout: 5000});
+      assert.ok(await page.evaluate(() => document.querySelector(".nt-entry-house img").naturalWidth > 0), `${route}: the house picture loads`);
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
+});
+
 // Daily Pack: once a puzzle is played, Share copies an emoji grid of today's medals (the share sheet is off here).
 test("Daily Pack: Share today's result copies a medal grid", async () => {
   const today = new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date());
