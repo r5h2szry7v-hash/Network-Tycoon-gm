@@ -13,7 +13,7 @@ This repo is **Network Tycoon Games** (networktycoongames.com), a free portfolio
 | `/rescue/` | Critter Rescue (logic puzzle) | `public/rescue/` |
 | `/starlight/` | Starlight Tracer | `public/starlight/` |
 | `/tangle/` | Twinkle Tangle (120 levels, seasons, Midnight Knot) | `public/tangle/` |
-| `/tinker2/` | **Tinker Factory**, rebuilt Dec 2026 (side-view chain-reaction machine: drop parts, press Go, roll a biscuit to Pooch; 40 levels in 5 workshops; design in `docs/TINKER-FACTORY-2.md`) | `public/tinker2/` (`game.js`, `rules.js`, `levels.js` from `tools/tinker2/build-levels.mjs`) |
+| `/tinker2/` | **Tinker Factory**, rebuilt Dec 2026 (side-view chain-reaction machine: drop parts, press Go, roll a biscuit to Pooch; 48 levels in 6 workshops; design in `docs/TINKER-FACTORY-2.md`) | `public/tinker2/` (`game.js`, `rules.js`, `levels.js` from `tools/tinker2/build-levels.mjs`) |
 | *(retired)* `/tinker/` | Tinker Factory (original grid puzzle): off the site since Dec 18 2026 but kept in the repo, built and tested; `firebase.json` leaves `tinker/**` out of the upload and redirects `/tinker/` to `/tinker2/` (locally a line in its `index.html` does the same; `?classic` opens it). The Daily Pack's "tinker" puzzle is played in the new game (`/tinker2/?pack=`, a machine picked by `rules.js` `daily()`). Old players get a one-time 50-biscuit thank-you (`tinkerThanks()` in `treats.js`). Level workbench for new levels: `/tinker2/editor.html` (unlinked). | `public/tinker/game.mjs` |
 | `/daily/` | Daily Puzzle Pack (daily versions of several games) | `public/daily/`, `tools/daily-puzzle-pack/` |
 | `/feedback/` | Player feedback form | `public/feedback/` |
