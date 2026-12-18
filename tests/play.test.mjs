@@ -5,6 +5,7 @@
 /* global startGame, deck, matches, moves, state, endRound, useHelper -- Match Garden's page globals, read in page.evaluate */
 /* global TwinkleTangle, TangleRules, dataLayer -- Twinkle Tangle's page globals */
 /* global NT2, NT2Rules -- Network Tycoon 2's test hooks and rules */
+/* global Tinker2 -- the new Tinker Factory prototype's test hooks */
 import assert from "node:assert/strict";
 import test from "node:test";
 import {createRequire} from "node:module";
@@ -2220,6 +2221,30 @@ test("Network Tycoon 2: tap a picked card to turn it; drag a card onto the town"
     for (let k = 1; k <= 12; k++) await page.mouse.move(cx + (tx - cx) * k / 12, cy + (ty - cy) * k / 12);
     await page.mouse.up();
     assert.deepEqual(await page.evaluate(() => [NT2.ghost()?.at, NT2.ghost()?.valid]), [at, true], "the dragged piece lands where it was let go");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Tinker Factory rebuild prototype (/tinker2/): drag the ramp onto its spot, tap it to turn it the wrong way and press
+// Go: the run breaks and Mack says where. Turn it back and Go: the ball lands in Pooch's bowl and the win card opens.
+test("Tinker Factory (new): drag, turn, a broken run explains itself, then the machine wins", async () => {
+  const {context, page, errors} = await open("/tinker2/", {"nt-coach-tinker2": "1"});
+  try {
+    await page.waitForFunction(() => window.Tinker2?.state().phase === "build", null, {timeout: 8000});
+    const card = await page.locator(".tk-card").first().boundingBox(), slot = await page.locator(".tk-slot").first().boundingBox();
+    await page.mouse.move(card.x + card.width / 2, card.y + card.height / 2); await page.mouse.down();
+    for (let k = 1; k <= 10; k++) await page.mouse.move(card.x + card.width / 2 + (slot.x - card.x) * k / 10, card.y + card.height / 2 + (slot.y + slot.height / 2 - card.y - card.height / 2) * k / 10);
+    await page.mouse.up();
+    assert.deepEqual(await page.evaluate(() => Tinker2.state().place), [{type: "ramp", flip: false}], "the ramp snaps onto the spot");
+    await page.locator(".tk-slot").first().click();
+    await page.click("#btn-go", {force: true});
+    await page.waitForFunction(() => Tinker2.state().phase === "fail", null, {timeout: 10000});
+    assert.match(await page.textContent("#say"), /fell off here/);
+    await page.locator(".tk-slot").first().click();
+    await page.click("#btn-go", {force: true});
+    await page.waitForFunction(() => Tinker2.state().phase === "win", null, {timeout: 10000});
+    await page.waitForSelector("#sheet:not([hidden]) #w-next", {timeout: 5000});
+    assert.equal(await page.locator(".tk-stars svg.got").count(), 3);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

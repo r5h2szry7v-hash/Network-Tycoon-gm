@@ -123,6 +123,7 @@ for game, files in per_game.items():
 # pieces), which would quietly break that picture or script offline. Write the path out in full where
 # the page loads it, or add it here with the reason it stays online-only.
 ON_DEMAND = {
+    "/tinker2/": "new Tinker Factory prototype (Dec 2026): an unlisted page for Gary to try, not cached for offline play yet",
     "/images/tycoon2/": "Network Tycoon 2 painted pieces (art batches 8 and 9); game.js builds the paths from NT2_PAINTED and each town's backdrop, the browser caches them on first play",
     # The original Network Tycoon (Dec 2026): kept in the repo and the build for later development, but not on the site.
     # firebase.json leaves these files out of the upload ("ignore") and sends /tycoon/ to Network Tycoon 2.
