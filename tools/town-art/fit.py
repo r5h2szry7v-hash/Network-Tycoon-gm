@@ -14,7 +14,7 @@ from PIL import Image, ImageFilter
 SRC, OUT = sys.argv[1], sys.argv[2]
 MAX_W, GROUND, TOP = 800, 1492, 40
 # Height of each building from its ground line to its top (town-art-spec.md), so the town keeps its skyline.
-HEIGHT = {"tycoon": 1400, "flow": 1000, "paws": 900, "match": 860, "rescue": 880, "starlight": 980, "tangle": 980, "tinker": 880}
+HEIGHT = {"tycoon2": 1400, "tycoon": 1400, "flow": 1000, "paws": 900, "match": 860, "rescue": 880, "starlight": 980, "tangle": 980, "tinker": 880}
 
 def alpha(im): return np.array(im.getchannel("A"))
 
