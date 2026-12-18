@@ -2220,3 +2220,19 @@ test("Network Tycoon 2: tap a picked card to turn it; drag a card onto the town"
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+// Scroll hint (public/scroll-hint.js): on a phone the Daily Pack hides two games and the leaderboard below its pinned Play
+// button. A quiet "More" pill waits just above that button, lets taps through, and goes once the player scrolls.
+test("Scroll hint: Daily Pack shows a More pill above the Play button and drops it after a scroll", async () => {
+  const {context, page, errors} = await open("/daily/");
+  try {
+    await page.waitForSelector(".nt-scroll-hint.on", {timeout: 6000});
+    const [hint, play] = await page.evaluate(() => [document.querySelector(".nt-scroll-hint"), [...document.querySelectorAll("button,a")].find(b => /^Play /.test(b.textContent.trim()) && b.getBoundingClientRect().bottom > innerHeight - 140)].map(e => e && e.getBoundingClientRect().toJSON()));
+    assert.ok(play, "the pinned Play button is there");
+    assert.ok(hint.bottom <= play.top, "the pill rests above the Play button, not over it");
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".nt-scroll-hint")).pointerEvents), "none", "taps pass through");
+    await page.mouse.wheel(0, 400);
+    await page.waitForSelector(".nt-scroll-hint:not(.on)", {state: "attached", timeout: 3000});
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
