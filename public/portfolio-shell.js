@@ -81,7 +81,8 @@ function applySettings(settings, gameId, themes) {
   const selectedTheme = themeList.find(theme => theme.id === settings.themeByGame[gameId]) || themeList[0] || null;
   root.dataset.portfolioColorMode = settings.appearance.colorMode;
   root.style.colorScheme = settings.appearance.colorMode === "system" ? "light dark" : settings.appearance.colorMode;
-  root.dataset.portfolioMotion = settings.accessibility.motion === "reduce" ? "reduce" : "full";
+  // A Daily Pack round brings its own motion.
+  root.dataset.portfolioMotion = (window.NTDaily?.motion || settings.accessibility.motion) === "reduce" ? "reduce" : "full";
   root.style.setProperty("--portfolio-text-scale", String(settings.accessibility.textScale));
   for (const name of activeThemeTokens) root.style.removeProperty(name);
   activeThemeTokens = new Set();
@@ -328,7 +329,7 @@ export async function mountPortfolioShell(options = {}) {
     if (mode && mode !== current.appearance.colorMode) publish({ ...current, appearance: { ...current.appearance, colorMode: mode } });
   };
   if (colorMode) document.addEventListener("nt:color-mode", colorModeChanged);
-  // A game's own Reduce motion switch (window.NTMotion in public/color-mode.js) is saved like the menu's, so it syncs too.
+  // A game's own Reduce motion switch (NTMotion, color-mode.js) is saved like the menu's.
   const motionChanged = event => { const motion = event.detail?.reduce ? "reduce" : "full"; if (motion !== current.accessibility.motion) void save({ accessibility: { motion } }); };
   if (!daily) document.addEventListener("nt:motion", motionChanged);
 

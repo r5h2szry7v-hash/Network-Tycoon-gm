@@ -32,7 +32,7 @@
  var root=document.documentElement,save={},shared="system";
  try{save=JSON.parse(localStorage.getItem("twinkleTangle")||"{}")||{}}catch(e){}
  try{shared=((JSON.parse(localStorage.getItem("portfolio.settings.v1")||"{}")||{}).accessibility||{}).motion||"system"}catch(e){}
- if(shared==="reduce")root.classList.add("pref-reduced-motion");
+ if((window.NTDaily?window.NTDaily.motion:shared)==="reduce")root.classList.add("pref-reduced-motion");
  // The colours of the season played last (saved by the page), so a later season never flashes Spring's.
  var dark=window.NTColorMode?NTColorMode.isDark():!!(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches),mode=dark?"dark":"light",vars=null;
  try{vars=(JSON.parse(localStorage.getItem("twinkleTangle.paint")||"null")||{})[mode]}catch(e){}

@@ -85,10 +85,9 @@
 
   window.NTColorMode = {mode, isDark, set, apply};
   apply();
-  // A Daily Pack round's motion comes from the shell (window.NTDaily).
   const reduced = () => read(SETTINGS)?.accessibility?.motion === "reduce";
   const motion = () => { if (!window.NTDaily) root.dataset.portfolioMotion = reduced() ? "reduce" : "full"; };
-  // A game's Reduce motion switch: saves the choice, then "nt:motion" (the shell syncs it).
+  // Saves a game switch's choice; the shell syncs it on "nt:motion".
   function setMotion(reduce) {
     const settings = read(SETTINGS) || {schemaVersion: 1}, value = reduce ? "reduce" : "full";
     write(SETTINGS, {...settings, accessibility: {...(settings.accessibility || {}), motion: value}});

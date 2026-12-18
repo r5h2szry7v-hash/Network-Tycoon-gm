@@ -18,7 +18,7 @@
 <script>
 /* Before first paint: reduced motion, only when the player picked Reduce motion (the device's setting is not read). */
 (function(){var root=document.documentElement,shared="system";try{shared=((JSON.parse(localStorage.getItem("portfolio.settings.v1")||"{}")||{}).accessibility||{}).motion||"system"}catch(e){}
-if(shared==="reduce")root.classList.add("pref-reduced-motion")})();
+if((window.NTDaily?window.NTDaily.motion:shared)==="reduce")root.classList.add("pref-reduced-motion")})();
 </script>
 <style>
 :root{--page:#ffe9cf;--page2:#f6cfa6;--ink:#4b2e17;--muted:#7a5838;--panel:#fffaf1;--line:#ecd2ad;--orange:#ff8a2b;--orange2:#d8641c;--teal:#1fb8a5;--shadow:#4b2e1726}
