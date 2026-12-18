@@ -36,6 +36,8 @@ const PAGES = [
     savesOnLoad: true},
   // Twinkle Tangle opens straight onto its first level and saves it.
   {route: "/tangle/", ready: "#board .lantern", save: "twinkleTangle", savesOnLoad: true},
+  // Network Tycoon 2 (preview) opens on its first level, deals three cards and saves where the player is.
+  {route: "/tycoon2/", ready: "#cards .t2-card", save: "networkTycoon2", savesOnLoad: true},
 ];
 
 async function phoneContext(browser) {

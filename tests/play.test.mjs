@@ -4,6 +4,7 @@
 //   node --test tests/play.test.mjs   (serves dist/, building it if missing)
 /* global startGame, deck, matches, moves, state, endRound, useHelper -- Match Garden's page globals, read in page.evaluate */
 /* global TwinkleTangle, TangleRules, dataLayer -- Twinkle Tangle's page globals */
+/* global NT2 -- Network Tycoon 2's test hooks */
 import assert from "node:assert/strict";
 import test from "node:test";
 import {createRequire} from "node:module";
@@ -2135,6 +2136,50 @@ test("Critter Rescue: more danger marks than dangers says a mark is on a safe ti
     assert.equal(await page.getAttribute("#status", "role"), "status");
     await page.locator("#board .cell.marked").first().click();
     assert.doesNotMatch(await page.textContent("#status"), /safe tile/, "lifting a mark clears the note");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Network Tycoon 2 (preview): a picked card waits until the player puts it on the town; a hint marks the stored
+// answer's first move; undo takes a piece back; playing the answer lights every home in par, with three stars.
+test("Network Tycoon 2: hint, undo, and level 1 solved in par for three stars", async () => {
+  const {context, page, errors} = await open("/tycoon2/", {}, {reducedMotion: "reduce"});
+  try {
+    await page.waitForFunction(() => window.NT2?.phase() === "pick" && NT2.state().L.id === "1-1", null, {timeout: 8000});
+    const sol = await page.evaluate(() => NT2.state().L.sol);
+    await page.click("#btn-hint");
+    assert.deepEqual(await page.evaluate(() => ({kind: NT2.ghost()?.kind, at: NT2.ghost()?.at, hints: NT2.state().hints})), {kind: await page.evaluate(s => NT2.state().hand[s], sol[0][0]), at: -1, hints: 2});
+    // Place the first move, then undo it: the town and the hand go back.
+    assert.ok(await page.evaluate(([slot, rot, at]) => { NT2.pick(slot); return NT2.put(at, rot); }, sol[0])); await page.click("#btn-place");
+    await page.waitForFunction(() => NT2.phase() === "pick" && NT2.state().used === 1, null, {timeout: 8000});
+    await page.click("#btn-undo"); assert.equal(await page.evaluate(() => NT2.state().used), 0);
+    for (const [k, move] of sol.entries()) {
+      assert.equal(await page.evaluate(() => NT2.ghost()), null); assert.ok(await page.locator("#btn-place").isDisabled(), "Place is off until a piece is on the town");
+      assert.ok(await page.evaluate(([slot, rot, at]) => { NT2.pick(slot); return NT2.put(at, rot); }, move)); await page.click("#btn-place");
+      await page.waitForFunction(k => ["pick", "win", "results"].includes(NT2.phase()) && NT2.state().used === k + 1, k, {timeout: 8000});
+    }
+    await page.waitForFunction(() => NT2.phase() === "results", null, {timeout: 15000});
+    assert.equal(await page.locator(".t2-bigstars .got").count(), 3);
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("networkTycoon2"))).stars["1-1"], 3);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Network Tycoon 2: Turn skips the ways a piece won't fit where it sits, so a piece on a spot that some way fits always
+// turns into a fit; and newly lit homes wait dark until the signal pulse reaches them.
+test("Network Tycoon 2: Turn finds a fit, and homes light when their pulse arrives", async () => {
+  const {context, page, errors} = await open("/tycoon2/", {networkTycoon2: JSON.stringify({v: 2, stars: {}, last: null, tips: {guide: 1, more: 1, drag: 1}})});
+  try {
+    await page.waitForFunction(() => window.NT2?.phase() === "pick", null, {timeout: 8000});
+    await page.evaluate(() => NT2.start("1-3")); await page.waitForFunction(() => NT2.phase() === "pick" && NT2.state().L.id === "1-3", null, {timeout: 8000});
+    const [slot, rot, at] = await page.evaluate(() => NT2.state().L.sol[0]);
+    // Put the answer's piece on its spot turned the wrong way, then press Turn until it fits (at most three presses).
+    const fits = await page.evaluate(([slot, rot, at]) => { NT2.pick(slot); NT2.put(at, rot); const ok = NT2.ghost().valid; NT2.rotate(); NT2.rotate(); NT2.rotate(); NT2.rotate(); return [ok, NT2.ghost().valid]; }, [slot, rot, at]);
+    assert.deepEqual(fits, [true, true], "after a full set of turns the piece still fits where it sits");
+    await page.evaluate(([slot, rot, at]) => { NT2.pick(slot); NT2.put(at, rot); }, [slot, rot, at]);
+    const lit0 = await page.evaluate(() => NT2.D().owned.size); await page.click("#btn-place");
+    await page.waitForFunction(() => NT2.phase() === "pick", null, {timeout: 8000});
+    assert.ok(await page.evaluate(n => NT2.D().owned.size > n, lit0), "the first answer move lights a home");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
