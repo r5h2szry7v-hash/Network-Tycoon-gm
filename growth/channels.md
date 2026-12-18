@@ -8,9 +8,9 @@ Every link is a landing page (`/play/<slug>/`) with `utm_source` = channel, `utm
 
 | Channel | Account URL | Handle | Notes |
 |---|---|---|---|
-| TikTok | `https://www.tiktok.com/@FILL_ME` | `@FILL_ME` | |
-| YouTube | `https://www.youtube.com/@FILL_ME` | `@FILL_ME` | Shorts |
-| Instagram | `https://www.instagram.com/FILL_ME/` | `@FILL_ME` | Reels |
+| TikTok | `https://www.tiktok.com/@networktycoongame` | `@networktycoongame` | No "s" at the end. In Buffer |
+| YouTube | `https://www.youtube.com/@networktycoongames` | `@networktycoongames` | Shorts. In Buffer |
+| Instagram | `https://www.instagram.com/networktycoongames/` | `@networktycoongames` | Reels. In Buffer |
 | Reddit | `https://www.reddit.com/user/FILL_ME/` | `u/FILL_ME` | Follow each subreddit's self-promotion rules |
 | itch.io | `https://FILL_ME.itch.io/` | `FILL_ME` | |
 | CrazyGames | `https://www.crazygames.com/FILL_ME` | `FILL_ME` | Developer portal listing |
