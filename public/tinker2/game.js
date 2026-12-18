@@ -15,6 +15,11 @@
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
   const pooch = new Image(); pooch.src = "/images/dog-tan.webp";
   const biscuitImg = new Image(); biscuitImg.src = "/images/brand/biscuit-whole.webp";
+  // Gary's painted pieces (art batch 10, public/tinker2/art/): each one replaces its code-drawn stand-in once it loads,
+  // so the code art stays as the fallback. A newly loaded picture redraws the room and the hand.
+  const ART = {}, art = k => { const i = ART[k]; return i && i.complete && i.naturalWidth ? i : null; }; let artDirty = false;
+  function loadArt(keys) { for (const k of keys) if (k && !ART[k]) { const i = ART[k] = new Image(); i.decoding = "async"; i.onload = () => { bg = null; artDirty = true; }; i.src = `/tinker2/art/${k}.webp`; } }
+  loadArt(["plank", "ramp", "curve", "bumper", "bumper-hit", "ball", "pipe", "bowl", "bolt", "button-up", "button-down", "lid", "hopper", "pooch-catch", "domino", "seesaw", "spring", "trampoline", "fan"]);
   let li = 0, L = null, place = [], phase = "build", mach = null, acc = 0, last = 0, fx = [], shake = 0, flash = {}, trail = [], mark = null, hint = null, hintsUsed = 0, tries = 0, shownAt = 0, won = null, bg = null, view = {s: 1, x: 0, y: 0, w: 0, h: 0, d: 1};
   let drag = null, pick = null, finale = 0;
 
@@ -34,6 +39,8 @@
   // A wooden plank along a solid line: dark outline, warm wood with a light top edge, a soft shadow under it.
   function plank(c, ax, ay, bx, by, th, col) {
     const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy), a = Math.atan2(dy, dx); c.save(); c.translate(ax, ay); c.rotate(a);
+    // The painted shelf board in three pieces (two ends kept, the middle stretched) so long walls keep round ends.
+    const pk = col === WOOD && art("plank"); if (pk) { const h = th * 1.3, e = 96 * h / 128, L2 = len + th; c.drawImage(pk, 0, 0, 96, 128, -th / 2, -h / 2, e, h); c.drawImage(pk, 96, 0, 832, 128, -th / 2 + e, -h / 2, Math.max(0, L2 - 2 * e), h); c.drawImage(pk, 928, 0, 96, 128, -th / 2 + L2 - e, -h / 2, e, h); c.restore(); return; }
     c.fillStyle = "#0000002e"; rr(c, -th / 2 + 2, -th / 2 + 7, len + th - 4, th, th / 2); c.fill();
     const g = c.createLinearGradient(0, -th / 2, 0, th / 2); g.addColorStop(0, col[0]); g.addColorStop(.45, col[1]); g.addColorStop(1, col[2]);
     rr(c, -th / 2, -th / 2, len + th, th, th / 2); c.fillStyle = g; c.fill(); c.lineWidth = 2.5; c.strokeStyle = col[3]; c.stroke();
@@ -42,8 +49,9 @@
   }
   const WOOD = ["#f4c27f", "#d9944a", "#a8642b", "#6b3d17"], TEAL = ["#8ff0dc", "#2cc3a8", "#14806f", "#0c4e45"], ORANGE = ["#ffd08a", "#ff9a3d", "#d8641c", "#7a3510"];
   // The workshops: each a room with its own wall colours and panel (code-drawn until the painted rooms land).
-  const ROOMS = {1: {name: "Mack's Garage", wall: ["#ffe9cf", "#f6cfa6", "#1d2440", "#141a2e"], panel: ["#f3cf9f", "#e9b983", "#2c3456", "#232a48"], rim: ["#c98f55", "#3a4470"], dot: ["#cf9d68", "#1a2040"], kind: "peg"},
-    2: {name: "The Toy Shelf", wall: ["#efe4ff", "#d9c8f5", "#221d40", "#17132e"], panel: ["#f7d9b0", "#e8bd86", "#3a2f52", "#2c2442"], rim: ["#b07a48", "#4a3d6a"], dot: ["#c6a0ec", "#6a5a9a"], kind: "shelf"}};
+  const ROOMS = {1: {name: "Mack's Garage", wall: ["#ffe9cf", "#f6cfa6", "#1d2440", "#141a2e"], panel: ["#f3cf9f", "#e9b983", "#2c3456", "#232a48"], rim: ["#c98f55", "#3a4470"], dot: ["#cf9d68", "#1a2040"], kind: "peg", art: "bg-garage"},
+    2: {name: "The Toy Shelf", wall: ["#efe4ff", "#d9c8f5", "#221d40", "#17132e"], panel: ["#f7d9b0", "#e8bd86", "#3a2f52", "#2c2442"], rim: ["#b07a48", "#4a3d6a"], dot: ["#c6a0ec", "#6a5a9a"], kind: "shelf", art: "bg-toyshelf"},
+    3: {name: "The Backyard", wall: ["#bfe6ff", "#e8f7ff", "#16294a", "#0f1d36"], panel: ["#f2d3a2", "#ddb27a", "#3b3a4e", "#2c2b3e"], rim: ["#a8743f", "#4a4a66"], dot: ["#ffffff", "#7a86b8"], kind: "fence", art: "bg-backyard"}};
   const room = () => ROOMS[L.room || 1] || ROOMS[1];
   // The room backdrop, drawn once per size: the wall, its panel, a window of light and the floor (night: lamp light).
   function backdrop() {
@@ -52,13 +60,26 @@
     const R0 = room(), n = dk ? 2 : 0;
     let gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, R0.wall[n]); gr.addColorStop(1, R0.wall[n + 1]); g.fillStyle = gr; g.fillRect(0, 0, W, H);
     g.save(); g.translate(view.x, view.y); g.scale(view.s, view.s);
+    // The painted room fills the world. On screens wider or taller than the machine, a soft blurred copy of it fills
+    // the rest (where the browser can blur; otherwise the plain wall colour stays). Without it, the code-drawn room below.
+    const bgi = art(R0.art + (dk ? "-night" : ""));
+    if (bgi) { const x0 = -view.x / view.s, x1 = (W - view.x) / view.s, y0 = -view.y / view.s, y1 = (H - view.y) / view.s;
+      if ((x0 < -2 || x1 > 602 || y0 < -2 || y1 > 902) && "filter" in g) { const k = Math.max((x1 - x0) / 600, (y1 - y0) / 900) * 1.1, cx0 = 300 - 300 * k, cy0 = 450 - 450 * k; g.save(); g.filter = "blur(22px) brightness(.92)"; g.drawImage(bgi, cx0, cy0, 600 * k, 900 * k); g.restore();
+        const sh = g.createLinearGradient(-30, 0, 0, 0); sh.addColorStop(0, "#0000"); sh.addColorStop(1, "#0003"); g.fillStyle = sh; g.fillRect(-30, 0, 30, 900); g.save(); g.translate(600, 0); g.scale(-1, 1); g.fillRect(-30, 0, 30, 900); g.restore(); }
+      g.drawImage(bgi, 0, 0, 600, 900); }
+    else {
     // Wallpaper stars around the toy shelf.
     if (R0.kind === "shelf") { g.fillStyle = R0.dot[dk ? 1 : 0]; g.globalAlpha = .5; for (let y = -200; y < 1100; y += 70) for (let x = -300; x < 900; x += 70) { const ox = (y / 70) % 2 ? 35 : 0; g.save(); g.translate(x + ox, y); g.beginPath(); for (let i = 0; i < 10; i++) { const a = -1.5708 + i * .6283, q = i % 2 ? 3 : 7; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.fill(); g.restore(); } g.globalAlpha = 1; }
+    // Soft clouds (or stars at night) in the backyard sky.
+    if (R0.kind === "fence") { g.fillStyle = dk ? "#ffffff" : "#ffffff"; for (const [x, y, r] of dk ? [] : [[90, 20, 26], [130, 12, 34], [175, 22, 24], [420, 30, 22], [460, 18, 30], [500, 28, 22]]) { g.globalAlpha = .9; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+      if (dk) { g.globalAlpha = .7; for (let i = 0; i < 40; i++) { g.beginPath(); g.arc((i * 137) % 900 - 150, (i * 61) % 60 + 4, 1.6, 0, 7); g.fill(); } } g.globalAlpha = 1; }
     // The panel the machine hangs on: a pegboard in the garage, the back of a wooden shelf unit in the toy room.
     gr = g.createLinearGradient(0, 40, 0, 820); gr.addColorStop(0, R0.panel[n]); gr.addColorStop(1, R0.panel[n + 1]); g.fillStyle = gr; rr(g, 14, 40, 572, 780, 30); g.fill();
     g.lineWidth = 6; g.strokeStyle = R0.rim[dk ? 1 : 0]; g.stroke(); g.fillStyle = R0.dot[dk ? 1 : 0];
     if (R0.kind === "peg") { for (let y = 70; y < 810; y += 32) for (let x = 44; x < 570; x += 32) { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
       g.fillStyle = dk ? "#ffffff10" : "#ffffff40"; for (let y = 70; y < 810; y += 32) for (let x = 44; x < 570; x += 32) { g.beginPath(); g.arc(x + .8, y + 1.6, 2.2, 0, 7); g.fill(); } }
+    else if (R0.kind === "fence") { g.globalAlpha = .4; g.strokeStyle = R0.rim[dk ? 1 : 0]; g.lineWidth = 3; for (let x = 66; x < 580; x += 52) { g.beginPath(); g.moveTo(x, 46); g.lineTo(x, 814); g.stroke(); } g.lineWidth = 2; for (const y of [200, 620]) { g.beginPath(); g.moveTo(20, y); g.lineTo(580, y); g.stroke(); }
+      g.globalAlpha = 1; const fl = dk ? ["#8a7fb0", "#6f8ab8"] : ["#ff7aa8", "#ffd23a", "#ff9a3d", "#b07aff"]; for (let x = 34; x < 580; x += 46) { g.fillStyle = dk ? "#2e5a3a" : "#5fbf5a"; g.fillRect(x - 1.5, 800, 3, 16); g.fillStyle = fl[(x / 46 | 0) % fl.length]; for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(x + Math.cos(i * 1.2566) * 5, 798 + Math.sin(i * 1.2566) * 5, 4, 0, 7); g.fill(); } g.fillStyle = "#fff3b0"; g.beginPath(); g.arc(x, 798, 3, 0, 7); g.fill(); } }
     else { g.globalAlpha = .35; g.strokeStyle = R0.rim[dk ? 1 : 0]; g.lineWidth = 2; for (let x = 60; x < 580; x += 58) { g.beginPath(); g.moveTo(x, 46); g.lineTo(x, 814); g.stroke(); } g.globalAlpha = 1; }
     // Window light (day) or a lamp cone (night).
     if (dk) { gr = g.createRadialGradient(470, 40, 10, 470, 40, 520); gr.addColorStop(0, "#ffd88a55"); gr.addColorStop(1, "#ffd88a00"); g.fillStyle = gr; g.fillRect(0, 0, 600, 900); g.fillStyle = "#ffe2a0"; g.beginPath(); g.ellipse(470, 30, 46, 14, 0, 0, 7); g.fill(); }
@@ -66,18 +87,23 @@
     // Floor boards.
     gr = g.createLinearGradient(0, 840, 0, 900); gr.addColorStop(0, dk ? "#3a2c2a" : "#c98c55"); gr.addColorStop(1, dk ? "#241a1a" : "#a5683a"); g.fillStyle = gr; g.fillRect(-600, 846, 1800, 400);
     g.fillStyle = "#00000022"; g.fillRect(-600, 846, 1800, 5);
+    }
     // The fixed machine: shelves and walls as wooden planks.
     for (const s of L.segs || []) plank(g, s[0], s[1], s[2], s[3], 16, WOOD);
     // The start chute: a blue pipe that comes down from the ceiling and bends toward the way the ball rolls.
-    const st = L.start, dir = (st.vx || 0) >= 0 ? 1 : -1; g.save(); g.translate(st.x, st.y); g.scale(dir, 1);
+    const st = L.start, dir = (st.vx || 0) >= 0 ? 1 : -1; g.save(); g.translate(st.x, st.y); g.scale(dir, 1); const pp = art("pipe");
+    // The painted pipe: its straight top part stretched up to the ceiling, then the bend with the spout around the ball.
+    if (pp) { const w = 76.8, h = 230.4, x0 = -70, y0 = -194, top = -st.y - 40; if (top < y0 + 60) g.drawImage(pp, 0, 90, 256, 200, x0, top, w, y0 + 60 - top); g.drawImage(pp, x0, y0, w, h); g.restore(); }
+    else {
     gr = g.createLinearGradient(-48, 0, -4, 0); gr.addColorStop(0, "#245a9e"); gr.addColorStop(.45, "#5fa8f0"); gr.addColorStop(1, "#245a9e");
     g.fillStyle = gr; g.beginPath(); g.moveTo(-48, -st.y - 20); g.lineTo(-48, -10); g.quadraticCurveTo(-48, 22, -14, 22); g.lineTo(4, 22); g.lineTo(4, -22); g.lineTo(-4, -22); g.lineTo(-4, -st.y - 20); g.closePath(); g.fill(); g.lineWidth = 3; g.strokeStyle = "#173a66"; g.stroke();
-    g.fillStyle = "#3f8fe0"; rr(g, -2, -27, 12, 54, 5); g.fill(); g.stroke(); g.globalAlpha = .45; g.fillStyle = "#fff"; g.fillRect(-40, -st.y, 6, st.y - 14); g.globalAlpha = 1; g.restore();
+    g.fillStyle = "#3f8fe0"; rr(g, -2, -27, 12, 54, 5); g.fill(); g.stroke(); g.globalAlpha = .45; g.fillStyle = "#fff"; g.fillRect(-40, -st.y, 6, st.y - 14); g.globalAlpha = 1; g.restore(); }
     g.restore(); return c;
   }
   // Pooch's red bowl, with his name on it.
   function bowl(g, x, y) {
     g.fillStyle = "#00000030"; g.beginPath(); g.ellipse(x, y + 34, 56, 9, 0, 0, 7); g.fill();
+    const bw = art("bowl"); if (bw) { g.drawImage(bw, x - 56, y - 44, 112, 70); return; }
     const gr = g.createLinearGradient(0, y - 34, 0, y + 30); gr.addColorStop(0, "#ff8a7a"); gr.addColorStop(.5, "#e4443a"); gr.addColorStop(1, "#9c2420");
     g.beginPath(); g.moveTo(x - 50, y - 30); g.lineTo(x + 50, y - 30); g.lineTo(x + 38, y + 30); g.lineTo(x - 38, y + 30); g.closePath(); g.fillStyle = gr; g.fill(); g.lineWidth = 3; g.strokeStyle = "#6b1512"; g.stroke();
     g.fillStyle = "#ffd5cc"; g.beginPath(); g.ellipse(x, y - 30, 50, 8, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = "#7a1d18"; g.beginPath(); g.ellipse(x, y - 30, 42, 5, 0, 0, 7); g.fill();
@@ -86,7 +112,16 @@
   // One part, drawn around (x, y). ghost = see-through (a dragged part or a hint).
   function drawPart(c, type, flip, x, y, opt = {}) {
     const m = flip ? -1 : 1, hit = opt.hit || 0; c.save(); if (opt.alpha != null) c.globalAlpha = opt.alpha;
-    if (type === "ramp") { const sq = 1 + hit * .06; c.translate(x, y); c.scale(sq, 1 / sq); plank(c, -56 * m, -24, 56 * m, 24, 18, TEAL); for (const k of [-.6, .6]) { c.fillStyle = "#e8fff8"; c.beginPath(); c.arc(56 * k * m, 24 * k, 3.4, 0, 7); c.fill(); c.strokeStyle = "#0c4e45"; c.lineWidth = 1.5; c.stroke(); } }
+    const im = art(type === "bumper" && hit > .3 ? "bumper-hit" : type);
+    if (im && type === "ramp") { const sq = 1 + hit * .06; c.translate(x, y); c.scale(sq * m, 1 / sq); c.rotate(Math.atan2(48, 112)); c.drawImage(im, -66, -14, 132, 28); }
+    else if (im && type === "curve") { c.translate(x, y); c.scale(m, 1); c.drawImage(im, -97.5, -56, 153.5, 153.5); }
+    else if (im && type === "bumper") { const r = 29 * (1 + hit * .2); c.translate(x, y); c.drawImage(im, -r, -r, 2 * r, 2 * r); }
+    else if (im && type === "spring") { c.translate(x, y); const sq = 1 - hit * .35; c.drawImage(im, -42, 6 + (1 - sq) * 20, 84, 62 - (1 - sq) * 20); }
+    else if (im && type === "trampoline") { c.translate(x, y); c.scale(m, 1); c.rotate(Math.atan2(40, 88)); c.drawImage(im, -54, -7 + hit * 4, 108, 34); }
+    else if (im && type === "fan") { c.translate(x, y); c.scale(m, 1); const on = opt.on !== false;
+      if (on && opt.air) { c.lineCap = "round"; for (let i = 0; i < 6; i++) { const k = ((opt.t || 0) * .9 + i / 6) % 1, ly = (i % 3 - 1) * 30 + Math.sin(k * 6 + i) * 4; c.globalAlpha = (opt.alpha ?? 1) * .5 * (1 - k); c.strokeStyle = "#ffffff"; c.lineWidth = 4; c.beginPath(); c.moveTo(56 + k * 180, ly); c.lineTo(56 + k * 180 + 40, ly); c.stroke(); } c.globalAlpha = opt.alpha ?? 1; }
+      if (!on) c.filter = "grayscale(1) brightness(.8)"; c.drawImage(im, -21.6, -38.4, 76.8, 76.8); c.filter = "none"; }
+    else if (type === "ramp") { const sq = 1 + hit * .06; c.translate(x, y); c.scale(sq, 1 / sq); plank(c, -56 * m, -24, 56 * m, 24, 18, TEAL); for (const k of [-.6, .6]) { c.fillStyle = "#e8fff8"; c.beginPath(); c.arc(56 * k * m, 24 * k, 3.4, 0, 7); c.fill(); c.strokeStyle = "#0c4e45"; c.lineWidth = 1.5; c.stroke(); } }
     else if (type === "curve") { c.translate(x, y); c.scale(m, 1); const pts = T.arc(56, -56, 112, 1, 18); c.lineCap = "round"; c.lineJoin = "round";
       const path = () => { c.beginPath(); pts.forEach(([px, py], i) => i ? c.lineTo(px, py) : c.moveTo(px, py)); };
       c.save(); c.translate(3, 7); path(); c.strokeStyle = "#0000002e"; c.lineWidth = 20; c.stroke(); c.restore();
@@ -102,15 +137,33 @@
     else if (type === "seesaw") { const k = opt.k ?? (flip ? -T.KS : T.KS), [sn, cs] = T.rot(T.TS * k / T.KS), a = Math.atan2(sn, cs); c.translate(x, y + 10);
       c.fillStyle = "#0000002e"; c.beginPath(); c.moveTo(-18, 48); c.lineTo(26, 48); c.lineTo(4, 8); c.fill();
       const g = c.createLinearGradient(0, 0, 0, 44); g.addColorStop(0, "#ff8a7a"); g.addColorStop(1, "#b8302a"); c.fillStyle = g; c.beginPath(); c.moveTo(-22, 44); c.lineTo(22, 44); c.lineTo(0, 2); c.closePath(); c.fill(); c.lineWidth = 2.5; c.strokeStyle = "#6b1512"; c.stroke();
+      const ss = art("seesaw"); if (ss) { c.drawImage(ss, 299, 108, 170, 68, -30, 2, 60, 24); c.rotate(a); for (const e of [-84, 84]) { c.fillStyle = TEAL[2]; rr(c, e - 4, -16, 8, 18, 4); c.fill(); c.strokeStyle = TEAL[3]; c.lineWidth = 2; c.stroke(); } c.drawImage(ss, 0, 18, 768, 92, -90, -10, 180, 21.5); c.restore(); return; }
       c.rotate(a); for (const e of [-84, 84]) { c.fillStyle = TEAL[2]; rr(c, e - 4, -16, 8, 18, 4); c.fill(); c.strokeStyle = TEAL[3]; c.lineWidth = 2; c.stroke(); } plank(c, -84, 0, 84, 0, 16, TEAL); c.fillStyle = "#ffe08a"; c.beginPath(); c.arc(0, 0, 5, 0, 7); c.fill(); c.strokeStyle = "#7a4a06"; c.lineWidth = 1.5; c.stroke(); }
     else if (type === "spring") { c.translate(x, y); const sq = 1 - hit * .35; c.fillStyle = "#0000002e"; rr(c, -38, 22, 80, 10, 5); c.fill();
       c.strokeStyle = "#6c7a92"; c.lineWidth = 5; c.beginPath(); for (let i = 0; i <= 6; i++) c.lineTo(i % 2 ? 22 : -22, 40 - i * (24 * sq + 2) / 6); c.stroke();
       plank(c, -40, 14 + (1 - sq) * 18, 40, 14 + (1 - sq) * 18, 12, ORANGE); }
+    else if (type === "trampoline") { c.translate(x, y); c.scale(m, 1); const sag = hit * 8;
+      // Two red legs down to little feet, then the stretchy blue mat along the slope, dipping when hit.
+      c.fillStyle = "#0000002e"; rr(c, -40, 40, 86, 8, 4); c.fill(); c.lineCap = "round"; c.strokeStyle = "#8e1d1a"; c.lineWidth = 8; for (const [ax, ay] of [[-40, -18], [40, 18]]) { c.beginPath(); c.moveTo(ax, ay); c.lineTo(ax * .8, 40); c.stroke(); }
+      c.strokeStyle = "#e0453a"; c.lineWidth = 5; for (const [ax, ay] of [[-40, -18], [40, 18]]) { c.beginPath(); c.moveTo(ax, ay); c.lineTo(ax * .8, 40); c.stroke(); }
+      const mat = () => { c.beginPath(); c.moveTo(-46, -21); c.quadraticCurveTo(sag * .45, sag, 46, 21); };
+      mat(); c.strokeStyle = "#1c3f8a"; c.lineWidth = 13; c.stroke(); mat(); c.strokeStyle = "#3f7fe8"; c.lineWidth = 9; c.stroke(); c.save(); c.translate(-1, -3); mat(); c.strokeStyle = "#a8d0ff"; c.lineWidth = 2.5; c.stroke(); c.restore();
+      for (const [ax, ay] of [[-46, -21], [46, 21]]) { c.fillStyle = "#e0453a"; c.beginPath(); c.arc(ax, ay, 6.5, 0, 7); c.fill(); c.strokeStyle = "#6b1512"; c.lineWidth = 2; c.stroke(); } }
+    else if (type === "fan") { c.translate(x, y); c.scale(m, 1); const on = opt.on !== false, spin = on ? (opt.t || 0) * 18 : 0;
+      // Moving air: soft streaks drifting out of the fan's face while it runs.
+      if (on && opt.air) { c.lineCap = "round"; for (let i = 0; i < 6; i++) { const k = ((opt.t || 0) * .9 + i / 6) % 1, ly = (i % 3 - 1) * 30 + Math.sin(k * 6 + i) * 4; c.globalAlpha = (opt.alpha ?? 1) * .5 * (1 - k); c.strokeStyle = "#ffffff"; c.lineWidth = 4; c.beginPath(); c.moveTo(30 + k * 200, ly); c.lineTo(30 + k * 200 + 40, ly); c.stroke(); } c.globalAlpha = opt.alpha ?? 1; }
+      c.fillStyle = "#0000002e"; rr(c, -20, -26, 48, 66, 12); c.fill();
+      const g = c.createLinearGradient(0, -32, 0, 32); g.addColorStop(0, on ? "#8fe39a" : "#b9c4b9"); g.addColorStop(1, on ? "#2c9a46" : "#6f7d72"); c.fillStyle = g; rr(c, -24, -32, 44, 64, 12); c.fill(); c.lineWidth = 3; c.strokeStyle = on ? "#145c28" : "#3f4a42"; c.stroke();
+      // The blades seen from the side: a hub with three blades whose edges grow and shrink as they turn.
+      c.fillStyle = "#e9fff0"; for (let i = 0; i < 3; i++) { const a = spin + i * 2.094, h = 24 * Math.cos(a); c.globalAlpha = (opt.alpha ?? 1) * (.55 + .45 * Math.abs(Math.sin(a))); rr(c, 16, Math.min(0, h) - 2, 10, Math.abs(h) + 4, 4); c.fill(); } c.globalAlpha = opt.alpha ?? 1;
+      c.fillStyle = "#ffe08a"; c.beginPath(); c.arc(20, 0, 6, 0, 7); c.fill(); c.strokeStyle = "#7a4a06"; c.lineWidth = 1.5; c.stroke();
+      c.fillStyle = "#ffffff80"; rr(c, -18, -27, 26, 8, 4); c.fill(); }
     c.restore();
   }
   // A domino: a tall cream tile with dots, standing on its foot or partway through its fall.
   function drawDomino(c, d) {
     const sg = T.dominoSeg(d), a = Math.atan2(sg.by - sg.ay, sg.bx - sg.ax); c.save(); c.translate(sg.ax - d.dir * 7, sg.ay); c.rotate(a);
+    const dm = art("domino"); if (dm) { c.rotate(Math.PI / 2); c.drawImage(dm, -11, -T.DH, 22, T.DH); c.restore(); return; }
     c.fillStyle = "#0000002a"; rr(c, 2, -3, T.DH, 16, 5); c.fill();
     const g = c.createLinearGradient(0, -7, 0, 7); g.addColorStop(0, "#fffdf3"); g.addColorStop(1, "#e6d3a8"); c.fillStyle = g; rr(c, 0, -7, T.DH, 14, 5); c.fill(); c.lineWidth = 2; c.strokeStyle = "#5a4025"; c.stroke();
     c.fillStyle = "#3b2a1a"; for (const k of [.25, .5, .75]) { c.beginPath(); c.arc(T.DH * k, 0, 2.6, 0, 7); c.fill(); } c.restore();
@@ -120,7 +173,7 @@
   function drawBall(c, b) {
     const sp = Math.hypot(b.vx, b.vy), k = Math.min(.18, sp / 9000), a = Math.atan2(b.vy, b.vx), r = T.R;
     c.save(); c.translate(b.x, b.y); c.fillStyle = "#00000030"; c.beginPath(); c.ellipse(2, r * .9, r * .9, r * .3, 0, 0, 7); c.fill();
-    c.rotate(a); c.scale(1 + k, 1 - k); c.rotate(-a);
+    c.rotate(a); c.scale(1 + k, 1 - k); c.rotate(-a); const bi = art("ball"); if (bi) { c.drawImage(bi, -r - 1, -r - 1, 2 * r + 2, 2 * r + 2); c.restore(); return; }
     const g = c.createRadialGradient(-r * .4, -r * .45, r * .1, 0, 0, r); g.addColorStop(0, "#ffffff"); g.addColorStop(.35, "#c9d6e8"); g.addColorStop(1, "#4f5d78");
     c.beginPath(); c.arc(0, 0, r, 0, 7); c.fillStyle = g; c.fill(); c.lineWidth = 2; c.strokeStyle = "#2c3446"; c.stroke(); c.restore();
   }
@@ -128,15 +181,16 @@
   function drawBolt(c, x, y, t) {
     const by = y + Math.sin(t * 3) * (reduced() ? 0 : 4); c.save(); c.translate(x, by);
     const gl = c.createRadialGradient(0, 0, 4, 0, 0, 34); gl.addColorStop(0, "#ffe27a88"); gl.addColorStop(1, "#ffe27a00"); c.fillStyle = gl; c.beginPath(); c.arc(0, 0, 34, 0, 7); c.fill();
+    const bo = art("bolt"); if (bo) { c.rotate(Math.sin(t * 2) * .25); c.drawImage(bo, -21, -21, 42, 42); c.restore(); return; }
     c.rotate(t * .8); c.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; c.lineTo(Math.cos(a) * 15, Math.sin(a) * 15); } c.closePath();
     const g = c.createLinearGradient(-15, -15, 15, 15); g.addColorStop(0, "#fff3b0"); g.addColorStop(.5, "#ffc23a"); g.addColorStop(1, "#c07a10"); c.fillStyle = g; c.fill(); c.lineWidth = 2.5; c.strokeStyle = "#7a4a06"; c.stroke();
     c.beginPath(); c.arc(0, 0, 6, 0, 7); c.fillStyle = "#7a4a06"; c.fill(); c.restore();
   }
   // Buttons (press a ball onto them), gates (striped bars) and droppers (a hopper holding a ball).
   function drawProps(c, st, t) {
-    for (const u of st ? st.buttons : (L.buttons || [])) { c.save(); c.translate(u.x, u.y); c.fillStyle = "#4a3a30"; rr(c, -u.w / 2 - 6, 4, u.w + 12, 12, 5); c.fill(); const dn = u.down ? 6 : 0; const g = c.createLinearGradient(0, -8 + dn, 0, 6); g.addColorStop(0, u.down ? "#8ff0a0" : "#ff9a8a"); g.addColorStop(1, u.down ? "#22a04a" : "#d8322a"); c.fillStyle = g; rr(c, -u.w / 2, -8 + dn, u.w, 12, 6); c.fill(); c.lineWidth = 2; c.strokeStyle = "#3a1a10"; c.stroke(); c.restore(); }
-    for (const q of L.gates || []) { const open = st?.world.gates.find(o => o.id === q.id)?.open, k = open ? Math.min(1, (t - (q.t0 ??= t)) * 4) : (q.t0 = undefined, 0); c.save(); c.globalAlpha = 1 - k * .85; c.translate(0, -k * 30); const [ax, ay] = q.a, [bx, by] = q.b; c.lineCap = "round"; c.lineWidth = 14; c.strokeStyle = "#3a2a10"; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.setLineDash([12, 12]); c.lineWidth = 10; c.strokeStyle = "#ffc93a"; c.stroke(); c.lineDashOffset = 12; c.strokeStyle = "#2a2a2a"; c.stroke(); c.setLineDash([]); c.restore(); }
-    for (const d of st ? st.droppers : (L.droppers || [])) { c.save(); c.translate(d.x, d.y); c.fillStyle = "#6d7d9a"; rr(c, -26, -34, 52, 26, 8); c.fill(); c.lineWidth = 2.5; c.strokeStyle = "#2c3446"; c.stroke(); if (!d.out) drawBall(c, {x: 0, y: -2, vx: 0, vy: 0}); c.restore(); }
+    for (const u of st ? st.buttons : (L.buttons || [])) { c.save(); c.translate(u.x, u.y); const bi = art(u.down ? "button-down" : "button-up"); if (bi) { const w2 = u.w + 18, h = w2 / 2; c.drawImage(bi, -w2 / 2, 17 - h, w2, h); c.restore(); continue; } c.fillStyle = "#4a3a30"; rr(c, -u.w / 2 - 6, 4, u.w + 12, 12, 5); c.fill(); const dn = u.down ? 6 : 0; const g = c.createLinearGradient(0, -8 + dn, 0, 6); g.addColorStop(0, u.down ? "#8ff0a0" : "#ff9a8a"); g.addColorStop(1, u.down ? "#22a04a" : "#d8322a"); c.fillStyle = g; rr(c, -u.w / 2, -8 + dn, u.w, 12, 6); c.fill(); c.lineWidth = 2; c.strokeStyle = "#3a1a10"; c.stroke(); c.restore(); }
+    for (const q of L.gates || []) { const open = st?.world.gates.find(o => o.id === q.id)?.open, k = open ? Math.min(1, (t - (q.t0 ??= t)) * 4) : (q.t0 = undefined, 0); c.save(); c.globalAlpha = 1 - k * .85; c.translate(0, -k * 30); const [ax, ay] = q.a, [bx, by] = q.b, lidImg = art("lid"); if (lidImg) { c.translate(ax, ay); c.rotate(Math.atan2(by - ay, bx - ax)); c.drawImage(lidImg, -8, -10, Math.hypot(bx - ax, by - ay) + 16, 20); c.restore(); continue; } c.lineCap = "round"; c.lineWidth = 14; c.strokeStyle = "#3a2a10"; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.setLineDash([12, 12]); c.lineWidth = 10; c.strokeStyle = "#ffc93a"; c.stroke(); c.lineDashOffset = 12; c.strokeStyle = "#2a2a2a"; c.stroke(); c.setLineDash([]); c.restore(); }
+    for (const d of st ? st.droppers : (L.droppers || [])) { c.save(); c.translate(d.x, d.y); const hp = art("hopper"); if (hp) { if (!d.out) drawBall(c, {x: 0, y: -24, vx: 0, vy: 0}); c.drawImage(hp, -34, -44, 68, 51); c.restore(); continue; } c.fillStyle = "#6d7d9a"; rr(c, -26, -34, 52, 26, 8); c.fill(); c.lineWidth = 2.5; c.strokeStyle = "#2c3446"; c.stroke(); if (!d.out) drawBall(c, {x: 0, y: -2, vx: 0, vy: 0}); c.restore(); }
   }
   // Dust puffs, sparks and confetti on the machine's own canvas.
   function puff(x, y, n, col, sp = 90) { if (reduced()) return; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = sp * (.4 + Math.random()); fx.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, r: 3 + Math.random() * 4, life: .5 + Math.random() * .3, age: 0, col}); } }
@@ -151,6 +205,7 @@
     for (const k in flash) flash[k] = Math.max(0, flash[k] - dt * 4);
     fx = fx.filter(p => (p.age += dt) < p.life); for (const p of fx) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt; }
     shake = Math.max(0, shake - dt * 3);
+    if (artDirty && L) { artDirty = false; paintCards(); }
     draw(t); requestAnimationFrame(frame);
   }
   function draw(t) {
@@ -163,17 +218,19 @@
     const wd = st ? st.world : preview;
     for (const d of wd?.dominoes || []) drawDomino(c, d);
     for (const q of wd?.seesaws || []) if (!(drag && drag.from === q.tag)) drawPart(c, "seesaw", false, q.x, q.y - 10, {k: q.k});
+    for (const f of wd?.fans || []) if (f.tag === "f") drawPart(c, "fan", f.dir < 0, f.x, f.y, {on: f.on, air: f.on && phase === "run", t});
     drawProps(c, st, t);
     // Empty slots glow; the one under a dragged part glows brighter.
     L.slots.forEach(([x, y], i) => { if (place[i]) return; if (phase === "run") return; const hot = drag && drag.slot === i, pulse = reduced() ? .5 : .5 + .5 * Math.sin(t * 3 + i);
       c.save(); c.setLineDash([10, 8]); c.lineWidth = hot ? 5 : 3; c.strokeStyle = hot ? "#ffb02e" : `rgba(255,255,255,${.55 + pulse * .35})`; c.fillStyle = hot ? "#ffd27a55" : `rgba(255,240,200,${.16 + pulse * .12})`; rr(c, x - 52, y - 52, 104, 104, 22); c.fill(); c.stroke(); c.setLineDash([]);
       c.fillStyle = hot ? "#ffb02e" : "#ffffffcc"; c.font = "400 34px 'Lilita One',sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("+", x, y + 2); c.restore(); });
-    place.forEach((p, i) => { if (p && p.type !== "seesaw" && !(drag && drag.from === i)) drawPart(c, p.type, p.flip, ...L.slots[i], {hit: hitOf(i)}); });
+    place.forEach((p, i) => { if (p && p.type !== "seesaw" && !(drag && drag.from === i)) drawPart(c, p.type, p.flip, ...L.slots[i], {hit: hitOf(i), air: phase === "run", t}); });
     if (hint && phase === "build" && !place[hint.slot]) drawPart(c, hint.type, hint.flip, ...L.slots[hint.slot], {alpha: .35 + .25 * Math.sin(t * 5)});
     if (L.bolt && !(st?.gotBolt) && !(won && won.bolt)) drawBolt(c, L.bolt.x, L.bolt.y, t);
     // Pooch waits beside his bowl (or peeks over it when walls box it in) and hops on the catch.
     const side = L.pooch === "left" ? -1 : L.pooch === "behind" ? 0 : 1, px = L.goal.x + side * 92 + (side ? 0 : 6), py = L.goal.y + (side ? 36 : -2), hop = finale ? Math.max(0, Math.sin(Math.min(1, (t - finale) * 2.2) * Math.PI)) * 40 : 0;
-    if (pooch.complete && pooch.naturalWidth) { const h = side ? 120 : 104, w = h * pooch.naturalWidth / pooch.naturalHeight; c.save(); c.translate(px, py - hop); if (side < 0) c.scale(-1, 1); c.drawImage(pooch, -w / 2, -h, w, h); c.restore(); }
+    const pc = finale && art("pooch-catch"); if (pc) { const h = 130; c.save(); c.translate(px, py - hop); if (side < 0) c.scale(-1, 1); c.drawImage(pc, -h / 2, -h, h, h); c.restore(); }
+    else if (pooch.complete && pooch.naturalWidth) { const h = side ? 120 : 104, w = h * pooch.naturalWidth / pooch.naturalHeight; c.save(); c.translate(px, py - hop); if (side < 0) c.scale(-1, 1); c.drawImage(pooch, -w / 2, -h, w, h); c.restore(); }
     bowl(c, L.goal.x, L.goal.y);
     if (st) for (const b of st.balls) if (b.live || st.win) drawBall(c, b);
     if (!st && phase !== "run") { drawBall(c, {x: L.start.x, y: L.start.y, vx: 0, vy: 0}); for (const [x, y] of L.balls || []) drawBall(c, {x, y, vx: 0, vy: 0}); }
@@ -198,6 +255,8 @@
       else if (e.k === "domino") sfx("flip");
       else if (e.k === "thud") { puff(e.x, e.y - 4, 4, "#fff1dc"); }
       else if (e.k === "tip") { sfx("slam"); if (!reduced()) shake = Math.max(shake, .3); }
+      else if (e.k === "blow") { if (mach.st.t - lastLand > .12) { lastLand = mach.st.t; sfx("whoosh"); } puff(e.x, e.y, 4, "#ffffff", 120); }
+      else if (e.k === "fan") { sfx("coin", 3); puff(e.x, e.y, 8, "#bff5c8", 140); }
       else if (e.k === "fling") { sfx("whoosh"); puff(e.x, e.y + 10, 10, "#fff1dc", 160); }
     }
   }
@@ -252,10 +311,12 @@
   const left = type => (L.hand[type] || 0) - place.filter(p => p && p.type === type).length;
   // The hand and the slot buttons are built once per level (rebuilding them mid-tap would swallow the click);
   // render() only updates them.
+  // Each hand card's little picture of its part (painted again when a painted picture arrives).
+  function paintCards() { handEl.querySelectorAll(".tk-card").forEach(b => { const k = b.dataset.type, cv2 = b.querySelector("canvas"), c = cv2.getContext("2d"), z = {ramp: .55, curve: .42, bumper: 1, spring: .7, seesaw: .48, trampoline: .62, fan: .85}[k]; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv2.width, cv2.height); c.scale(z, z); drawPart(c, k, false, 75 / z, (k === "curve" ? 44 : k === "seesaw" ? 30 : k === "fan" ? 46 : 50) / z); }); }
   function buildControls() {
     const types = T.ORDER.filter(k => L.hand[k]);
     handEl.innerHTML = types.map(k => `<button class="tk-card" data-type="${k}" aria-pressed="false"><canvas width="150" height="96" aria-hidden="true"></canvas><b>${T.PARTS[k].name}</b><i></i></button>`).join("");
-    handEl.querySelectorAll(".tk-card").forEach(b => { const k = b.dataset.type, c = b.querySelector("canvas").getContext("2d"), z = {ramp: .55, curve: .42, bumper: 1, spring: .7, seesaw: .48}[k]; c.scale(z, z); drawPart(c, k, false, 75 / z, (k === "curve" ? 44 : k === "seesaw" ? 30 : 50) / z);
+    paintCards(); handEl.querySelectorAll(".tk-card").forEach(b => { const k = b.dataset.type;
       b.onpointerdown = e => startDrag(e, k, null); b.onclick = () => { if (drag?.moved) return; pick = pick === k ? null : k; if (pick) talk(`${T.PARTS[k].says} Tap a glowing spot to put it there.`); render(); }; });
     slotsEl.innerHTML = L.slots.map((_, i) => `<button class="tk-slot" data-i="${i}"></button>`).join("");
     slotsEl.querySelectorAll(".tk-slot").forEach(b => { const i = +b.dataset.i; b.onpointerdown = e => { if (place[i]) startDrag(e, place[i].type, i); }; b.onclick = () => tapSlot(i); });
@@ -310,6 +371,7 @@
     hint = {slot: i, ...p}; talk(`Try a ${T.PARTS[p.type].name.toLowerCase()} on the glowing spot${T.PARTS[p.type].flips ? `, facing ${p.flip ? "left" : "right"}` : ""}.`); $("hint-n").textContent = "8"; render();
   }
   function load(i) {
+    { const R0 = ROOMS[LEVELS[i]?.room || 1] || ROOMS[1]; loadArt([R0.art, R0.art + "-night"]); }
     li = Math.max(0, Math.min(LEVELS.length - 1, i)); L = LEVELS[li]; place = Array(L.slots.length).fill(null); phase = "build"; mach = null; trail = []; mark = null; hint = null; hintsUsed = 0; won = null; finale = 0; pick = null; tries = 0; shownAt = Date.now();
     $("level-name").textContent = L.name; const [ri, rn] = inRoom(L); $("room-name").textContent = room().name; $("level-n").textContent = `Level ${ri} of ${rn}`; $("hint-n").textContent = "free"; talk(L.tip); bg = null; buildControls(); layout(); render(); save.last = li; store();
     track("level_start", {level: li + 1}); guide();
