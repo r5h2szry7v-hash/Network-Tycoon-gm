@@ -1101,7 +1101,7 @@ test("Daily Pack: puzzles are town houses and the big Play button opens the next
     await page.locator(".dp-game[data-game=tinker]").waitFor();
     assert.match(await page.getAttribute(".dp-game[data-game=match] .dp-house img", "src"), /thumb\/match-on\.webp$/);
     assert.match(await page.getAttribute(".dp-game[data-game=tinker] .dp-house img", "src"), /thumb\/tinker-off\.webp$/);
-    assert.equal(await page.getAttribute("#daily-go", "href"), `/tinker/?pack=${today}`);
+    assert.equal(await page.getAttribute("#daily-go", "href"), `/tinker2/?pack=${today}`);
     assert.equal(await page.textContent("#daily-go-text"), "Play Tinker Factory");
     assert.equal(await page.isVisible("#daily-go"), true);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -2305,6 +2305,29 @@ test("Tinker Factory (new): old players get the thank-you biscuits once and wins
     const w = await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")));
     assert.equal(w.cleared["tinker2:1"], 1, "the clear survives the reload");
     assert.ok(w.total - w.spent >= 50 && w.total - w.spent < 100, "the gift is not paid twice");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Tinker Factory level workbench (/tinker2/editor.html): load a level, Check it with the real solver, Play it in the game
+// (?try), win, and come back to the workbench. A test play pays no biscuits and leaves the workshop save alone.
+test("Tinker Factory (new): the level workbench checks a machine and plays it in the game", async () => {
+  const {context, page, errors} = await open("/tinker2/editor.html");
+  try {
+    await page.selectOption("#from", {label: "1-2 " + await page.evaluate(() => window.TinkerLevels[1].name)});
+    await page.click("#check");
+    assert.match(await page.textContent("#out"), /placements win\. Fewest parts: 1/);
+    assert.match(await page.inputValue("#json"), /^\{"id":"1-2-edit"/);
+    await Promise.all([page.waitForURL(/\/tinker2\/\?try$/), page.click("#play")]);
+    await page.waitForFunction(() => window.Tinker2?.state().phase === "build", null, {timeout: 8000});
+    assert.equal(await page.textContent("#level-n"), "Your machine");
+    await page.evaluate(() => { const L = Tinker2.level(); L.answer.forEach((a, i) => a && Tinker2.put(i, a.type, a.flip)); Tinker2.go(); });
+    await page.waitForSelector("#w-bench", {timeout: 20000});
+    const w = await page.evaluate(() => [localStorage.getItem("nt-treats"), localStorage.getItem("tinkerFactory2")]);
+    assert.ok(!w[0] || !JSON.parse(w[0]).cleared?.["tinker2:1"], "a test play clears no level");
+    assert.equal(w[1], null, "the workshop save is untouched");
+    await Promise.all([page.waitForURL(/editor\.html$/), page.click("#w-bench")]);
+    assert.equal(await page.inputValue("#name"), await page.evaluate(() => window.TinkerLevels[1].name));
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

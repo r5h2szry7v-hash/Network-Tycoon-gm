@@ -99,7 +99,7 @@ function renderStatus(progress) {
     const detail = result?.won ? `${result.score} points` : result ? "Retry available" : game.detail;
     const badge = result?.won ? `<span class="dp-medal is-${result.medal.toLowerCase()}"><span aria-hidden="true">✓ </span>${result.medal}</span>` :
       game === next ? `<span class="dp-up-next">Up next</span>` : "";
-    return `<a class="dp-game ${state}" style="--i:${index}" data-game="${game.id}" href="/${game.id}/?pack=${date}">
+    return `<a class="dp-game ${state}" style="--i:${index}" data-game="${game.id}" href="/${game.route || game.id}/?pack=${date}">
       <span class="dp-house" aria-hidden="true"><img src="/images/town/thumb/${game.id}-${result?.won ? "on" : "off"}.webp" alt="" width="200" height="300" decoding="async"></span><span class="dp-game-info">
         <strong>${game.name}</strong><span class="dp-game-detail">${detail}</span>
         ${count ? `<span class="dp-streak">${count}-day streak</span>` : ""}
@@ -112,7 +112,7 @@ function renderGo(next, tried) {
   const bar = pack.querySelector("#daily-go-bar");
   bar.hidden = !next;
   if (!next) return;
-  pack.querySelector("#daily-go").href = `/${next.id}/?pack=${calendarDate}`;
+  pack.querySelector("#daily-go").href = `/${next.route || next.id}/?pack=${calendarDate}`;
   pack.querySelector("#daily-go-text").textContent = `${tried ? "Try again:" : "Play"} ${next.name}`;
 }
 

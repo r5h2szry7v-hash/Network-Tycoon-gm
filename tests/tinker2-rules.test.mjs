@@ -43,3 +43,16 @@ test("later levels hide the bolt off the easy path: some winning placements miss
   const misses = LEVELS.filter(L => L.bolt && T.solve(L).wins.some(w => !w.bolt));
   assert.ok(misses.length >= 2, misses.map(L => L.id).join(","));
 });
+
+// The Daily Pack machine: every day of the week picks a level from its own pool, adds one spare part the level doesn't
+// need, and the stored answer still wins with the spare in the hand.
+test("the Daily machine climbs Monday to Sunday, adds one spare part and still wins", () => {
+  for (let tier = 0; tier < 7; tier++) for (const r of [0, .3, .62, .99]) {
+    const L = T.daily(LEVELS, tier, r, 1 - r), from = LEVELS.find(v => v.id === L.from);
+    assert.ok(T.DAILY_POOLS[tier].includes(L.from), `tier ${tier} picks from its pool`);
+    assert.ok(L.spare && !from.hand[L.spare] && L.hand[L.spare] === 1, "one new spare part");
+    assert.ok(T.run(L, L.answer).win, `${L.from} still wins`);
+  }
+  assert.deepEqual(T.daily(LEVELS, 3, .5, .5), T.daily(LEVELS, 3, .5, .5), "the same day gives the same machine");
+  for (const ids of T.DAILY_POOLS) for (const id of ids) assert.ok(LEVELS.some(v => v.id === id), id);
+});

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {resolve} from "node:path";
 import {GAMES, SAVE_KEY, readProgress, recordResult} from "../../public/daily/progress.mjs";
-import {flowFixture, pawsFixture, rescueFixture, tinkerFixture} from "./native-fixtures.mjs";
+import {flowFixture, pawsFixture, rescueFixture} from "./native-fixtures.mjs";
 import {launchBrowser, siteUrl} from "../../tests/helpers/site.mjs";
 
 const base = await siteUrl();
@@ -13,7 +13,7 @@ const sunday = "2026-12-06", monday = "2026-11-30";
 const phone = {width: 390, height: 844};
 const desktop = {width: 1280, height: 920};
 const campaign = {
-  match: "matchGarden", tinker: "tinkerFactory", paws: "pawprintPursuit",
+  match: "matchGarden", tinker: "tinkerFactory2", paws: "pawprintPursuit",
   flow: "greatFlowExpedition", rescue: "critterRescue.campaignWins"
 };
 const launch = launchBrowser;
@@ -62,7 +62,8 @@ async function auditDashboard(page, label) {
   assert.deepEqual(violations, [], label);
 }
 async function choose(page, game, day) {
-  await Promise.all([page.waitForURL(base + "/" + game + "/?pack=" + day), page.locator(`[data-game="${game}"]`).click()]);
+  // The Daily "tinker" puzzle is played in the rebuilt Tinker Factory (/tinker2/, Dec 2026).
+  await Promise.all([page.waitForURL(base + "/" + ({tinker: "tinker2"}[game] || game) + "/?pack=" + day), page.locator(`[data-game="${game}"]`).click()]);
   await page.waitForFunction(game => document.documentElement.dataset.dailyGame === game, game);
 }
 async function intoPack(page, locator) {
@@ -86,22 +87,15 @@ async function winMatch(page) {
   return faces;
 }
 
-async function winTinker(page, date) {
-  const {puzzle} = tinkerFixture(date);
-  const close = page.locator("#intro-modal:not([hidden]) button").last();
-  if (await close.isVisible()) await close.click();
-  const fixed = new Set(puzzle.fixedParts.map(part=>part.index));
-  for (const {index, type, rotation} of puzzle.solution) {
-    if (fixed.has(index)) continue;
-    const part = page.locator(`button[data-part="${type}"]`);
-    if (await part.getAttribute("aria-pressed") !== "true") await click(part);
-    const cell = page.locator(`#board [data-index="${index}"]`);
-    for (let step=0; step<=rotation; step++) await click(cell);
-  }
-  await page.locator("#run-button").click();
-  await page.locator("#win-modal").waitFor({timeout: 18000});
-  assert.match(await page.locator("#win-title").textContent(), /It works/);
-  await intoPack(page, page.locator("#win-next"));
+// The day's machine (rules.js daily()): place its stored answer through the page's hooks, press Go, then back to the pack.
+async function winTinker(page) {
+  await page.waitForFunction(() => window.Tinker2?.state().phase === "build");
+  assert.ok(await page.evaluate(() => window.Tinker2.level().spare && window.Tinker2.level().hand[window.Tinker2.level().spare] === 1), "the day's machine has a spare part");
+  await page.evaluate(() => window.Tinker2.level().answer.forEach((a, i) => a && window.Tinker2.put(i, a.type, a.flip)));
+  await page.locator("#btn-go").click();
+  await page.locator("#w-daily").waitFor({timeout: 30000});
+  assert.match(await page.locator(".tk-kick").textContent(), /Daily machine built/);
+  await intoPack(page, page.locator("#w-daily"));
 }
 
 async function winFlow(page, date) {
@@ -184,7 +178,7 @@ test("home tile opens the Daily Pack with 15 avatars and the native game routes"
     await auditDashboard(pop,"dark phone dashboard");
     assert.match(await pop.locator("#daily-date").textContent(),/Sunday.*Maximum/);
     const hrefs = await pop.locator("#daily-games a").evaluateAll(links=>links.map(link=>link.getAttribute("href")));
-    assert.deepEqual(hrefs,Object.keys(campaign).map(game=>`/${game}/?pack=${sunday}`));
+    assert.deepEqual(hrefs,Object.keys(campaign).map(game=>`/${{tinker:"tinker2"}[game]||game}/?pack=${sunday}`));
   } finally { await browser.close(); }
 });
 
@@ -198,7 +192,8 @@ test("native win and loss results animate the leaderboard for 1.7 seconds and pe
     assert.equal(await page.locator(".dp-game.is-next").getAttribute("data-game"),"match");
     assert.equal(await page.locator(".dp-streak").count(),0,"no streak chips before a first win");
     await choose(page,"tinker",monday);
-    await page.locator("#run-button").click();
+    await page.waitForFunction(() => window.Tinker2?.state().phase === "build");
+    await page.locator("#btn-go").click();
     await page.waitForFunction(({key,date})=>JSON.parse(localStorage.getItem(key))?.days[date]?.tinker?.won===false,{key:SAVE_KEY,date:monday});
     await intoPack(page,page.getByRole("link",{name:"Back to Daily Pack"}));
     assert.equal(await page.locator("#daily-rank").textContent(),"Solve a puzzle to place.");
@@ -234,7 +229,7 @@ test("Sunday native engines retain dark mode, motion settings, and game-specific
     assert.equal(await page.evaluate(()=>window.rankAnimations.length),0);
     await choose(page,"tinker",sunday);
     assert.ok(await page.locator('html[data-portfolio-color-mode="dark"][data-portfolio-motion="reduce"]').count());
-    await winTinker(page,sunday);
+    await winTinker(page);
     await choose(page,"flow",sunday);
     assert.ok(await page.locator('html[data-portfolio-color-mode="dark"][data-portfolio-motion="reduce"]').count());
     await winFlow(page,sunday);

@@ -5,10 +5,30 @@
 // batch lands. Reduced motion keeps the run (it is the game) but drops shake, slow motion and particles.
 (() => {
   "use strict";
-  const T = window.TinkerRules, LEVELS = window.TinkerLevels || [], J = () => window.NTJuice, doc = document.documentElement, $ = id => document.getElementById(id);
-  const KEY = "tinkerFactory2", track = (e, p) => { try { window.ntTrack?.(e, p); } catch {} };
+  // Played from the Daily Puzzle Pack (/tinker2/?pack=DATE, public/daily/native.js): one machine for the day, picked by
+  // rules.js daily() from the date, with its own save so the workshop progress is left alone.
+  const daily = window.NTDaily || null, ALL = window.TinkerLevels || [];
+  // ?try plays the level being made in the level workbench (/tinker2/editor.html), with a save of its own.
+  const trying = !daily && /[?&]try\b/.test(location.search) ? (() => { try { const v = JSON.parse(localStorage.getItem("nt-tinker2-try") || "null"); return v?.segs && v.slots ? v : null; } catch { return null; } })() : null;
+  const T = window.TinkerRules, LEVELS = daily && ALL.length ? [T.daily(ALL, daily.tier, daily.random("level")(), daily.random("spare")())] : trying ? [trying] : ALL, J = () => window.NTJuice, doc = document.documentElement, $ = id => document.getElementById(id);
+  const KEY = daily ? daily.storage("tinkerFactory2") : trying ? "nt-tinker2-try-save" : "tinkerFactory2", track = (e, p) => { if (trying) return; try { window.ntTrack?.(e, p); } catch {} }; // a workbench test play reports nothing and pays nothing
   const reduced = () => !!J()?.reduced?.() || doc.classList.contains("pref-reduced-motion");
   const sfx = (n, k) => J()?.play?.(n, k);
+  // The workshop's own sounds (juice pass, Dec 2026): one small WebAudio voice per kind of part, through the shared mixer
+  // and the shared sound switch. boing = spring or trampoline, ding = bumper, clunk = seesaw, clack = domino, tick = gear,
+  // whirr = fan, puff = balloon pop, creak = bucket lift, rattle = belt.
+  const noiseBuf = {}, part = (name, k = 1) => { try { if (localStorage.getItem("nt-sound") === "off") return; } catch {} const m = J()?.mixer?.(); if (!m) return; const a = m.ctx, t0 = a.currentTime;
+    const osc = (type, f0, f1, dur, vol, at = 0, vib = 0) => { const o = a.createOscillator(), g = a.createGain(), t = t0 + at; o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); if (vib) { const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = vib; lg.gain.value = f0 * .08; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur); } g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol * k, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g); g.connect(m.out); o.start(t); o.stop(t + dur + .02); };
+    const hiss = (dur, f, q, vol, at = 0) => { const sr = a.sampleRate, b = noiseBuf[sr] || (noiseBuf[sr] = (() => { const nb = a.createBuffer(1, sr * .5, sr), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return nb; })()), s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(), t = t0 + at; s.buffer = b; fl.type = "bandpass"; fl.frequency.value = f; fl.Q.value = q; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol * k, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(fl); fl.connect(g); g.connect(m.out); s.start(t); s.stop(t + dur + .02); };
+    ({boing: () => { osc("sine", 180, 520, .28, .5, 0, 22); osc("triangle", 90, 260, .2, .2); },
+      ding: () => { osc("sine", 1320, 1300, .35, .32); osc("sine", 2650, 2600, .18, .1); },
+      clunk: () => { osc("triangle", 150, 70, .16, .5); hiss(.05, 900, 2, .25); },
+      clack: () => { hiss(.035, 2600, 6, .45); osc("square", 820, 600, .03, .06); },
+      tick: () => { for (let i = 0; i < 3; i++) hiss(.02, 3400, 9, .3, i * .045); },
+      whirr: () => { hiss(.45, 600, 1.2, .18); osc("sawtooth", 95, 120, .45, .04); },
+      puff: () => { hiss(.12, 1800, .8, .6); osc("sine", 300, 90, .12, .3); },
+      creak: () => { osc("sawtooth", 140, 220, .3, .05, 0, 9); hiss(.25, 1200, 4, .08); },
+      rattle: () => { for (let i = 0; i < 4; i++) hiss(.018, 2000 + i * 150, 7, .2, i * .03); }})[name]?.(); };
   const cv = $("scene"), cx = cv.getContext("2d"), stage = $("stage"), slotsEl = $("slots"), handEl = $("hand"), say = $("say"), goBtn = $("btn-go");
   let save = {v: 1, stars: {}, bolts: {}, last: 0};
   try { save = Object.assign(save, JSON.parse(localStorage.getItem(KEY) || "{}") || {}); } catch {}
@@ -21,7 +41,7 @@
   function loadArt(keys) { for (const k of keys) if (k && !ART[k]) { const i = ART[k] = new Image(); i.decoding = "async"; i.onload = () => { bg = null; artDirty = true; }; i.src = `/tinker2/art/${k}.webp`; } }
   loadArt(["plank", "ramp", "curve", "bumper", "bumper-hit", "ball", "pipe", "bowl", "bolt", "button-up", "button-down", "lid", "hopper", "pooch-catch", "domino", "seesaw", "spring", "trampoline", "fan", "pin", "balloon", "bucket", "pulley", "gear", "conveyor", "switch"]);
   let li = 0, L = null, place = [], phase = "build", mach = null, acc = 0, last = 0, fx = [], shake = 0, flash = {}, trail = [], mark = null, hint = null, hintsUsed = 0, tries = 0, shownAt = 0, won = null, bg = null, view = {s: 1, x: 0, y: 0, w: 0, h: 0, d: 1};
-  let drag = null, pick = null, finale = 0;
+  let drag = null, pick = null, finale = 0, zoom = 1, zoomTo = 1;
 
   // ---- Layout: the world (600 x 900) fits the stage; the slot buttons sit over their slots. ----
   function layout() {
@@ -203,24 +223,29 @@
     for (const d of st ? st.droppers : (L.droppers || [])) { c.save(); c.translate(d.x, d.y); const hp = art("hopper"); if (hp) { if (!d.out) drawBall(c, {x: 0, y: -24, vx: 0, vy: 0}); c.drawImage(hp, -34, -44, 68, 51); c.restore(); continue; } c.fillStyle = "#6d7d9a"; rr(c, -26, -34, 52, 26, 8); c.fill(); c.lineWidth = 2.5; c.strokeStyle = "#2c3446"; c.stroke(); if (!d.out) drawBall(c, {x: 0, y: -2, vx: 0, vy: 0}); c.restore(); }
   }
   // Dust puffs, sparks and confetti on the machine's own canvas.
+  // The win's confetti: paper flakes that flutter as they fall (none under reduced motion).
+  function confetti(x, y) { if (reduced()) return; const cols = ["#ff5a5f", "#ffd23a", "#3fc6ff", "#7fe07a", "#c77dff", "#ff9f40"]; for (let i = 0; i < 46; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 2.2, v = 260 + Math.random() * 320; fx.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 4 + Math.random() * 4, col: cols[i % cols.length], age: 0, life: 1.4 + Math.random() * .8, rect: true, spin: 4 + Math.random() * 8}); } }
   function puff(x, y, n, col, sp = 90) { if (reduced()) return; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = sp * (.4 + Math.random()); fx.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, r: 3 + Math.random() * 4, life: .5 + Math.random() * .3, age: 0, col}); } }
 
   function frame(now) {
     const dt = Math.min(.05, (now - (last || now)) / 1000); last = now; const t = now / 1000;
     if (phase === "run" && mach) {
       const b = mach.st.balls.find(o => o.live), g = L.goal, near = b && Math.abs(b.x - g.x) < 90 && b.y > g.y - 170 && b.y < g.y && b.vy > 0;
-      acc += dt * (near && !reduced() ? .4 : 1); let n = 0; while (acc >= T.DT && n < 40 && !mach.st.done) { acc -= T.DT; n++; effects(mach.step()); }
+      zoomTo = near && !reduced() ? 1.22 : 1; acc += dt * (near && !reduced() ? .3 : 1); let n = 0; while (acc >= T.DT && n < 40 && !mach.st.done) { acc -= T.DT; n++; effects(mach.step()); }
       if (mach.st.done) end();
     }
     for (const k in flash) flash[k] = Math.max(0, flash[k] - dt * 4);
-    fx = fx.filter(p => (p.age += dt) < p.life); for (const p of fx) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt; }
+    fx = fx.filter(p => (p.age += dt) < p.life); for (const p of fx) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt; if (p.rect) { p.vx *= .97; p.vy = Math.min(p.vy, 130); } }
     shake = Math.max(0, shake - dt * 3);
+    // The win camera: eases in on the bowl for the slow-motion catch, holds for the hop, then eases back out.
+    if (phase !== "run" && !(finale && t - finale < 1.1)) zoomTo = 1; zoom += (zoomTo - zoom) * Math.min(1, dt * 5);
     if (artDirty && L) { artDirty = false; paintCards(); }
     draw(t); requestAnimationFrame(frame);
   }
   function draw(t) {
     const c = cx; c.setTransform(1, 0, 0, 1, 0, 0); if (!bg) bg = backdrop(); c.drawImage(bg, 0, 0);
     c.setTransform(view.d, 0, 0, view.d, 0, 0); c.translate(view.x, view.y); if (shake) c.translate((Math.random() - .5) * shake * 10, (Math.random() - .5) * shake * 10); c.scale(view.s, view.s);
+    if (zoom > 1.001) { const gx = L.goal.x, gy = L.goal.y - 60; c.translate(gx, gy); c.scale(zoom, zoom); c.translate(-gx, -gy); }
     const st = mach?.st;
     // Last run's path, faint, while building.
     if (phase !== "run" && trail.length) { c.fillStyle = night() ? "#ffffff30" : "#6b3d1730"; for (const [x, y] of trail) { c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill(); } }
@@ -248,23 +273,27 @@
     L.slots.forEach(([x, y], i) => { if (place[i]) return; if (phase === "run") return; const hot = drag && drag.slot === i, pulse = reduced() ? .5 : .5 + .5 * Math.sin(t * 3 + i);
       c.save(); c.setLineDash([10, 8]); c.lineWidth = hot ? 5 : 3; c.strokeStyle = hot ? "#ffb02e" : `rgba(255,255,255,${.55 + pulse * .35})`; c.fillStyle = hot ? "#ffd27a55" : `rgba(255,240,200,${.16 + pulse * .12})`; rr(c, x - 52, y - 52, 104, 104, 22); c.fill(); c.stroke(); c.setLineDash([]);
       c.fillStyle = hot ? "#ffb02e" : "#ffffffcc"; c.font = "400 34px 'Lilita One',sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("+", x, y + 2); c.restore(); });
-    place.forEach((p, i) => { if (!p || p.type === "seesaw" || (drag && drag.from === i)) return; const gq = p.type === "gear" && st?.world.gears.find(q => q.tag === i); drawPart(c, p.type, p.flip, ...L.slots[i], {hit: hitOf(i), air: phase === "run", t: phase === "run" ? t : 0, a: gq && gq.on ? t * 2 * (gq.spin || 1) : 0}); });
+    place.forEach((p, i) => { if (!p || p.type === "seesaw" || (drag && drag.from === i)) return; const gq = p.type === "gear" && st?.world.gears.find(q => q.tag === i); const sq = reduced() ? 0 : Math.sin(hitOf(i) * Math.PI) * .2, [sx, sy] = L.slots[i];
+      // Squash and stretch: a part pops when it lands in its spot and when the ball hits it.
+      c.save(); c.translate(sx, sy); c.scale(1 + sq, 1 - sq * .7); c.translate(-sx, -sy); drawPart(c, p.type, p.flip, sx, sy, {hit: hitOf(i), air: phase === "run", t: phase === "run" ? t : 0, a: gq && gq.on ? t * 2 * (gq.spin || 1) : 0}); c.restore(); });
     if (hint && phase === "build" && !place[hint.slot]) drawPart(c, hint.type, hint.flip, ...L.slots[hint.slot], {alpha: .35 + .25 * Math.sin(t * 5)});
     if (L.bolt && !(st?.gotBolt) && !(won && won.bolt)) drawBolt(c, L.bolt.x, L.bolt.y, t);
     // Pooch waits beside his bowl (or peeks over it when walls box it in) and hops on the catch.
-    const side = L.pooch === "left" ? -1 : L.pooch === "behind" ? 0 : 1, px = L.goal.x + side * 92 + (side ? 0 : 6), py = L.goal.y + (side ? 36 : -2), hop = finale ? Math.max(0, Math.sin(Math.min(1, (t - finale) * 2.2) * Math.PI)) * 40 : 0;
-    const pc = finale && art("pooch-catch"); if (pc) { const h = 130; c.save(); c.translate(px, py - hop); if (side < 0) c.scale(-1, 1); c.drawImage(pc, -h / 2, -h, h, h); c.restore(); }
-    else if (pooch.complete && pooch.naturalWidth) { const h = side ? 120 : 104, w = h * pooch.naturalWidth / pooch.naturalHeight; c.save(); c.translate(px, py - hop); if (side < 0) c.scale(-1, 1); c.drawImage(pooch, -w / 2, -h, w, h); c.restore(); }
+    const side = L.pooch === "left" ? -1 : L.pooch === "behind" ? 0 : 1, px = L.goal.x + side * 92 + (side ? 0 : 6), py = L.goal.y + (side ? 36 : -2), hk = finale && !reduced() ? (t - finale) * 2.4 : 9, hop = hk < 2 ? Math.abs(Math.sin(hk * Math.PI)) * (hk < 1 ? 52 : 22) : 0, land = hk < 2.3 ? Math.max(0, 1 - Math.min(Math.abs(hk - 1), Math.abs(hk - 2)) * 6) * .14 : 0;
+    const pc = finale && art("pooch-catch"); if (pc) { const h = 130; c.save(); c.translate(px, py - hop); c.scale(1 + land, 1 - land); if (side < 0) c.scale(-1, 1); c.drawImage(pc, -h / 2, -h, h, h); c.restore(); }
+    else if (pooch.complete && pooch.naturalWidth) { const h = side ? 120 : 104, w = h * pooch.naturalWidth / pooch.naturalHeight; c.save(); c.translate(px, py - hop); c.scale(1 + land, 1 - land); if (side < 0) c.scale(-1, 1); c.drawImage(pooch, -w / 2, -h, w, h); c.restore(); }
     bowl(c, L.goal.x, L.goal.y);
     // Balloons on their strings (before Go they wait where the level puts them).
     const bl = art("balloon"), bls = st ? st.world.balloons : (preview?.balloons || []);
     for (const q of bls) { if (!q.live) continue; const bob = phase === "run" || reduced() ? 0 : Math.sin(t * 2 + q.x) * 3, x = q.x, y = q.y + bob;
       c.strokeStyle = "#5a4a3a"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y + (bl ? 58 : T.BR)); c.quadraticCurveTo(x + (bl ? 2 : 6), y + T.BR + T.BT / 2 + (bl ? 14 : 0), x, y + T.BR + T.BT - 12); c.stroke();
       if (bl) c.drawImage(bl, x - 30, y - 30, 60, 90); else { const g = c.createRadialGradient(x - 9, y - 10, 3, x, y, T.BR); g.addColorStop(0, "#ffb0b0"); g.addColorStop(1, "#d8202a"); c.fillStyle = g; c.beginPath(); c.ellipse(x, y, T.BR - 2, T.BR + 2, 0, 0, 7); c.fill(); } }
-    if (st) for (const b of st.balls) if (b.live || st.win) drawBall(c, b);
+    // A fast ball leaves a short fading streak.
+    if (st) for (const b of st.balls) { if (!b.live && !st.win) continue; const tr = b._tr || (b._tr = []); if (phase === "run") { tr.push([b.x, b.y]); if (tr.length > 9) tr.shift(); }
+      if (!reduced() && Math.hypot(b.vx, b.vy) > 380) tr.forEach(([x, y], k) => { c.globalAlpha = (k + 1) / tr.length * .28; c.fillStyle = "#fff6e0"; c.beginPath(); c.arc(x, y, T.R * (.45 + .5 * k / tr.length), 0, 7); c.fill(); }); c.globalAlpha = 1; drawBall(c, b); }
     if (!st && phase !== "run") { drawBall(c, {x: L.start.x, y: L.start.y, vx: 0, vy: 0}); for (const [x, y] of L.balls || []) drawBall(c, {x, y, vx: 0, vy: 0}); }
     if (finale && biscuitImg.complete) { const k = Math.min(1, (t - finale) * 1.6), bx = L.goal.x + (px - L.goal.x) * k, by = L.goal.y - 40 - Math.sin(k * Math.PI) * 120 + (py - 90 - L.goal.y + 40) * k, s = 44 * (1 - k * .3); c.drawImage(biscuitImg, bx - s / 2, by - s / 2, s, s); }
-    for (const p of fx) { c.globalAlpha = 1 - p.age / p.life; c.fillStyle = p.col; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); } c.globalAlpha = 1;
+    for (const p of fx) { c.globalAlpha = 1 - p.age / p.life; c.fillStyle = p.col; if (p.rect) { c.save(); c.translate(p.x, p.y); c.rotate(p.age * p.spin); c.scale(1, Math.cos(p.age * p.spin * 1.7)); c.fillRect(-p.r, -p.r * .55, p.r * 2, p.r * 1.1); c.restore(); } else { c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); } } c.globalAlpha = 1;
     // Where a broken run stopped: a pulsing ring.
     if (mark && phase === "fail") { const k = reduced() ? .5 : (t * 1.4) % 1; c.lineWidth = 4; c.strokeStyle = `rgba(255,90,60,${1 - k})`; c.beginPath(); c.arc(mark.x, mark.y, 18 + k * 30, 0, 7); c.stroke(); c.strokeStyle = "#ff5a3c"; c.beginPath(); c.arc(mark.x, mark.y, 18, 0, 7); c.stroke(); }
     if (drag && drag.moved) { const [wx, wy] = toWorld(drag.px, drag.py - (drag.touch ? 60 : 0)), s = drag.slot != null ? L.slots[drag.slot] : [wx, wy]; drawPart(c, drag.type, drag.flip, s[0], s[1], {alpha: drag.slot != null ? .9 : .7}); }
@@ -274,22 +303,22 @@
   function effects(ev) {
     for (const e of ev) {
       if (e.k === "part") sfx("coin", e.n + 1);
-      else if (e.k === "hit") { flash[e.tag] = 1; if (e.v > 160) puff(e.x, e.y + 10, 5, "#fff3dd"); }
-      else if (e.k === "bump") { flash[e.tag] = 1; sfx("pop"); puff(e.x, e.y, 10, "#ffe36b", 160); if (!reduced()) shake = Math.max(shake, .35); }
+      else if (e.k === "hit") { flash[e.tag] = 1; if (e.v > 160) puff(e.x, e.y + 10, 5, "#fff3dd"); const ty = place[e.tag]?.type; if (ty === "conveyor") part("rattle", .8); else if (ty === "seesaw") part("clunk"); }
+      else if (e.k === "bump") { flash[e.tag] = 1; part("ding"); puff(e.x, e.y, 10, "#ffe36b", 160); if (!reduced()) shake = Math.max(shake, .35); }
       else if (e.k === "land") { if (mach.st.t - lastLand > .12) { lastLand = mach.st.t; sfx("tap"); } puff(e.x, e.y + 12, 6, night() ? "#c9c0d8" : "#fff1dc"); if (e.v > 520 && !reduced()) shake = Math.max(shake, .25); }
       else if (e.k === "clack") sfx("flip");
       else if (e.k === "bolt") { sfx("star", 2); puff(e.x, e.y, 16, "#ffd23a", 200); J()?.sparkle?.(pointOf(e.x, e.y)); }
       else if (e.k === "press") sfx("slam");
       else if (e.k === "open" || e.k === "drop") sfx("whoosh");
-      else if (e.k === "domino") sfx("flip");
+      else if (e.k === "domino") part("clack", Math.max(.5, 1 - e.n * .08));
       else if (e.k === "thud") { puff(e.x, e.y - 4, 4, "#fff1dc"); }
-      else if (e.k === "tip") { sfx("slam"); if (!reduced()) shake = Math.max(shake, .3); }
-      else if (e.k === "pop") { sfx("pop"); puff(e.x, e.y, 16, "#ff6a6a", 220); if (!reduced()) shake = Math.max(shake, .3); }
-      else if (e.k === "boing") { if (mach.st.t - lastLand > .12) { lastLand = mach.st.t; sfx("flip"); } }
-      else if (e.k === "lift") sfx("whoosh");
-      else if (e.k === "gear") { sfx("flip"); puff(e.x, e.y, 6, "#e0c8ff", 120); }
+      else if (e.k === "tip") { part("clunk"); if (!reduced()) shake = Math.max(shake, .3); }
+      else if (e.k === "pop") { part("puff"); puff(e.x, e.y, 16, "#ff6a6a", 220); if (!reduced()) shake = Math.max(shake, .3); }
+      else if (e.k === "boing") { if (mach.st.t - lastLand > .12) { lastLand = mach.st.t; part("boing"); } puff(e.x, e.y, 8, "#ffe9a8", 150); if (!reduced()) shake = Math.max(shake, .2); }
+      else if (e.k === "lift") part("creak");
+      else if (e.k === "gear") { part("tick"); puff(e.x, e.y, 6, "#e0c8ff", 120); }
       else if (e.k === "blow") { if (mach.st.t - lastLand > .12) { lastLand = mach.st.t; sfx("whoosh"); } puff(e.x, e.y, 4, "#ffffff", 120); }
-      else if (e.k === "fan") { sfx("coin", 3); puff(e.x, e.y, 8, "#bff5c8", 140); }
+      else if (e.k === "fan") { part("whirr"); puff(e.x, e.y, 8, "#bff5c8", 140); }
       else if (e.k === "fling") { sfx("whoosh"); puff(e.x, e.y + 10, 10, "#fff1dc", 160); }
     }
   }
@@ -297,20 +326,20 @@
 
   // ---- Play: Go, the end of a run, the win. ----
   function go() {
-    if (phase === "win") return next();
+    if (phase === "win") return daily ? daily.back() : trying ? location.assign("/tinker2/editor.html") : next();
     if (phase === "run") { phase = "build"; mach = null; render(); return; }
-    phase = "run"; tries++; mach = T.machine(L, place); acc = 0; mark = null; hint = null; sfx("whoosh"); talk("Here it goes!"); render();
+    phase = "run"; tries++; daily?.begin(); mach = T.machine(L, place); acc = 0; mark = null; hint = null; sfx("whoosh"); talk("Here it goes!"); render();
   }
   function end() {
     const st = mach.st; trail = st.trail.slice();
     if (st.win) {
       const r = {win: true, bolt: st.gotBolt, parts: place.filter(Boolean).length, tries}, n = T.stars(L, r), id = L.id; won = r; phase = "win"; finale = performance.now() / 1000;
       const first = !save.stars[id]; save.stars[id] = Math.max(save.stars[id] || 0, n); if (r.bolt) save.bolts[id] = 1; save.last = Math.min(LEVELS.length - 1, li + 1); store();
-      sfx("win"); puff(L.goal.x, L.goal.y - 30, 28, "#ffd23a", 260); puff(L.goal.x, L.goal.y - 30, 18, "#7fe0c8", 220); talk("Pooch got a biscuit!");
+      sfx("win"); confetti(L.goal.x, L.goal.y - 40); J()?.ring?.(pointOf(L.goal.x, L.goal.y - 20)); if (!reduced()) shake = Math.max(shake, .3); puff(L.goal.x, L.goal.y - 30, 28, "#ffd23a", 260); puff(L.goal.x, L.goal.y - 30, 18, "#7fe0c8", 220); talk("Pooch got a biscuit!");
       track("level_complete", {level: li + 1, moves: r.parts, seconds: Math.max(0, Math.round((Date.now() - shownAt) / 1000)), kind: first ? "first" : "replay"});
-      setTimeout(() => winCard(n, r), reduced() ? 400 : 1300);
+      daily?.report(true, hintsUsed * 110); setTimeout(() => winCard(n, r), reduced() ? 400 : 1300);
     } else {
-      phase = "fail"; mark = {x: Math.max(30, Math.min(T.W - 30, st.at.x)), y: Math.min(820, st.at.y)}; sfx("miss"); track("level_fail", {level: li + 1});
+      phase = "fail"; mark = {x: Math.max(30, Math.min(T.W - 30, st.at.x)), y: Math.min(820, st.at.y)}; sfx("miss"); track("level_fail", {level: li + 1}); daily?.report(false);
       talk({fell: "The ball fell off here. Something needs to catch it.", stopped: "The ball ran out of push here.", slow: "Close! It never settled in the bowl. Try another way.", floated: "The balloon floated away with the ball. Pop it first!", stuck: "The balloon is stuck up there with the ball. Pop it!"}[st.reason] || "Not quite. Try another way.");
     }
     render();
@@ -319,12 +348,12 @@
   // The win card: three stars, each with what it was for, then Next.
   function winCard(n, r) {
     const rows = [["Pooch got the biscuit", true], [L.bolt ? "Picked up the golden bolt" : "No bolt on this level", r.bolt || !L.bolt], [r.tries <= T.TRIES ? `Solved in ${r.tries} ${r.tries === 1 ? "try" : "tries"}` : `Solved in ${r.tries} tries (${T.TRIES} or fewer earns this star)`, r.tries <= T.TRIES]];
-    sheet(`<p class="tk-kick">Level ${inRoom(L)[0]} cleared</p><h2 id="panel-title">${L.name}</h2><div class="tk-stars">${rows.map(([, ok], i) => `<svg class="${ok ? "got" : ""}" style="--d:${i * .18}s" viewBox="0 0 24 24"><use href="#i-star"/></svg>`).join("")}</div>
+    sheet(`<p class="tk-kick">${daily ? "Daily machine built" : `Level ${inRoom(L)[0]} cleared`}</p><h2 id="panel-title">${L.name}</h2><div class="tk-stars">${rows.map(([, ok], i) => `<svg class="${ok ? "got" : ""}" style="--d:${i * .18}s" viewBox="0 0 24 24"><use href="#i-star"/></svg>`).join("")}</div>
       <ul class="tk-why">${rows.map(([t, ok]) => `<li class="${ok ? "ok" : ""}">${t}</li>`).join("")}</ul>
-      <div class="tk-row"><button class="tk-btn" id="w-again">Play again</button>${li < LEVELS.length - 1 ? `<button class="tk-btn go" id="w-next">Next level</button>` : `<button class="tk-btn go" id="w-levels">All levels</button>`}</div>`);
+      <div class="tk-row"><button class="tk-btn" id="w-again">Play again</button>${daily ? `<button class="tk-btn go" id="w-daily">Back to Daily Pack</button>` : trying ? `<button class="tk-btn go" id="w-bench">Back to the workbench</button>` : li < LEVELS.length - 1 ? `<button class="tk-btn go" id="w-next">Next level</button>` : `<button class="tk-btn go" id="w-levels">All levels</button>`}</div>`);
     for (let k = 0; k < n; k++) setTimeout(() => sfx("star", k), 300 + k * 180);
-    $("w-again").onclick = () => { closeSheet(); load(li); }; ($("w-next") || {}).onclick = () => { closeSheet(); next(); }; ($("w-levels") || {}).onclick = () => levels();
-    ($("w-next") || $("w-levels")).focus();
+    $("w-again").onclick = () => { closeSheet(); load(li); }; ($("w-next") || {}).onclick = () => { closeSheet(); next(); }; ($("w-levels") || {}).onclick = () => levels(); ($("w-daily") || {}).onclick = () => daily.back(); ($("w-bench") || {}).onclick = () => location.assign("/tinker2/editor.html");
+    ($("w-daily") || $("w-bench") || $("w-next") || $("w-levels")).focus();
   }
   const next = () => load(Math.min(LEVELS.length - 1, li + 1));
   // The sheet's content is replaced each time, so the save control goes back to its hidden park first.
@@ -360,7 +389,7 @@
     handEl.querySelectorAll(".tk-card").forEach(b => { const k = b.dataset.type; b.setAttribute("aria-pressed", String(pick === k)); b.disabled = left(k) <= 0 || phase === "run"; b.querySelector("i").textContent = left(k); });
     slotsEl.querySelectorAll(".tk-slot").forEach(b => { const i = +b.dataset.i, p = place[i]; b.disabled = phase === "run"; b.setAttribute("aria-label", `Spot ${i + 1}: ${p ? T.PARTS[p.type].name + (T.PARTS[p.type].flips ? (p.flip ? ", facing left" : ", facing right") : "") : "empty"}`); });
     placeSlotButtons();
-    goBtn.textContent = {run: "Stop", fail: "Try again", win: "Next"}[phase] || "Go!"; goBtn.classList.toggle("long", phase === "fail"); goBtn.classList.toggle("ready", phase === "build" && place.some(Boolean));
+    goBtn.textContent = {run: "Stop", fail: "Try again", win: daily || trying ? "Done" : "Next"}[phase] || "Go!"; goBtn.classList.toggle("long", phase === "fail"); goBtn.classList.toggle("ready", phase === "build" && place.some(Boolean));
     $("tries").textContent = Math.min(tries, 99); $("tries-pill").classList.toggle("over", tries > T.TRIES || (tries === T.TRIES && phase === "fail"));
     $("bolt-chip").hidden = !L.bolt; $("bolt-chip").classList.toggle("got", !!save.bolts[L.id]);
     $("btn-clear").disabled = phase === "run" || !place.some(Boolean); $("btn-hint").disabled = phase === "run";
@@ -406,18 +435,18 @@
   function load(i) {
     { const R0 = ROOMS[LEVELS[i]?.room || 1] || ROOMS[1]; loadArt([R0.art, R0.art + "-night"]); }
     li = Math.max(0, Math.min(LEVELS.length - 1, i)); L = LEVELS[li]; place = Array(L.slots.length).fill(null); phase = "build"; mach = null; trail = []; mark = null; hint = null; hintsUsed = 0; won = null; finale = 0; pick = null; tries = 0; shownAt = Date.now();
-    $("level-name").textContent = L.name; const [ri, rn] = inRoom(L); $("room-name").textContent = room().name; $("level-n").textContent = `Level ${ri} of ${rn}`; $("hint-n").textContent = "free"; $("btn-hint").setAttribute("aria-label", "Hint, free"); talk(L.tip); bg = null; buildControls(); layout(); render(); save.last = li; store();
+    $("level-name").textContent = L.name; const [ri, rn] = inRoom(L); $("room-name").textContent = room().name; $("level-n").textContent = daily ? "Daily machine" : trying ? "Your machine" : `Level ${ri} of ${rn}`; $("hint-n").textContent = "free"; $("btn-hint").setAttribute("aria-label", "Hint, free"); talk(daily ? `Today's machine. One part in the box is a spare you won't need. ${L.tip}` : L.tip); bg = null; buildControls(); layout(); render(); save.last = li; store();
     track("level_start", {level: li + 1}); guide();
   }
   // The first-level guide (shared NTCoach, shown once): drag the part here, then press Go.
   function guide() {
-    if (!window.NTCoach?.owns?.("tinker2") || li !== 0) return;
+    if (daily || trying || !window.NTCoach?.owns?.("tinker2") || li !== 0) return;
     window.NTCoach.run("tinker2", [
       {at: () => handEl.querySelector(".tk-card"), text: "Drag the ramp onto the glowing spot.", until: next => { onPlaced = () => { onPlaced = null; next(); }; return () => { onPlaced = null; }; }, to: () => slotsEl.children[0]},
       {at: () => goBtn, text: "Now press Go and watch your machine work!", until: "tap"}
     ]);
   }
-  goBtn.onclick = go; $("btn-clear").onclick = () => { toBuild(); place = place.map(() => null); sfx("tap"); talk("All parts back in the box."); render(); }; $("btn-hint").onclick = giveHint; $("btn-levels").onclick = levels;
+  goBtn.onclick = go; $("btn-clear").onclick = () => { toBuild(); place = place.map(() => null); sfx("tap"); talk("All parts back in the box."); render(); }; $("btn-hint").onclick = giveHint; $("btn-levels").onclick = levels; if (daily || trying) $("btn-levels").style.display = "none"; if (daily || trying) { const tag = document.querySelector(".tk-sub i"); if (tag) tag.textContent = daily ? "Daily" : "Test"; }
   $("sheet").addEventListener("click", e => { if (e.target.id === "sheet" && phase !== "win") closeSheet(); }); addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheet").hidden && phase !== "win") closeSheet(); });
   const soundBtn = $("btn-sound"), syncSound = () => soundBtn.setAttribute("aria-pressed", String(J()?.sound?.on?.() !== false)); soundBtn.onclick = () => { J()?.sound?.set?.(!(J()?.sound?.on?.())); syncSound(); }; addEventListener("nt:sound", syncSound); syncSound();
   new ResizeObserver(layout).observe(stage); new MutationObserver(() => { bg = null; }).observe(doc, {attributes: true, attributeFilter: ["class"]});
