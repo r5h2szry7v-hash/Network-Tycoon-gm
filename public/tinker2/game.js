@@ -41,17 +41,25 @@
     c.restore();
   }
   const WOOD = ["#f4c27f", "#d9944a", "#a8642b", "#6b3d17"], TEAL = ["#8ff0dc", "#2cc3a8", "#14806f", "#0c4e45"], ORANGE = ["#ffd08a", "#ff9a3d", "#d8641c", "#7a3510"];
-  // The garage backdrop, drawn once per size: warm wall, pegboard, a window of light and the floor (night: lamp light).
+  // The workshops: each a room with its own wall colours and panel (code-drawn until the painted rooms land).
+  const ROOMS = {1: {name: "Mack's Garage", wall: ["#ffe9cf", "#f6cfa6", "#1d2440", "#141a2e"], panel: ["#f3cf9f", "#e9b983", "#2c3456", "#232a48"], rim: ["#c98f55", "#3a4470"], dot: ["#cf9d68", "#1a2040"], kind: "peg"},
+    2: {name: "The Toy Shelf", wall: ["#efe4ff", "#d9c8f5", "#221d40", "#17132e"], panel: ["#f7d9b0", "#e8bd86", "#3a2f52", "#2c2442"], rim: ["#b07a48", "#4a3d6a"], dot: ["#c6a0ec", "#6a5a9a"], kind: "shelf"}};
+  const room = () => ROOMS[L.room || 1] || ROOMS[1];
+  // The room backdrop, drawn once per size: the wall, its panel, a window of light and the floor (night: lamp light).
   function backdrop() {
     const c = document.createElement("canvas"); c.width = cv.width; c.height = cv.height; const g = c.getContext("2d"), dk = night();
     g.scale(view.d, view.d); const W = view.w, H = view.h;
-    let gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, dk ? "#1d2440" : "#ffe9cf"); gr.addColorStop(1, dk ? "#141a2e" : "#f6cfa6"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    const R0 = room(), n = dk ? 2 : 0;
+    let gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, R0.wall[n]); gr.addColorStop(1, R0.wall[n + 1]); g.fillStyle = gr; g.fillRect(0, 0, W, H);
     g.save(); g.translate(view.x, view.y); g.scale(view.s, view.s);
-    // Pegboard panel with holes.
-    gr = g.createLinearGradient(0, 40, 0, 820); gr.addColorStop(0, dk ? "#2c3456" : "#f3cf9f"); gr.addColorStop(1, dk ? "#232a48" : "#e9b983"); g.fillStyle = gr; rr(g, 14, 40, 572, 780, 30); g.fill();
-    g.lineWidth = 6; g.strokeStyle = dk ? "#3a4470" : "#c98f55"; g.stroke(); g.fillStyle = dk ? "#1a2040" : "#cf9d68";
-    for (let y = 70; y < 810; y += 32) for (let x = 44; x < 570; x += 32) { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
-    g.fillStyle = dk ? "#ffffff10" : "#ffffff40"; for (let y = 70; y < 810; y += 32) for (let x = 44; x < 570; x += 32) { g.beginPath(); g.arc(x + .8, y + 1.6, 2.2, 0, 7); g.fill(); }
+    // Wallpaper stars around the toy shelf.
+    if (R0.kind === "shelf") { g.fillStyle = R0.dot[dk ? 1 : 0]; g.globalAlpha = .5; for (let y = -200; y < 1100; y += 70) for (let x = -300; x < 900; x += 70) { const ox = (y / 70) % 2 ? 35 : 0; g.save(); g.translate(x + ox, y); g.beginPath(); for (let i = 0; i < 10; i++) { const a = -1.5708 + i * .6283, q = i % 2 ? 3 : 7; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.fill(); g.restore(); } g.globalAlpha = 1; }
+    // The panel the machine hangs on: a pegboard in the garage, the back of a wooden shelf unit in the toy room.
+    gr = g.createLinearGradient(0, 40, 0, 820); gr.addColorStop(0, R0.panel[n]); gr.addColorStop(1, R0.panel[n + 1]); g.fillStyle = gr; rr(g, 14, 40, 572, 780, 30); g.fill();
+    g.lineWidth = 6; g.strokeStyle = R0.rim[dk ? 1 : 0]; g.stroke(); g.fillStyle = R0.dot[dk ? 1 : 0];
+    if (R0.kind === "peg") { for (let y = 70; y < 810; y += 32) for (let x = 44; x < 570; x += 32) { g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); }
+      g.fillStyle = dk ? "#ffffff10" : "#ffffff40"; for (let y = 70; y < 810; y += 32) for (let x = 44; x < 570; x += 32) { g.beginPath(); g.arc(x + .8, y + 1.6, 2.2, 0, 7); g.fill(); } }
+    else { g.globalAlpha = .35; g.strokeStyle = R0.rim[dk ? 1 : 0]; g.lineWidth = 2; for (let x = 60; x < 580; x += 58) { g.beginPath(); g.moveTo(x, 46); g.lineTo(x, 814); g.stroke(); } g.globalAlpha = 1; }
     // Window light (day) or a lamp cone (night).
     if (dk) { gr = g.createRadialGradient(470, 40, 10, 470, 40, 520); gr.addColorStop(0, "#ffd88a55"); gr.addColorStop(1, "#ffd88a00"); g.fillStyle = gr; g.fillRect(0, 0, 600, 900); g.fillStyle = "#ffe2a0"; g.beginPath(); g.ellipse(470, 30, 46, 14, 0, 0, 7); g.fill(); }
     else { gr = g.createLinearGradient(420, 0, 250, 700); gr.addColorStop(0, "#ffffff66"); gr.addColorStop(1, "#ffffff00"); g.fillStyle = gr; g.beginPath(); g.moveTo(430, 0); g.lineTo(560, 0); g.lineTo(380, 900); g.lineTo(160, 900); g.fill(); }
@@ -91,10 +99,21 @@
       c.beginPath(); c.arc(0, 0, r, 0, 7); c.fillStyle = g; c.fill(); c.lineWidth = 3; c.strokeStyle = "#5e0a24"; c.stroke();
       c.beginPath(); c.arc(0, 0, r * .55, 0, 7); c.strokeStyle = "#ffffffb0"; c.lineWidth = 2.5; c.stroke(); c.fillStyle = "#ffffffc0"; c.beginPath(); c.ellipse(-r * .38, -r * .45, r * .26, r * .14, -.6, 0, 7); c.fill();
       if (hit) { c.globalAlpha *= hit; c.beginPath(); c.arc(0, 0, r * 1.7, 0, 7); c.strokeStyle = "#ffe36b"; c.lineWidth = 4; c.stroke(); } }
+    else if (type === "seesaw") { const k = opt.k ?? (flip ? -T.KS : T.KS), [sn, cs] = T.rot(T.TS * k / T.KS), a = Math.atan2(sn, cs); c.translate(x, y + 10);
+      c.fillStyle = "#0000002e"; c.beginPath(); c.moveTo(-18, 48); c.lineTo(26, 48); c.lineTo(4, 8); c.fill();
+      const g = c.createLinearGradient(0, 0, 0, 44); g.addColorStop(0, "#ff8a7a"); g.addColorStop(1, "#b8302a"); c.fillStyle = g; c.beginPath(); c.moveTo(-22, 44); c.lineTo(22, 44); c.lineTo(0, 2); c.closePath(); c.fill(); c.lineWidth = 2.5; c.strokeStyle = "#6b1512"; c.stroke();
+      c.rotate(a); for (const e of [-84, 84]) { c.fillStyle = TEAL[2]; rr(c, e - 4, -16, 8, 18, 4); c.fill(); c.strokeStyle = TEAL[3]; c.lineWidth = 2; c.stroke(); } plank(c, -84, 0, 84, 0, 16, TEAL); c.fillStyle = "#ffe08a"; c.beginPath(); c.arc(0, 0, 5, 0, 7); c.fill(); c.strokeStyle = "#7a4a06"; c.lineWidth = 1.5; c.stroke(); }
     else if (type === "spring") { c.translate(x, y); const sq = 1 - hit * .35; c.fillStyle = "#0000002e"; rr(c, -38, 22, 80, 10, 5); c.fill();
       c.strokeStyle = "#6c7a92"; c.lineWidth = 5; c.beginPath(); for (let i = 0; i <= 6; i++) c.lineTo(i % 2 ? 22 : -22, 40 - i * (24 * sq + 2) / 6); c.stroke();
       plank(c, -40, 14 + (1 - sq) * 18, 40, 14 + (1 - sq) * 18, 12, ORANGE); }
     c.restore();
+  }
+  // A domino: a tall cream tile with dots, standing on its foot or partway through its fall.
+  function drawDomino(c, d) {
+    const sg = T.dominoSeg(d), a = Math.atan2(sg.by - sg.ay, sg.bx - sg.ax); c.save(); c.translate(sg.ax - d.dir * 7, sg.ay); c.rotate(a);
+    c.fillStyle = "#0000002a"; rr(c, 2, -3, T.DH, 16, 5); c.fill();
+    const g = c.createLinearGradient(0, -7, 0, 7); g.addColorStop(0, "#fffdf3"); g.addColorStop(1, "#e6d3a8"); c.fillStyle = g; rr(c, 0, -7, T.DH, 14, 5); c.fill(); c.lineWidth = 2; c.strokeStyle = "#5a4025"; c.stroke();
+    c.fillStyle = "#3b2a1a"; for (const k of [.25, .5, .75]) { c.beginPath(); c.arc(T.DH * k, 0, 2.6, 0, 7); c.fill(); } c.restore();
   }
   // A placed part's hit glow fades out over a few frames.
   const hitOf = i => Math.max(0, (flash[i] || 0));
@@ -141,12 +160,15 @@
     // Last run's path, faint, while building.
     if (phase !== "run" && trail.length) { c.fillStyle = night() ? "#ffffff30" : "#6b3d1730"; for (const [x, y] of trail) { c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill(); } }
     for (const [x, y] of L.bumpers || []) drawPart(c, "bumper", false, x, y, {hit: flash.b || 0});
+    const wd = st ? st.world : preview;
+    for (const d of wd?.dominoes || []) drawDomino(c, d);
+    for (const q of wd?.seesaws || []) if (!(drag && drag.from === q.tag)) drawPart(c, "seesaw", false, q.x, q.y - 10, {k: q.k});
     drawProps(c, st, t);
     // Empty slots glow; the one under a dragged part glows brighter.
     L.slots.forEach(([x, y], i) => { if (place[i]) return; if (phase === "run") return; const hot = drag && drag.slot === i, pulse = reduced() ? .5 : .5 + .5 * Math.sin(t * 3 + i);
       c.save(); c.setLineDash([10, 8]); c.lineWidth = hot ? 5 : 3; c.strokeStyle = hot ? "#ffb02e" : `rgba(255,255,255,${.55 + pulse * .35})`; c.fillStyle = hot ? "#ffd27a55" : `rgba(255,240,200,${.16 + pulse * .12})`; rr(c, x - 52, y - 52, 104, 104, 22); c.fill(); c.stroke(); c.setLineDash([]);
       c.fillStyle = hot ? "#ffb02e" : "#ffffffcc"; c.font = "400 34px 'Lilita One',sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("+", x, y + 2); c.restore(); });
-    place.forEach((p, i) => { if (p && !(drag && drag.from === i)) drawPart(c, p.type, p.flip, ...L.slots[i], {hit: hitOf(i)}); });
+    place.forEach((p, i) => { if (p && p.type !== "seesaw" && !(drag && drag.from === i)) drawPart(c, p.type, p.flip, ...L.slots[i], {hit: hitOf(i)}); });
     if (hint && phase === "build" && !place[hint.slot]) drawPart(c, hint.type, hint.flip, ...L.slots[hint.slot], {alpha: .35 + .25 * Math.sin(t * 5)});
     if (L.bolt && !(st?.gotBolt) && !(won && won.bolt)) drawBolt(c, L.bolt.x, L.bolt.y, t);
     // Pooch waits beside his bowl (or peeks over it when walls box it in) and hops on the catch.
@@ -154,7 +176,7 @@
     if (pooch.complete && pooch.naturalWidth) { const h = side ? 120 : 104, w = h * pooch.naturalWidth / pooch.naturalHeight; c.save(); c.translate(px, py - hop); if (side < 0) c.scale(-1, 1); c.drawImage(pooch, -w / 2, -h, w, h); c.restore(); }
     bowl(c, L.goal.x, L.goal.y);
     if (st) for (const b of st.balls) if (b.live || st.win) drawBall(c, b);
-    if (!st && phase !== "run") drawBall(c, {x: L.start.x, y: L.start.y, vx: 0, vy: 0});
+    if (!st && phase !== "run") { drawBall(c, {x: L.start.x, y: L.start.y, vx: 0, vy: 0}); for (const [x, y] of L.balls || []) drawBall(c, {x, y, vx: 0, vy: 0}); }
     if (finale && biscuitImg.complete) { const k = Math.min(1, (t - finale) * 1.6), bx = L.goal.x + (px - L.goal.x) * k, by = L.goal.y - 40 - Math.sin(k * Math.PI) * 120 + (py - 90 - L.goal.y + 40) * k, s = 44 * (1 - k * .3); c.drawImage(biscuitImg, bx - s / 2, by - s / 2, s, s); }
     for (const p of fx) { c.globalAlpha = 1 - p.age / p.life; c.fillStyle = p.col; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); } c.globalAlpha = 1;
     // Where a broken run stopped: a pulsing ring.
@@ -173,6 +195,10 @@
       else if (e.k === "bolt") { sfx("star", 2); puff(e.x, e.y, 16, "#ffd23a", 200); J()?.sparkle?.(pointOf(e.x, e.y)); }
       else if (e.k === "press") sfx("slam");
       else if (e.k === "open" || e.k === "drop") sfx("whoosh");
+      else if (e.k === "domino") sfx("flip");
+      else if (e.k === "thud") { puff(e.x, e.y - 4, 4, "#fff1dc"); }
+      else if (e.k === "tip") { sfx("slam"); if (!reduced()) shake = Math.max(shake, .3); }
+      else if (e.k === "fling") { sfx("whoosh"); puff(e.x, e.y + 10, 10, "#fff1dc", 160); }
     }
   }
   const pointOf = (x, y) => { const r = stage.getBoundingClientRect(), [sx, sy] = toScreen(x, y); return {x: r.left + sx, y: r.top + sy}; };
@@ -201,7 +227,7 @@
   // The win card: three stars, each with what it was for, then Next.
   function winCard(n, r) {
     const rows = [["Pooch got the biscuit", true], [L.bolt ? "Picked up the golden bolt" : "No bolt on this level", r.bolt || !L.bolt], [r.tries <= T.TRIES ? `Solved in ${r.tries} ${r.tries === 1 ? "try" : "tries"}` : `Solved in ${r.tries} tries (${T.TRIES} or fewer earns this star)`, r.tries <= T.TRIES]];
-    sheet(`<p class="tk-kick">Level ${li + 1} cleared</p><h2 id="panel-title">${L.name}</h2><div class="tk-stars">${rows.map(([, ok], i) => `<svg class="${ok ? "got" : ""}" style="--d:${i * .18}s" viewBox="0 0 24 24"><use href="#i-star"/></svg>`).join("")}</div>
+    sheet(`<p class="tk-kick">Level ${inRoom(L)[0]} cleared</p><h2 id="panel-title">${L.name}</h2><div class="tk-stars">${rows.map(([, ok], i) => `<svg class="${ok ? "got" : ""}" style="--d:${i * .18}s" viewBox="0 0 24 24"><use href="#i-star"/></svg>`).join("")}</div>
       <ul class="tk-why">${rows.map(([t, ok]) => `<li class="${ok ? "ok" : ""}">${t}</li>`).join("")}</ul>
       <div class="tk-row"><button class="tk-btn" id="w-again">Play again</button>${li < LEVELS.length - 1 ? `<button class="tk-btn go" id="w-next">Next level</button>` : `<button class="tk-btn go" id="w-levels">All levels</button>`}</div>`);
     for (let k = 0; k < n; k++) setTimeout(() => sfx("star", k), 300 + k * 180);
@@ -214,9 +240,11 @@
   function sheet(html) { parkSync(); $("panel").innerHTML = html; $("sheet").hidden = false; }
   function closeSheet() { $("sheet").hidden = true; parkSync(); }
   const open = i => i === 0 || !!save.stars[LEVELS[i - 1].id] || /[?&]all\b/.test(location.search);
-  // The level list: 8 machines in Mack's garage, each with its best stars.
+  // The level list: each workshop's machines, with their best stars.
+  const inRoom = (v, i) => [LEVELS.filter(o => (o.room || 1) === (v.room || 1)).indexOf(v) + 1, LEVELS.filter(o => (o.room || 1) === (v.room || 1)).length];
   function levels() {
-    sheet(`<p class="tk-kick">Workshop 1</p><h2 id="panel-title">Mack's Garage</h2><div class="tk-lv">${LEVELS.map((v, i) => `<button data-i="${i}" ${open(i) ? "" : "disabled"} class="${i === li ? "here" : ""}"><b>${i + 1}</b><i>${[0, 1, 2].map(k => `<em class="${(save.stars[v.id] || 0) > k ? "got" : ""}"></em>`).join("")}</i></button>`).join("")}</div><div class="tk-row"><button class="tk-btn" id="lv-close">Close</button></div>`);
+    const rooms = [...new Set(LEVELS.map(v => v.room || 1))];
+    sheet(`<h2 id="panel-title">Workshops</h2>${rooms.map(rm => `<p class="tk-kick">Workshop ${rm} · ${(ROOMS[rm] || ROOMS[1]).name}</p><div class="tk-lv">${LEVELS.map((v, i) => (v.room || 1) !== rm ? "" : `<button data-i="${i}" ${open(i) ? "" : "disabled"} class="${i === li ? "here" : ""}" aria-label="${(ROOMS[rm] || ROOMS[1]).name} level ${inRoom(v)[0]}"><b>${inRoom(v)[0]}</b><i>${[0, 1, 2].map(k => `<em class="${(save.stars[v.id] || 0) > k ? "got" : ""}"></em>`).join("")}</i></button>`).join("")}</div>`).join("")}<div class="tk-row"><button class="tk-btn" id="lv-close">Close</button></div>`);
     $("panel").querySelectorAll("[data-i]").forEach(b => b.onclick = () => { closeSheet(); load(+b.dataset.i); }); $("lv-close").onclick = closeSheet; const sy = $("tk-sync"); if (sy) $("panel").querySelector(".tk-lv").after(sy);
   }
 
@@ -227,12 +255,14 @@
   function buildControls() {
     const types = T.ORDER.filter(k => L.hand[k]);
     handEl.innerHTML = types.map(k => `<button class="tk-card" data-type="${k}" aria-pressed="false"><canvas width="150" height="96" aria-hidden="true"></canvas><b>${T.PARTS[k].name}</b><i></i></button>`).join("");
-    handEl.querySelectorAll(".tk-card").forEach(b => { const k = b.dataset.type, c = b.querySelector("canvas").getContext("2d"), z = {ramp: .55, curve: .42, bumper: 1, spring: .7}[k]; c.scale(z, z); drawPart(c, k, false, 75 / z, (k === "curve" ? 44 : 50) / z);
+    handEl.querySelectorAll(".tk-card").forEach(b => { const k = b.dataset.type, c = b.querySelector("canvas").getContext("2d"), z = {ramp: .55, curve: .42, bumper: 1, spring: .7, seesaw: .48}[k]; c.scale(z, z); drawPart(c, k, false, 75 / z, (k === "curve" ? 44 : k === "seesaw" ? 30 : 50) / z);
       b.onpointerdown = e => startDrag(e, k, null); b.onclick = () => { if (drag?.moved) return; pick = pick === k ? null : k; if (pick) talk(`${T.PARTS[k].says} Tap a glowing spot to put it there.`); render(); }; });
     slotsEl.innerHTML = L.slots.map((_, i) => `<button class="tk-slot" data-i="${i}"></button>`).join("");
     slotsEl.querySelectorAll(".tk-slot").forEach(b => { const i = +b.dataset.i; b.onpointerdown = e => { if (place[i]) startDrag(e, place[i].type, i); }; b.onclick = () => tapSlot(i); });
   }
+  let preview = null;
   function render() {
+    if (L) preview = T.build(L, place);
     handEl.querySelectorAll(".tk-card").forEach(b => { const k = b.dataset.type; b.setAttribute("aria-pressed", String(pick === k)); b.disabled = left(k) <= 0 || phase === "run"; b.querySelector("i").textContent = left(k); b.setAttribute("aria-label", `${T.PARTS[k].name}, ${left(k)} left`); });
     slotsEl.querySelectorAll(".tk-slot").forEach(b => { const i = +b.dataset.i, p = place[i]; b.disabled = phase === "run"; b.setAttribute("aria-label", `Spot ${i + 1}: ${p ? T.PARTS[p.type].name + (T.PARTS[p.type].flips ? (p.flip ? ", facing left" : ", facing right") : "") : "empty"}`); });
     placeSlotButtons();
@@ -281,7 +311,7 @@
   }
   function load(i) {
     li = Math.max(0, Math.min(LEVELS.length - 1, i)); L = LEVELS[li]; place = Array(L.slots.length).fill(null); phase = "build"; mach = null; trail = []; mark = null; hint = null; hintsUsed = 0; won = null; finale = 0; pick = null; tries = 0; shownAt = Date.now();
-    $("level-name").textContent = L.name; $("level-n").textContent = `Level ${li + 1} of ${LEVELS.length}`; $("hint-n").textContent = "free"; talk(L.tip); bg = null; buildControls(); layout(); render(); save.last = li; store();
+    $("level-name").textContent = L.name; const [ri, rn] = inRoom(L); $("room-name").textContent = room().name; $("level-n").textContent = `Level ${ri} of ${rn}`; $("hint-n").textContent = "free"; talk(L.tip); bg = null; buildControls(); layout(); render(); save.last = li; store();
     track("level_start", {level: li + 1}); guide();
   }
   // The first-level guide (shared NTCoach, shown once): drag the part here, then press Go.
@@ -299,5 +329,5 @@
   document.fonts?.ready?.then(() => { bg = null; });
   load(Math.min(save.last || 0, LEVELS.length - 1)); track("game_start", {}); requestAnimationFrame(frame);
   // Test hooks (Playwright): place a part, run, read the state.
-  window.Tinker2 = {put: (i, type, flip = false) => { putPart(i, type, flip); }, go, load, state: () => ({li, phase, place: place.slice(), win: mach?.st.win, reason: mach?.st.reason}), level: () => L};
+  window.Tinker2 = {put: (i, type, flip = false) => { putPart(i, type, flip); }, go, load, state: () => ({li, phase, place: place.slice(), win: mach?.st.win, reason: mach?.st.reason}), level: () => L, levels: LEVELS};
 })();

@@ -8,9 +8,10 @@ import {createRequire} from "node:module";
 
 const req = createRequire(import.meta.url), T = req("../public/tinker2/rules.js"), LEVELS = req("../public/tinker2/levels.js");
 
-test("workshop 1 has 8 levels with unique ids", () => {
-  assert.equal(LEVELS.length, 8);
-  assert.equal(new Set(LEVELS.map(L => L.id)).size, 8);
+test("each workshop has 8 levels with unique ids", () => {
+  const rooms = {}; for (const L of LEVELS) rooms[L.room || 1] = (rooms[L.room || 1] || 0) + 1;
+  for (const n of Object.values(rooms)) assert.equal(n, 8);
+  assert.equal(new Set(LEVELS.map(L => L.id)).size, LEVELS.length);
 });
 
 for (const L of LEVELS) test(`level ${L.id} ${L.name}: answer wins with the bolt, empty fails, par is the fewest`, () => {

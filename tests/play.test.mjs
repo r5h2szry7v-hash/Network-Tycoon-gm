@@ -2249,6 +2249,21 @@ test("Tinker Factory (new): drag, turn, a broken run explains itself, then the m
   } finally { await context.close(); }
 });
 
+// Tinker Factory (new), workshop 2: a seesaw only flings its sleepy ball when the high end faces the falling ball.
+test("Tinker Factory (new): the Toy Shelf seesaw flings the sleepy ball to Pooch only when it tips the right way", async () => {
+  const {context, page, errors} = await open("/tinker2/?all", {"nt-coach-tinker2": "1"});
+  try {
+    await page.waitForFunction(() => window.Tinker2?.state().phase === "build", null, {timeout: 8000});
+    const li = await page.evaluate(() => { const i = Tinker2.levels.findIndex(L => L.id === "2-2"); Tinker2.load(i); return i; });
+    assert.match(await page.textContent("#room-name"), /Toy Shelf/);
+    await page.evaluate(() => { Tinker2.put(0, "seesaw", true); Tinker2.go(); });
+    await page.waitForFunction(() => Tinker2.state().phase === "fail", null, {timeout: 12000});
+    await page.evaluate(i => { Tinker2.load(i); Tinker2.put(0, "seesaw", false); Tinker2.go(); }, li);
+    await page.waitForFunction(() => Tinker2.state().phase === "win", null, {timeout: 12000});
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Scroll hint (public/scroll-hint.js): on a phone the Daily Pack hides two games and the leaderboard below its pinned Play
 // button. A quiet "More" pill waits just above that button, lets taps through, and goes once the player scrolls.
 test("Scroll hint: Daily Pack shows a More pill above the Play button and drops it after a scroll", async () => {
