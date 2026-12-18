@@ -1596,7 +1596,7 @@ test("Juice: Match praise for pairs in a row, a bouncy town tap and one sound sw
     assert.equal(await page.getAttribute("#town-sound", "aria-pressed"), "false");
     await page.click("#town-sound");
     assert.equal(await page.evaluate(() => localStorage.getItem("nt-sound")), "on");
-    await Promise.all([page.waitForURL(/\/tinker\/$/, {timeout: 5000}), page.click('.town-door[data-game="tinker"]')]);
+    await Promise.all([page.waitForURL(/\/tinker2\/$/, {timeout: 5000}), page.click('.town-door[data-game="tinker"]')]);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
