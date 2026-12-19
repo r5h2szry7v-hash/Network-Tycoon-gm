@@ -2,6 +2,10 @@
   "appId": "com.networktycoongames.app",
   "appName": "Network Tycoon Games",
   "webDir": "www",
+  "server": {
+    "hostname": "app.networktycoongames.com",
+    "androidScheme": "https"
+  },
   "android": {
     "backgroundColor": "#071a36"
   },
