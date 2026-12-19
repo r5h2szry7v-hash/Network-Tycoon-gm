@@ -6,9 +6,13 @@
 // sleeps when nothing moves. All motion is timed by the frame clock, so 60 Hz and 120 Hz look the same.
 (function(){"use strict";
 const R=window.StarlightRules,LV=window.StarlightLevels,SKY=window.StarlightSky,KEY="starlightTracer",D=document,HTML=D.documentElement,$=id=>D.getElementById(id);
-// Painted pictures: add a puzzle id here and put the image at /images/starlight/constellations/<id>.webp (square, 1080 px
-// or more). Until then the picture is drawn from the level's soft art layers.
-const PAINTED=[];
+/* Painted art (brief: design/art/toon-repaint-batch12-starlight.md). Everything is drawn in code until its painting
+   lands; then put the file under /images/starlight/ and list it here (nothing else changes):
+   pictures: puzzle ids, constellations/<id>.webp (square, 1080 px, the picture lined up with its stars)
+   chapters: chapter ids, sky/<chapter id>.webp (square night sky behind the board)
+   sky: true for your-sky.webp (the Your Sky backdrop, 1080 x 3240)
+   sprites: true for sprites.webp (1536 x 256: star, spent star, glow, swirl, spark, gold glint, 256 px each) */
+const ART=Object.assign({pictures:[],chapters:[],sky:false,sprites:false},window.StarlightArtTest||{});// StarlightArtTest: tests try paintings
 const PUZ=LV.puzzles,IDS=PUZ.map(p=>p.id),CH=LV.chapters,HIT=26,NEAR_NO=18,LAST=PUZ.length;
 // Wild Sky: puzzle 91 on, made on the device from its number (sky.js), the next one made ahead while the page is idle.
 const WILD_CH={n:7,id:"wild-sky",name:"Wild Sky",twist:"all",first:LAST+1,last:Infinity},wildMade={};
@@ -37,9 +41,13 @@ let S=330,k=1,dpr=1;// board size in CSS px, CSS px per board unit, device pixel
 /* Sprites: soft glows painted once per size into small canvases (radial gradients, never blur), then drawn with drawImage. */
 const SPR={};
 function sprite(r,stops){const px=Math.max(4,Math.ceil(r*k*dpr)),c=D.createElement("canvas");c.width=c.height=px*2;const x=c.getContext("2d"),g=x.createRadialGradient(px,px,0,px,px,px);stops.forEach(s=>g.addColorStop(s[0],s[1]));x.fillStyle=g;x.fillRect(0,0,px*2,px*2);c.r=r;return c}
+// The painted sprite sheet, when there is one: each 256 px cell is scaled once into the size the code sprite would have.
+const SHEET=["core","spent","glow","swirl","spark","gold"];let sheet=null;
+if(ART.sprites){const img=new Image();img.src="/images/starlight/sprites.webp";(img.decode?img.decode():Promise.reject()).then(()=>{sheet=img;makeSprites();drawBase();wake()}).catch(()=>{})}
+function fromSheet(){if(!sheet)return;SHEET.forEach((name,i)=>{const old=SPR[name];if(!old)return;const c=D.createElement("canvas");c.width=old.width;c.height=old.height;c.getContext("2d").drawImage(sheet,i*256,0,256,256,0,0,c.width,c.height);c.r=old.r;SPR[name]=c})}
 function makeSprites(){SPR.glow=sprite(30,[[0,"rgba(190,230,255,.85)"],[.25,"rgba(143,216,255,.45)"],[1,"rgba(143,216,255,0)"]]);SPR.core=sprite(9,[[0,"#ffffff"],[.55,"#f2f7ff"],[.8,"rgba(200,230,255,.9)"],[1,"rgba(200,230,255,0)"]]);
  SPR.spent=sprite(9,[[0,"#e6fbff"],[.5,"#8fd8ff"],[.85,"rgba(110,190,255,.7)"],[1,"rgba(110,190,255,0)"]]);SPR.gold=sprite(34,[[0,"rgba(255,236,170,.95)"],[.3,"rgba(255,210,122,.5)"],[1,"rgba(255,210,122,0)"]]);
- SPR.spark=sprite(7,[[0,"#ffffff"],[.3,"rgba(220,240,255,.9)"],[1,"rgba(143,216,255,0)"]]);SPR.head=sprite(18,[[0,"rgba(255,255,255,.95)"],[.3,"rgba(190,230,255,.6)"],[1,"rgba(143,216,255,0)"]]);SPR.swirl=swirl(28);SPR.dot=sprite(12,[[0,"#ffffff"],[.35,"rgba(255,240,200,.9)"],[1,"rgba(255,210,122,0)"]])}
+ SPR.spark=sprite(7,[[0,"#ffffff"],[.3,"rgba(220,240,255,.9)"],[1,"rgba(143,216,255,0)"]]);SPR.head=sprite(18,[[0,"rgba(255,255,255,.95)"],[.3,"rgba(190,230,255,.6)"],[1,"rgba(143,216,255,0)"]]);SPR.swirl=swirl(28);SPR.dot=sprite(12,[[0,"#ffffff"],[.35,"rgba(255,240,200,.9)"],[1,"rgba(255,210,122,0)"]]);fromSheet()}
 // The wormhole swirl: a soft violet disc with three spiral arms, painted once.
 function swirl(r){const px=Math.ceil(r*k*dpr),c=D.createElement("canvas");c.width=c.height=px*2;const x=c.getContext("2d"),g=x.createRadialGradient(px,px,0,px,px,px);g.addColorStop(0,"rgba(40,10,80,.9)");g.addColorStop(.55,"rgba(150,100,255,.55)");g.addColorStop(1,"rgba(150,100,255,0)");x.fillStyle=g;x.fillRect(0,0,px*2,px*2);
  x.translate(px,px);x.lineCap="round";for(let a=0;a<3;a++){x.beginPath();for(let t=0;t<=1.001;t+=.05){const ang=a*2.094+t*4.2,rr=px*(.12+.72*t);x.lineTo(Math.cos(ang)*rr,Math.sin(ang)*rr)}x.strokeStyle="rgba(220,200,255,.85)";x.lineWidth=px*.09;x.stroke()}c.r=r;return c}
@@ -52,10 +60,16 @@ function resize(){const w=board.clientWidth;if(!w)return;S=w;dpr=Math.min(2,wind
 new ResizeObserver(resize).observe(board);
 
 /* The still starfield behind the board, different for each puzzle. */
-function drawBg(){bgX.clearRect(0,0,360,360);const rand=R.seeded(num*97+13);for(let i=0;i<90;i++){const x=rand()*360,y=rand()*360,r=.35+rand()*1.1;bgX.globalAlpha=.15+rand()*.55;bgX.fillStyle=rand()<.2?"#ffe7a8":"#dfe9ff";bgX.beginPath();bgX.arc(x,y,r,0,7);bgX.fill()}bgX.globalAlpha=1}
+// Each chapter's sky has its own colour (deep blue, nebula violet, comet teal, wormhole purple, deep-space indigo,
+// starfall gold), or its painting once it lands.
+const TINT={1:"#2a4aa8",2:"#6a3cc0",3:"#147a86",4:"#6b2fb0",5:"#2f3a9e",6:"#a8782a",7:"#5a3aa8"},skyImg={};
+function chapterSky(ch){if(ART.chapters.indexOf(ch.id)<0)return null;if(!skyImg[ch.id]){const img=new Image();img.src="/images/starlight/sky/"+ch.id+".webp";skyImg[ch.id]=img;if(img.decode)img.decode().then(()=>{if(chapterOf(num)===ch)drawBg()}).catch(()=>{})}const i=skyImg[ch.id];return i.complete&&i.naturalWidth?i:null}
+function drawBg(){bgX.clearRect(0,0,360,360);const ch=chapterOf(num),img=chapterSky(ch);
+ if(img)bgX.drawImage(img,0,0,360,360);else{const g=bgX.createRadialGradient(180,150,10,180,180,260);g.addColorStop(0,TINT[ch.n]+"88");g.addColorStop(1,TINT[ch.n]+"00");bgX.fillStyle=g;bgX.fillRect(0,0,360,360)}
+ const rand=R.seeded(num*97+13);for(let i=0;i<90;i++){const x=rand()*360,y=rand()*360,r=.35+rand()*1.1;bgX.globalAlpha=.15+rand()*.55;bgX.fillStyle=rand()<.2?"#ffe7a8":"#dfe9ff";bgX.beginPath();bgX.arc(x,y,r,0,7);bgX.fill()}bgX.globalAlpha=1}
 /* The solved picture behind the lines: a painted image when one exists (decoded ahead), else the level's soft layers. */
 const artImg={};
-function loadArt(p){if(!p||PAINTED.indexOf(p.id)<0||artImg[p.id])return;const img=new Image();img.src="/images/starlight/constellations/"+p.id+".webp";artImg[p.id]=img;if(img.decode)img.decode().then(()=>{if(p===puzzle)drawArt()}).catch(()=>{})}
+function loadArt(p){if(!p||ART.pictures.indexOf(p.id)<0||artImg[p.id])return;const img=new Image();img.src="/images/starlight/constellations/"+p.id+".webp";artImg[p.id]=img;if(img.decode)img.decode().then(()=>{if(p===puzzle)drawArt()}).catch(()=>{})}
 function drawArt(){artX.clearRect(0,0,360,360);if(!puzzle)return;const img=artImg[puzzle.id];if(img&&img.complete&&img.naturalWidth){artX.drawImage(img,0,0,360,360);return}
  (puzzle.art||[]).forEach(a=>{const p=new Path2D(a.d);artX.globalAlpha=.55;if(a.fill){artX.fillStyle=a.fill;artX.fill(p)}if(a.stroke){artX.strokeStyle=a.stroke;artX.lineWidth=a.width||4;artX.lineCap="round";artX.stroke(p)}});artX.globalAlpha=1}
 
@@ -265,14 +279,18 @@ $("skyBtn").addEventListener("click",()=>{openSheet("skySheet");renderSky()});
 const BANDS=["#17255a","#2b1d5c","#0f3a46","#2a1752","#151b4a","#3d2e17"],mapCells=[];
 function drawSkyMap(pr){const c=$("skyMap"),W=c.clientWidth;if(!W)return;const cw=W/5,chh=cw*.8,bandH=24+chh*3,H=Math.ceil(bandH*CH.length),d=Math.min(2,window.devicePixelRatio||1),x=c.getContext("2d");
  c.width=Math.round(W*d);c.height=Math.round(H*d);c.style.height=H+"px";x.setTransform(d,0,0,d,0,0);mapCells.length=0;let lit=0;
- CH.forEach((ch,bi)=>{const y0=bi*bandH,g=x.createLinearGradient(0,y0,0,y0+bandH);g.addColorStop(0,BANDS[bi]);g.addColorStop(1,BANDS[(bi+1)%BANDS.length]);x.fillStyle=g;x.fillRect(0,y0,W,bandH);
-  const rand=R.seeded(bi*31+7);for(let i=0;i<40;i++){x.globalAlpha=.2+rand()*.5;x.fillStyle="#dfe9ff";x.beginPath();x.arc(rand()*W,y0+rand()*bandH,.4+rand()*.9,0,7);x.fill()}x.globalAlpha=1;
-  x.fillStyle="#ffe7a8";x.font="600 13px Outfit,system-ui,sans-serif";x.fillText(ch.n+". "+ch.name,10,y0+17);
+ const back=yourSky();if(back)x.drawImage(back,0,0,W,H);
+ CH.forEach((ch,bi)=>{const y0=bi*bandH,g=x.createLinearGradient(0,y0,0,y0+bandH);g.addColorStop(0,BANDS[bi]);g.addColorStop(1,BANDS[(bi+1)%BANDS.length]);x.fillStyle=g;x.globalAlpha=back?.55:1;x.fillRect(0,y0,W,bandH);
+  const rand=R.seeded(bi*31+7),dim=back?.55:1;for(let i=0;i<40;i++){x.globalAlpha=(.2+rand()*.5)*dim;x.fillStyle="#dfe9ff";x.beginPath();x.arc(rand()*W,y0+rand()*bandH,.4+rand()*.9,0,7);x.fill()}x.globalAlpha=1;
+  x.globalAlpha=1;x.fillStyle="#ffe7a8";x.font="600 13px Outfit,system-ui,sans-serif";x.fillText(ch.n+". "+ch.name,10,y0+17);
   for(let n=ch.first;n<=ch.last;n++){const i=n-ch.first,col=i%5,row=Math.floor(i/5),r2=R.seeded(n*13),cx=cw*(col+.5)+(r2()-.5)*cw*.18,cy=y0+24+chh*(row+.5)+(r2()-.5)*chh*.16,p=PUZ[n-1],best=state.sky.best[p.id]||0;mapCells.push({n,cx,cy,open:n<=pr.open});
    if(best){lit++;const sc=Math.min(cw,chh)*.78/360,N=p.nodes;x.lineCap="round";x.strokeStyle=best===3?"#ffe7a8":"#bfe3ff";x.lineWidth=1.6;x.beginPath();p.edges.forEach(e=>{x.moveTo(cx+(N[e[0]][0]-180)*sc,cy+(N[e[0]][1]-180)*sc);x.lineTo(cx+(N[e[1]][0]-180)*sc,cy+(N[e[1]][1]-180)*sc)});x.stroke();x.fillStyle="#ffffff";N.forEach(q=>{x.beginPath();x.arc(cx+(q[0]-180)*sc,cy+(q[1]-180)*sc,1.6,0,7);x.fill()})}
    else{x.globalAlpha=n<=pr.open?.9:.35;x.fillStyle="#dfe9ff";x.beginPath();x.arc(cx,cy,n<=pr.open?2.4:1.5,0,7);x.fill();x.globalAlpha=1}
    if(n===pr.at&&!best){x.strokeStyle="#ffd27a";x.lineWidth=1.8;x.beginPath();x.arc(cx,cy,11,0,7);x.stroke()}}});
  c.setAttribute("aria-label","Your sky: "+lit+" constellations shine. Use the puzzle list below to pick one.")}
+// The painted Your Sky backdrop, once it lands (loaded the first time the sheet opens).
+let skyBack=null;
+function yourSky(){if(!ART.sky)return null;if(!skyBack){skyBack=new Image();skyBack.src="/images/starlight/your-sky.webp";if(skyBack.decode)skyBack.decode().then(()=>{if(!$("skySheet").hidden)renderSky()}).catch(()=>{})}return skyBack.complete&&skyBack.naturalWidth?skyBack:null}
 $("skyMap").addEventListener("click",e=>{const r=e.currentTarget.getBoundingClientRect(),qx=e.clientX-r.left,qy=e.clientY-r.top;let best=null,bd=40;mapCells.forEach(m=>{const d=Math.hypot(m.cx-qx,m.cy-qy);if(m.open&&d<bd){bd=d;best=m}});if(best){closeSheets();show(best.n)}});
 
 /* Settings: Sound, Music, Haptics and the shared Reduce motion choice. */
