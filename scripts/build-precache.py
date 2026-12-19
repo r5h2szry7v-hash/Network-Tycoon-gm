@@ -138,6 +138,7 @@ ON_DEMAND = {
     "/images/companions/mack-rig.svg": "original Network Tycoon companion rig; not uploaded",
     "/images/companions/pooch-rig.svg": "original Network Tycoon companion rig; not uploaded",
     "/tangle/art/": "Twinkle Tangle painted seasons (polish pass); listed per season in TANGLE_PAINTED, cached on first play",
+    "/images/starlight/": "Starlight Tracer paintings (art batch 12, about 2 MB); game.js builds the paths from its ART list and draws code art until each one loads",
     "/images/rescue/": "Critter Rescue painted art (art batch 5); pic() builds the paths, the browser caches them on first play",
     "/images/companions/mack-explain.webp": "first-play guide pose, loaded by coach.js only for new players",
     "/images/companions/pooch-explain.webp": "first-play guide pose, loaded by coach.js only for new players",
