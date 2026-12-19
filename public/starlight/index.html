@@ -83,6 +83,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sl-set{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;margin:0 0 8px;border-radius:16px;background:#ffffff0d;border:1px solid #ffffff1c}
 .sl-set span{flex:1}.sl-set b{display:block}.sl-set small{display:block;color:var(--muted);font-size:.8em;margin-top:2px}
 .sl-set input{width:24px;height:24px;accent-color:#ffd27a;flex:none}
+.sl-float{position:fixed;z-index:40;pointer-events:none}
+#skyBtn.got{animation:slGot 1.2s ease-out}
+@keyframes slGot{0%{scale:1}25%{scale:1.25;background:#ffd27a55}100%{scale:1}}
+html[data-portfolio-motion=reduce] #skyBtn.got{animation:none;background:#ffd27a55}
+#skyMap{display:block;width:100%;border-radius:18px;margin:4px 0 14px;cursor:pointer;touch-action:manipulation}
+.sl-allh{margin-top:6px;font-size:1.05em}
 .sl-wild{display:block;margin:6px auto 4px;min-width:200px}
 .sl-how{color:var(--muted);font-size:.88em;line-height:1.45;margin:4px 0 12px}
 .sl-chapter{margin:14px 0 6px;font:400 1.05em/1 'Lilita One',sans-serif;color:#cfd8ff}
@@ -180,7 +186,7 @@ html[data-portfolio-motion=reduce] .nt-loader-cookie{animation:none!important}
  <p id="winText">No undos, no hints!</p>
  <div class="sl-row"><button class="sl-btn" id="againBtn" type="button">Play again</button><button class="sl-btn nt-candy" id="nextBtn" type="button">Next puzzle</button></div>
 </section>
-<div class="sl-sheet" id="skySheet" hidden><section class="sl-panel" role="dialog" aria-modal="true" aria-labelledby="skyTitle"><h2 id="skyTitle">Your Sky</h2><button class="sl-icon sl-close" type="button" data-close aria-label="Close Your Sky"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><p class="sl-how" id="skySum"></p><div id="skyList"></div></section></div>
+<div class="sl-sheet" id="skySheet" hidden><section class="sl-panel" role="dialog" aria-modal="true" aria-labelledby="skyTitle"><h2 id="skyTitle">Your Sky</h2><button class="sl-icon sl-close" type="button" data-close aria-label="Close Your Sky"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><p class="sl-how" id="skySum"></p><canvas id="skyMap" role="img" aria-label="Your sky"></canvas><h3 class="sl-chapter sl-allh">All puzzles</h3><div id="skyList"></div></section></div>
 <div class="sl-sheet" id="settingsSheet" hidden><section class="sl-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><h2 id="settingsTitle">Settings</h2><button class="sl-icon sl-close" type="button" data-close aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
  <p class="sl-how"><b>How to play:</b> draw every star line once, in one path. Lift your finger whenever you like and carry on from the glowing star. Stuck? Start on a star with an odd number of lines.</p>
  <p class="sl-how"><b>Twists:</b> gold <b>bright lines</b> are drawn twice. <b>Comet lines</b> go one way only, along their arrows. Two purple swirls make a <b>wormhole</b>: standing on one, tap the other to hop across, once per puzzle.</p>

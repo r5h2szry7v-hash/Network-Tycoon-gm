@@ -39,7 +39,7 @@ const SPR={};
 function sprite(r,stops){const px=Math.max(4,Math.ceil(r*k*dpr)),c=D.createElement("canvas");c.width=c.height=px*2;const x=c.getContext("2d"),g=x.createRadialGradient(px,px,0,px,px,px);stops.forEach(s=>g.addColorStop(s[0],s[1]));x.fillStyle=g;x.fillRect(0,0,px*2,px*2);c.r=r;return c}
 function makeSprites(){SPR.glow=sprite(30,[[0,"rgba(190,230,255,.85)"],[.25,"rgba(143,216,255,.45)"],[1,"rgba(143,216,255,0)"]]);SPR.core=sprite(9,[[0,"#ffffff"],[.55,"#f2f7ff"],[.8,"rgba(200,230,255,.9)"],[1,"rgba(200,230,255,0)"]]);
  SPR.spent=sprite(9,[[0,"#e6fbff"],[.5,"#8fd8ff"],[.85,"rgba(110,190,255,.7)"],[1,"rgba(110,190,255,0)"]]);SPR.gold=sprite(34,[[0,"rgba(255,236,170,.95)"],[.3,"rgba(255,210,122,.5)"],[1,"rgba(255,210,122,0)"]]);
- SPR.spark=sprite(7,[[0,"#ffffff"],[.3,"rgba(220,240,255,.9)"],[1,"rgba(143,216,255,0)"]]);SPR.head=sprite(18,[[0,"rgba(255,255,255,.95)"],[.3,"rgba(190,230,255,.6)"],[1,"rgba(143,216,255,0)"]]);SPR.swirl=swirl(28)}
+ SPR.spark=sprite(7,[[0,"#ffffff"],[.3,"rgba(220,240,255,.9)"],[1,"rgba(143,216,255,0)"]]);SPR.head=sprite(18,[[0,"rgba(255,255,255,.95)"],[.3,"rgba(190,230,255,.6)"],[1,"rgba(143,216,255,0)"]]);SPR.swirl=swirl(28);SPR.dot=sprite(12,[[0,"#ffffff"],[.35,"rgba(255,240,200,.9)"],[1,"rgba(255,210,122,0)"]])}
 // The wormhole swirl: a soft violet disc with three spiral arms, painted once.
 function swirl(r){const px=Math.ceil(r*k*dpr),c=D.createElement("canvas");c.width=c.height=px*2;const x=c.getContext("2d"),g=x.createRadialGradient(px,px,0,px,px,px);g.addColorStop(0,"rgba(40,10,80,.9)");g.addColorStop(.55,"rgba(150,100,255,.55)");g.addColorStop(1,"rgba(150,100,255,0)");x.fillStyle=g;x.fillRect(0,0,px*2,px*2);
  x.translate(px,px);x.lineCap="round";for(let a=0;a<3;a++){x.beginPath();for(let t=0;t<=1.001;t+=.05){const ang=a*2.094+t*4.2,rr=px*(.12+.72*t);x.lineTo(Math.cos(ang)*rr,Math.sin(ang)*rr)}x.strokeStyle="rgba(220,200,255,.85)";x.lineWidth=px*.09;x.stroke()}c.r=r;return c}
@@ -79,7 +79,10 @@ function seg(c,a,b){c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stro
 function drawBase(){base.clearRect(0,0,360,360);if(!puzzle)return;const N=puzzle.nodes,L=R.compile(puzzle);
  L.forEach((l,i)=>{if(l.warp){const on=!st.used[i];blit(base,SPR.swirl,N[l.a][0],N[l.a][1],1,on?1:.3);blit(base,SPR.swirl,N[l.b][0],N[l.b][1],1,on?1:.3);return}lineStyle(base,N[l.a],N[l.b],l,i===springK?st.used[i]-1:st.used[i])});
  const left=N.map(()=>0);L.forEach((l,i)=>{if(!l.warp&&st.used[i]<l.need){left[l.a]++;left[l.b]++}});
- N.forEach((n,i)=>{blit(base,SPR.glow,n[0],n[1],left[i]?.8:.6,left[i]?.75:.4);blit(base,left[i]?SPR.core:SPR.spent,n[0],n[1],1.15,1)})}
+ N.forEach((n,i)=>{blit(base,SPR.glow,n[0],n[1],left[i]?.8:.6,left[i]?.75:.4);blit(base,left[i]?SPR.core:SPR.spent,n[0],n[1],1.15,1)});makeRoute()}
+// The drawn path as segments with running lengths (wormhole hops left out), made when the path changes, for the pulse.
+let route=[],routeLen=0;
+function makeRoute(){route=[];routeLen=0;if(!st)return;const N=puzzle.nodes,L=R.compile(puzzle);st.path.forEach(m=>{if(L[m.k].warp)return;const a=N[m.from],b=N[m.to],len=Math.hypot(b[0]-a[0],b[1]-a[1]);route.push({ax:a[0],ay:a[1],bx:b[0],by:b[1],len,at:routeLen});routeLen+=len})}
 
 /* Keyboard play: one invisible button per star (pointer input goes to the canvas). */
 function placeKeys(){const box=$("keys");if(!puzzle)return;if(box.children.length!==puzzle.nodes.length){box.innerHTML="";puzzle.nodes.forEach((n,i)=>{const b=D.createElement("button");b.type="button";b.addEventListener("click",()=>keyStar(i));box.appendChild(b)})}
@@ -87,7 +90,7 @@ function placeKeys(){const box=$("keys");if(!puzzle)return;if(box.children.lengt
 function keyStar(i){if(solved)return;if(st.at<0){begin(i);return}if(i===st.at)return;const kk=R.lineFrom(puzzle,st.at,i,st.used);if(kk>=0)step(kk,null);else if(!st.path.length)begin(i);else nope(i)}
 
 /* The frame loop: one requestAnimationFrame, timed by its own clock (dt clamped to 50 ms), asleep when nothing moves. */
-let raf=0,lastT=0,clock=0;const anim={spring:null,pops:[],wobble:null,flare:null};
+let raf=0,lastT=0,clock=0;const anim={spring:null,pops:[],wobble:null,flare:null,pulse:null,glints:[],warp:null,shower:null};let pulseAt=0;
 const P_MAX=200,px=new Float32Array(P_MAX),py=new Float32Array(P_MAX),pvx=new Float32Array(P_MAX),pvy=new Float32Array(P_MAX),pl=new Float32Array(P_MAX),pm=new Float32Array(P_MAX);let pAlive=0;
 const perf=window.__slPerf||null;// tests: records frame times and the live line's end against the finger
 function wake(){if(!raf)raf=requestAnimationFrame(frame)}
@@ -116,19 +119,34 @@ function drawFx(dt){const N=puzzle.nodes,L=R.compile(puzzle),calm=reduced();let 
  // The live line: from the glowing star to the finger, from the latest pointer position, no easing.
  if(dragging&&finger&&st.at>=0&&!solved){const a=N[st.at];fx.lineCap="round";fx.strokeStyle="rgba(190,230,255,.28)";fx.lineWidth=9;seg(fx,a,[finger.x,finger.y]);fx.strokeStyle="#e8f6ff";fx.lineWidth=3;seg(fx,a,[finger.x,finger.y]);blit(fx,SPR.head,finger.x,finger.y,1,1);
   if(perf)perf.gap.push(Math.hypot(finger.x-perf.px,finger.y-perf.py))}
+ // The pulse: a soft light runs along the drawn path, start to end, every few seconds while the player thinks.
+ if(anim.pulse){const pu=anim.pulse;pu.t+=dt;const dur=Math.min(1400,300+routeLen*2),d=pu.t/dur*routeLen;if(pu.t>=dur||calm||!routeLen){anim.pulse=null;schedulePulse()}else{for(let j=0;j<4;j++){const q=d-j*9;if(q<0)break;for(let i=0;i<route.length;i++){const r=route[i];if(q<=r.at+r.len){const u=(q-r.at)/r.len;blit(fx,SPR.head,r.ax+(r.bx-r.ax)*u,r.ay+(r.by-r.ay)*u,.7-j*.13,.85-j*.2);break}}}busy=true}}
+ // A bright line just finished: a gold glint runs along it.
+ for(let i=anim.glints.length-1;i>=0;i--){const g=anim.glints[i];g.t+=dt;const u=g.t/420;if(u>=1||calm){anim.glints.splice(i,1);continue}const l=L[g.k],a=N[g.from],b=N[l.a===g.from?l.b:l.a];blit(fx,SPR.gold,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,.55,Math.sin(Math.PI*u));busy=true}
+ // Wormhole: the swirls turn while the path stands on one with its hop unused; a hop is a quick streak of light between them.
+ if(!solved&&!calm&&st.at>=0){for(let i=0;i<L.length;i++){const l=L[i];if(!l.warp||st.used[i]||(l.a!==st.at&&l.b!==st.at))continue;spin(N[l.a],clock/520);spin(N[l.b],-clock/520);busy=true}}
+ if(anim.warp){const w=anim.warp;w.t+=dt;const u=w.t/260;if(u>=1||calm)anim.warp=null;else{const a=N[w.a],b=N[w.b],mx=(a[0]+b[0])/2-(b[1]-a[1])*.25,my=(a[1]+b[1])/2+(b[0]-a[0])*.25;for(let j=0;j<5;j++){const v=Math.max(0,u-j*.05),x=(1-v)*(1-v)*a[0]+2*(1-v)*v*mx+v*v*b[0],y=(1-v)*(1-v)*a[1]+2*(1-v)*v*my+v*v*b[1];blit(fx,SPR.dot,x,y,1-j*.15,1-j*.18)}blit(fx,SPR.swirl,a[0],a[1],1+.4*(1-u),1-u);blit(fx,SPR.swirl,b[0],b[1],1+.4*u,u);busy=true}}
+ // A chapter finale: a shower of shooting stars across the sky.
+ if(anim.shower){const sh=anim.shower;sh.t+=dt;if(sh.t>2200)anim.shower=null;else{fx.lineCap="round";for(let i=0;i<16;i++){const u=(sh.t-i*120)/700;if(u<0||u>1)continue;const sx=-30+((i*97)%300),sy=-20+((i*53)%140),x=sx+u*330,y=sy+u*180;fx.globalAlpha=Math.sin(Math.PI*u);fx.strokeStyle="#fff3c4";fx.lineWidth=2.2;fx.beginPath();fx.moveTo(x-44,y-24);fx.lineTo(x,y);fx.stroke();fx.globalAlpha=1;blit(fx,SPR.dot,x,y,.8,Math.sin(Math.PI*u))}busy=true}}
  // Sparkles: a fixed pool, no allocation per frame.
  if(pAlive){let alive=0;const s=dt/1000;fx.globalCompositeOperation="lighter";for(let i=0;i<P_MAX;i++){if(pl[i]<=0)continue;pl[i]-=dt;if(pl[i]<=0)continue;alive++;pvy[i]+=20*s;px[i]+=pvx[i]*s;py[i]+=pvy[i]*s;const u=pl[i]/pm[i];blit(fx,SPR.spark,px[i],py[i],.6+u*.6,u)}fx.globalCompositeOperation="source-over";pAlive=alive;if(alive)busy=true}
  return busy}
+// A wormhole swirl drawn turned by angle r (a transform, no new canvas).
+function spin(n,r){const c=Math.cos(r),sn=Math.sin(r),m=k*dpr,sz=SPR.swirl.r;fx.setTransform(m*c,m*sn,-m*sn,m*c,n[0]*m,n[1]*m);fx.globalAlpha=.9;fx.drawImage(SPR.swirl,-sz,-sz,sz*2,sz*2);fx.globalAlpha=1;fx.setTransform(m,0,0,m,0,0)}
+// The pulse waits 2.6 s after the last move (never while dragging, never once solved).
+function schedulePulse(){clearTimeout(pulseAt);if(solved||reduced())return;pulseAt=setTimeout(()=>{if(!solved&&!dragging&&routeLen&&!anim.pulse){anim.pulse={t:0};wake()}else schedulePulse()},2600)}
 function hintTo(){const l=R.compile(puzzle)[hintK];return l.a===st.at?l.b:l.a}
 /* Sparkle bursts from the pool. */
 function burst(x,y,n,speed){if(reduced())return;for(let i=0,j=0;i<P_MAX&&j<n;i++){if(pl[i]>0)continue;const a=Math.random()*6.283,v=speed*(.4+Math.random()*.8);px[i]=x;py[i]=y;pvx[i]=Math.cos(a)*v;pvy[i]=Math.sin(a)*v-speed*.3;pm[i]=pl[i]=380+Math.random()*420;j++;pAlive++}wake()}
+// Sparkles streaming along a comet line the way it flows.
+function stream(a,b){if(reduced())return;const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;for(let i=0,j=0;i<P_MAX&&j<12;i++){if(pl[i]>0)continue;const u=j/12,v=70+Math.random()*90;px[i]=a[0]+dx*u+(Math.random()-.5)*6;py[i]=a[1]+dy*u+(Math.random()-.5)*6;pvx[i]=dx/len*v;pvy[i]=dy/len*v-10;pm[i]=pl[i]=300+Math.random()*300;j++;pAlive++}wake()}
 function burstAll(){puzzle.nodes.forEach(n=>burst(n[0],n[1],8,90));burst(180,200,24,160)}
 
 /* Sound: short notes rendered once into buffers (no work at the moment of a touch), played through the shared mixer. */
 const SFX={};let sfxReady=null;
 function renderSfx(){const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!O)return Promise.resolve();
- const note=(f,dur,type,gain,over)=>{const c=new O(1,Math.ceil(44100*dur),44100),o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,0);g.gain.linearRampToValueAtTime(gain,.008);g.gain.exponentialRampToValueAtTime(.0005,dur);o.connect(g);g.connect(c.destination);o.start(0);if(over){const o2=c.createOscillator(),g2=c.createGain();o2.frequency.value=f*over;g2.gain.setValueAtTime(gain*.25,0);g2.gain.exponentialRampToValueAtTime(.0005,dur*.6);o2.connect(g2);g2.connect(c.destination);o2.start(0)}return c.startRendering()};
- return Promise.all([note(880,.9,"sine",.22,3),note(196,.45,"triangle",.16,0),note(523.25,1.6,"sine",.18,2)]).then(b=>{SFX.ting=b[0];SFX.no=b[1];SFX.win=b[2]}).catch(()=>{})}
+ const note=(f,dur,type,gain,over,to)=>{const c=new O(1,Math.ceil(44100*dur),44100),o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;if(to)o.frequency.exponentialRampToValueAtTime(to,dur*.8);g.gain.setValueAtTime(0,0);g.gain.linearRampToValueAtTime(gain,.008);g.gain.exponentialRampToValueAtTime(.0005,dur);o.connect(g);g.connect(c.destination);o.start(0);if(over){const o2=c.createOscillator(),g2=c.createGain();o2.frequency.value=f*over;g2.gain.setValueAtTime(gain*.25,0);g2.gain.exponentialRampToValueAtTime(.0005,dur*.6);o2.connect(g2);g2.connect(c.destination);o2.start(0)}return c.startRendering()};
+ return Promise.all([note(880,.9,"sine",.22,3),note(196,.45,"triangle",.16,0),note(523.25,1.6,"sine",.18,2),note(330,.32,"sine",.16,1.5,990),note(1318.5,.7,"sine",.12,2)]).then(b=>{SFX.ting=b[0];SFX.no=b[1];SFX.win=b[2];SFX.warp=b[3];SFX.shimmer=b[4]}).catch(()=>{})}
 sfxReady=renderSfx();
 // The shared audio context is made while the page is idle, so the first touch only has to wake it (making it took a frame).
 (window.requestIdleCallback||setTimeout)(()=>{try{window.NTJuice&&window.NTJuice.mixer&&window.NTJuice.mixer()}catch(e){}});
@@ -147,7 +165,7 @@ function chapterOf(n){return n>LAST?WILD_CH:CH.find(c=>n>=c.first&&n<=c.last)||C
 // Mack introduces each chapter once, naming its twist.
 const INTRO={1:"Welcome to First Light! Draw every star line once, in one path.",2:"Welcome to Bright Nebula! Gold lines are bright lines: draw each one twice.",3:"Welcome to Comet Trail! Comet lines only flow one way. Follow the arrows.",
  4:"Welcome to Wormhole Way! Two swirls make a wormhole. Standing on one, tap the other to hop across. One hop per puzzle.",5:"Welcome to Deep Sky! Two twists in every puzzle now.",6:"Welcome to Starfall! Bright lines, comets and wormholes, all together.",7:"Welcome to Wild Sky! A new sky every time, with every twist."};
-function show(n){leaveCheck();num=Math.max(1,n);puzzle=puzzleAt(num);warpSaid=false;st=R.fresh(puzzle);undos=0;hints=0;solved=false;dragging=false;finger=null;hintK=-1;hintStars=null;sentFail=false;anim.flare=null;anim.spring=null;anim.pops.length=0;anim.wobble=null;springK=-1;clearTimeout(stuckAt);
+function show(n){leaveCheck();num=Math.max(1,n);puzzle=puzzleAt(num);warpSaid=false;st=R.fresh(puzzle);undos=0;hints=0;solved=false;dragging=false;finger=null;hintK=-1;hintStars=null;sentFail=false;anim.flare=null;anim.spring=null;anim.pops.length=0;anim.wobble=null;anim.pulse=null;anim.glints.length=0;anim.warp=null;anim.shower=null;springK=-1;clearTimeout(stuckAt);clearTimeout(pulseAt);D.querySelectorAll(".sl-float").forEach(e=>e.remove());
  board.classList.remove("solved");$("win").classList.remove("show");D.body.classList.remove("won");board.style.transform="";$("undoBtn").classList.remove("glow");const ch=chapterOf(num);$("where").textContent=ch.name+" · Puzzle "+num;
  drawBg();drawArt();drawBase();placeKeys();buttons();loadArt(puzzle);if(num<LAST)loadArt(PUZ[num]);makeAhead(num+1);
  const intro="ch"+ch.n;
@@ -162,7 +180,7 @@ function buttons(){$("undoBtn").disabled=solved||st.at<0;$("restartBtn").disable
    against a comet) gets a wobble and a soft low note. */
 function begin(i){st.at=i;hintStars=null;anim.pops.push({i,t:0});burst(puzzle.nodes[i][0],puzzle.nodes[i][1],6,70);play("ting",PENTA[0]);buzz("tap");say(linesLeft(),"pooch","explain");after()}
 function step(kk,from){const l=R.compile(puzzle)[kk],a=st.at,to=l.a===a?l.b:l.a;R.apply(puzzle,st,kk);hintK=-1;hintStars=null;
- const b=puzzle.nodes[to];if(l.warp){anim.pops.push({i:a,t:0});burst(puzzle.nodes[a][0],puzzle.nodes[a][1],8,70)}else if(from&&!reduced()){anim.spring={k:kk,from:a,to,t:0,fx:from.x,fy:from.y};springK=kk}anim.pops.push({i:to,t:0});burst(b[0],b[1],10,80);
+ const b=puzzle.nodes[to];if(l.warp){anim.warp={a,b:to,t:0};play("warp");anim.pops.push({i:a,t:0});burst(puzzle.nodes[a][0],puzzle.nodes[a][1],8,70)}else{if(l.dir)stream(puzzle.nodes[a],b);if(l.need>1&&st.used[kk]===l.need){anim.glints.push({k:kk,from:a,t:0});play("shimmer",1,.05)}}if(!l.warp) if(from&&!reduced()){anim.spring={k:kk,from:a,to,t:0,fx:from.x,fy:from.y};springK=kk}anim.pops.push({i:to,t:0});burst(b[0],b[1],10,80);
  play("ting",PENTA[Math.min(PENTA.length-1,st.path.length)]);buzz("tap");drawBase();
  if(R.isDone(puzzle,st.used)){win();return}say(l.warp?"Whoosh! Through the wormhole. "+linesLeft():onSwirl()?"You're on a swirl! Tap the other swirl to hop, or keep drawing.":linesLeft(),"pooch",l.warp?"cheer":"explain");after()}
 // True the first time in a puzzle the path stands on a wormhole swirl with its hop still unused (says so once).
@@ -170,7 +188,7 @@ let warpSaid=false;
 function onSwirl(){if(warpSaid)return false;const L=R.compile(puzzle);const yes=L.some((l,i)=>l.warp&&!st.used[i]&&(l.a===st.at||l.b===st.at));if(yes)warpSaid=true;return yes}
 function nope(i){const why=st.at>=0?R.blocked(puzzle,st.at,i,st.used):"";if(!why||(anim.wobble&&anim.wobble.b===i))return;anim.wobble={a:st.at,b:i,t:0};play("no");say(why==="comet"?"That comet only flows one way. Follow its arrows.":why==="warp"?"The wormhole only works once per puzzle.":"That line is already drawn. Try another way.","pooch","oops");wake()}
 // After each move: keyboard labels, buttons, and the stuck check (no legal moves but lines left: Undo glows after 1 s).
-function after(){placeKeys();buttons();clearTimeout(stuckAt);$("undoBtn").classList.remove("glow");
+function after(){placeKeys();buttons();schedulePulse();clearTimeout(stuckAt);$("undoBtn").classList.remove("glow");
  if(st.at>=0&&!R.moves(puzzle,st.at,st.used).length&&!R.isDone(puzzle,st.used))stuckAt=setTimeout(()=>{if(solved)return;$("undoBtn").classList.add("glow");say("No lines left from this star. Undo a step and try another way.","pooch","oops")},1000);wake()}
 function undo(){if(solved||st.at<0)return;if(st.path.length){R.undo(puzzle,st);undos++}else st.at=-1;hintK=-1;hintStars=null;drawBase();say(st.at<0?"Touch any star to begin.":linesLeft(),"pooch","explain");after()}
 function restart(){if(solved||!st.path.length)return;st=R.fresh(puzzle);undos++;hintK=-1;hintStars=null;drawBase();say("Fresh start! Touch any star to begin.","pooch","explain");after()}
@@ -200,17 +218,27 @@ function up(){dragging=false;finger=null;last=null;wake()}
 fxC.addEventListener("pointerdown",down);fxC.addEventListener("pointermove",move);fxC.addEventListener("pointerup",up);fxC.addEventListener("pointercancel",up);fxC.addEventListener("lostpointercapture",up);
 
 /* Winning: grade, save, report, then the flare, the picture and the card (transform and opacity only). */
-function win(){solved=true;dragging=false;finger=null;clearTimeout(stuckAt);$("undoBtn").classList.remove("glow");hintK=-1;hintStars=null;
+function win(){solved=true;dragging=false;finger=null;clearTimeout(stuckAt);clearTimeout(pulseAt);anim.pulse=null;$("undoBtn").classList.remove("glow");hintK=-1;hintStars=null;
  const stars=R.gradePuzzle({undos,hints}),best=state.sky.best[puzzle.id]||0,gain=Math.max(0,stars-best);if(gain)state.sky.best[puzzle.id]=stars;save();
  track("level_complete",{level:R.LEVEL_BASE+num,moves:undos,how:hints?"hint":"clean",kind:puzzle.kind,newStars:gain});
+ // A chapter's finale, solved for the first time: the chapter reward (paid once by treats.js) and a shooting-star shower.
+ const reward=!!puzzle.finale&&!best;if(reward){track("goal_reached",{goal:"chapter-"+chapterOf(num).n});if(!reduced())anim.shower={t:0};for(let i=0;i<6;i++)play("ting",PENTA[i*2],.5+i*.09)}
  anim.flare={t:0,order:st.path.slice()};board.classList.add("solved");buttons();placeKeys();play("win");buzz("win");
  const g=$("grade");g.setAttribute("aria-label",stars+" of 3 stars");Array.prototype.forEach.call(g.children,(s,i)=>{s.classList.remove("got");s.style.setProperty("--d",(.25+i*.18)+"s");if(i<stars){void s.getBoundingClientRect();s.classList.add("got")}});
  const ch=chapterOf(num);$("winKick").textContent=ch.name+" · Puzzle "+num;$("winTitle").textContent=puzzle.finale?puzzle.title+"!":puzzle.title+" shines!";
- $("winText").textContent=stars===3?"No undos, no hints. Perfect!":hints?"Solve it without hints for more stars.":"Solve it without undoing for 3 stars.";
+ $("winText").textContent=(reward?"Chapter complete: 30 bonus biscuits! ":"")+(stars===3?"No undos, no hints. Perfect!":hints?"Solve it without hints for more stars.":"Solve it without undoing for 3 stars.");
  $("nextBtn").textContent="Next puzzle";say(puzzle.finale?"You finished "+ch.name+"! Next up: "+chapterOf(num+1).name+".":"Every line is lit!","pooch","cheer");
  setTimeout(()=>{if(solved&&puzzle===puzzleAt(num))showCard()},reduced()?150:750);wake()}
 // The card slides up; if it would cover the board, the board glides up and shrinks into the space above it (transform only).
-function showCard(){const card=$("win");card.classList.add("show");D.body.classList.add("won");fit();$("nextBtn").focus({preventScroll:true})}
+function showCard(){const card=$("win");card.classList.add("show");D.body.classList.add("won");fit();$("nextBtn").focus({preventScroll:true});setTimeout(floatToSky,reduced()?200:1100)}
+// Once the grade stars land, a small copy of the constellation floats up into the Your Sky button, which glows.
+function floatToSky(){if(!solved||!D.body.classList.contains("won"))return;const btn=$("skyBtn"),to=btn.getBoundingClientRect();
+ if(reduced()||!btn.animate){btn.classList.add("got");setTimeout(()=>btn.classList.remove("got"),1200);return}
+ const from=board.getBoundingClientRect(),c=D.createElement("canvas"),px=Math.round(Math.min(from.width,240)),x=c.getContext("2d"),N=puzzle.nodes;c.width=c.height=px;c.className="sl-float";
+ x.scale(px/360,px/360);x.shadowColor="#ffd27a";x.shadowBlur=14;x.lineCap="round";x.strokeStyle="#ffe7a8";x.lineWidth=7;puzzle.edges.forEach(e=>{x.beginPath();x.moveTo(N[e[0]][0],N[e[0]][1]);x.lineTo(N[e[1]][0],N[e[1]][1]);x.stroke()});x.fillStyle="#ffffff";N.forEach(n=>{x.beginPath();x.arc(n[0],n[1],9,0,7);x.fill()});
+ c.style.left=(from.left+from.width/2-px/2)+"px";c.style.top=(from.top+from.height/2-px/2)+"px";c.style.width=c.style.height=px+"px";D.body.appendChild(c);
+ const dx=to.left+to.width/2-(from.left+from.width/2),dy=to.top+to.height/2-(from.top+from.height/2),sc=to.width/px;
+ c.animate([{translate:"0 0",scale:"1",opacity:0},{translate:"0 0",scale:"1",opacity:1,offset:.2},{translate:dx+"px "+dy+"px",scale:String(sc),opacity:.9}],{duration:900,easing:"cubic-bezier(.5,0,.3,1)",fill:"forwards"}).finished.then(()=>{c.remove();btn.classList.add("got");setTimeout(()=>btn.classList.remove("got"),1200)}).catch(()=>c.remove())}
 function fit(){if(!D.body.classList.contains("won"))return;const card=$("win"),b=board.getBoundingClientRect(),h=card.offsetHeight,wide=matchMedia("(min-width:900px) and (min-aspect-ratio:5/4)").matches;board.style.transform="";if(wide)return;
  const top=$("say").parentNode.getBoundingClientRect().top,bottom=innerHeight-h-18,room=bottom-top;if(b.bottom<=bottom||room<120)return;const sc=Math.min(1,room/b.height);board.style.transform="translateY("+(top-b.top+(room-b.height*sc)/2)+"px) scale("+sc+")"}
 addEventListener("resize",fit);new ResizeObserver(fit).observe($("win"));
@@ -221,17 +249,31 @@ addEventListener("pagehide",leaveCheck);
 // Where play opens: the first unsolved chapter puzzle, or the next Wild Sky once all 90 shine.
 function startAt(){const pr=R.progressIn(IDS,state.sky.best);return pr.solved>=LAST?wildNext():pr.at}
 
-/* Your Sky (the puzzles by chapter with their stars; tap one to play it), then Wild Sky. */
+/* Your Sky: the sky map, then the puzzles by chapter with their stars (tap one to play it), then Wild Sky. */
 function openSheet(id){const s=$(id);s.hidden=false;const f=s.querySelector("button,input");if(f)f.focus({preventScroll:true})}
 function closeSheets(){D.querySelectorAll(".sl-sheet").forEach(s=>{s.hidden=true})}
 D.querySelectorAll(".sl-sheet").forEach(s=>{s.addEventListener("click",e=>{if(e.target===s||e.target.closest("[data-close]"))closeSheets()})});
 D.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheets()});
-function renderSky(){const pr=R.progressIn(IDS,state.sky.best),box=$("skyList");let total=0;IDS.forEach(id=>{total+=state.sky.best[id]||0});$("skySum").textContent=pr.solved+" of "+IDS.length+" constellations shine in your sky · "+total+" stars";box.innerHTML="";
+function renderSky(){const pr=R.progressIn(IDS,state.sky.best),box=$("skyList");drawSkyMap(pr);let total=0;IDS.forEach(id=>{total+=state.sky.best[id]||0});$("skySum").textContent=pr.solved+" of "+IDS.length+" constellations shine in your sky · "+total+" stars";box.innerHTML="";
  CH.forEach(c=>{const h=D.createElement("h3");h.className="sl-chapter";h.textContent=c.n+". "+c.name;box.appendChild(h);const grid=D.createElement("div");grid.className="sl-grid";
   for(let n=c.first;n<=c.last;n++){const b=D.createElement("button"),s=state.sky.best[IDS[n-1]]||0;b.type="button";b.disabled=n>pr.open;b.className=n===num?"here":"";b.setAttribute("aria-label","Puzzle "+n+(s?", "+s+" of 3 stars":n>pr.open?", locked":""));b.innerHTML="<b>"+n+"</b><i>"+[0,1,2].map(x=>"<em class='"+(x<s?"got":"")+"'></em>").join("")+"</i>";b.addEventListener("click",()=>{closeSheets();show(n)});grid.appendChild(b)}
   box.appendChild(grid)});
  const h=D.createElement("h3");h.className="sl-chapter";h.textContent="7. Wild Sky";box.appendChild(h);const wn=wildNext()-LAST-1,b=D.createElement("button");b.type="button";b.className="sl-btn nt-candy sl-wild";b.disabled=pr.solved<LAST;b.textContent=pr.solved<LAST?"Opens after Starfall":wn?"Play Wild Sky ("+wn+" solved)":"Play Wild Sky";b.addEventListener("click",()=>{closeSheets();show(wildNext())});box.appendChild(b)}
-$("skyBtn").addEventListener("click",()=>{renderSky();openSheet("skySheet")});
+$("skyBtn").addEventListener("click",()=>{openSheet("skySheet");renderSky()});
+/* Your Sky map: one night sky with a band for each chapter; every solved puzzle shines there as its constellation (gold
+   with 3 stars), the next to play is ringed, the rest wait as faint stars. Drawn once each time the sheet opens. */
+const BANDS=["#17255a","#2b1d5c","#0f3a46","#2a1752","#151b4a","#3d2e17"],mapCells=[];
+function drawSkyMap(pr){const c=$("skyMap"),W=c.clientWidth;if(!W)return;const cw=W/5,chh=cw*.8,bandH=24+chh*3,H=Math.ceil(bandH*CH.length),d=Math.min(2,window.devicePixelRatio||1),x=c.getContext("2d");
+ c.width=Math.round(W*d);c.height=Math.round(H*d);c.style.height=H+"px";x.setTransform(d,0,0,d,0,0);mapCells.length=0;let lit=0;
+ CH.forEach((ch,bi)=>{const y0=bi*bandH,g=x.createLinearGradient(0,y0,0,y0+bandH);g.addColorStop(0,BANDS[bi]);g.addColorStop(1,BANDS[(bi+1)%BANDS.length]);x.fillStyle=g;x.fillRect(0,y0,W,bandH);
+  const rand=R.seeded(bi*31+7);for(let i=0;i<40;i++){x.globalAlpha=.2+rand()*.5;x.fillStyle="#dfe9ff";x.beginPath();x.arc(rand()*W,y0+rand()*bandH,.4+rand()*.9,0,7);x.fill()}x.globalAlpha=1;
+  x.fillStyle="#ffe7a8";x.font="600 13px Outfit,system-ui,sans-serif";x.fillText(ch.n+". "+ch.name,10,y0+17);
+  for(let n=ch.first;n<=ch.last;n++){const i=n-ch.first,col=i%5,row=Math.floor(i/5),r2=R.seeded(n*13),cx=cw*(col+.5)+(r2()-.5)*cw*.18,cy=y0+24+chh*(row+.5)+(r2()-.5)*chh*.16,p=PUZ[n-1],best=state.sky.best[p.id]||0;mapCells.push({n,cx,cy,open:n<=pr.open});
+   if(best){lit++;const sc=Math.min(cw,chh)*.78/360,N=p.nodes;x.lineCap="round";x.strokeStyle=best===3?"#ffe7a8":"#bfe3ff";x.lineWidth=1.6;x.beginPath();p.edges.forEach(e=>{x.moveTo(cx+(N[e[0]][0]-180)*sc,cy+(N[e[0]][1]-180)*sc);x.lineTo(cx+(N[e[1]][0]-180)*sc,cy+(N[e[1]][1]-180)*sc)});x.stroke();x.fillStyle="#ffffff";N.forEach(q=>{x.beginPath();x.arc(cx+(q[0]-180)*sc,cy+(q[1]-180)*sc,1.6,0,7);x.fill()})}
+   else{x.globalAlpha=n<=pr.open?.9:.35;x.fillStyle="#dfe9ff";x.beginPath();x.arc(cx,cy,n<=pr.open?2.4:1.5,0,7);x.fill();x.globalAlpha=1}
+   if(n===pr.at&&!best){x.strokeStyle="#ffd27a";x.lineWidth=1.8;x.beginPath();x.arc(cx,cy,11,0,7);x.stroke()}}});
+ c.setAttribute("aria-label","Your sky: "+lit+" constellations shine. Use the puzzle list below to pick one.")}
+$("skyMap").addEventListener("click",e=>{const r=e.currentTarget.getBoundingClientRect(),qx=e.clientX-r.left,qy=e.clientY-r.top;let best=null,bd=40;mapCells.forEach(m=>{const d=Math.hypot(m.cx-qx,m.cy-qy);if(m.open&&d<bd){bd=d;best=m}});if(best){closeSheets();show(best.n)}});
 
 /* Settings: Sound, Music, Haptics and the shared Reduce motion choice. */
 function syncSettings(){$("optSound").checked=!!state.sound;$("optMusic").checked=!!state.music;$("optHaptics").checked=!!state.haptics;$("optMotion").checked=reduced();$("soundBtn").setAttribute("aria-pressed",String(!!state.sound))}

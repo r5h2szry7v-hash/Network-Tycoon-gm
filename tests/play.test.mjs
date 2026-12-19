@@ -2356,3 +2356,34 @@ test("Starlight: with all 90 chapter puzzles solved, play opens on Wild Sky and 
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+test("Starlight: a chapter finale pays its reward once, and Your Sky draws solved puzzles in one sky you can tap", async () => {
+  const best = {}; (await import("../public/starlight/levels.js")).default.puzzles.slice(0, 14).forEach(p => { best[p.id] = 3; });
+  const {context, page, errors} = await open("/starlight/", {starlightTracer: JSON.stringify({sky: {v: 1, best, seen: {thanks: 1, ch1: 1}}})}, PHONE);
+  try {
+    assert.match(await page.textContent("#where"), /First Light · Puzzle 15/);
+    await slTapSolve(context, page);
+    await page.waitForSelector("#win.show", {timeout: 3000});
+    assert.match(await page.textContent("#winText"), /Chapter complete: 30 bonus biscuits/);
+    const wallet = () => page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")));
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("nt-treats") || "{}").cleared?.["starlightch:1"] === 1, null, {timeout: 3000});
+    const paid = (await wallet()).total;
+    assert.equal(paid, 10 + 3 * 2 + 30, "first clear, 3 new stars and the chapter reward");
+    await page.waitForSelector(".sl-float", {state: "detached", timeout: 4000}).catch(() => {});
+    await page.click("#againBtn"); await page.waitForTimeout(800); await slTapSolve(context, page); await page.waitForSelector("#win.show", {timeout: 3000});
+    assert.doesNotMatch(await page.textContent("#winText"), /Chapter complete/, "the reward is paid once");
+    await page.waitForTimeout(400);
+    assert.ok((await wallet()).total - paid <= 3, "a replay pays a repeat win at most");
+    // Your Sky: the map shows the solved constellations; a tap on one plays it.
+    await page.click("#skyBtn");
+    assert.match(await page.getAttribute("#skyMap", "aria-label"), /15 constellations shine/);
+    const box = await page.locator("#skyMap").boundingBox();
+    const lit = await page.evaluate(() => { const c = document.getElementById("skyMap"), d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 230 && d[i + 1] > 210) n++; return n; });
+    assert.ok(lit > 500, "solved constellations are drawn: " + lit);
+    const t = await touchpad(context, page); await t.tap(box.x + box.width * .3, box.y + 24 + box.width / 5 * .8 * .5);
+    await page.waitForTimeout(300);
+    assert.equal(await page.isVisible("#skySheet"), false);
+    assert.match(await page.textContent("#where"), /Puzzle 2$/);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
