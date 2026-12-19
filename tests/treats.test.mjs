@@ -122,3 +122,11 @@ test("old Tinker players get the thank-you gift once", () => {
   assert.equal(first.amount, 50); assert.equal(first.wallet.total, 55);
   assert.equal(importOnce(first.wallet, "tinkerthanks", TINKER_THANKS).amount, 0);
 });
+
+test("Starlight's one-time thank-you goes to players who traced shapes in the old game", async () => {
+  const {tracedStarlight, STARLIGHT_THANKS} = await import("../public/treats.js");
+  assert.equal(STARLIGHT_THANKS, 50);
+  assert.equal(tracedStarlight({level: 4, highestLevel: 9}), true);
+  assert.equal(tracedStarlight({stars: {2: 3}}), true);
+  for (const none of [null, {}, {level: 1, highestLevel: 1}, {sky: {best: {tent: 3}}}, "x"]) assert.equal(tracedStarlight(none), false);
+});

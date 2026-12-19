@@ -40,7 +40,7 @@ const PLAY = {
   match: {ready: "#board button", move: p => p.locator("#board button").first().click()},
   tinker2: {ready: ".tk-card", move: p => p.locator(".tk-slot").first().click({force: true})},
   rescue: {ready: "#board", move: async p => { if (await p.locator("#tutorialDialog[open]").isVisible()) await p.keyboard.press("Escape"); await p.locator("#board button").first().click({force: true}); }},
-  starlight: {ready: "#board", move: p => p.locator("#board").click({force: true})},
+  starlight: {ready: "#keys button", move: p => p.locator("#keys button").first().dispatchEvent("click")},
   tangle: {ready: "#board .lantern", move: p => p.locator("#board .lantern").first().click({force: true})},
   daily: {ready: "[data-game=match]", move: p => p.locator("[data-game=match]").first().click()},
 };
@@ -100,7 +100,7 @@ for (const [i, g] of games.entries()) {
     const {context, page, errors, outside} = await phone();
     try {
       await home(page);
-      if (g.dir === "daily") await Promise.all([page.waitForURL(/\/daily\/$/), page.click("#daily-open")]);
+      if (g.dir === "daily") await Promise.all([page.waitForURL(/\/daily\/(\?[^/]*)?$/), page.click("#daily-open")]);
       else {
         await page.click("#all-games > summary");
         await Promise.all([page.waitForURL(new RegExp(`/${g.dir}/$`)), page.click(`.gl-row[href="/${g.dir}/"]`)]);
@@ -213,7 +213,7 @@ test("back button: closes what's open first, then goes home, then closes the app
     let to = "";
     for (let i = 0; i < 6 && to !== "home"; i++) to = await back();
     assert.equal(to, "home");
-    await page.waitForURL(/\/daily\/$/);
+    await page.waitForURL(/\/daily\/(\?[^/]*)?$/);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

@@ -10,7 +10,7 @@ export const ROAD_KEY = "nt-road", STOP_TREATS = 15, CHAPTER_TREATS = 100, OPEN_
 // Tycoon 2 tower, where every line meets). Needs count levels cleared in all since Treats began, so later chapters ask for a few more of each game.
 export const CHAPTERS = [
   {n: 1, title: "Light up the town", prize: "Festival lanterns strung over the town", stops: [
-    {game: "starlight", need: 1, text: "Trace a Starlight shape"},
+    {game: "starlight", need: 1, text: "Solve a Starlight puzzle"},
     {game: "paws", need: 1, text: "Finish a Pawprint Pursuit maze"},
     {game: "flow", need: 2, text: "Clear 2 Great Flow levels"},
     {game: "match", need: 1, text: "Clear a Match Garden level"},
@@ -20,7 +20,7 @@ export const CHAPTERS = [
     {game: "tycoon2", need: 1, text: "Light up a town in Network Tycoon 2"}
   ]},
   {n: 2, title: "Flags over the rooftops", prize: "Bunting flags waving over the town", stops: [
-    {game: "starlight", need: 4, text: "Trace 4 Starlight shapes in all"},
+    {game: "starlight", need: 4, text: "Solve 4 Starlight puzzles in all"},
     {game: "paws", need: 3, text: "Finish 3 Pawprint Pursuit mazes in all"},
     {game: "flow", need: 6, text: "Clear 6 Great Flow levels in all"},
     {game: "match", need: 3, text: "Clear 3 Match Garden levels in all"},
@@ -30,7 +30,7 @@ export const CHAPTERS = [
     {game: "tycoon2", need: 4, text: "Clear 4 Network Tycoon 2 levels in all"}
   ]},
   {n: 3, title: "Fireworks night", prize: "Fireworks over the town every evening", stops: [
-    {game: "starlight", need: 8, text: "Trace 8 Starlight shapes in all"},
+    {game: "starlight", need: 8, text: "Solve 8 Starlight puzzles in all"},
     {game: "paws", need: 6, text: "Finish 6 Pawprint Pursuit mazes in all"},
     {game: "flow", need: 12, text: "Clear 12 Great Flow levels in all"},
     {game: "match", need: 6, text: "Clear 6 Match Garden levels in all"},

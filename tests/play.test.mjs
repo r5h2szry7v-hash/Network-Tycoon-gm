@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {createRequire} from "node:module";
 import {launchBrowser, siteUrl} from "./helpers/site.mjs";
+import {solutionPoints, touchpad} from "./helpers/starlight.mjs";
 
 const Rules = createRequire(import.meta.url)("../public/tangle/rules.js");
 
@@ -119,74 +120,6 @@ for (const size of ["6", "8", "10"]) {
     } finally { await context.close(); }
   });
 }
-
-async function traceShape(page) {
-  const points = await page.evaluate(() => {
-    const guide = document.getElementById("guidePath"), m = guide.getScreenCTM(), length = guide.getTotalLength(), out = [];
-    for (let i = 0; i <= 120; i++) {
-      const p = guide.getPointAtLength(length * i / 120);
-      out.push({x: m.a * p.x + m.c * p.y + m.e, y: m.b * p.x + m.d * p.y + m.f});
-    }
-    return out;
-  });
-  await page.mouse.move(points[0].x, points[0].y);
-  await page.mouse.down();
-  for (const p of points.slice(1)) await page.mouse.move(p.x, p.y, {steps: 2});
-  await page.mouse.up();
-  await page.waitForTimeout(2500);
-  await page.evaluate(() => document.getElementById("nextBtn").click());
-  await page.waitForTimeout(500);
-}
-
-// Shape 142 with every pack from the start is the Crescent Moon, a star picture that ends where it starts.
-const allPacks = {highestLevel: 200, picturesFrom: 2, packStarts: {"more-constellations": 42, "ocean-friends": 82, "space-travel": 122}};
-for (const [from, unlock, extra] of [[1, ""], [12, "Comet Dust palette and Aurora starfield unlocked"], [140, ""], [142, "", allPacks]]) {
-  test(`Starlight: tracing shape ${from} moves on to shape ${from + 1}${unlock ? " and unlocks new looks" : ""}${extra ? " (a picture that ends at its first star)" : ""}`, async () => {
-    const save = {level: from, highestLevel: from, ...extra};
-    // A sharp phone screen: there a touch on the first star of a closed picture used to land on its last.
-    const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify(save)}, extra ? {deviceScaleFactor: 2} : {});
-    try {
-      await page.evaluate(() => document.getElementById("traceStart").click());
-      await page.waitForTimeout(1500);
-      assert.equal(await page.locator("#levelText").textContent(), `Shape ${from}`);
-      await traceShape(page);
-      assert.equal(await page.locator("#levelText").textContent(), `Shape ${from + 1}`);
-      assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("starlightTracer"))).highestLevel, Math.max(from + 1, save.highestLevel));
-      if (unlock) assert.ok((await page.locator("body").textContent()).includes(unlock));
-      assert.deepEqual(errors, []);
-    } finally { await context.close(); }
-  });
-}
-
-test("Starlight: the tracing screen, settings and Your Sky have no serious accessibility issues or errors", async () => {
-  const {readFileSync} = await import("node:fs");
-  const AXE = readFileSync(new URL("../node_modules/axe-core/axe.min.js", import.meta.url), "utf8");
-  const save = {level: 60, highestLevel: 60, picturesFrom: 2, music: false, unlockSeen: 60, keepsakes: [{text: "AMY"}, {season: "pumpkin", key: "pumpkin:2026"}]};
-  const {context, page, errors} = await open("/starlight/", {starlightTracer: JSON.stringify(save)}, {isMobile: true, hasTouch: true});
-  page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|ERR_/.test(m.text())) errors.push(m.text()); });
-  const serious = async where => {
-    await page.addScriptTag({content: AXE});
-    const found = await page.evaluate(async () => (await axe.run(document, {runOnly: {type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]}}))
-      .violations.filter(v => v.impact === "serious" || v.impact === "critical").map(v => `${v.id} at ${v.nodes[0].target.join(" ")}`));
-    assert.deepEqual(found, [], `${where}: serious accessibility issues`);
-  };
-  try {
-    await page.waitForTimeout(400); // every visit opens in play
-    await serious("tracing screen");
-    await page.click("#settingsOpen");
-    await page.waitForTimeout(400);
-    await serious("settings");
-    await page.click("#settingsClose");
-    await page.click("#mapOpen");
-    await page.waitForSelector(".at-region");
-    await serious("Sky Atlas");
-    await page.click("#mapSkyTab");
-    await page.waitForTimeout(1500);
-    assert.equal(await page.locator(".sky-keepsake").count(), 2, "both keepsakes are in Your Sky");
-    await serious("Your Sky");
-    assert.deepEqual(errors, []);
-  } finally { await context.close(); }
-});
 
 // Twinkle Tangle: drag lanterns with real pointer input. boardPoint turns a board position (360 x 480) into
 // page pixels.
@@ -1398,166 +1331,6 @@ test("Town: the home page town links all eight games and lights the ones played"
   } finally { await context.close(); }
 });
 
-// Traces the current Starlight shape with the mouse; at each index in `slipAt` the pointer jumps far off the glow,
-// lifts and starts again on the line; at each index in `liftAt` the finger just lifts and touches down again.
-async function traceWithSlips(page, slipAt = [], liftAt = []) {
-  const points = await page.evaluate(() => {
-    const guide = document.getElementById("guidePath"), m = guide.getScreenCTM(), length = guide.getTotalLength(), out = [];
-    for (let i = 0; i <= 120; i++) { const p = guide.getPointAtLength(length * i / 120); out.push({x: m.a * p.x + m.c * p.y + m.e, y: m.b * p.x + m.d * p.y + m.f}); }
-    return out;
-  });
-  const box = await page.locator("#board").boundingBox();
-  await page.mouse.move(points[0].x, points[0].y);
-  await page.mouse.down();
-  for (const [i, p] of points.slice(1).entries()) {
-    await page.mouse.move(p.x, p.y, {steps: 2});
-    if (slipAt.includes(i)) {
-      await page.mouse.move(p.x, p.y < box.y + box.height / 2 ? p.y + 150 : p.y - 150, {steps: 3});
-      await page.mouse.up();
-      await page.mouse.move(p.x, p.y);
-      await page.mouse.down();
-    }
-    if (liftAt.includes(i)) { await page.mouse.up(); await page.mouse.down(); }
-  }
-  await page.mouse.up();
-  await page.waitForTimeout(3600);
-}
-
-test("Starlight: a clean trace earns 3 stars and Treats; three slips off the glow miss the shape", async () => {
-  const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify({level: 20, highestLevel: 20, picturesFrom: 500})});
-  try {
-    await page.evaluate(() => document.getElementById("traceStart").click());
-    await page.waitForTimeout(1500);
-    assert.equal(await page.isVisible("#sparks"), true, "shape 20 gives sparks");
-    await traceWithSlips(page);
-    assert.equal(await page.getAttribute("#gradeStars", "aria-label"), "3 of 3 stars");
-    assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("starlightTracer"))).stars, {20: 3});
-    assert.ok(await page.isVisible("#completion .nt-win-strip"), "the shared win strip shows the Treats");
-    await page.evaluate(() => document.getElementById("nextBtn").click());
-    await page.waitForTimeout(500);
-    assert.equal(await page.locator("#levelText").textContent(), "Shape 21");
-    await traceWithSlips(page, [30, 60, 90]);
-    assert.equal(await page.textContent("#completionTitle"), "The glow slipped away");
-    assert.equal(await page.getAttribute("#sparks", "aria-label"), "0 sparks left");
-    assert.ok(await page.isVisible("#completion .nt-oops-strip"), "the shared try-again strip shows");
-    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("starlightTracer"))).stars[21], undefined);
-    await page.click("#nextBtn");
-    await page.waitForTimeout(400);
-    assert.equal(await page.getAttribute("#sparks", "aria-label"), "3 sparks left", "Try again starts the shape over");
-    assert.equal(await page.locator("#levelText").textContent(), "Shape 21");
-    assert.deepEqual(errors, []);
-  } finally { await context.close(); }
-});
-
-test("Starlight twists: Memory hides the path once tracing starts; One stroke charges a spark for lifting", async () => {
-  const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify({level: 15, highestLevel: 45, picturesFrom: 500})});
-  try {
-    await page.evaluate(() => document.getElementById("traceStart").click());
-    await page.waitForTimeout(1500);
-    assert.match(await page.textContent("#twistBadge"), /^Memory /);
-    const start = await page.evaluate(() => { const g = document.getElementById("guidePath"), p = g.getPointAtLength(0), m = g.getScreenCTM(); return {x: m.a * p.x + m.c * p.y + m.e, y: m.b * p.x + m.d * p.y + m.f}; });
-    assert.equal(await page.$eval("#guidePath", el => getComputedStyle(el).opacity), "1");
-    await page.mouse.move(start.x, start.y);
-    await page.mouse.down();
-    await page.waitForTimeout(1200);
-    assert.equal(await page.$eval("#guidePath", el => getComputedStyle(el).opacity), "0", "the path hides once tracing starts");
-    await page.mouse.up();
-    assert.deepEqual(errors, []);
-  } finally { await context.close(); }
-  // Shape 45 is the first One stroke shape: a lift partway costs a spark, and the trace still finishes.
-  const second = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify({level: 45, highestLevel: 45, picturesFrom: 500})});
-  try {
-    await second.page.evaluate(() => document.getElementById("traceStart").click());
-    await second.page.waitForTimeout(1500);
-    assert.match(await second.page.textContent("#twistBadge"), /^One stroke /);
-    await traceWithSlips(second.page, [], [50]);
-    assert.equal(await second.page.getAttribute("#sparks", "aria-label"), "2 sparks left");
-    assert.equal(await second.page.getAttribute("#gradeStars", "aria-label"), "2 of 3 stars");
-    assert.deepEqual(second.errors, []);
-  } finally { await second.context.close(); }
-});
-
-test("Star Puzzles: a wrong start is caught, Undo fixes it, and drawing every line solves the picture", async () => {
-  const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify({level: 3, highestLevel: 3})});
-  try {
-    await page.evaluate(() => document.getElementById("traceStart").click());
-    await page.waitForTimeout(1000);
-    await page.click("#puzzlesOpen");
-    await page.waitForSelector("#puzzleScreen:not([hidden]) #pzSvg");
-    assert.equal(await page.textContent("#pzTitle"), "The Little Tent");
-    const star = async i => { const r = await page.locator(`[data-star="${i}"] .pz-core`).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
-    const drag = async stars => { let [x, y] = await star(stars[0]); await page.mouse.move(x, y); await page.mouse.down(); for (const i of stars.slice(1)) { [x, y] = await star(i); await page.mouse.move(x, y, {steps: 6}); } await page.mouse.up(); };
-    // Star 0 has two lines: starting there and going 0 → 3 → 2 leaves lines that can't all be reached.
-    await drag([0, 3, 1, 2, 0]);
-    assert.match(await page.textContent("#pzTip"), /can't be finished|Stuck/);
-    await page.click("#pzRestart");
-    const path = await page.evaluate(() => window.StarlightPuzzles.solve(window.StarlightPuzzles.puzzleAt(1)));
-    await drag(path);
-    await page.waitForSelector("#puzzleWin:not([hidden])");
-    assert.equal(await page.getAttribute("#pzGrade", "aria-label"), "2 of 3 stars", "a restart costs the third star");
-    assert.ok(await page.locator("#pzArt canvas").count(), "the solved picture is painted");
-    // The win strip is added once the shared Treats code has loaded, so wait for it rather than checking at once.
-    await page.waitForSelector("#puzzleWin .nt-win-strip", {state: "visible", timeout: 10000});
-    assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem("starlightTracer"))).puzzles, {level: 2, stars: {1: 2}});
-    await page.click("#pzNextBtn");
-    assert.equal(await page.textContent("#pzTitle"), "The Kite");
-    assert.deepEqual(errors, []);
-  } finally { await context.close(); }
-});
-
-test("Star Puzzles: the line follows the finger part-way along a line, and a fast swipe can't skip a star", async () => {
-  const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify({level: 3, highestLevel: 3})});
-  try {
-    await page.evaluate(() => document.getElementById("traceStart").click());
-    await page.waitForTimeout(1000);
-    await page.click("#puzzlesOpen");
-    await page.waitForSelector("#puzzleScreen:not([hidden]) #pzSvg");
-    const star = async i => { const r = await page.locator(`[data-star="${i}"] .pz-core`).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
-    const path = await page.evaluate(() => window.StarlightPuzzles.solve(window.StarlightPuzzles.puzzleAt(1)));
-    const [ax, ay] = await star(path[0]), [bx, by] = await star(path[1]);
-    await page.mouse.move(ax, ay); await page.mouse.down();
-    await page.mouse.move(ax + (bx - ax) / 2, ay + (by - ay) / 2, {steps: 8});
-    await page.waitForTimeout(400);
-    assert.ok(await page.evaluate(() => document.getElementById("pzLive").classList.contains("on")), "the live line shows while drawing");
-    const fill = await page.evaluate(() => { const l = document.querySelector(".pz-fill"); return Math.hypot(l.x2.baseVal.value - l.x1.baseVal.value, l.y2.baseVal.value - l.y1.baseVal.value); });
-    assert.ok(fill > 30, `the glowing line grows along the line being drawn (${fill})`);
-    // The rest in one jump per star: every star on the way still counts.
-    for (const i of path.slice(1)) { const [x, y] = await star(i); await page.mouse.move(x, y, {steps: 1}); }
-    await page.mouse.up();
-    await page.waitForSelector("#puzzleWin:not([hidden])");
-    assert.equal(await page.getAttribute("#pzGrade", "aria-label"), "3 of 3 stars");
-    assert.deepEqual(errors, []);
-  } finally { await context.close(); }
-});
-
-test("Sky Atlas: finished regions pay once and show their constellation; a constellation lists its shapes to trace again", async () => {
-  const stars = Object.fromEntries(Array.from({length: 46}, (_, i) => [i + 1, 3]));
-  const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1", starlightTracer: JSON.stringify({level: 47, highestLevel: 47, unlockSeen: 47, stars})});
-  try {
-    await page.evaluate(() => document.getElementById("traceStart").click());
-    await page.waitForTimeout(800);
-    await page.click("#mapOpen");
-    await page.waitForSelector(".at-region");
-    assert.equal(await page.locator(".at-region").count(), 6);
-    assert.equal(await page.locator(".at-region.done").count(), 2, "Harbor Sky and Northern Lights are finished");
-    const saved = await page.evaluate(() => ({claims: JSON.parse(localStorage.getItem("starlightTracer")).atlasClaims, closet: JSON.parse(localStorage.getItem("nt-closet") || "{}").owned}));
-    assert.deepEqual(saved.claims, {1: 1, 2: 1});
-    assert.deepEqual(saved.closet, {"bandana-starry": 1}, "Northern Lights gives the Starry night bandana");
-    // Opening again pays nothing new.
-    const before = await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).total);
-    await page.click("#mapClose");
-    await page.click("#mapOpen");
-    await page.waitForSelector(".at-region");
-    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).total), before);
-    await page.locator('.at-region[data-region="1"] .at-slot').first().click();
-    assert.equal(await page.locator('.at-region[data-region="1"] .at-chip').count(), 5);
-    await page.locator('.at-region[data-region="1"] .at-chip').nth(2).click();
-    await page.waitForTimeout(400);
-    assert.equal(await page.locator("#levelText").textContent(), "Shape 3");
-    assert.deepEqual(errors, []);
-  } finally { await context.close(); }
-});
-
 // iPhone notch / Dynamic Island: with viewport-fit=cover the top 59px of an iPhone 15 belongs to the status bar, so the
 // Home button and every other top-bar control must sit below it. Chromium can emulate the inset through CDP.
 test("Every page keeps its top bar clear of the iPhone Dynamic Island", async () => {
@@ -1576,11 +1349,10 @@ test("Every page keeps its top bar clear of the iPhone Dynamic Island", async ()
   assert.deepEqual(bad, []);
 });
 
-// The same check for screens that open over a page: Starlight's Star Puzzles screen and its Your Sky / Atlas and
-// settings dialogs, and Mack and Pooch's closet from the home page.
+// The same check for screens that open over a page: Starlight's Your Sky and settings dialogs, and Mack and Pooch's closet from the home page.
 test("Pop-up screens stay clear of the iPhone Dynamic Island", async () => {
   const bad = [];
-  for (const [route, ...clicks] of [["/starlight/", "button:has-text('Star Puzzles')"], ["/starlight/", "#mapOpen"], ["/starlight/", "#settingsOpen"], ["/", "#town-closet"]]) {
+  for (const [route, ...clicks] of [["/starlight/", "#skyBtn"], ["/starlight/", "#settingsBtn"], ["/", "#town-closet"]]) {
     const {context, page} = await open(route, {}, {isMobile: true, hasTouch: true, insets: {top: 59, bottom: 34}});
     try {
       for (const sel of clicks) { await page.locator(sel).filter({visible: true}).first().click(); await page.waitForTimeout(900); }
@@ -1629,7 +1401,7 @@ test("Juice: every game cheers a win, keeps its own sounds, and has a candy butt
       const got = await page.evaluate(sel => ({kit: !!window.NTJuice, own: window.NTJuice?.autoSound === false, candy: sel ? !!document.querySelector(sel + ".nt-candy") : true}), candy);
       if (!got.kit || got.own !== own || !got.candy) bad.push(route + " " + JSON.stringify(got));
       await page.evaluate(() => window.ntTrack("level_complete", {level: 1}));
-      await page.waitForSelector(".nt-juice-canvas", {state: "attached", timeout: 3000}).catch(() => bad.push(route + " no burst"));
+      if (route !== "/starlight/") await page.waitForSelector(".nt-juice-canvas", {state: "attached", timeout: 3000}).catch(() => bad.push(route + " no burst")); // Starlight stages its own win on its board canvas
       if (errors.length) bad.push(route + " " + errors.join("; "));
     } finally { await context.close(); }
   }
@@ -1664,32 +1436,10 @@ test("Road: chapter stops on the town map pay once, walk the pups on and badge e
   const fresh = await open("/");
   try {
     await fresh.page.waitForSelector("#road:not([hidden])");
-    assert.match(await fresh.page.textContent("#road-status"), /First stop: Trace a Starlight shape/);
+    assert.match(await fresh.page.textContent("#road-status"), /First stop: Solve a Starlight puzzle/);
     assert.equal(await fresh.page.getAttribute("#road-go", "href"), "/starlight/");
     assert.equal(await fresh.page.isVisible(".road-stop"), false, "the old chapter tile is gone");
   } finally { await fresh.context.close(); }
-});
-
-// Starlight: the candy class on Next shape once overrode its display:none, so the button sat on the board before a
-// shape was traced. It stays hidden until the shape is done.
-test("Starlight: Next shape stays hidden until the shape is traced", async () => {
-  const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1"});
-  try {
-    assert.equal(await page.isVisible("#nextBtn"), false);
-    assert.deepEqual(errors, []);
-  } finally { await context.close(); }
-});
-
-// Starlight: pressing Next shape once jumped it sideways (the press squash replaced its centring transform), so on a
-// phone the finger lifted off beside it and the tap was lost. The button stays put while it squashes.
-test("Starlight: Next shape stays under the finger while it is pressed", async () => {
-  const {context, page, errors} = await open("/starlight/", {starlightTutorialSeen: "1"}, {isMobile: true, hasTouch: true});
-  try {
-    const moved = await page.evaluate(async () => { const b = document.getElementById("nextBtn"); b.classList.add("show"); const mid = () => { const r = b.getBoundingClientRect(); return r.left + r.width / 2; }, x0 = mid(); b.dispatchEvent(new PointerEvent("pointerdown", {bubbles: true, clientX: x0, clientY: 10})); let most = 0; for (let i = 0; i < 6; i++) { await new Promise(r => setTimeout(r, 40)); most = Math.max(most, Math.abs(mid() - x0)); } return {most, x0, vw: innerWidth}; });
-    assert.ok(moved.most < 3, `Next shape moved ${moved.most}px while pressed`);
-    assert.ok(Math.abs(moved.x0 - moved.vw / 2) < 30, "Next shape is centred on the board");
-    assert.deepEqual(errors, []);
-  } finally { await context.close(); }
 });
 
 // Match Garden: a tapped card must turn face up. A hover lift once overrode the flip, and on phones the tapped card
@@ -1782,7 +1532,7 @@ test("Tinker Factory: a failed run marks where the marble really stopped, not an
 test("Games: a returning player lands in play in every game", {timeout: 90000}, async () => {
   const saves = {"/flow/": ["greatFlowExpedition", {coins: 0, levelIndex: 3, unlockedLevel: 3, economyVersion: 3, claimedCookieRewards: [0, 1, 2]}, "#flow-app", "#game-home"],
     "/paws/": ["pawprintPursuit", {level: 2}, "#play-screen", "#home-screen"], "/match/": ["matchGarden", {roundNumber: 2}, "#game.active", "#home.active"],
-    "/starlight/": ["starlightTracer", {level: 3, highestLevel: 3}, "#traceSvg", null], "/tinker/": ["tinkerFactory", {schemaVersion: 9, puzzleGenerationVersion: 8, levelIndex: 2, solved: [0, 1], layouts: {}, seenMechanics: ["spring", "ramp", "switch"]}, "#game-screen", "#home-screen"]};
+    "/starlight/": ["starlightTracer", {level: 3, highestLevel: 3}, "#fx", null], "/tinker/": ["tinkerFactory", {schemaVersion: 9, puzzleGenerationVersion: 8, levelIndex: 2, solved: [0, 1], layouts: {}, seenMechanics: ["spring", "ramp", "switch"]}, "#game-screen", "#home-screen"]};
   for (const [route, [key, save, play, menu]] of Object.entries(saves)) {
     const {context, page, errors} = await open(route, {[key]: JSON.stringify(save)});
     try {
@@ -1830,8 +1580,7 @@ test("Home: the top buttons and the chapter banner don't overlap on phones", asy
 // card, and Resume as the green candy button.
 test("Games: every game menu wears the storybook look", {timeout: 90000}, async () => {
   const menus = {"/flow/": [{greatFlowExpedition: JSON.stringify({coins: 0, levelIndex: 3, unlockedLevel: 3, economyVersion: 3, claimedCookieRewards: [0, 1, 2]})}, p => p.evaluate(() => document.querySelector(".portfolio-shell__game-home").click()), "#game-home .home-shell", "#resume-game-button"],
-    "/match/": [{matchGarden: JSON.stringify({roundNumber: 2})}, p => p.click("#game .back"), "#home .hero", "#resumeBtn"],
-    "/starlight/": [{starlightTracer: JSON.stringify({level: 3, highestLevel: 3})}, p => p.click("#landingOpen"), "#landingScreen .landing-card", "#traceStart"]};
+    "/match/": [{matchGarden: JSON.stringify({roundNumber: 2})}, p => p.click("#game .back"), "#home .hero", "#resumeBtn"]};
   for (const [route, [save, open_, card, resume]] of Object.entries(menus)) {
     const {context, page, errors} = await open(route, save);
     try {
@@ -2431,4 +2180,120 @@ test("Home: first visit welcome guide, Daily Pack first on return visits, trail 
     assert.equal(await page.textContent("#road-go-text"), "Play Starlight Tracer");
     assert.deepEqual(errors, []);
   } finally { await done.context.close(); }
+});
+
+// Starlight Tracer (one-line star puzzles since Dec 19 2026): play it by touch the way a player does.
+const PHONE = {isMobile: true, hasTouch: true};
+const slState = page => page.evaluate(() => window.StarlightGame.state());
+const slSave = page => page.evaluate(() => JSON.parse(localStorage.getItem("starlightTracer")));
+
+test("Starlight: a first visit opens on puzzle 1; drawing every line by touch solves it for 3 stars and biscuits", async () => {
+  const {context, page, errors} = await open("/starlight/", {}, PHONE);
+  try {
+    assert.equal(await page.isVisible("#landingScreen"), false, "no menu: straight into a puzzle");
+    assert.match(await page.textContent("#where"), /First Light · Puzzle 1/);
+    const t = await touchpad(context, page);
+    await t.drag(await solutionPoints(page));
+    assert.deepEqual(await slState(page).then(s => [s.num, s.path, s.left, s.solved]), [1, 5, 0, true]);
+    await page.waitForSelector("#win.show", {timeout: 3000});
+    assert.equal(await page.getAttribute("#grade", "aria-label"), "3 of 3 stars");
+    assert.deepEqual((await slSave(page)).sky.best, {tent: 3});
+    await page.waitForSelector("#win .nt-win-strip", {timeout: 4000}); // the shared biscuit strip lands on the card
+    // The board glides up so the card never covers it.
+    const [board, card] = await page.evaluate(() => [document.getElementById("board"), document.getElementById("win")].map(e => e.getBoundingClientRect().toJSON()));
+    await page.waitForTimeout(700);
+    const moved = await page.evaluate(() => document.getElementById("board").getBoundingClientRect().bottom);
+    assert.ok(moved <= card.top + 2, `board bottom ${moved} vs card top ${card.top} (was ${board.bottom})`);
+    await page.click("#nextBtn");
+    assert.match(await page.textContent("#where"), /Puzzle 2/);
+    assert.equal((await slState(page)).solved, false);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Starlight: a used line wobbles, Undo and Start over count, a hint shows the way, and a dead end glows Undo", async () => {
+  const {context, page, errors} = await open("/starlight/", {}, PHONE);
+  try {
+    const t = await touchpad(context, page), star = i => page.evaluate(i => window.StarlightGame.toScreen(i), i);
+    // The tent: start on the top star (3 lines), go down the middle, then try the middle line again.
+    await t.drag([await star(2), await star(3), await star(2)]);
+    assert.equal((await slState(page)).path, 1, "the drawn line can't be drawn twice");
+    assert.match(await page.textContent("#say"), /already drawn/);
+    await page.click("#undoBtn");
+    assert.deepEqual(await slState(page).then(s => [s.at, s.path, s.undos]), [2, 0, 1]);
+    // A hint from here is the next line of a real solution.
+    await page.click("#hintBtn");
+    assert.equal((await slState(page)).hints, 1);
+    // A dead end: start on a corner with 2 lines and walk into the corner with nothing left.
+    await page.evaluate(() => window.StarlightGame.show(1));
+    await t.drag([await star(0), await star(3), await star(1), await star(2), await star(0)]);
+    await page.waitForTimeout(1200);
+    assert.equal(await page.evaluate(() => document.getElementById("undoBtn").classList.contains("glow")), true);
+    assert.match(await page.textContent("#say"), /Undo/);
+    await page.click("#restartBtn");
+    assert.deepEqual(await slState(page).then(s => [s.path, s.undos]), [0, 1]);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Starlight: a fast swipe across several stars connects each of them, along real lines only", async () => {
+  const {context, page, errors} = await open("/starlight/", {}, PHONE);
+  try {
+    const t = await touchpad(context, page), pts = await solutionPoints(page);
+    await t.drag(pts, {steps: 1, wait: 0}); // one big jump per line
+    assert.equal((await slState(page)).solved, true);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Starlight: an old tracing save loads, keeps its fields, carries Star Puzzles stars by picture and thanks the player once", async () => {
+  const old = {theme: "Aurora", level: 40, highestLevel: 52, stars: {3: 2}, sound: true, music: false, haptics: false, keepsakes: [{text: "AMY"}], puzzles: {level: 3, stars: {1: 3, 2: 2}}};
+  const {context, page, errors} = await open("/starlight/", {starlightTracer: JSON.stringify(old)}, PHONE);
+  try {
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("nt-treats") || "{}").imported?.starlightthanks === 1, null, {timeout: 5000});
+    const saved = await slSave(page);
+    for (const key of Object.keys(old)) assert.deepEqual(saved[key], old[key], key + " kept for the archived game");
+    assert.deepEqual(saved.sky.best, {tent: 3, kite: 2});
+    assert.match(await page.textContent("#where"), /Puzzle 3/, "opens on the first unsolved puzzle");
+    assert.match(await page.textContent("#say"), /new look/);
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("nt-treats"))).total, 50);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+  // A second visit (the save now has its sky): no second gift and no second note.
+  const again = await open("/starlight/", {starlightTracer: JSON.stringify({...old, sky: {best: {tent: 3}, seen: {thanks: 1}}}), "nt-treats": JSON.stringify({v: 1, total: 50, spent: 0, cleared: {}, imported: {starlightthanks: 1}})}, PHONE);
+  try {
+    await again.page.waitForTimeout(1200);
+    assert.equal(JSON.parse(await again.page.evaluate(() => localStorage.getItem("nt-treats"))).total, 50, "the thank-you is paid once");
+    assert.doesNotMatch(await again.page.textContent("#say"), /new look/);
+    assert.deepEqual(again.errors, []);
+  } finally { await again.context.close(); }
+  for (const bad of ["{oops", JSON.stringify([1, 2]), JSON.stringify({sky: {best: "x"}, sound: "loud"})]) {
+    const b = await open("/starlight/", {starlightTracer: bad}, PHONE);
+    try { assert.equal((await slState(b.page)).num, 1); assert.deepEqual(b.errors, [], bad); } finally { await b.context.close(); }
+  }
+});
+
+test("Starlight: the board, settings and Your Sky have no serious accessibility issues; keys play it too", async () => {
+  const {readFileSync} = await import("node:fs");
+  const AXE = readFileSync(new URL("../node_modules/axe-core/axe.min.js", import.meta.url), "utf8");
+  const {context, page, errors} = await open("/starlight/", {starlightTracer: JSON.stringify({sky: {best: {tent: 3, kite: 1}}})}, PHONE);
+  const serious = async where => {
+    await page.addScriptTag({content: AXE});
+    const found = await page.evaluate(async () => (await axe.run(document, {runOnly: {type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]}}))
+      .violations.filter(v => v.impact === "serious" || v.impact === "critical").map(v => `${v.id} at ${v.nodes[0].target.join(" ")}`));
+    assert.deepEqual(found, [], `${where}: serious accessibility issues`);
+  };
+  try {
+    await serious("board");
+    // Keyboard: Tab to a star button and press Enter to start there.
+    await page.focus("#keys button:nth-child(1)"); await page.keyboard.press("Enter");
+    assert.equal((await slState(page)).at, 0);
+    await page.click("#settingsBtn"); await serious("settings");
+    await page.keyboard.press("Escape");
+    await page.click("#skyBtn"); await serious("Your Sky");
+    assert.equal(await page.locator("#skyList .sl-grid button:not([disabled])").count(), 3, "two solved and the next one open");
+    await page.click("#skyList .sl-grid button:nth-child(2)");
+    assert.match(await page.textContent("#where"), /Puzzle 2/);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
 });

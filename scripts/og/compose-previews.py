@@ -6,7 +6,7 @@ GAMES = {
  "match": ("Match Garden", "Flip bright cards, find the pairs, and grow your collection.", "#e86a8f"),
  "paws": ("Pawprint Pursuit", "Dash through twisty mazes with the pups, collect treats, and outwit three mischievous cats.", "#f2b134"),
  "rescue": ("Critter Rescue", "Read the clues, uncover a safe trail, and guide three little friends home.", "#7cc36e"),
- "starlight": ("Starlight Tracer", "Trace glowing constellations and drift through new starfields at your own pace.", "#8f8cf2"),
+ "starlight": ("Starlight Tracer", "Draw every star line in one go: one-line constellation puzzles.", "#8f8cf2"),
  "tangle": ("Twinkle Tangle", "Mack and Pooch tangled the festival lights! Drag the lanterns until no strands cross.", "#b8456b"),
  "tinker": ("Tinker Factory", "Choose curious parts and build a chain reaction that brings each tiny workshop to life.", "#e0884a"),
  "tycoon": ("Network Tycoon", "Grow a tiny network into a thriving broadband empire and keep the whole town connected.", "#4aa3e0"),
