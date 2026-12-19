@@ -12,7 +12,7 @@ const R=window.StarlightRules,LV=window.StarlightLevels,SKY=window.StarlightSky,
    chapters: chapter ids, sky/<chapter id>.webp (square night sky behind the board)
    sky: true for your-sky.webp (the Your Sky backdrop, 1080 x 3240)
    sprites: true for sprites.webp (1536 x 256: star, spent star, glow, swirl, spark, gold glint, 256 px each) */
-const ART=Object.assign({pictures:[],chapters:[],sky:false,sprites:false},window.StarlightArtTest||{});// StarlightArtTest: tests try paintings
+const ART=Object.assign({pictures:["tent","kite","bow","fish","house","sailboat","envelope","star","paw","rocket","pooch","mack","bone","pooch-kite","doghouse","ball"],chapters:["first-light","bright-nebula","comet-trail","wormhole-way","deep-sky","starfall"],sky:true,sprites:true},window.StarlightArtTest||{});// StarlightArtTest: tests try paintings
 const PUZ=LV.puzzles,IDS=PUZ.map(p=>p.id),CH=LV.chapters,HIT=26,NEAR_NO=18,LAST=PUZ.length;
 // Wild Sky: puzzle 91 on, made on the device from its number (sky.js), the next one made ahead while the page is idle.
 const WILD_CH={n:7,id:"wild-sky",name:"Wild Sky",twist:"all",first:LAST+1,last:Infinity},wildMade={};
@@ -43,7 +43,10 @@ const SPR={};
 function sprite(r,stops){const px=Math.max(4,Math.ceil(r*k*dpr)),c=D.createElement("canvas");c.width=c.height=px*2;const x=c.getContext("2d"),g=x.createRadialGradient(px,px,0,px,px,px);stops.forEach(s=>g.addColorStop(s[0],s[1]));x.fillStyle=g;x.fillRect(0,0,px*2,px*2);c.r=r;return c}
 // The painted sprite sheet, when there is one: each 256 px cell is scaled once into the size the code sprite would have.
 const SHEET=["core","spent","glow","swirl","spark","gold"];let sheet=null;
-if(ART.sprites){const img=new Image();img.src="/images/starlight/sprites.webp";(img.decode?img.decode():Promise.reject()).then(()=>{sheet=img;makeSprites();drawBase();wake()}).catch(()=>{})}
+// A painting that finishes loading while a finger is on the board waits to be drawn until the finger lifts, so the
+// redraw never lands in the middle of a drag.
+const waiting=[];function calmly(fn){if(dragging)waiting.push(fn);else fn()}
+if(ART.sprites){const img=new Image();img.src="/images/starlight/sprites.webp";(img.decode?img.decode():Promise.reject()).then(()=>calmly(()=>{sheet=img;makeSprites();drawBase();wake()})).catch(()=>{})}
 function fromSheet(){if(!sheet)return;SHEET.forEach((name,i)=>{const old=SPR[name];if(!old)return;const c=D.createElement("canvas");c.width=old.width;c.height=old.height;c.getContext("2d").drawImage(sheet,i*256,0,256,256,0,0,c.width,c.height);c.r=old.r;SPR[name]=c})}
 function makeSprites(){SPR.glow=sprite(30,[[0,"rgba(190,230,255,.85)"],[.25,"rgba(143,216,255,.45)"],[1,"rgba(143,216,255,0)"]]);SPR.core=sprite(9,[[0,"#ffffff"],[.55,"#f2f7ff"],[.8,"rgba(200,230,255,.9)"],[1,"rgba(200,230,255,0)"]]);
  SPR.spent=sprite(9,[[0,"#e6fbff"],[.5,"#8fd8ff"],[.85,"rgba(110,190,255,.7)"],[1,"rgba(110,190,255,0)"]]);SPR.gold=sprite(34,[[0,"rgba(255,236,170,.95)"],[.3,"rgba(255,210,122,.5)"],[1,"rgba(255,210,122,0)"]]);
@@ -63,13 +66,13 @@ new ResizeObserver(resize).observe(board);
 // Each chapter's sky has its own colour (deep blue, nebula violet, comet teal, wormhole purple, deep-space indigo,
 // starfall gold), or its painting once it lands.
 const TINT={1:"#2a4aa8",2:"#6a3cc0",3:"#147a86",4:"#6b2fb0",5:"#2f3a9e",6:"#a8782a",7:"#5a3aa8"},skyImg={};
-function chapterSky(ch){if(ART.chapters.indexOf(ch.id)<0)return null;if(!skyImg[ch.id]){const img=new Image();img.src="/images/starlight/sky/"+ch.id+".webp";skyImg[ch.id]=img;if(img.decode)img.decode().then(()=>{if(chapterOf(num)===ch)drawBg()}).catch(()=>{})}const i=skyImg[ch.id];return i.complete&&i.naturalWidth?i:null}
+function chapterSky(ch){if(ART.chapters.indexOf(ch.id)<0)return null;if(!skyImg[ch.id]){const img=new Image();img.src="/images/starlight/sky/"+ch.id+".webp";skyImg[ch.id]=img;if(img.decode)img.decode().then(()=>calmly(()=>{if(chapterOf(num)===ch)drawBg()})).catch(()=>{})}const i=skyImg[ch.id];return i.complete&&i.naturalWidth?i:null}
 function drawBg(){bgX.clearRect(0,0,360,360);const ch=chapterOf(num),img=chapterSky(ch);
  if(img)bgX.drawImage(img,0,0,360,360);else{const g=bgX.createRadialGradient(180,150,10,180,180,260);g.addColorStop(0,TINT[ch.n]+"88");g.addColorStop(1,TINT[ch.n]+"00");bgX.fillStyle=g;bgX.fillRect(0,0,360,360)}
  const rand=R.seeded(num*97+13);for(let i=0;i<90;i++){const x=rand()*360,y=rand()*360,r=.35+rand()*1.1;bgX.globalAlpha=.15+rand()*.55;bgX.fillStyle=rand()<.2?"#ffe7a8":"#dfe9ff";bgX.beginPath();bgX.arc(x,y,r,0,7);bgX.fill()}bgX.globalAlpha=1}
 /* The solved picture behind the lines: a painted image when one exists (decoded ahead), else the level's soft layers. */
 const artImg={};
-function loadArt(p){if(!p||ART.pictures.indexOf(p.id)<0||artImg[p.id])return;const img=new Image();img.src="/images/starlight/constellations/"+p.id+".webp";artImg[p.id]=img;if(img.decode)img.decode().then(()=>{if(p===puzzle)drawArt()}).catch(()=>{})}
+function loadArt(p){if(!p||ART.pictures.indexOf(p.id)<0||artImg[p.id])return;const img=new Image();img.src="/images/starlight/constellations/"+p.id+".webp";artImg[p.id]=img;if(img.decode)img.decode().then(()=>calmly(()=>{if(p===puzzle)drawArt()})).catch(()=>{})}
 function drawArt(){artX.clearRect(0,0,360,360);if(!puzzle)return;const img=artImg[puzzle.id];if(img&&img.complete&&img.naturalWidth){artX.drawImage(img,0,0,360,360);return}
  (puzzle.art||[]).forEach(a=>{const p=new Path2D(a.d);artX.globalAlpha=.55;if(a.fill){artX.fillStyle=a.fill;artX.fill(p)}if(a.stroke){artX.strokeStyle=a.stroke;artX.lineWidth=a.width||4;artX.lineCap="round";artX.stroke(p)}});artX.globalAlpha=1}
 
@@ -228,7 +231,7 @@ function move(e){if(!dragging||solved)return;const list=e.getCoalescedEvents?e.g
    if(kk>=0){step(kk,p);noStar=-1}else if(i!==noStar&&Math.hypot(puzzle.nodes[i][0]-p.x,puzzle.nodes[i][1]-p.y)<NEAR_NO){noStar=i;nope(i)}}
   last=q}
  finger=last;if(perf){perf.px=last.x;perf.py=last.y}wake()}
-function up(){dragging=false;finger=null;last=null;wake()}
+function up(){dragging=false;finger=null;last=null;while(waiting.length)waiting.shift()();wake()}
 fxC.addEventListener("pointerdown",down);fxC.addEventListener("pointermove",move);fxC.addEventListener("pointerup",up);fxC.addEventListener("pointercancel",up);fxC.addEventListener("lostpointercapture",up);
 
 /* Winning: grade, save, report, then the flare, the picture and the card (transform and opacity only). */
