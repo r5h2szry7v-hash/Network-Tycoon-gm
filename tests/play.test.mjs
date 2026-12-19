@@ -2387,3 +2387,19 @@ test("Starlight: a chapter finale pays its reward once, and Your Sky draws solve
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+test("Starlight: painted art drops in by name: a chapter sky behind the board and a picture behind the solved lines", async () => {
+  const {chromium} = await import("playwright");
+  const shot = await (async () => { const b = await chromium.launch(), p = await b.newPage({viewport: {width: 64, height: 64}}); await p.setContent("<body style='margin:0;background:#ff00ff'></body>"); const png = await p.screenshot({type: "png"}); await b.close(); return png; })();
+  const {context, page, errors} = await open("/starlight/", {}, PHONE);
+  try {
+    await context.route(/\/images\/starlight\/.*\.webp$/, r => r.fulfill({status: 200, contentType: "image/png", body: shot}));
+    await context.addInitScript(() => { window.StarlightArtTest = {pictures: ["tent"], chapters: ["first-light"]}; });
+    await page.reload(); await page.waitForSelector("#keys button"); await page.waitForTimeout(600);
+    const magenta = id => page.evaluate(id => { const c = document.getElementById(id), d = c.getContext("2d").getImageData(c.width / 2, c.height / 2, 1, 1).data; return d[0] > 200 && d[1] < 80 && d[2] > 200; }, id);
+    assert.ok(await magenta("bg"), "the chapter painting is behind the board");
+    await slTapSolve(context, page); await page.waitForSelector("#win.show", {timeout: 3000});
+    assert.ok(await magenta("art"), "the painted picture is behind the solved lines");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
