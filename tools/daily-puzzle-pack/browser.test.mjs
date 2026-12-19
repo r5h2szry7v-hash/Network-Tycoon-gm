@@ -66,7 +66,7 @@ async function choose(page, game, day) {
   await page.waitForFunction(game => document.documentElement.dataset.dailyGame === game, game);
 }
 async function intoPack(page, locator) {
-  await Promise.all([page.waitForURL(base + "/daily/"), locator.click()]);
+  await Promise.all([page.waitForURL(url => url.pathname === "/daily/"), locator.click()]);
 }
 function result(page, day, game) {
   return page.evaluate(({key,day,game}) => JSON.parse(localStorage.getItem(key))?.days[day]?.[game], {key:SAVE_KEY,day,game});
