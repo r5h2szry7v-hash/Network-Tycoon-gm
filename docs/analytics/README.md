@@ -48,6 +48,13 @@ container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 Players can turn analytics off on `/privacy/`; a Global Privacy Control signal does the same.
 Both set `window['ga-disable-G-7KFBVB9P6D']` before Tag Manager loads.
 
+**Android app traffic.** The Android app sends the same events through the same container. Its pages are served from
+`https://app.networktycoongames.com` (Capacitor's `server.hostname` in `capacitor.config.json`; nothing is hosted
+there), so in GA4 the **Hostname** dimension is `app.networktycoongames.com` for app play and `networktycoongames.com`
+for the website. No new events, parameters or custom definitions: compare or filter by Hostname (a comparison on any
+report, or an Exploration with Hostname as a dimension). Tag Manager triggers must not filter on Page Hostname, or app
+events are dropped. The app's own privacy page (bundled in the app) has the same analytics switch.
+
 ## 1. Import the tags into Tag Manager (once)
 
 1. tagmanager.google.com → container GTM-TS2V39LR → **Admin → Import Container**.

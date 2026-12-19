@@ -6,7 +6,7 @@
 (() => {
   const C = window.Capacitor, native = !!C?.isNativePlatform?.();
   if (!native && !window.NTAppTest) return;
-  // Folders of the games bundled in the app (app/games.json, filled in by tools/app/build-app.mjs).
+  // Folders bundled in the app: the games plus in-app pages such as privacy (app/games.json, filled in by tools/app/build-app.mjs).
   const GAMES = new Set(__GAMES__), SITE = "https://networktycoongames.com";
   window.NTApp = {native, games: [...GAMES], site: SITE};
   document.documentElement.dataset.ntApp = "android";
@@ -42,20 +42,45 @@
     if (to.startsWith("/")) location.href = to; else openOutside(to);
   }, true);
 
-  // Shared links point at the website, not at the app's own https://localhost pages.
+  // Shared links point at the website, not at the app's own pages (https://app.networktycoongames.com, served from the app).
   const fix = s => typeof s === "string" ? s.split(location.origin).join(SITE) : s;
   try { const clip = navigator.clipboard; if (clip?.writeText) { const write = clip.writeText.bind(clip); clip.writeText = text => write(fix(text)); } } catch {}
-  if (typeof navigator.share === "function") { const share = navigator.share.bind(navigator); navigator.share = data => share(data && {...data, url: fix(data.url), text: fix(data.text)}); }
+  // Share opens Android's own share sheet (Capacitor Share; the WebView has no navigator.share). A player who backs
+  // out gets an AbortError, as in a browser, so pages don't fall back to copying the link.
+  const Share = native ? (C.Plugins?.Share || C.registerPlugin("Share")) : null;
+  const sheet = Share ? data => Share.share({title: data?.title, text: data?.text, url: data?.url, dialogTitle: "Share"}).then(() => undefined, e => { throw /cancel/i.test(e?.message || "") ? new DOMException("Share canceled", "AbortError") : e; }) : navigator.share?.bind(navigator);
+  if (sheet) navigator.share = data => sheet(data && {...data, url: fix(data.url), text: fix(data.text)});
 
-  // Android back button: from a game back to the home page (from a Daily Pack puzzle back to the pack); on the home
-  // page it closes the app.
+  // Android back button: first it closes whatever is open on top (a dialog, a menu, the games list), the way Escape
+  // or its own close button would; with nothing open it goes from a game back to the home page (from a Daily Pack
+  // puzzle back to the pack), and on the home page it closes the app.
+  const shown = el => !!el && !el.closest("[hidden]") && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+  const layers = () => [...document.querySelectorAll("dialog[open], details.gl-more[open], [role=dialog], [aria-modal=true]")].filter(shown);
+  // Only buttons that just dismiss (never OK or Done, which might confirm something like starting over).
+  const CLOSE = /^(close|cancel|back|not now|later|no thanks|got it|×|✕|x)$/i;
+  // Closes the top open layer; false when nothing was open.
+  const closeTop = () => {
+    const top = layers().pop(); if (!top) return false;
+    if (top.matches("details")) { top.open = false; return true; }
+    const esc = {key: "Escape", code: "Escape", keyCode: 27, bubbles: true, cancelable: true};
+    (document.activeElement && top.contains(document.activeElement) ? document.activeElement : top).dispatchEvent(new KeyboardEvent("keydown", esc));
+    if (top.matches("dialog[open]")) top.close?.();
+    if (shown(top) && layers().includes(top)) {
+      const button = [...top.querySelectorAll("button, [role=button], a")].find(b => shown(b) && (CLOSE.test((b.getAttribute("aria-label") || b.textContent || "").trim()) || /close|dismiss|cancel/i.test(b.className + " " + b.id)));
+      if (button) button.click(); else return false;
+    }
+    return true;
+  };
+  const back = () => {
+    if (closeTop()) return "closed";
+    const first = top(location.pathname);
+    if (first === "" || first === "index.html") return "exit";
+    location.href = first !== "daily" && new URLSearchParams(location.search).has("pack") ? "/daily/" : "/";
+    return "home";
+  };
+  window.NTApp.back = back;
   if (native) {
     const App = C.Plugins?.App || C.registerPlugin("App");
-    App.addListener("backButton", () => {
-      const first = top(location.pathname);
-      if (first === "" || first === "index.html") App.exitApp();
-      else if (first !== "daily" && new URLSearchParams(location.search).has("pack")) location.href = "/daily/";
-      else location.href = "/";
-    });
+    App.addListener("backButton", () => { if (back() === "exit") App.exitApp(); });
   }
 })();

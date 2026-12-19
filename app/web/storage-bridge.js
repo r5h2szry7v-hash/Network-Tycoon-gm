@@ -30,6 +30,7 @@
   if (tries > 2) { set.call(ls, MARK, "1"); return; } // never loop: play on with what there is
   sessionStorage.setItem("nt-app-restore-tries", String(tries + 1));
   window.NTAppRestoring = true;
+  document.documentElement.style.background = "#123C8C"; // the launch screen's blue, so the moment before the reload doesn't flash white
   window.stop();
   (async () => {
     try {

@@ -4,7 +4,8 @@
      Capacitor Haptics. Players switch them off with the Vibration button on the home page (localStorage nt-haptics);
    - quiet in the background: music and sounds pause when the app is closed or the screen locks, and carry on after;
    - app manners: no pull-down bounce, no text selection or long-press menu outside text boxes;
-   - system bars in each page's own colour (its theme-color), with dark or light icons to match.
+   - system bars in each page's own colour (its theme-color), with dark or light icons to match;
+   - the brand intro at most once a day.
    Tests switch it on with window.NTAppTest and read what it would do from window.NTAppFeel. */
 (() => {
   const C = window.Capacitor, native = !!C?.isNativePlatform?.();
@@ -88,6 +89,16 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watch); else watch();
   addEventListener("pageshow", paint);
   if (App) App.addListener("resume", () => { shown = ""; paint(); });
+
+  // The brand intro plays at most once a day in the app (the website plays it after 30 minutes away, index.html
+  // nt-intro-at): on a later launch the same day, the home page is told it just played.
+  // Runs on load and before the home page's own check when the app comes back to the screen.
+  const introOnceADay = () => { try {
+    const day = new Date().toDateString();
+    if (localStorage.getItem("nt-app-intro-day") === day) localStorage.setItem("nt-intro-at", String(Date.now()));
+    else localStorage.setItem("nt-app-intro-day", day);
+  } catch {} };
+  if (/^\/(index\.html)?$/.test(location.pathname)) { introOnceADay(); document.addEventListener("visibilitychange", () => { if (!document.hidden) introOnceADay(); }); }
 
   // The Vibration switch on the home page, beside the sound button, in the same candy style.
   const homeSwitch = () => {

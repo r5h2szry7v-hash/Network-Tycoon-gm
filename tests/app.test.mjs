@@ -144,7 +144,7 @@ test("links that leave the app's games open the phone's browser", async () => {
     assert.equal(await route("/flow/"), "app");
     assert.equal(await route("/flow/?pack=2026-12-18"), "app");
     assert.equal(await route("/feedback/?game=flow"), "https://networktycoongames.com/feedback/?game=flow");
-    assert.equal(await route("/privacy/"), "https://networktycoongames.com/privacy/");
+    assert.equal(await route("/privacy/"), "app", "the privacy page ships in the app, so its analytics switch works there");
     assert.equal(await route("/tycoon/"), "https://networktycoongames.com/tycoon/");
     assert.equal(await route("https://networktycoongames.com/tangle/"), "/tangle/");
     assert.equal(await route("https://docs.google.com/forms/x"), "https://docs.google.com/forms/x");
@@ -190,6 +190,72 @@ test("app feel: music and sounds pause in the background and carry on after", as
       window.NTAppFeel.wake(); await new Promise(r => setTimeout(r, 200)); const back = ac.state; osc.stop(); return [before, away, back];
     });
     assert.deepEqual(states, ["running", "suspended", "running"]);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("back button: closes what's open first, then goes home, then closes the app", async () => {
+  const {context, page, errors} = await phone();
+  try {
+    await home(page);
+    await page.evaluate(() => {
+      const d = document.createElement("dialog"); d.id = "t-dialog"; d.textContent = "Hi"; document.body.append(d); d.showModal();
+      const p = document.createElement("div"); p.id = "t-panel"; p.setAttribute("role", "dialog"); p.innerHTML = '<button type="button" aria-label="Close">×</button>';
+      p.querySelector("button").onclick = () => p.remove(); document.body.append(p);
+    });
+    const back = () => page.evaluate(() => window.NTApp.back());
+    assert.equal(await back(), "closed");
+    assert.equal(await page.locator("#t-panel").count(), 0, "the panel's own close button was used");
+    assert.equal(await back(), "closed");
+    assert.equal(await page.evaluate(() => document.getElementById("t-dialog").open), false);
+    assert.equal(await back(), "exit", "nothing open on home: the app closes");
+    await page.goto(base + "/paws/?pack=2026-12-18", {waitUntil: "load"});
+    let to = "";
+    for (let i = 0; i < 6 && to !== "home"; i++) to = await back();
+    assert.equal(to, "home");
+    await page.waitForURL(/\/daily\/$/);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("share: shared links point at the website", async () => {
+  const {context, page, errors} = await phone();
+  try {
+    await context.addInitScript(() => { window.NTShared = []; navigator.share = async data => { window.NTShared.push(data); }; });
+    await home(page);
+    await page.evaluate(() => navigator.share({title: "Flow", text: `Play ${location.origin}/flow/`, url: location.origin + "/flow/"}));
+    const [shared] = await page.evaluate(() => window.NTShared);
+    assert.equal(shared.url, "https://networktycoongames.com/flow/");
+    assert.equal(shared.text, "Play https://networktycoongames.com/flow/");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("the brand intro plays at most once a day", async () => {
+  const {context, page} = await phone();
+  try {
+    await home(page);
+    const day = await page.evaluate(() => localStorage.getItem("nt-app-intro-day"));
+    assert.equal(day, await page.evaluate(() => new Date().toDateString()), "the first launch of the day is noted");
+    await page.evaluate(() => localStorage.setItem("nt-intro-at", "0"));
+    await page.reload({waitUntil: "load"});
+    const at = await page.evaluate(() => +localStorage.getItem("nt-intro-at"));
+    assert.ok(Date.now() - at < 60000, "a later launch the same day skips the intro");
+  } finally { await context.close(); }
+});
+
+test("the privacy page is in the app and its analytics switch works offline", async () => {
+  const {context, page, errors, outside} = await phone();
+  try {
+    await home(page);
+    await page.goto(base + "/privacy/", {waitUntil: "load"});
+    await page.waitForSelector("#android-app");
+    await page.locator("#analytics-switch").click();
+    assert.equal(await page.getAttribute("#analytics-switch", "aria-checked"), "false");
+    assert.equal(await page.evaluate(() => localStorage.getItem("nt-analytics-off")), "1");
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("prefs:nt-analytics-off")), "1", "kept in the app's own storage too");
+    if (SHOTS) await page.screenshot({path: join(SHOTS, "12-privacy-in-app.png")});
+    assert.deepEqual(unexpected(outside), []);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

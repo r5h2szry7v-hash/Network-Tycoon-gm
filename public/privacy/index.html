@@ -44,14 +44,14 @@ html[data-portfolio-motion=reduce] .switch::before{transition:none}
 <header class="top"><img src="/icons/network-tycoon-192-v8.png" alt=""><span>Network Tycoon Games</span><a href="/">← All games</a></header>
 <main>
 <h1>Privacy Policy</h1>
-<p class="updated">Effective December 5, 2026</p>
+<p class="updated">Effective December 19, 2026</p>
 
-<p>Network Tycoon Games (“we”, “us”) is a small collection of free puzzle and adventure games you play in your web browser. This page explains what information the games use, why, and the choices you have. It applies to this website and the games on it.</p>
+<p>Network Tycoon Games (“we”, “us”) is a small collection of free puzzle and adventure games you play in your web browser or in our Android app. This page explains what information the games use, why, and the choices you have. It applies to this website, the Android app and the games in them.</p>
 
 <div class="summary">
 <ul>
 <li>You can play every game without an account. Your progress stays on your device.</li>
-<li>If you choose to sign in, we store your game progress so it can follow you to other devices.</li>
+<li>On the website, if you choose to sign in, we store your game progress so it can follow you to other devices.</li>
 <li>We use Google Analytics to count visits and see which games people enjoy. You can turn it off below.</li>
 <li>There are no ads, no in-game purchases and no chat. We don’t sell your information or use it for advertising.</li>
 </ul>
@@ -60,7 +60,7 @@ html[data-portfolio-motion=reduce] .switch::before{transition:none}
 <h2>Information we use</h2>
 
 <h3>Game progress and settings on your device</h3>
-<p>Levels, cookies earned, settings (such as theme, motion and text size) and similar game data are saved in your browser’s local storage so you can pick up where you left off. This stays on your device unless you sign in to cloud save. The site also installs as an app and keeps a copy of its files on your device so it works offline.</p>
+<p>Levels, biscuits earned, settings (such as theme, motion and text size) and similar game data are saved in your browser’s local storage so you can pick up where you left off. This stays on your device unless you sign in to cloud save. The site also installs as an app and keeps a copy of its files on your device so it works offline.</p>
 
 <h3>Optional cloud save account</h3>
 <p>If you tap “Log in to sync”, we use Google Firebase Authentication and Cloud Firestore to save your progress and settings to an account:</p>
@@ -81,6 +81,16 @@ html[data-portfolio-motion=reduce] .switch::before{transition:none}
 <h3>Hosting</h3>
 <p>The site is hosted on Google Firebase Hosting. Like most web hosts, it may briefly log technical details such as your IP address and browser type to deliver pages and protect the service.</p>
 
+<h3 id="android-app">The Android app</h3>
+<p>The Network Tycoon Games app for Android has the same games, with their files inside the app so they play offline. In the app:</p>
+<ul>
+<li><strong>Saves:</strong> game progress and settings are saved on your phone in the app’s own storage. If Android backup is on, Android may include them in your phone’s backup to your Google account, so they come back on a new phone. Uninstalling the app removes them from the phone.</li>
+<li><strong>No sign-in:</strong> the app has no cloud save account, so it never asks for your name or email address.</li>
+<li><strong>Analytics:</strong> works as described above, and visits show as coming from “app.networktycoongames.com” so we can tell app play from website play. The switch under “Your choices” turns it off in the app too.</li>
+<li><strong>Vibration:</strong> the app can buzz on taps and wins. Turn it off with the vibration button on the home screen.</li>
+<li><strong>Permissions:</strong> the app asks for no special permissions: no camera, microphone, location, contacts or photos. It uses the internet only for analytics and for links that open the website, such as “Send feedback”.</li>
+</ul>
+
 <h2>How we share information</h2>
 <p>We don’t sell or rent your information, and we don’t share it for targeted advertising. The services described above (Google Firebase, Google Analytics, Google Tag Manager and Google Forms) process it on our behalf. We may also disclose information if the law requires it or to protect the safety of players or the service.</p>
 
@@ -91,12 +101,12 @@ html[data-portfolio-motion=reduce] .switch::before{transition:none}
 <div class="choice" id="analytics-choice">
 <strong>Analytics on this device</strong>
 <button type="button" class="switch" id="analytics-switch" role="switch" aria-checked="true">On</button>
-<p id="analytics-status" role="status" aria-live="polite">Analytics is on. Turning it off stops Google Analytics in these games on this browser.</p>
+<p id="analytics-status" role="status" aria-live="polite">Analytics is on. Turning it off stops Google Analytics in these games on this device or browser.</p>
 </div>
 <ul>
 <li><strong>Global Privacy Control:</strong> if your browser sends a Global Privacy Control signal, we treat it as a request to turn analytics off.</li>
 <li><strong>Google’s opt-out:</strong> you can also install the <a href="https://tools.google.com/dlpage/gaoptout" rel="noopener">Google Analytics opt-out browser add-on</a>.</li>
-<li><strong>Clear your progress:</strong> clearing this site’s data in your browser settings removes saved games and settings from that device.</li>
+<li><strong>Clear your progress:</strong> clearing this site’s data in your browser settings removes saved games and settings from that device. In the Android app, clear the app’s storage in Android Settings, or uninstall the app.</li>
 <li><strong>Cloud save:</strong> you can sign out from the cloud button in any game. To have your account and its saved games deleted, email us from the address you signed in with (or tell us your account ID for a guest account) and we will delete them.</li>
 <li><strong>Access or correction:</strong> you can ask us what information we hold about you, or ask us to correct or delete it. Depending on where you live, you may have additional rights under local law, and we will honor them.</li>
 </ul>
@@ -128,8 +138,8 @@ html[data-portfolio-motion=reduce] .switch::before{transition:none}
       status.textContent = "Your browser’s Global Privacy Control signal is on, so analytics stays off.";
     } else {
       status.textContent = off
-        ? "Analytics is off on this browser. Turn it back on any time."
-        : "Analytics is on. Turning it off stops Google Analytics in these games on this browser.";
+        ? "Analytics is off on this device or browser. Turn it back on any time."
+        : "Analytics is on. Turning it off stops Google Analytics in these games on this device or browser.";
     }
   };
   button.addEventListener("click", () => { api.setOff(button.getAttribute("aria-checked") === "true"); render(); });

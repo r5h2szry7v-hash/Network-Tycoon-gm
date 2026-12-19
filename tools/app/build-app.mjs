@@ -11,7 +11,7 @@
 //   - the home page's game list shows just the games in app/games.json;
 //   - cloud-save.js is a do-nothing stand-in (Google and email sign-in can't run in a WebView);
 //   - viewport-fit=cover is dropped, so Android keeps pages clear of the status and navigation bars;
-//   - /feedback/ and /privacy/ are small pages that open the website in the phone's browser.
+//   - /feedback/ is a small page that opens the website in the phone's browser; /privacy/ ships in the app (app/games.json "pages").
 // Last, it checks that every file a page names is in www/ and lists anything still loaded from the internet.
 import {cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync} from "node:fs";
 import {dirname, join, posix, relative, resolve} from "node:path";
@@ -20,8 +20,9 @@ import {fileURLToPath} from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const PUBLIC = join(ROOT, "public"), WWW = join(ROOT, "www"), APP = join(ROOT, "app");
 const SITE = "https://networktycoongames.com";
-const {games} = JSON.parse(readFileSync(join(APP, "games.json"), "utf8"));
-const DIRS = games.map(g => g.dir);
+const {games, pages = []} = JSON.parse(readFileSync(join(APP, "games.json"), "utf8"));
+// Game folders (listed on home) and other in-app pages (privacy); both copied and kept inside the app.
+const DIRS = games.map(g => g.dir), INAPP = [...DIRS, ...pages];
 
 // Folders every game shares. Any other top-level folder is a page of its own and ships only if app/games.json lists it.
 const SHARED_DIRS = new Set(["fonts", "icons", "images"]);
@@ -40,18 +41,18 @@ function copyPublic() {
   mkdirSync(WWW, {recursive: true});
   for (const name of readdirSync(PUBLIC)) {
     const src = join(PUBLIC, name);
-    if (statSync(src).isDirectory() && !SHARED_DIRS.has(name) && !DIRS.includes(name)) continue;
+    if (statSync(src).isDirectory() && !SHARED_DIRS.has(name) && !INAPP.includes(name)) continue;
     if (SKIP.has(name)) continue;
     cpSync(src, join(WWW, name), {recursive: true, filter: s => !SKIP.has(relative(PUBLIC, s).split("\\").join("/"))});
   }
-  for (const dir of DIRS) if (!existsSync(join(WWW, dir, "index.html"))) throw new Error(`app/games.json: public/${dir}/index.html not found`);
+  for (const dir of INAPP) if (!existsSync(join(WWW, dir, "index.html"))) throw new Error(`app/games.json: public/${dir}/index.html not found`);
 }
 
 // The app's own scripts, and Capacitor's core as a plain script (window.Capacitor) since the site has no bundler.
 function addAppScripts() {
   mkdirSync(join(WWW, "app"), {recursive: true});
   cpSync(join(ROOT, "node_modules/@capacitor/core/dist/capacitor.js"), join(WWW, "app/capacitor.js"));
-  writeFileSync(join(WWW, "app/app-mode.js"), readFileSync(join(APP, "web/app-mode.js"), "utf8").replace("__GAMES__", JSON.stringify(DIRS)));
+  writeFileSync(join(WWW, "app/app-mode.js"), readFileSync(join(APP, "web/app-mode.js"), "utf8").replace("__GAMES__", JSON.stringify(INAPP)));
   cpSync(join(APP, "web/storage-bridge.js"), join(WWW, "app/storage-bridge.js"));
   cpSync(join(APP, "web/app-feel.js"), join(WWW, "app/app-feel.js"));
   cpSync(join(APP, "web/cloud-save.js"), join(WWW, "cloud-save.js"));
@@ -64,7 +65,7 @@ const outsidePage = (path, title) => `<!doctype html><html lang="en"><head><meta
 <script>document.getElementById("open").href = "${SITE}${path}" + location.search; setTimeout(() => window.NTApp?.openOutside(document.getElementById("open").href), 300);</script></body></html>`;
 
 function addOutsidePages() {
-  for (const [dir, title] of [["feedback", "Send feedback"], ["privacy", "Privacy policy"]]) {
+  for (const [dir, title] of [["feedback", "Send feedback"]]) {
     mkdirSync(join(WWW, dir), {recursive: true});
     writeFileSync(join(WWW, dir, "index.html"), outsidePage(`/${dir}/`, title).replace("<head>", "<head>" + HEAD));
   }
@@ -76,7 +77,7 @@ function htmlFiles(dir = WWW) {
 
 function rewritePages() {
   for (const file of htmlFiles()) {
-    if (file.includes(`${join(WWW, "feedback")}`) || file.includes(`${join(WWW, "privacy")}`)) continue;
+    if (file.includes(`${join(WWW, "feedback")}`)) continue;
     let html = readFileSync(file, "utf8");
     if (!/<head>/i.test(html)) continue;
     html = html.replace(/<head>/i, m => m + HEAD)

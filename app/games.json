@@ -1,5 +1,5 @@
 {
-  "about": "The games bundled in the Android app (npm run build:app). Each entry is a folder under public/ that is copied into www/ and listed on the app's home page. Remove an entry to leave a game out of the app; its links then open the website instead.",
+  "about": "The games bundled in the Android app (npm run build:app). Each entry is a folder under public/ that is copied into www/ and listed on the app's home page. \"pages\" are other site folders bundled in the app (the privacy page, so its analytics switch works in the app). Remove an entry to leave a game out of the app; its links then open the website instead.",
   "games": [
     {"id": "tycoon2", "name": "Network Tycoon 2", "dir": "tycoon2"},
     {"id": "paws", "name": "Pawprint Pursuit", "dir": "paws"},
@@ -11,11 +11,11 @@
     {"id": "tangle", "name": "Twinkle Tangle", "dir": "tangle"},
     {"id": "daily", "name": "Daily Puzzle Pack", "dir": "daily"}
   ],
+  "pages": ["privacy"],
   "excluded": {
     "tycoon": "The original Network Tycoon, retired from the site (archived).",
     "tinker": "The original Tinker Factory, retired from the site.",
     "play": "Search landing pages for the website.",
-    "feedback": "Opens on the website in the phone's browser.",
-    "privacy": "Opens on the website in the phone's browser."
+    "feedback": "Opens on the website in the phone's browser."
   }
 }
