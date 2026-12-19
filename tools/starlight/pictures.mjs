@@ -32,11 +32,42 @@ export const PICTURES = [
 ];
 
 // Chapter finales: the six Mack and Pooch constellations from the old Sky Atlas (public/starlight/js/atlas.js, now in
-// archive/starlight-tracer-classic/), fixed up to be solvable with their chapter's twists. Phase 1 has chapter 1's.
+// archive/starlight-tracer-classic/), fixed up to be solvable with their chapter's twists. comets: lines to make
+// one-way; the builder points each the way a real solution flows.
 export const FINALES = {
   1: {id: "pooch", title: "Pooch Among the Stars", finale: true,
     nodes: [[62, 110], [125, 100], [180, 92], [235, 100], [298, 110], [112, 152], [248, 152], [115, 222], [180, 282], [245, 222], [180, 228], [154, 180], [206, 180]],
     edges: [[1, 0], [0, 5], [3, 4], [4, 6], [1, 2], [2, 3], [5, 7], [7, 8], [8, 9], [9, 6], [10, 8], [11, 10], [10, 12], [12, 11]],
     art: [{d: "M125 100 Q180 80 235 100 L248 152 C258 180 258 205 245 222 Q215 282 180 282 Q145 282 115 222 C102 205 102 180 112 152 Z", fill: "#e3b06a"}, {d: "M125 100 L62 110 Q80 138 112 152 Z M235 100 L298 110 Q280 138 248 152 Z", fill: "#c98f4e"}, {d: "M150 215 Q180 200 210 215 Q215 255 180 266 Q145 255 150 215 Z", fill: "#f6dcb0"}, {d: "M168 222 Q180 214 192 222 Q187 236 180 238 Q173 236 168 222 Z", fill: "#2a1a12"}, {d: "M154 180 m-7 0 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 M206 180 m-7 0 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0", fill: "#1d1410"}],
-    tip: "A big one! Find the two stars with 3 lines before you begin."}
+    tip: "A big one! Find the two stars with 3 lines before you begin."},
+  2: {id: "mack", title: "Mack in Gold", finale: true,
+    nodes: [[112, 62], [100, 128], [150, 98], [210, 98], [248, 62], [260, 128], [112, 215], [180, 284], [248, 215], [180, 225], [150, 165], [210, 165]],
+    edges: [[1, 0], [0, 2], [2, 3, "b"], [3, 4], [4, 5], [1, 6], [6, 7], [7, 8], [8, 5], [9, 7, "b"], [10, 9], [9, 11], [11, 10]],
+    art: [{d: "M100 128 Q120 100 150 98 Q180 88 210 98 Q240 100 260 128 C272 165 262 200 248 215 Q220 284 180 284 Q140 284 112 215 C98 200 88 165 100 128 Z", fill: "#4a382f"}, {d: "M100 128 L112 62 L150 98 Z M260 128 L248 62 L210 98 Z", fill: "#2e211b"}, {d: "M145 195 Q180 178 215 195 Q222 255 180 268 Q138 255 145 195 Z", fill: "#d9a066"}, {d: "M166 220 Q180 212 194 220 Q188 236 180 238 Q172 236 166 220 Z", fill: "#140d0a"}, {d: "M150 165 m-7 0 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 M210 165 m-7 0 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0", fill: "#0d0907"}],
+    tip: "Mack's brow and nose are bright lines: draw each one twice."},
+  3: {id: "bone", title: "Mack's Bone", finale: true,
+    nodes: [[115, 150], [85, 90], [40, 130], [75, 180], [40, 230], [85, 270], [115, 210], [245, 150], [275, 90], [320, 130], [285, 180], [320, 230], [275, 270], [245, 210], [180, 150], [180, 210]],
+    edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [0, 14], [14, 7], [7, 8], [8, 9], [9, 10], [10, 11], [11, 12], [12, 13], [6, 15], [15, 13], [0, 3], [3, 6], [7, 10], [10, 13], [0, 6], [7, 13]],
+    comets: [[0, 3], [3, 6], [7, 10], [10, 13]],
+    art: [{d: "M115 150 L245 150 L245 210 L115 210 Z M85 120 m-45 0 a45 45 0 1 0 90 0 a45 45 0 1 0 -90 0 M85 240 m-45 0 a45 45 0 1 0 90 0 a45 45 0 1 0 -90 0 M275 120 m-45 0 a45 45 0 1 0 90 0 a45 45 0 1 0 -90 0 M275 240 m-45 0 a45 45 0 1 0 90 0 a45 45 0 1 0 -90 0", fill: "#f4ecd8"}],
+    tip: "Follow the comets round the bone. Where will you start?"},
+  4: {id: "pooch-kite", title: "Pooch's Kite", finale: true,
+    nodes: [[180, 45], [265, 140], [180, 235], [95, 140], [205, 282], [252, 322], [158, 322], [180, 140]],
+    edges: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 7], [7, 2], [3, 7], [7, 1], [2, 4], [4, 5], [5, 6], [6, 4]],
+    warps: [[0, 4]],
+    art: [{d: "M180 45 L265 140 L180 235 L95 140 Z", fill: "#ff9fb4"}, {d: "M180 45 L265 140 L180 140 Z M180 140 L95 140 L180 235 Z", fill: "#ffd37a"}, {d: "M180 235 C200 262 190 270 205 282", stroke: "#bfe3ff", width: 5}, {d: "M205 282 L252 322 L158 322 Z", fill: "#ff8fb8"}],
+    tip: "Four stars have 3 lines. The wormhole is the way through!"},
+  5: {id: "doghouse", title: "The Doghouse", finale: true,
+    nodes: [[180, 50], [275, 155], [85, 155], [275, 300], [85, 300], [145, 300], [145, 230], [215, 230], [215, 300], [180, 155]],
+    edges: [[0, 1], [0, 2], [2, 9], [9, 1], [0, 9, "b"], [1, 3], [2, 4], [3, 8], [8, 7], [7, 6], [6, 5], [5, 4]],
+    comets: [[1, 3], [7, 6], [5, 4]],
+    art: [{d: "M85 155 L275 155 L275 300 L85 300 Z", fill: "#d9654b"}, {d: "M60 160 L180 50 L300 160 Z", fill: "#7a4a2a"}, {d: "M145 300 L145 230 L215 230 L215 300 Z", fill: "#1b1220"}],
+    tip: "A bright line and comets together. Look before you leap!"},
+  6: {id: "ball", title: "Mack and Pooch's Ball", finale: true,
+    nodes: [[180, 60], [265, 95], [300, 180], [265, 265], [180, 300], [95, 265], [60, 180], [95, 95], [180, 180]],
+    edges: [[0, 1, "b"], [1, 2], [2, 3], [3, 4], [4, 5, "b"], [5, 6], [6, 7], [7, 0], [7, 8], [8, 3], [1, 8], [8, 5]],
+    comets: [[1, 2], [5, 6], [7, 8], [6, 7]],
+    warps: [[0, 4]],
+    art: [{d: "M180 60 A120 120 0 1 0 180.1 60 Z", fill: "#ffcf6d"}, {d: "M95 95 Q180 180 265 265 L250 280 Q165 195 80 110 Z", fill: "#ff6b6b"}],
+    tip: "Every twist at once! Bright lines, comets and a wormhole."}
 };

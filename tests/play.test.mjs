@@ -2297,3 +2297,62 @@ test("Starlight: the board, settings and Your Sky have no serious accessibility 
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+// Taps through a solution star by star (a wormhole hop is a tap on the other swirl).
+async function slTapSolve(context, page, upto) {
+  const t = await touchpad(context, page), pts = await solutionPoints(page);
+  for (const p of pts.slice(0, upto == null ? pts.length : upto)) { await t.tap(p.x, p.y); await page.waitForTimeout(60); }
+  return t;
+}
+
+test("Starlight twists: bright lines take two passes, comets refuse the wrong way, and a wormhole hops once by tap", async () => {
+  const seen = {thanks: 1, ch1: 1, ch2: 1, ch3: 1, ch4: 1};
+  const {context, page, errors} = await open("/starlight/", {starlightTracer: JSON.stringify({sky: {v: 1, best: {}, seen}})}, PHONE);
+  try {
+    // Bright Nebula: the gold line must be drawn twice before the puzzle is done.
+    await page.evaluate(() => window.StarlightGame.show(16));
+    assert.match(await page.textContent("#say"), /bright lines/i, "the first bright puzzle explains its twist");
+    const bright = await page.evaluate(() => window.StarlightRules.left(window.StarlightGame.puzzle(), window.StarlightRules.fresh(window.StarlightGame.puzzle()).used));
+    assert.ok(bright > (await page.evaluate(() => window.StarlightGame.puzzle().edges.length)), "bright lines count twice");
+    await slTapSolve(context, page);
+    assert.equal((await slState(page)).solved, true);
+    // Comet Trail: from the end of a comet, its start refuses with a wobble and says why.
+    await page.evaluate(() => window.StarlightGame.show(31));
+    const comet = await page.evaluate(() => window.StarlightGame.puzzle().edges.find(e => e[2] === "c"));
+    const tap = async i => { const p = await page.evaluate(i => window.StarlightGame.toScreen(i), i); const t = await touchpad(context, page); await t.tap(p.x, p.y); await page.waitForTimeout(80); };
+    const into = await page.evaluate(c => window.StarlightGame.puzzle().edges.find(e => e !== c && (e[2] === "c" ? e[1] === c[1] : e.includes(c[1])) && !(e.includes(c[0]) && e.includes(c[1]))), comet);
+    await tap(into[0] === comet[1] ? into[1] : into[0]); await tap(comet[1]); await tap(comet[0]);
+    assert.match(await page.textContent("#say"), /comet only flows one way/i);
+    // Wormhole Way: the hop takes the path to the other swirl, says so, and can't be used twice.
+    await page.evaluate(() => window.StarlightGame.show(46));
+    assert.match(await page.textContent("#say"), /swirl/i, "the first wormhole puzzle explains the hop");
+    const hopAt = await page.evaluate(() => { const G = window.StarlightGame, P = G.puzzle(), R = window.StarlightRules, L = R.compile(P), s = G.solution(); return s.lines.findIndex(k => L[k].warp); });
+    assert.ok(hopAt >= 0, "the solution uses the wormhole");
+    await slTapSolve(context, page, hopAt + 2);
+    assert.match(await page.textContent("#say"), /Whoosh/);
+    const back = await page.evaluate(() => { const P = window.StarlightGame.puzzle(); return P.warps[0]; });
+    const at = (await slState(page)).at; await tap(at === back[0] ? back[1] : back[0]);
+    if ((await slState(page)).at === at) assert.match(await page.textContent("#say"), /only works once|already drawn/i);
+    await page.evaluate(() => window.StarlightGame.show(46)); await slTapSolve(context, page);
+    assert.equal((await slState(page)).solved, true);
+    assert.equal(await page.locator("#keys button[aria-label*='wormhole swirl']").count(), 2);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Starlight: with all 90 chapter puzzles solved, play opens on Wild Sky and Your Sky offers it", async () => {
+  const best = {}; (await import("../public/starlight/levels.js")).default.puzzles.forEach(p => { best[p.id] = 2; }); best["wild-91"] = 3;
+  const {context, page, errors} = await open("/starlight/", {starlightTracer: JSON.stringify({sky: {v: 1, best, seen: {thanks: 1, ch7: 1}}})}, PHONE);
+  try {
+    assert.match(await page.textContent("#where"), /Wild Sky · Puzzle 92/);
+    assert.notEqual(await page.evaluate(() => window.StarlightGame.puzzle().kind), "plain");
+    await slTapSolve(context, page);
+    await page.waitForSelector("#win.show", {timeout: 3000});
+    assert.equal((await slSave(page)).sky.best["wild-92"], 3);
+    await page.click("#nextBtn");
+    assert.match(await page.textContent("#where"), /Wild Sky · Puzzle 93/);
+    await page.click("#skyBtn");
+    assert.match(await page.textContent(".sl-wild"), /Play Wild Sky \(2 solved\)/);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});

@@ -7,6 +7,7 @@ import {createRequire} from "node:module";
 const require = createRequire(import.meta.url);
 const R = require("../public/starlight/rules.js");
 const LV = require("../public/starlight/levels.js");
+const SKY = require("../public/starlight/sky.js");
 const tri = {nodes: [[60, 60], [300, 60], [180, 300]], edges: [[0, 1], [1, 2], [2, 0]]};
 
 test("every puzzle passes the checks: solvable, no crossings, stars 48 apart, lines clear of other stars", () => {
@@ -46,7 +47,7 @@ test("moves, steps and undo follow the rules: a line is drawn once, then it is u
   R.undo(tri, st); assert.equal(st.at, 2); assert.equal(R.left(tri, st.used), 1);
 });
 
-test("bright lines are drawn twice, comets only one way, wormholes hop once and are never required", () => {
+test("bright lines are drawn twice, comets only one way, wormholes hop once and are not lines to draw", () => {
   const bright = {nodes: [[60, 180], [300, 180]], edges: [[0, 1, "b"]]};
   const s = R.solve(bright); assert.equal(s.lines.length, 2);
   const comet = {nodes: [[60, 60], [300, 60], [180, 300]], edges: [[0, 1, "c"], [1, 2], [2, 0]]};
@@ -56,6 +57,41 @@ test("bright lines are drawn twice, comets only one way, wormholes hop once and 
   const worm = {nodes: [[60, 60], [140, 60], [220, 300], [300, 300]], edges: [[0, 1], [2, 3]], warps: [[1, 2]]};
   const w = R.solve(worm); assert.ok(w, "the wormhole joins two separate pieces"); assert.equal(R.left(worm, R.fresh(worm).used), 2);
   assert.deepEqual(R.check(worm), []);
+  const st2 = R.fresh(worm); st2.at = 1; R.apply(worm, st2, 2); assert.equal(st2.at, 2);
+  assert.equal(R.lineFrom(worm, 2, 1, st2.used), -1, "one hop only"); assert.equal(R.blocked(worm, 2, 1, st2.used), "warp");
+  // A bright line flips which stars have an odd count: two odd stars, then a bright line between them makes none.
+  const flip = {nodes: [[60, 60], [300, 60], [180, 300]], edges: [[0, 1, "b"], [1, 2], [2, 0]]};
+  assert.deepEqual(R.starts(flip), [0, 1]);
+});
+
+test("chapters 2 to 6 use their twists, and the first puzzle of each new twist is gentle", () => {
+  const want = {1: ["plain"], 2: ["bright"], 3: ["comet"], 4: ["wormhole"], 5: ["mixed"], 6: ["mixed"]};
+  assert.deepEqual(LV.chapters.map(c => c.name), ["First Light", "Bright Nebula", "Comet Trail", "Wormhole Way", "Deep Sky", "Starfall"]);
+  for (const p of LV.puzzles) assert.ok(want[p.chapter].includes(p.kind), `${p.id} is ${p.kind}`);
+  for (const p of LV.puzzles.filter(p => p.chapter === 6)) assert.ok(p.edges.some(e => e[2] === "b") && p.edges.some(e => e[2] === "c") && p.warps, p.id + " has all three twists");
+  for (const n of [16, 31, 46]) { const p = LV.puzzles[n - 1]; assert.ok(p.d.trap <= .2 && p.d.lines <= 12, `puzzle ${n}: trap ${p.d.trap}, ${p.d.lines} lines`); assert.ok(p.tip, `puzzle ${n} explains its twist`); }
+  for (const p of LV.puzzles.filter(p => p.warps)) { const plain = {nodes: p.nodes, edges: p.edges}; assert.equal(R.solve(plain), null, p.id + " needs its wormhole"); }
+});
+
+test("sawtooth in every chapter: each run of 5 opens with a breather, and the breathers rise chapter by chapter", () => {
+  let floor = -1;
+  for (const c of LV.chapters) {
+    const ps = LV.puzzles.filter(p => p.chapter === c.n), runs = [0, 5, 10].map(r => ps.slice(r, r + 5));
+    runs.forEach((run, i) => assert.ok(run[0].d.trap < Math.max(...run.slice(1).map(p => p.d.trap)), `${c.name} run ${i + 1}`));
+    const breathe = Math.min(...runs.slice(1).map(r => r[0].d.trap)); if (c.n > 1) assert.ok(breathe >= floor - .05, `${c.name} floor ${breathe} vs ${floor}`); floor = Math.max(floor, breathe);
+  }
+});
+
+test("Wild Sky: puzzle 91 on is made from its number, the same every time, every twist, never past chapter 6's hardest", () => {
+  const ch6 = LV.puzzles.filter(p => p.chapter === 6);
+  assert.deepEqual(LV.wild, {trap: Math.max(...ch6.map(p => p.d.trap)), lines: Math.max(...ch6.map(p => p.d.lines))});
+  for (let n = 91; n <= 150; n++) {
+    const p = SKY.wild(n, LV.wild); assert.ok(p, "puzzle " + n);
+    assert.deepEqual(R.check(p), [], "puzzle " + n); assert.equal(p.id, "wild-" + n);
+    const d = R.difficulty(p, 200, n); assert.ok(d.trap <= LV.wild.trap && d.lines <= LV.wild.lines, `puzzle ${n}: trap ${d.trap}, ${d.lines} lines`);
+    assert.notEqual(p.kind, "plain");
+  }
+  assert.deepEqual(SKY.wild(120, LV.wild).edges, SKY.wild(120, LV.wild).edges);
 });
 
 test("hints: a start first, then a line from a solution still reachable, and stuck when there is none", () => {
