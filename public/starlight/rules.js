@@ -20,8 +20,9 @@ function moves(p,at,used){var out=[];if(at<0)return out;compile(p).forEach(funct
 // The line between stars a and b that the path could use next from a, or -1. Plain and bright lines come before a
 // wormhole, so a hop is only taken when no real line joins the two.
 function lineFrom(p,a,b,used){var best=-1;compile(p).forEach(function(l,k){if(used[k]>=cap(l))return;var ok=(l.a===a&&l.b===b)||(!l.dir&&l.b===a&&l.a===b);if(ok&&(best<0||compile(p)[best].warp&&!l.warp))best=k});return best}
-// Why a line from a to b can't be drawn: "used" (already drawn), "comet" (against the flow), or "" (no such line).
-function blocked(p,a,b,used){var why="";compile(p).forEach(function(l,k){if(l.warp||!((l.a===a&&l.b===b)||(l.b===a&&l.a===b)))return;if(l.dir&&l.b===a&&used[k]<l.need)why="comet";else if(!why&&used[k]>=l.need)why="used"});return why}
+// Why a line from a to b can't be drawn: "used" (already drawn), "comet" (against the flow), "warp" (the wormhole hop
+// is used up), or "" (no such line).
+function blocked(p,a,b,used){var why="",hop="";compile(p).forEach(function(l,k){if(!((l.a===a&&l.b===b)||(l.b===a&&l.a===b)))return;if(l.warp){if(used[k])hop="warp";return}if(l.dir&&l.b===a&&used[k]<l.need)why="comet";else if(!why&&used[k]>=l.need)why="used"});return why||hop}
 // Lines still to draw (wormholes never count).
 function left(p,used){var n=0;compile(p).forEach(function(l,k){if(!l.warp)n+=l.need-used[k]});return n}
 function isDone(p,used){return left(p,used)===0}
@@ -35,15 +36,18 @@ function linked(p,at,used){var L=compile(p),n=p.nodes.length,adj=[],need={},i;fo
  L.forEach(function(l,k){if(used[k]>=cap(l))return;adj[l.a].push(l.b);adj[l.b].push(l.a);if(!l.warp&&used[k]<l.need){need[l.a]=1;need[l.b]=1}});
  var seen={},stack=[at];seen[at]=1;while(stack.length){var x=stack.pop();adj[x].forEach(function(y){if(!seen[y]){seen[y]=1;stack.push(y)}})}
  return Object.keys(need).every(function(s){return seen[s]})}
-// Plain puzzles (no comets or wormholes) are an Euler path question, answered at once: linked, and every star has an even
-// number of lines left except `at` and at most one other.
-function simple(p){var L=compile(p);return L.every(function(l){return !l.dir&&!l.warp})}
-function eulerOk(p,at,used){if(!linked(p,at,used))return false;var d=p.nodes.map(function(){return 0});compile(p).forEach(function(l,k){var r=l.need-used[k];d[l.a]+=r;d[l.b]+=r});var odd=[];d.forEach(function(x,i){if(x%2)odd.push(i)});return odd.length===0||(odd.length===2&&odd.indexOf(at)>=0)}
+// A quick test that a path from `at` could still finish (for plain puzzles it is exact): every star still to visit is
+// linked to `at`, and the lines left (direction ignored, bright lines counted twice) leave every star with an even number
+// except `at` and at most one other, either without the wormhole hop or with it.
+function eulerOk(p,at,used){if(!linked(p,at,used))return false;var L=compile(p),d=p.nodes.map(function(){return 0}),ws=[];
+ L.forEach(function(l,k){if(l.warp){if(used[k]<1)ws.push(l);return}var r=l.need-used[k];d[l.a]+=r;d[l.b]+=r});
+ function ok(){var odd=0,has=false;for(var i=0;i<d.length;i++)if(d[i]%2){odd++;if(i===at)has=true}return odd===0||(odd===2&&has)}
+ if(ok())return true;for(var i=0;i<ws.length;i++){d[ws[i].a]++;d[ws[i].b]++;var y=ok();d[ws[i].a]--;d[ws[i].b]--;if(y)return true}return false}
 // A full solution from a progress record: the line order still to draw [k...], or null if it can't be finished. With no
 // star chosen it tries each star. A depth-first search with pruning; boards hold 30 lines at most.
-function solve(p,st,limit){st=st||fresh(p);var used=st.used.slice(),fails=new Set(),budget=limit||400000,plain=simple(p);
+function solve(p,st,limit){st=st||fresh(p);var used=st.used.slice(),fails=new Set(),budget=limit||400000;
  function key(at){return at+":"+used.join("")}
- function dfs(at,out){if(isDone(p,used))return true;if(--budget<0)return false;if(plain?!eulerOk(p,at,used):!linked(p,at,used))return false;var kk=key(at);if(fails.has(kk))return false;
+ function dfs(at,out){if(isDone(p,used))return true;if(--budget<0)return false;if(!eulerOk(p,at,used))return false;var kk=key(at);if(fails.has(kk))return false;
   var ms=moves(p,at,used);ms.sort(function(x,y){return compile(p)[x.k].warp-compile(p)[y.k].warp});
   for(var i=0;i<ms.length;i++){used[ms[i].k]++;out.push(ms[i].k);if(dfs(ms[i].to,out))return true;out.pop();used[ms[i].k]--}
   fails.add(kk);return false}
@@ -102,7 +106,7 @@ function loadSave(stored){var s={};if(stored&&typeof stored==="object"&&!Array.i
 // furthest solved) and where to open (the first unsolved puzzle up to there). Numbers count from 1.
 function progressIn(ids,best){var far=0,solved=0;ids.forEach(function(id,i){if(best[id]){solved++;far=i+1}});var open=Math.min(ids.length,far+1),at=open;for(var n=1;n<=open;n++)if(!best[ids[n-1]]){at=n;break}return {solved:solved,open:open,at:at}}
 
-var api={BOARD:BOARD,LEVEL_BASE:LEVEL_BASE,MIN_GAP:MIN_GAP,CLEAR:CLEAR,compile:compile,cap:cap,fresh:fresh,moves:moves,lineFrom:lineFrom,blocked:blocked,left:left,isDone:isDone,apply:apply,undo:undo,linked:linked,solve:solve,starts:starts,hint:hint,canFinish:canFinish,seeded:seeded,difficulty:difficulty,crosses:crosses,segGap:segGap,check:check,gradePuzzle:gradePuzzle,kindOf:kindOf,OLD_PICTURES:OLD_PICTURES,tracedBefore:tracedBefore,loadSave:loadSave,progressIn:progressIn};
+var api={BOARD:BOARD,LEVEL_BASE:LEVEL_BASE,MIN_GAP:MIN_GAP,CLEAR:CLEAR,compile:compile,cap:cap,fresh:fresh,moves:moves,lineFrom:lineFrom,blocked:blocked,left:left,isDone:isDone,apply:apply,undo:undo,linked:linked,eulerOk:eulerOk,solve:solve,starts:starts,hint:hint,canFinish:canFinish,seeded:seeded,difficulty:difficulty,crosses:crosses,segGap:segGap,check:check,gradePuzzle:gradePuzzle,kindOf:kindOf,OLD_PICTURES:OLD_PICTURES,tracedBefore:tracedBefore,loadSave:loadSave,progressIn:progressIn};
 root.StarlightRules=api;
 if(typeof module==="object"&&module.exports)module.exports=api;
 })(typeof window==="undefined"?globalThis:window);

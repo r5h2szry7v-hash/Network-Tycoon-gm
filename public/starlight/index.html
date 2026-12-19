@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="/disable-text-selection.css">
 <script src="/starlight/rules.js"></script>
 <script src="/starlight/levels.js"></script>
+<script src="/starlight/sky.js"></script>
 <style>
 /* Starlight stays at night in both colour modes: the board is always deep space; light mode only lifts the frame to a
    twilight blue. Motion keys off html[data-portfolio-motion] (the player's shared Full/Reduce choice). */
@@ -74,14 +75,15 @@ button{font:inherit;color:inherit;cursor:pointer}
 @keyframes sl-land{0%{opacity:0;transform:scale(2.2) rotate(-30deg)}100%{opacity:1;transform:none}}
 .sl-win p{margin:0 0 12px;color:var(--muted);font-size:.92em}
 .sl-row{display:flex;gap:8px;justify-content:center}
-.sl-sheet{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:#050a2499}
+.sl-sheet{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:#050a2499}
 .sl-sheet[hidden]{display:none}
-.sl-panel{position:relative;width:min(100%,440px);max-height:calc(100dvh - 32px);overflow:auto;padding:18px;border:2px solid #ffffff40;border-radius:26px;background:linear-gradient(180deg,#25306f,#151c50);box-shadow:inset 0 -5px 0 #0c1240,0 14px 40px #000a}
+.sl-panel{position:relative;width:min(100%,440px);max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;padding:18px;border:2px solid #ffffff40;border-radius:26px;background:linear-gradient(180deg,#25306f,#151c50);box-shadow:inset 0 -5px 0 #0c1240,0 14px 40px #000a}
 .sl-panel h2{margin:0 0 10px;font:400 1.5em/1.1 'Lilita One','Outfit',sans-serif;color:#ffe7a8;text-align:center}
 .sl-close{position:absolute;right:10px;top:10px;width:44px;height:44px}
 .sl-set{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;margin:0 0 8px;border-radius:16px;background:#ffffff0d;border:1px solid #ffffff1c}
 .sl-set span{flex:1}.sl-set b{display:block}.sl-set small{display:block;color:var(--muted);font-size:.8em;margin-top:2px}
 .sl-set input{width:24px;height:24px;accent-color:#ffd27a;flex:none}
+.sl-wild{display:block;margin:6px auto 4px;min-width:200px}
 .sl-how{color:var(--muted);font-size:.88em;line-height:1.45;margin:4px 0 12px}
 .sl-chapter{margin:14px 0 6px;font:400 1.05em/1 'Lilita One',sans-serif;color:#cfd8ff}
 .sl-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
@@ -181,6 +183,7 @@ html[data-portfolio-motion=reduce] .nt-loader-cookie{animation:none!important}
 <div class="sl-sheet" id="skySheet" hidden><section class="sl-panel" role="dialog" aria-modal="true" aria-labelledby="skyTitle"><h2 id="skyTitle">Your Sky</h2><button class="sl-icon sl-close" type="button" data-close aria-label="Close Your Sky"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><p class="sl-how" id="skySum"></p><div id="skyList"></div></section></div>
 <div class="sl-sheet" id="settingsSheet" hidden><section class="sl-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><h2 id="settingsTitle">Settings</h2><button class="sl-icon sl-close" type="button" data-close aria-label="Close settings"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
  <p class="sl-how"><b>How to play:</b> draw every star line once, in one path. Lift your finger whenever you like and carry on from the glowing star. Stuck? Start on a star with an odd number of lines.</p>
+ <p class="sl-how"><b>Twists:</b> gold <b>bright lines</b> are drawn twice. <b>Comet lines</b> go one way only, along their arrows. Two purple swirls make a <b>wormhole</b>: standing on one, tap the other to hop across, once per puzzle.</p>
  <label class="sl-set"><span><b>Sound</b><small>A soft note for every star you reach.</small></span><input type="checkbox" id="optSound"></label>
  <label class="sl-set"><span><b>Music</b><small>A quiet, looping night-sky soundscape.</small></span><input type="checkbox" id="optMusic"></label>
  <label class="sl-set"><span><b>Haptics</b><small>A gentle tick on phones that support it.</small></span><input type="checkbox" id="optHaptics"></label>
