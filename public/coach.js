@@ -4,6 +4,7 @@
 // taps "Got it"). Each step ends with a sparkle and a chime, and the last one with a cheer. Shown once per game
 // (localStorage nt-coach-<game>); "Skip" ends it for good. It waits for the storybook arrival and any open dialog.
 // Games call it through juice.js (NTCoach.run(game, steps)), which loads this file only for players who need it.
+// opt: {kick: the card's small heading ("How to play"), once: mark it seen as it shows, done: the last word, replay, delay}.
 // A step: {at: selector | () => element, text, until: "ok" | "tap" | "drag" | (next => cleanup), to: selector | () => element | {x, y}}.
 const CSS = `.ntc{position:fixed;inset:0;z-index:2147482000;pointer-events:none;font-family:'DM Sans',system-ui,sans-serif}
 .ntc-shade{position:fixed;inset:0;background:#1a0f2e59;opacity:0;transition:opacity .3s}.ntc.has-shade .ntc-shade{opacity:1}.ntc.has-spot .ntc-shade{opacity:0}
@@ -53,10 +54,12 @@ export async function run(game, steps, opt = {}) {
   const blocked = () => document.querySelector(".nt-entry") || [...document.querySelectorAll("dialog[open], .home-modal:not([hidden]), [role=dialog][aria-modal=true]")].some(d => d.getClientRects().length && getComputedStyle(d).visibility !== "hidden");
   for (let i = 0; i < 240 && blocked(); i++) await wait(250);
   await wait(opt.delay ?? 350);
+  // opt.once marks the guide seen as it starts, for a guide whose last step leaves the page (home's Play button).
+  if (opt.once) try { localStorage.setItem(key(game), String(Date.now())); } catch {}
   const style = document.createElement("style"); style.textContent = CSS; document.head.append(style);
   const root = document.createElement("div"); root.className = "ntc";
   root.innerHTML = `<div class="ntc-shade"></div><div class="ntc-spot"></div><div class="ntc-hand" aria-hidden="true"><b></b><i><img src="/images/companions/paw-point.webp" alt="" width="76" height="76"></i></div>
-<div class="ntc-card" role="dialog" aria-label="How to play"><img class="ntc-pup" alt="" width="74" height="74"><div class="ntc-body"><div class="ntc-kick"><span>How to play</span><span class="ntc-n"></span></div>
+<div class="ntc-card" role="dialog" aria-label="${opt.kick || "How to play"}"><img class="ntc-pup" alt="" width="74" height="74"><div class="ntc-body"><div class="ntc-kick"><span>${opt.kick || "How to play"}</span><span class="ntc-n"></span></div>
 <p class="ntc-text" role="status" aria-live="polite"></p><div class="ntc-row"><button class="ntc-skip" type="button">Skip</button><span class="ntc-dots" aria-hidden="true">${steps.map(() => "<i></i>").join("")}</span><button class="ntc-ok nt-candy green" type="button">Got it</button></div></div></div>`;
   document.body.append(root);
   const $ = s => root.querySelector(s), spot = $(".ntc-spot"), hand = $(".ntc-hand"), card = $(".ntc-card"), ok = $(".ntc-ok"), pup = $(".ntc-pup");

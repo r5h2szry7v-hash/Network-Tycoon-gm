@@ -276,6 +276,20 @@ html.dark-mode .town-stage{background:linear-gradient(#070d26,#3a3466 40%,#17302
 .town-door:hover .town-name,.town-door:focus-visible .town-name{transform:translateY(-3px)}.town-door:focus-visible{outline:3px solid #5b8def;outline-offset:2px}
 html.dark-mode .town-name{background:#1f2433eb;color:#f3ead8}html.dark-mode .town-pips b{background:#4a4f63}html.dark-mode .town-pips b.on{background:#f0a52a}html.dark-mode .town-door.is-new .town-name{background:#1f2433b8;color:#b9b2a4}
 html[data-portfolio-motion=reduce] .town-name{transition:none}
+/* Who the top of home is for (Dec 19): a first visit leads with the trail, a return visit leads with today's Daily Pack
+   (a card with a lit house for each puzzle solved, the streak, a big Play button) and the trail's next stop just below
+   it as a smaller "continue your road" button. Once today's pack is done the trail leads again, with a small chip that
+   counts down to tomorrow's puzzles. #town[data-lead] is road, daily or done. */
+.day-card{flex:0 1 300px;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 12px 7px;border:2.5px solid #fff;border-radius:20px;background:linear-gradient(180deg,#fff9ec,#ffe6b8);box-shadow:inset 0 -4px 0 #e9b46a,0 4px 12px #2a1a0a55;cursor:pointer;-webkit-tap-highlight-color:transparent}.day-card[hidden],.day-done[hidden],.story-row[hidden]{display:none}
+.day-head{display:flex;align-items:center;gap:8px}.day-title{font:400 1.02rem/1.1 'Lilita One',Outfit,system-ui,sans-serif;color:#3a2410;letter-spacing:.01em;white-space:nowrap}
+.day-streak{padding:2px 8px 3px;border-radius:999px;background:linear-gradient(180deg,#ffb347,#f07a1a);color:#fff;font:400 .8rem/1 'Lilita One',system-ui,sans-serif;text-shadow:0 1px 0 #0005;white-space:nowrap}.day-streak[hidden]{display:none}
+.day-houses{display:flex;align-items:flex-end;gap:5px;height:34px}.day-houses img{width:20px;height:34px;object-fit:contain;filter:saturate(.45) brightness(.92);opacity:.75}.day-houses img.is-won{filter:drop-shadow(0 0 5px #ffd76a);opacity:1}
+.day-sub{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 .8rem/1.2 "DM Sans",system-ui,sans-serif;color:#6a4a26;text-align:center}
+html.dark-mode .day-card{border-color:#ffffff40;background:linear-gradient(180deg,#3a3352,#2a243c);box-shadow:inset 0 -4px 0 #15111f,0 4px 12px #0009}html.dark-mode .day-title{color:#fff1da}html.dark-mode .day-sub{color:#e9dcc6}
+#town[data-lead=daily] .road-status{display:none}#town[data-lead=daily] #road-foot .road-go{flex:0 1 auto;width:auto;min-height:40px!important;padding:.35em 1em .45em;font-size:.95rem!important;border-radius:14px}
+#town[data-lead=daily] #road-foot{margin-top:-2px}
+.day-done{display:inline-flex;align-items:center;gap:6px;padding:5px 12px 6px;border:2px solid #fff;border-radius:999px;background:linear-gradient(180deg,#8ef06a,#2fbf4a);color:#fff;font:400 .86rem/1.1 'Lilita One',Outfit,system-ui,sans-serif;letter-spacing:.01em;white-space:nowrap;text-decoration:none;text-shadow:0 1px 0 #0d5a1f;box-shadow:inset 0 -3px 0 #16802c,0 3px 10px #2a1a0a55}.day-done b{font-size:1rem}
+html.dark-mode .day-done{border-color:#ffffff59}
 </style>
 <style id="game-list-style">
 /* The compact game list under the town (replaces the big game cards, Dec 2026): a painted thumbnail, the name and a short line. */
@@ -334,9 +348,9 @@ html[data-portfolio-motion=reduce] .gl-row{transition:none}
 <a class="gl-row rescue" href="/rescue/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/rescue.webp')"></span><span class="gl-text"><b class="gl-name">Critter Rescue</b><span class="gl-label">Logic · Explore · Rescue</span></span></a>
 <a class="gl-row starlight" href="/starlight/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/starlight.webp')"></span><span class="gl-text"><b class="gl-name">Starlight Tracer</b><span class="gl-label">Space · Trace · Unwind</span></span></a>
 <a class="gl-row tangle" href="/tangle/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/tangle.webp')"></span><span class="gl-text"><b class="gl-name">Twinkle Tangle</b><span class="gl-label">Puzzle · Untangle · Glow</span></span></a>
-</div></details><a class="hud-btn" id="daily-open" href="/daily/" title="Daily Puzzle Pack"><span class="hud-cal" id="hud-cal" aria-hidden="true" data-m="DAY" data-d="1"></span><span class="hud-label">Daily</span><b class="hud-badge" id="daily-home-status" hidden></b></a></nav>
+</div></details><a class="hud-btn" id="daily-open" href="/daily/?from=hud" title="Daily Puzzle Pack"><span class="hud-cal" id="hud-cal" aria-hidden="true" data-m="DAY" data-d="1"></span><span class="hud-label">Daily</span><b class="hud-badge" id="daily-home-status" hidden></b></a></nav>
   <div class="hud hud-right"><div class="portfolio-account" data-cloud-slot></div><button type="button" class="hud-btn" id="town-closet" aria-label="Closet: dress up Mack and Pooch" title="Dress up Mack and Pooch" hidden><img class="hud-ico" src="/images/icons/icon-closet.webp" alt="" width="64" height="64"><span class="hud-label">Closet</span></button></div>
-  <div class="story-foot"><div class="story-status"><button type="button" class="hud-btn" id="town-sound" aria-pressed="true" aria-label="Sound effects" title="Sound on or off"><img class="hud-ico" src="/images/icons/icon-sound.webp" alt="" width="64" height="64"></button><p class="road-status" id="road-status" role="status" aria-live="polite"></p><div class="theme-control"><span class="theme-label">Dark mode</span><button class="theme-switch" id="theme-switch" type="button" role="switch" aria-label="Dark mode" aria-checked="false"><span aria-hidden="true"></span></button><span class="theme-state" id="theme-state">Off</span></div></div><div class="story-row" id="road-foot" hidden><a class="road-go nt-candy green" id="road-go" href="/"><span id="road-go-text">Play</span></a></div></div>
+  <div class="story-foot"><a class="day-done" id="day-done" href="/daily/?from=home" hidden><b aria-hidden="true">✓</b> <span id="day-done-text">Today’s Daily Pack is done!</span></a><div class="story-status"><button type="button" class="hud-btn" id="town-sound" aria-pressed="true" aria-label="Sound effects" title="Sound on or off"><img class="hud-ico" src="/images/icons/icon-sound.webp" alt="" width="64" height="64"></button><p class="road-status" id="road-status" role="status" aria-live="polite"></p><div class="day-card" id="day-card" hidden><span class="day-head"><b class="day-title">Today’s Daily Pack</b><span class="day-streak" id="day-streak" hidden></span></span><span class="day-houses" id="day-houses" aria-hidden="true"></span><span class="day-sub" id="day-sub"></span></div><div class="theme-control"><span class="theme-label">Dark mode</span><button class="theme-switch" id="theme-switch" type="button" role="switch" aria-label="Dark mode" aria-checked="false"><span aria-hidden="true"></span></button><span class="theme-state" id="theme-state">Off</span></div></div><div class="story-row" id="day-foot" hidden><a class="road-go nt-candy green" id="day-go" href="/daily/?from=home"><span id="day-go-text">Play today’s puzzles</span></a></div><div class="story-row" id="road-foot" hidden><a class="road-go nt-candy green" id="road-go" href="/"><span id="road-go-text">Play</span></a></div></div>
 </section>
 <script>
 /* Loads the rendered town (public/town.js) once its section is near the screen, so the first view stays light. */
@@ -414,6 +428,48 @@ const done = won >= games.length, days = done ? packStreak(progress, today) : pa
 const parts = [];
 if (won) parts.push(done ? `All ${games.length} solved today!` : `${won} of ${games.length} solved today`);
 if (days) parts.push(`🔥 ${days}-day streak${done ? "" : " · keep it going"}`);
+// Who home leads with (Dec 19, for repeat visits): a first visit leads with the trail; a player first seen on an earlier
+// day (the games' own nt-visits-* first days, or nt-home-first for home) gets today's Daily Pack first, with the trail's
+// next stop as a smaller button under it; once today's pack is done, the trail leads again beside a countdown chip to
+// tomorrow's puzzles. Re-checked each minute, so a new pack day brings the pack back to the top.
+{
+  const el = id => document.getElementById(id), town = el("town"), localDay = d => Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5), now = localDay(new Date());
+  let first = +read("nt-home-first") || now; try { if (!read("nt-home-first")) localStorage.setItem("nt-home-first", String(now)); for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith("nt-visits-")) { const f = JSON.parse(localStorage.getItem(k))?.first; if (Number.isInteger(f) && f < first) first = f; } } } catch {}
+  const returning = first < now || /[?&]lead=daily/.test(location.search), eastern = new Intl.DateTimeFormat("en-US", {timeZone: "America/New_York", hourCycle: "h23", hour: "numeric", minute: "numeric", second: "numeric"});
+  // Time until the next pack (midnight Eastern), as "9 h 38 min".
+  const wait = () => { const p = Object.fromEntries(eastern.formatToParts(new Date()).map(x => [x.type, +x.value])), m = Math.ceil((864e5 - ((p.hour * 60 + p.minute) * 60 + p.second) * 1e3) / 6e4), h = Math.floor(m / 60); return m <= 1 ? "under a minute" : h ? `${h} h ${m % 60} min` : `${m % 60} min`; };
+  const show = () => {
+    const pr = readProgress(read(SAVE_KEY)), day = dayKey(), list = gamesOn(day), res = pr.days[day] || {}, n = dayTotals(res).won, all = n >= list.length;
+    const streak = all ? packStreak(pr, day) : packStreak(pr, offsetDay(day, -1), {restStart: true}), lead = !returning ? "road" : all ? "done" : "daily", roadGo = el("road-go");
+    town.dataset.lead = lead; el("day-card").hidden = el("day-foot").hidden = lead !== "daily"; el("day-done").hidden = lead !== "done";
+    roadGo.classList.toggle("green", lead !== "daily"); roadGo.classList.toggle("blue", lead === "daily");
+    el("road-go-text").textContent = (lead === "daily" ? "Continue your road: " : "Play ") + (el("road-go").dataset.game || "");
+    if (lead === "daily") {
+      el("day-houses").replaceChildren(...list.map(g => Object.assign(document.createElement("img"), {src: `/images/town/thumb/${g.id}-${res[g.id]?.won ? "on" : "off"}.webp`, alt: "", width: 20, height: 34, className: res[g.id]?.won ? "is-won" : ""})));
+      el("day-streak").hidden = !streak; el("day-streak").textContent = `🔥 ${streak}-day streak`;
+      el("day-sub").textContent = n ? `${n} of ${list.length} solved. ${list.length - n} to go!` : streak ? `Solve all ${list.length} to keep your streak` : `${list.length} new puzzles every day`;
+      el("day-go-text").textContent = n ? `Keep going: ${list.length - n} left` : `Play today’s ${list.length} puzzles`;
+      el("day-card").setAttribute("aria-label", `Today’s Daily Pack. ${el("day-sub").textContent}${streak ? ` ${streak}-day streak.` : ""}`);
+    }
+    if (lead === "done") el("day-done-text").textContent = `Daily Pack done! New puzzles in ${wait()}`;
+  };
+  { const go = el("road-go"), name = go.hidden ? "" : el("road-go-text").textContent.replace(/^Play /, ""); go.dataset.game = name; if (go.hidden) el("road-foot").hidden = true; }
+  el("day-card").addEventListener("click", () => el("day-go").click());
+  show(); setInterval(show, 3e4);
+  // First visit: once the intro has played and the town is drawn, Mack and Pooch show a new player where to start (the
+  // shared first-play guide, public/coach.js, shown once): the houses and the numbered trail, the Daily button for
+  // tomorrow, then the Play button for the first stop. Players first seen on an earlier day skip it.
+  if (!returning && !el("road-go").hidden && window.NTCoach?.owns("home")) (async () => {
+    const splash = el("portfolio-splash"), sleep = ms => new Promise(r => setTimeout(r, ms));
+    for (let i = 0; i < 120 && (splash && !splash.hidden || !document.querySelector('#town.is-ready .town-door[data-stop="next"]')); i++) await sleep(250);
+    const first = document.querySelector('#town.is-ready .town-door[data-stop="next"]'); if (!first) return;
+    window.NTCoach.run("home", [
+      {at: () => document.querySelector('#town .town-door[data-stop="next"]'), text: "Welcome to Mack and Pooch’s town! Every house is a game. Follow the numbers along the trail, one stop at a time.", pup: "pooch"},
+      {at: "#daily-open", text: "New puzzles land here every day. Come back tomorrow for fresh ones!", pup: "mack"},
+      {at: "#road-go", text: `Start here! Tap Play for your first stop. Each stop pays ${STOP_TREATS} biscuits.`, until: "tap", pad: 4, pup: "pooch"}
+    ], {kick: "Welcome", once: true, done: "Have fun!"});
+  })();
+}
 // The Daily button's badge: today's count (a check once all are solved) and the streak in its label.
 { const badge = document.getElementById("daily-home-status"), btn = document.getElementById("daily-open"); if (won) { badge.textContent = done ? "✓" : `${won}/${games.length}`; badge.hidden = false; } btn.setAttribute("aria-label", ["Daily Puzzle Pack", ...parts].join(". ")); btn.title = btn.getAttribute("aria-label"); }
 </script>
