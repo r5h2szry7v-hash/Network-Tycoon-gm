@@ -1,0 +1,18 @@
+{
+  "appId": "com.networktycoongames.app",
+  "appName": "Network Tycoon Games",
+  "webDir": "www",
+  "server": {
+    "hostname": "app.networktycoongames.com",
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#071a36"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "insetsHandling": "css"
+    }
+  }
+}

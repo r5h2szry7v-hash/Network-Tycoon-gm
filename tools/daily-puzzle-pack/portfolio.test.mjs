@@ -12,7 +12,7 @@ const legacy = [
   ["/paws/", null, "#maze"],
   ["/flow/", null, "#pipe-grid"],
   ["/match/", null, "#board"],
-  ["/tinker/", null, "#board"],
+  ["/tinker2/", null, "#stage"],
   ["/rescue/", null, "#board"],
   ["/starlight/", null, "#board"]
 ];
@@ -84,7 +84,7 @@ async function enterLegacy(page, host, mobile, assertions) {
       await tile.click();
       assert.ok(await tile.count());
     }
-    if (route === "/tinker/") assert.ok(await field.locator(".cell").count() > 0);
+    if (route === "/tinker2/") assert.ok(await field.locator(".tk-slot").count() > 0);
     if (route === "/tycoon/") assert.match(await field.textContent(), /Start building/);
     if (route === "/starlight/") assert.ok(await field.locator("#startRing").count());
     const title = await page.title();
@@ -131,7 +131,7 @@ test("the staged service worker caches the pack and opens it offline", {timeout:
       return Object.keys(meta?.hashes ?? {}).map(url => url.replace(/\.v-[0-9a-f]{10}(?=\.)/, ""));
     });
     for (const route of ["/daily/", "/daily/app.mjs", "/daily/progress.mjs", "/daily/puzzles.mjs",
-      "/daily/native.js", "/daily/flow-config.mjs", "/daily/banner.css", "/daily/styles.css", "/match/", "/paws/", "/flow/", "/rescue/", "/tinker/",
+      "/daily/native.js", "/daily/flow-config.mjs", "/daily/banner.css", "/daily/styles.css", "/match/", "/paws/", "/flow/", "/rescue/", "/tinker2/",
       "/tangle/", "/tangle/rules.js", "/tangle/themes/midnight.js", "/images/game-icons.svg"]) {
       assert.ok(assets.includes(route), `${route} is missing from the precache`);
     }

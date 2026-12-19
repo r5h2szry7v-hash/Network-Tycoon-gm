@@ -73,7 +73,7 @@ html.nt-companions-gentle .nt-map-cat-motion{animation-duration:6s}
 @keyframes nt-cat-drift{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-4px) rotate(2deg)}}
 @keyframes nt-cat-pounce{0%{transform:scale(1) rotate(0)}35%{transform:scale(1.24) rotate(-12deg)}70%{transform:scale(.92) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
 @media(max-width:680px){.nt-story-narrator{font-size:.8rem;gap:6px;margin:7px 0 8px;padding:6px 8px}.nt-story-narrator img{width:36px;height:36px;flex-basis:36px}.nt-map-companion-helper{gap:6px;margin:7px 0;padding:6px}.nt-helper-button{min-height:42px;padding:4px 8px;font-size:.78rem}.nt-helper-message{flex-basis:100%;min-width:0;font-size:.82rem}.nt-map-cat-bubble text{font-size:15px}.nt-event-reaction{bottom:calc(74px + env(safe-area-inset-bottom));grid-template-columns:42px minmax(0,1fr) 34px;gap:7px;padding:8px}.nt-event-reaction img{width:40px;height:40px}.nt-event-reaction-copy{font-size:.8rem}.nt-companion-settings{padding:10px}}
-@media(prefers-reduced-motion:reduce){.nt-map-cat-motion,.nt-event-reaction{animation:none!important;transition:none!important}}
+html[data-portfolio-motion=reduce] .nt-map-cat-motion,html[data-portfolio-motion=reduce] .nt-event-reaction{animation:none!important;transition:none!important}
 html.pref-reduced-motion .nt-map-cat-motion,html.pref-reduced-motion .nt-event-reaction{animation:none!important;transition:none!important}
 `;
 
@@ -241,7 +241,7 @@ function helper(){
 // Vertical drags are left to the page so scrolling still works; buttons inside keep their taps.
 function swipeToDismiss(el,{base='',onStart=()=>{},onCancel=()=>{},onDismiss}){
  let start=null,dx=0,frame=0,samples=[],gone=false;
- const reduced=()=>document.documentElement.classList.contains('pref-reduced-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const reduced=()=>document.documentElement.classList.contains('pref-reduced-motion')||document.documentElement.dataset.portfolioMotion==='reduce';
  const paint=()=>{frame=0;const shown=dx>0?dx:dx*.25,fade=Math.max(.35,1-Math.max(0,dx)/(el.offsetWidth*1.15));el.style.transform=`${base} translateX(${shown}px) rotate(${shown*.012}deg)`;el.style.opacity=String(fade)};
  const clear=()=>{el.style.transition='';el.style.transform='';el.style.opacity=''};
  const finish=()=>{if(gone)return;gone=true;onDismiss()};

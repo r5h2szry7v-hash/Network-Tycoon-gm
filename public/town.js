@@ -6,29 +6,29 @@
 
 import {readRoad, roadState, writeRoad} from "./road.js";
 const GAMES = {
-  tycoon: {name: "Network Tycoon", short: "Tycoon", href: "/tycoon/", art: "/images/key-art/tycoon.webp", wall: ["#c9744f", "#9a4f35"], roof: ["#4b5d7a", "#2f3c55"], w: 150, h: 230, d: 60, kind: "tower", save: "networkTycoon"},
+  tycoon2: {name: "Network Tycoon 2", short: "Tycoon 2", href: "/tycoon2/", art: "/images/key-art/tycoon2.webp", wall: ["#c9744f", "#9a4f35"], roof: ["#4b5d7a", "#2f3c55"], w: 150, h: 230, d: 60, kind: "tower", save: "networkTycoon2"},
   flow: {name: "Great Flow", short: "Flow", href: "/flow/", art: "/flow/assets/toon/menu-hero.webp", wall: ["#e9dcc2", "#bfae8c"], roof: ["#3f8f8a", "#22615e"], w: 170, h: 130, d: 56, kind: "tank", save: "greatFlowExpedition"},
   paws: {name: "Pawprint Pursuit", short: "Paws", href: "/paws/", art: "/images/key-art/paws.webp", wall: ["#f2c879", "#c99542"], roof: ["#c5483d", "#8e2c25"], w: 160, h: 120, d: 54, kind: "gable", save: "pawprintPursuit"},
   match: {name: "Match Garden", short: "Match", href: "/match/", art: "/images/key-art/match.webp", wall: ["#f3e6ee", "#cdb3c4"], roof: ["#5e9e62", "#3b7140"], w: 170, h: 118, d: 54, kind: "awning", save: "matchGarden"},
   rescue: {name: "Critter Rescue", short: "Rescue", href: "/rescue/", art: "/images/key-art/rescue.webp", wall: ["#9c6a43", "#6e4528"], roof: ["#3d5a45", "#25392b"], w: 160, h: 118, d: 54, kind: "cabin", save: "critterRescue.campaignWins"},
   starlight: {name: "Starlight Tracer", short: "Starlight", href: "/starlight/", art: "/images/key-art/starlight.webp", wall: ["#dfe3f2", "#a9b0cc"], roof: ["#7c87b5", "#4d5683"], w: 150, h: 120, d: 54, kind: "dome", save: "starlightTracer"},
   tangle: {name: "Twinkle Tangle", short: "Tangle", href: "/tangle/", art: "/images/key-art/tangle.webp", wall: ["#8e6ab8", "#64468c"], roof: ["#e0a63c", "#aa7420"], w: 165, h: 128, d: 54, kind: "hall", save: "twinkleTangle"},
-  tinker: {name: "Tinker Factory", short: "Tinker", href: "/tinker/", art: "/images/key-art/tinker.webp", wall: ["#8fa6a0", "#627a74"], roof: ["#7a5a3a", "#523a22"], w: 165, h: 126, d: 56, kind: "factory", save: "tinkerFactory"}
+  tinker: {name: "Tinker Factory", short: "Tinker", href: "/tinker2/", art: "/images/key-art/tinker.webp", wall: ["#8fa6a0", "#627a74"], roof: ["#7a5a3a", "#523a22"], w: 165, h: 126, d: 56, kind: "factory", save: "tinkerFactory"}
 };
 // Two layouts in virtual units: [game, x of the front-left ground corner, ground y, scale]. Back rows first.
 // Each lists the storybook trail too: a start point, waypoints ([x, y]) and stops (game ids, at each door) in road order.
 const LAYOUTS = {
-  wide: {W: 1200, H: 640, horizon: 250, pups: [600, 305, 150], walker: 118, lamps: [], frontLamps: [[304, 582], [603, 582], [901, 582]], spots: [["tycoon", 40, 300, .9], ["tangle", 250, 300, .9], ["rescue", 790, 300, .9], ["tinker", 1000, 300, .9], ["starlight", 26, 576, 1.12], ["paws", 322, 576, 1.12], ["flow", 624, 576, 1.12], ["match", 920, 576, 1.12]],
-    trail: [[18, 612], "starlight", "paws", "flow", "match", [1128, 606], [1184, 500], [1176, 372], "tinker", "rescue", [600, 336], "tangle", "tycoon"]},
-  tall: {W: 600, H: 820, horizon: 175, pups: [300, 470, 132], walker: 126, lamps: [[222, 585], [380, 585]], spots: [["rescue", 18, 260, .68], ["tangle", 222, 260, .68], ["tycoon", 420, 260, .68], ["tinker", 14, 520, .78], ["match", 400, 520, .78], ["starlight", 8, 790, .86], ["paws", 205, 790, .86], ["flow", 404, 790, .86]],
-    trail: [[18, 814], "starlight", "paws", "flow", [566, 808], [592, 690], [584, 570], "match", [270, 548], "tinker", [22, 500], [12, 362], [26, 292], "rescue", "tangle", "tycoon"]}
+  wide: {W: 1200, H: 640, horizon: 250, pups: [600, 305, 150], walker: 118, lamps: [], frontLamps: [[304, 582], [603, 582], [901, 582]], spots: [["tycoon2", 40, 300, .9], ["tangle", 250, 300, .9], ["rescue", 790, 300, .9], ["tinker", 1000, 300, .9], ["starlight", 26, 576, 1.12], ["paws", 322, 576, 1.12], ["flow", 624, 576, 1.12], ["match", 920, 576, 1.12]],
+    trail: [[18, 612], "starlight", "paws", "flow", "match", [1128, 606], [1184, 500], [1176, 372], "tinker", "rescue", [600, 336], "tangle", "tycoon2"]},
+  tall: {W: 600, H: 820, horizon: 175, pups: [300, 470, 132], walker: 126, lamps: [[222, 585], [380, 585]], spots: [["rescue", 18, 260, .68], ["tangle", 222, 260, .68], ["tycoon2", 420, 260, .68], ["tinker", 14, 520, .78], ["match", 400, 520, .78], ["starlight", 8, 790, .86], ["paws", 205, 790, .86], ["flow", 404, 790, .86]],
+    trail: [[18, 814], "starlight", "paws", "flow", [566, 808], [592, 690], [584, 570], "match", [270, 548], "tinker", [22, 500], [12, 362], [26, 292], "rescue", "tangle", "tycoon2"]}
 };
 const OX = .62, OY = -.4; // oblique depth: up and to the right, like Network Tycoon's map
 // Painted pieces (spec: design/art/town-art-spec.md: four backdrops and each building with lights off and on, in /images/town/).
 // On since Gary's painted set landed (Dec 2026); the code-drawn town still shows while a picture loads, and offline.
 const PAINTED = true;
 const TIER_TEXT = ["new to you", "visited", "lit up", "fully lit"];
-const motionOK = () => document.documentElement.dataset.portfolioMotion === "full" || (document.documentElement.dataset.portfolioMotion !== "reduce" && !matchMedia("(prefers-reduced-motion: reduce)").matches);
+const motionOK = () => document.documentElement.dataset.portfolioMotion !== "reduce";
 
 // How lit each building is, 0 to 3, from this device's visits and cleared levels (nothing is sent).
 export function townProgress(store = localStorage) {
@@ -352,11 +352,11 @@ function twinkle(c, x, y, r, a, col = "255,246,200") {
 }
 const hash = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
 // A roof-top anchor for a building in layout units.
-function roofTop(L, id) { const spot = L.spots.find(s => s[0] === id); if (!spot) return null; const [, x, y, sc] = spot, g = GAMES[id]; return [x + (g.w + g.d * OX) * sc / 2, y - g.h * sc * (id === "tycoon" ? 1.08 : 1.15)]; }
+function roofTop(L, id) { const spot = L.spots.find(s => s[0] === id); if (!spot) return null; const [, x, y, sc] = spot, g = GAMES[id]; return [x + (g.w + g.d * OX) * sc / 2, y - g.h * sc * (id === "tycoon2" ? 1.08 : 1.15)]; }
 // Draws the network wires: a soft sagging cable from each wired building to the Tycoon tower, glowing gold, with bright
 // pulses running toward the tower (still when motion is reduced, so `now` is 0).
 function drawWires(c, L, wired, now, night) {
-  const hub = roofTop(L, "tycoon"); if (!hub || !wired.length) return;
+  const hub = roofTop(L, "tycoon2"); if (!hub || !wired.length) return;
   c.save(); c.lineCap = "round";
   for (const [i, id] of wired.entries()) {
     const a = roofTop(L, id); if (!a) continue; const dx = a[0] - hub[0], mx = (a[0] + hub[0]) / 2 + (dx < 0 ? -1 : 1) * Math.max(0, 150 - Math.abs(dx)) * 1.3, my = Math.min(a[1], hub[1]) - 40 - Math.abs(a[0] - hub[0]) * .08;
@@ -521,7 +521,7 @@ export function mountTown(root) {
     }
     c.globalCompositeOperation = "source-over";
     if (v) drawPrizes(c, L, v.won, t, night);
-    drawWires(c, L, v ? (v.won ? Object.keys(GAMES).filter(g => g !== "tycoon") : v.ch.stops.filter((s, i) => s.game !== "tycoon" && stateOf(v, i) === "done").map(s => s.game)) : [], moving ? now : 0, night);
+    drawWires(c, L, v ? (v.won ? Object.keys(GAMES).filter(g => g !== "tycoon2") : v.ch.stops.filter((s, i) => s.game !== "tycoon2" && stateOf(v, i) === "done").map(s => s.game)) : [], moving ? now : 0, night);
     if (v) { if (walk) step(now, L); drawWalker(c, L, imgs, night, {d: walk ? walk.d : wd, moving: !!walk && walk.d < walk.d1 && now > walk.t0, cheer: walk?.cheer || (!walk && v.pos >= v.ch.stops.length)}, t); }
     if (pop) drawPop(now, L, night);
     if ((moving || pop || walk) && visible) raf = requestAnimationFrame(frame);
@@ -546,7 +546,7 @@ export function mountTown(root) {
   // After a leg: a chapter fanfare at the tower (then the next chapter's banner and a fresh lap), or the final cheer.
   const legDone = leg => {
     const j = J(), L = built.L, rest = plan.legs.slice(plan.legs.indexOf(leg) + 1);
-    if (leg.to >= leg.ch.stops.length && leg.ch.complete && j) { const p = client(L, doorOf(L, "tycoon")); j.play("win"); j.burst(p, {big: true, count: 24, size: 12}); j.ring?.(p, {r: 120}); j.praise("Chapter complete!", el("road-title") || p); view.won = leg.won + 1; schedule(); }
+    if (leg.to >= leg.ch.stops.length && leg.ch.complete && j) { const p = client(L, doorOf(L, "tycoon2")); j.play("win"); j.burst(p, {big: true, count: 24, size: 12}); j.ring?.(p, {r: 120}); j.praise("Chapter complete!", el("road-title") || p); view.won = leg.won + 1; schedule(); }
     if (rest.length) return setTimeout(() => { const nx = rest[0]; setBanner(nx.ch); const b = el("road"); if (j && b) { j.popIn(b); j.sparkle?.(b, {count: 10}); j.praise("Chapter " + nx.ch.n + "!", b); } startLeg(nx); }, 1900);
     finish();
   };

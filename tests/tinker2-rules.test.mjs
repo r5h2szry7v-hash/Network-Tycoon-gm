@@ -1,0 +1,58 @@
+// Tinker Factory rebuild prototype: the machine (public/tinker2/rules.js) and workshop 1 (public/tinker2/levels.js,
+// built by tools/tinker2/build-levels.mjs). Every level wins with its stored answer (bolt included), nothing wins with no
+// parts, par is the true fewest parts, most placements fail, and a run gives the same result each time.
+//   node --test tests/tinker2-rules.test.mjs
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+
+const req = createRequire(import.meta.url), T = req("../public/tinker2/rules.js"), LEVELS = req("../public/tinker2/levels.js");
+
+test("each workshop has 8 levels with unique ids", () => {
+  const rooms = {}; for (const L of LEVELS) rooms[L.room || 1] = (rooms[L.room || 1] || 0) + 1;
+  for (const n of Object.values(rooms)) assert.equal(n, 8);
+  assert.equal(new Set(LEVELS.map(L => L.id)).size, LEVELS.length);
+});
+
+for (const L of LEVELS) test(`level ${L.id} ${L.name}: answer wins with the bolt, empty fails, par is the fewest`, () => {
+  const r = T.run(L, L.answer);
+  assert.ok(r.win, "stored answer wins");
+  assert.ok(r.parts >= L.par);
+  assert.equal(T.stars(L, {...r, tries: 1}), 3, "the answer on the first try earns all three stars");
+  assert.equal(T.run(L, []).win, false, "no parts never wins");
+  const s = T.solve(L);
+  assert.equal(s.par, L.par);
+  assert.ok(s.wins.length / s.total <= .5, `at most half the placements win (${s.wins.length}/${s.total})`);
+});
+
+test("the same placement gives the same run every time", () => {
+  const L = LEVELS[LEVELS.length - 1], a = T.run(L, L.answer), b = T.run(L, L.answer);
+  assert.deepEqual(a, b);
+});
+
+test("stars: a win without the bolt, or after more than 3 tries, loses a star each", () => {
+  const L = LEVELS.find(v => v.bolt);
+  assert.equal(T.stars(L, {win: true, bolt: true, tries: 3}), 3);
+  assert.equal(T.stars(L, {win: true, bolt: false, tries: 1}), 2);
+  assert.equal(T.stars(L, {win: true, bolt: true, tries: 4}), 2);
+  assert.equal(T.stars(L, {win: true, bolt: false, tries: 9}), 1);
+  assert.equal(T.stars(L, {win: false, bolt: true, tries: 1}), 0);
+});
+
+test("later levels hide the bolt off the easy path: some winning placements miss it", () => {
+  const misses = LEVELS.filter(L => L.bolt && T.solve(L).wins.some(w => !w.bolt));
+  assert.ok(misses.length >= 2, misses.map(L => L.id).join(","));
+});
+
+// The Daily Pack machine: every day of the week picks a level from its own pool, adds one spare part the level doesn't
+// need, and the stored answer still wins with the spare in the hand.
+test("the Daily machine climbs Monday to Sunday, adds one spare part and still wins", () => {
+  for (let tier = 0; tier < 7; tier++) for (const r of [0, .3, .62, .99]) {
+    const L = T.daily(LEVELS, tier, r, 1 - r), from = LEVELS.find(v => v.id === L.from);
+    assert.ok(T.DAILY_POOLS[tier].includes(L.from), `tier ${tier} picks from its pool`);
+    assert.ok(L.spare && !from.hand[L.spare] && L.hand[L.spare] === 1, "one new spare part");
+    assert.ok(T.run(L, L.answer).win, `${L.from} still wins`);
+  }
+  assert.deepEqual(T.daily(LEVELS, 3, .5, .5), T.daily(LEVELS, 3, .5, .5), "the same day gives the same machine");
+  for (const ids of T.DAILY_POOLS) for (const id of ids) assert.ok(LEVELS.some(v => v.id === id), id);
+});

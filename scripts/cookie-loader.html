@@ -8,7 +8,7 @@
 .nt-loader-text{margin:0;opacity:.9}
 @keyframes nt-loader-in{from{opacity:0}to{opacity:1}}
 @keyframes nt-loader-wobble{0%,100%{transform:rotate(-10deg) translateY(0)}50%{transform:rotate(10deg) translateY(-6px)}}
-@media(prefers-reduced-motion:reduce){.nt-loader-cookie{animation:none!important}}
+html[data-portfolio-motion=reduce] .nt-loader-cookie{animation:none!important}
 </style>
 <script>
 (function(){

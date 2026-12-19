@@ -10,7 +10,9 @@
    With neither set, the page follows the device.
 
    While the page is dark, <html> has the dark-mode class; data-nt-color-mode holds the mode.
-   NTColorMode.set(mode) saves a choice for every page; "nt:color-mode" fires on document when it changes. */
+   NTColorMode.set(mode) saves a choice for every page; "nt:color-mode" fires on document when it changes.
+   Motion: full unless the player picks Reduce motion (.accessibility.motion "reduce"); the device setting is
+   not read (Dec 2026). <html data-portfolio-motion> is "full" or "reduce"; NTMotion.set(reduce) saves a choice. */
 // Demo mode (?demo=1, used only by growth/scripts/clips/record.mjs to film gameplay clips): this file runs first on every
 // page, so it swaps localStorage and sessionStorage for empty in-memory stores before any game reads them. A demo never
 // sees or changes a real save, and nothing it does outlives the page. window.NTDemo tells games, analytics and cloud save.
@@ -83,8 +85,20 @@
 
   window.NTColorMode = {mode, isDark, set, apply};
   apply();
+  const reduced = () => read(SETTINGS)?.accessibility?.motion === "reduce";
+  const motion = () => { if (!window.NTDaily) root.dataset.portfolioMotion = reduced() ? "reduce" : "full"; };
+  // Saves a game switch's choice; the shell syncs it on "nt:motion".
+  function setMotion(reduce) {
+    const settings = read(SETTINGS) || {schemaVersion: 1}, value = reduce ? "reduce" : "full";
+    write(SETTINGS, {...settings, accessibility: {...(settings.accessibility || {}), motion: value}});
+    write(META, {...(read(META) || {}), updatedAtMs: Date.now()});
+    motion();
+    document.dispatchEvent(new CustomEvent("nt:motion", {detail: {reduce: !!reduce}}));
+  }
+  window.NTMotion = {reduced, set: setMotion, apply: motion};
+  motion();
   media?.addEventListener?.("change", apply);
   window.addEventListener("storage", event => {
-    if (event.key === null || event.key === LEGACY || event.key === SETTINGS) apply();
+    if (event.key === null || event.key === LEGACY || event.key === SETTINGS) { apply(); motion(); }
   });
 })();

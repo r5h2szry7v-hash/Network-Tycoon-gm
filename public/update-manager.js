@@ -54,7 +54,7 @@
       "#portfolio-update-toast[hidden]{display:none}#portfolio-update-toast .portfolio-update-copy{min-width:0;flex:1}#portfolio-update-toast strong{display:block;font-weight:800}#portfolio-update-toast small{display:block;margin-top:2px;font-size:12px;opacity:.75}",
       "#portfolio-update-toast button{min-height:44px;min-width:100px;padding:9px 12px;border:0;border-radius:10px;background:#276b5a;color:#fff;font:800 13px/1 system-ui,-apple-system,sans-serif;cursor:pointer}#portfolio-update-toast button:focus-visible{outline:3px solid #6098ff;outline-offset:2px}#portfolio-update-toast button:disabled{opacity:.7}",
       "@media(max-width:430px){#portfolio-update-toast{left:12px;right:12px;bottom:max(12px,calc(env(safe-area-inset-bottom) + 12px));max-width:none;gap:8px;padding:8px 9px}#portfolio-update-toast button{min-width:92px;padding:8px;font-size:12px}}",
-      "@media(prefers-reduced-motion:reduce){#portfolio-update-toast{scroll-behavior:auto}}"
+      "html[data-portfolio-motion=reduce] #portfolio-update-toast{scroll-behavior:auto}"
     ].join("");
     document.head.appendChild(style);
   }

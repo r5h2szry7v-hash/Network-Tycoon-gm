@@ -10,7 +10,7 @@ import html from "eslint-plugin-html";
 const portfolioGlobals = {NTColorMode: "readonly", NTDaily: "readonly", NTCoach: "readonly"};
 
 export default [
-  {ignores: ["dist/**", "dist-portals/**", "node_modules/**", ".qa-work/**", "archive/**", "public/**/*.min.js"]},
+  {ignores: ["dist/**", "dist-portals/**", "www/**", "android/**", "node_modules/**", ".qa-work/**", "archive/**", "public/**/*.min.js"]},
   js.configs.recommended,
   {
     rules: {
@@ -63,6 +63,15 @@ export default [
   {
     files: ["scripts/**/*.js", "tools/**/*.js"],
     languageOptions: {sourceType: "commonjs", globals: {...globals.node}},
+  },
+  // The Android app's page scripts (app/web/, copied into www/ by tools/app/build-app.mjs, which fills in __GAMES__).
+  {
+    files: ["app/web/app-mode.js", "app/web/storage-bridge.js", "app/web/app-feel.js"],
+    languageOptions: {sourceType: "script", globals: {...globals.browser, __GAMES__: "readonly"}},
+  },
+  {
+    files: ["app/web/cloud-save.js"],
+    languageOptions: {sourceType: "module", globals: {...globals.browser}},
   },
   // Firebase stand-ins the road + Depot tests serve in place of the real SDK modules.
   {

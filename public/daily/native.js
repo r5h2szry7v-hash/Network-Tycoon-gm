@@ -4,7 +4,8 @@
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? "")) return;
   const utc = new Date(date + "T12:00:00Z");
   if (!Number.isFinite(+utc) || utc.toISOString().slice(0, 10) !== date) return;
-  const game = location.pathname.split("/")[1];
+  // The rebuilt Tinker Factory (/tinker2/, Dec 2026) plays the Daily "tinker" puzzle, so its results keep the same id.
+  const game = {tinker2: "tinker"}[location.pathname.split("/")[1]] || location.pathname.split("/")[1];
   // The Daily game ids; progress.mjs GAMES is the full list, and puzzles.test.mjs keeps the two in step.
   if (!["match", "tinker", "paws", "flow", "rescue", "tangle"].includes(game)) return;
 
@@ -19,7 +20,8 @@
   }
   const settings = parse("portfolio.settings.v1");
   const motion = local("nt-daily-motion-v1");
-  const preference = motion && motion !== "system" ? motion : settings?.accessibility?.motion ?? "system";
+  // "reduce" or "full": the pack's own Motion choice, else the shared one. Never the device's setting (Dec 2026).
+  const preference = (motion && motion !== "system" ? motion : settings?.accessibility?.motion) === "reduce" ? "reduce" : "full";
   // color-mode.js loads first on every game page and owns the colour setting.
   const colorMode = window.NTColorMode?.mode() ?? "system";
   const dark = window.NTColorMode?.isDark(colorMode) ?? matchMedia("(prefers-color-scheme: dark)").matches;

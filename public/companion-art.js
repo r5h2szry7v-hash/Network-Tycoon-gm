@@ -1,7 +1,6 @@
 // Mack and Pooch art: the one place that knows which files draw them and when they may move.
 // Pages reference the animated files (/images/companions/mack.svg, pooch.svg). This script swaps any
 // <img> or SVG <image> showing them to the still files while the page asks for reduced motion, and back.
-// The animated files also stop by themselves under the device's reduced-motion setting.
 // Canvas code uses the still and blink files directly (see window.CompanionArt below).
 (()=>{
  'use strict';
@@ -11,12 +10,9 @@
   pooch:{live:'/images/companions/pooch.svg',still:'/images/companions/pooch-still.svg',blink:'/images/companions/pooch-blink'+'.svg'}
  };
  const match=/\/images\/companions\/(mack|pooch)(-still)?\.svg(?=$|[?#])/;
- const root=document.documentElement,media=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+ const root=document.documentElement;
  function isReduced(){
-  const shell=root.dataset.portfolioMotion;
-  if(shell==='reduce')return true;
-  if(root.classList.contains('pref-reduced-motion')||document.body?.classList.contains('pref-reduced-motion'))return true;
-  return !!media?.matches&&shell!=='full';
+  return root.dataset.portfolioMotion==='reduce'||root.classList.contains('pref-reduced-motion')||!!document.body?.classList.contains('pref-reduced-motion');
  }
  const srcOf=el=>el.tagName.toLowerCase()==='img'?el.getAttribute('src'):(el.getAttribute('href')||el.getAttribute('xlink:href'));
  function fix(el){
@@ -48,7 +44,6 @@
     for(const n of r.addedNodes)if(n.nodeType===1){if(n.matches?.('img,image'))both(n);if(n.querySelector?.('img,image'))soon();}
    }
   }).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['src','href','class','data-portfolio-motion']});
-  media?.addEventListener?.('change',all);
   window.addEventListener('nt:closet',all);
  }
  window.CompanionArt=Object.freeze({art,isReduced,src:(id,frame='live')=>(art[id]||art.mack)[frame]});

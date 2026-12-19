@@ -5,18 +5,26 @@ This repo is **Network Tycoon Games** (networktycoongames.com), a free portfolio
 ## The games (route → source)
 | Route | Game | Source |
 |---|---|---|
-| `/tycoon/` | **Network Tycoon**, the namesake game (road trip + Depot business sim; new towns are Story mode, Easy or Harder, set up in four steps; older saves in other play styles still load) | `tycoon-src/` (`page.html` + `modules/*.js`), built into the root `index.html` |
+| `/tycoon2/` | **Network Tycoon 2**, the namesake game since Dec 17 2026 (town-lighting placement puzzle, 40 levels in 5 towns; the home town's tower; design in `docs/NETWORK-TYCOON-2.md`) | `public/tycoon2/` (`game.js`, `rules.js`, `levels.js` from `tools/tycoon2/gen-levels.mjs`) |
+| *(retired)* `/tycoon/` | **Network Tycoon** (original): off the site since Dec 17 2026 but kept for later development. Still built and tested (`tycoon-src/` builds into the root `index.html`; `road-depot` QA still runs); `firebase.json` leaves its files out of the upload (`ignore`) and redirects `/tycoon/` to `/tycoon2/`. To bring it back, remove both. | `tycoon-src/` (`page.html` + `modules/*.js`) |
 | `/flow/` | Great Flow Expedition (pipe puzzle, 500 levels, timer + 3 hearts) | `public/flow/game.mjs`, `index.html` |
 | `/paws/` | Pawprint Pursuit (puppy maze chase; Puppy mode removes hearts) | `public/paws/` |
 | `/match/` | Match Garden (memory matching, countdown) | `public/match/` |
 | `/rescue/` | Critter Rescue (logic puzzle) | `public/rescue/` |
 | `/starlight/` | Starlight Tracer | `public/starlight/` |
 | `/tangle/` | Twinkle Tangle (120 levels, seasons, Midnight Knot) | `public/tangle/` |
-| `/tinker/` | Tinker Factory (chain-reaction puzzle) | `public/tinker/game.mjs` |
+| `/tinker2/` | **Tinker Factory**, rebuilt Dec 2026 (side-view chain-reaction machine: drop parts, press Go, roll a biscuit to Pooch; 48 levels in 6 workshops; design in `docs/TINKER-FACTORY-2.md`) | `public/tinker2/` (`game.js`, `rules.js`, `levels.js` from `tools/tinker2/build-levels.mjs`) |
+| *(retired)* `/tinker/` | Tinker Factory (original grid puzzle): off the site since Dec 18 2026 but kept in the repo, built and tested; `firebase.json` leaves `tinker/**` out of the upload and redirects `/tinker/` to `/tinker2/` (locally a line in its `index.html` does the same; `?classic` opens it). The Daily Pack's "tinker" puzzle is played in the new game (`/tinker2/?pack=`, a machine picked by `rules.js` `daily()`). Old players get a one-time 50-biscuit thank-you (`tinkerThanks()` in `treats.js`). Level workbench for new levels: `/tinker2/editor.html` (unlinked). | `public/tinker/game.mjs` |
 | `/daily/` | Daily Puzzle Pack (daily versions of several games) | `public/daily/`, `tools/daily-puzzle-pack/` |
 | `/feedback/` | Player feedback form | `public/feedback/` |
 
 Shared files in `public/`: `portfolio-shell.js`, `companion-layer.*`, `tycoon-companions.js` (Mack and Pooch lines for Tycoon), `cloud-save.js`, `analytics.js` (`window.ntTrack`), `color-mode.js`, `service-worker.js`, `treats.js` (the shared wallet, shown to players as **biscuits**, the one currency since Dec 2026; games spend with `window.NTBiscuits.spend(n, what)`) and `closet.js`/`closet-ui.js` (Mack and Pooch's closet, where Treats are spent; live since Dec 2026, switch `CLOSET_LIVE` in `treats.js`). Design and roadmap notes are in `docs/` and `design/`; the engagement and look-and-feel plan is `design/portfolio-engagement-roadmap.md`.
+
+## Android app (Capacitor 8, branch `capacitor-android` first)
+- One app, **Network Tycoon Games** (`com.networktycoongames.app`), bundling the games in `app/games.json` so they play offline. README.md, "Build the Android app", has Gary's Mac steps.
+- `npm run build:app` (`tools/app/build-app.mjs`) copies from `public/` into `www/` (gitignored) and puts `app/web/` scripts first in every page; they act only when `Capacitor.isNativePlatform()`. Never change `public/` for app-only behavior.
+- `npm run test:app`: `www/` on a 390×844 phone with the internet blocked, app mode forced by `window.NTAppTest`.
+- Gary builds on macOS Monterey 12 (Intel), Node 22: nothing that needs newer macOS, Node 24+ or Homebrew. No keystores or `local.properties` in git.
 
 ## Build and test
 - `npm ci` once. Node 22+ and Python 3 are required. Chromium and Playwright are pre-installed in cloud sessions.

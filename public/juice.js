@@ -5,8 +5,8 @@
 (() => {
   if (window.NTJuice) return;
   const doc = document.documentElement, TAU = Math.PI * 2;
-  // Reduced motion: the portfolio setting first, then a game's own class, then the device.
-  const reduced = () => doc.dataset.portfolioMotion === "reduce" || doc.classList.contains("pref-reduced-motion") || (doc.dataset.portfolioMotion !== "full" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+  // Reduced motion: the portfolio setting, or a game's own class. The device's setting is not read (Dec 2026).
+  const reduced = () => doc.dataset.portfolioMotion === "reduce" || doc.classList.contains("pref-reduced-motion");
   const soundOn = () => { try { return localStorage.getItem("nt-sound") !== "off"; } catch { return true; } };
   // Saves the sound switch and tells every listener (the shell's menu, the home page's button).
   const setSound = on => { try { localStorage.setItem("nt-sound", on ? "on" : "off"); } catch {} window.dispatchEvent(new CustomEvent("nt:sound", {detail: {on}})); if (on) play("pop"); };
@@ -172,6 +172,10 @@
   // A win that clears this game's stop on the storybook road gets its own celebration (public/stop-cleared.js), a beat
   // after the game's win card appears. Loaded from here, not treats.js, so the modules don't import each other in a loop.
   window.addEventListener("nt:treats", e => { const d = e.detail || {}; if (d.daily || !d.game || window.NTDaily || window.NTPortal || location.pathname.startsWith("/daily")) return; setTimeout(() => import("/stop-cleared.js").then(m => m.check(d.game)).catch(() => {}), 1500); });
+
+  // The scroll hint (public/scroll-hint.js): a small "More" pill where a page or panel hides more below the fold. Fetched after load.
+  const hintLoad = () => setTimeout(() => import("/scroll-hint.js").catch(() => {}), 600);
+  if (document.readyState === "complete") hintLoad(); else addEventListener("load", hintLoad, {once: true});
 
   window.NTJuice = {burst, fly, press, hop, shake, popIn, countUp, praise, play, sparkle, ring, glint, glow, spotlight, soothe, sound: {on: soundOn, set: setSound}, mixer, reduced, auto: true, autoSound: true};
 })();

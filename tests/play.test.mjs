@@ -4,6 +4,8 @@
 //   node --test tests/play.test.mjs   (serves dist/, building it if missing)
 /* global startGame, deck, matches, moves, state, endRound, useHelper -- Match Garden's page globals, read in page.evaluate */
 /* global TwinkleTangle, TangleRules, dataLayer -- Twinkle Tangle's page globals */
+/* global NT2, NT2Rules -- Network Tycoon 2's test hooks and rules */
+/* global Tinker2 -- the new Tinker Factory prototype's test hooks */
 import assert from "node:assert/strict";
 import test from "node:test";
 import {createRequire} from "node:module";
@@ -15,6 +17,9 @@ const base = await siteUrl();
 let browser;
 test.before(async () => { browser = await launchBrowser(); });
 test.after(async () => { await browser?.close(); });
+
+// The shared Motion setting with Reduce motion picked (the device's reduced-motion setting is not read since Dec 2026).
+const REDUCE = {"portfolio.settings.v1": JSON.stringify({schemaVersion: 1, accessibility: {motion: "reduce"}})};
 
 async function open(route, storage = {}, {insets, ...options} = {}) {
   const context = await browser.newContext({viewport: {width: 390, height: 844}, serviceWorkers: "block", ...options});
@@ -436,10 +441,10 @@ test("Twinkle Tangle: tonight's knot picks up where it was left, but a night sav
   }
 });
 
-test("Twinkle Tangle: Reduce Motion stills everything; the game's own switch brings the light show back", async () => {
+test("Twinkle Tangle: Reduce motion stills everything; without it the light show plays, whatever the device asks", async () => {
   for (const ignore of [false, true]) {
-    const save = JSON.stringify({v: 2, level: 1, unlocked: 1, best: {}, introSeen: true, seasonsSeen: ["spring"], ignoreDeviceReducedMotion: ignore});
-    const {context, page, errors} = await open("/tangle/", {twinkleTangle: save}, {reducedMotion: "reduce"});
+    const save = JSON.stringify({v: 2, level: 1, unlocked: 1, best: {}, introSeen: true, seasonsSeen: ["spring"]});
+    const {context, page, errors} = await open("/tangle/", {twinkleTangle: save, ...(ignore ? {} : REDUCE)}, {reducedMotion: "reduce"});
     try {
       assert.equal(await page.evaluate(() => document.documentElement.classList.contains("pref-reduced-motion")), !ignore);
       const move = await page.evaluate(() => { const s = TwinkleTangle.state(), b = TangleRules.bestMove(s.pos, TangleRules.getLevel(1).edges); return [s.pos[b[0]], b[1]]; });
@@ -496,7 +501,7 @@ test("Twinkle Tangle: the win card, festival map, wardrobe, stickers and setting
   const {readFileSync} = await import("node:fs");
   const AXE = readFileSync(new URL("../node_modules/axe-core/axe.min.js", import.meta.url), "utf8");
   for (const colorScheme of ["light", "dark"]) {
-    const {context, page, errors} = await open("/tangle/", {}, {isMobile: true, hasTouch: true, colorScheme, reducedMotion: "reduce"});
+    const {context, page, errors} = await open("/tangle/", REDUCE, {isMobile: true, hasTouch: true, colorScheme});
     const serious = async where => {
       await page.addScriptTag({content: AXE});
       const found = await page.evaluate(async () => (await axe.run(document, {runOnly: {type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]}}))
@@ -952,7 +957,7 @@ test("Tinker Factory: a new part's card plays a little demo of it, or a still pi
   const save = {schemaVersion: 9, puzzleGenerationVersion: 8, levelIndex: 100, solved: [...Array(100).keys()], layouts: {}, hintCredits: 0, bolts: 0,
     workshopRewardsClaimed: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], seenMechanics: others};
   for (const reduced of [false, true]) {
-    const {context, page, errors} = await open("/tinker/", {tinkerFactory: JSON.stringify(save)}, reduced ? {reducedMotion: "reduce"} : {});
+    const {context, page, errors} = await open("/tinker/", {tinkerFactory: JSON.stringify(save), ...(reduced ? REDUCE : {})});
     try {
       await page.waitForSelector("#intro-modal:not([hidden]) #intro-demo .demo-grid", {timeout: 5000});
       assert.equal(await page.locator("#intro-demo .demo-cell").count(), 9);
@@ -1050,9 +1055,10 @@ test("Home: named top buttons, a centred Play button, and the intro for returnin
     assert.equal(await page.isVisible("#portfolio-splash"), true, "it plays again when the app comes back after a long break");
   } finally { await fresh.close(); }
   // With Reduce Motion the intro still shows, as a still picture, and clears itself.
-  const calm = await browser.newContext({viewport: {width: 390, height: 844}, serviceWorkers: "block", reducedMotion: "reduce"});
+  const calm = await browser.newContext({viewport: {width: 390, height: 844}, serviceWorkers: "block"});
   try {
     await calm.route(/^https:\/\//, r => r.abort());
+    await calm.addInitScript(s => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, REDUCE);
     const page = await calm.newPage();
     await page.goto(base + "/", {waitUntil: "load"});
     assert.equal(await page.getAttribute("#portfolio-splash", "class"), "splash-overlay bi bi-calm");
@@ -1099,7 +1105,7 @@ test("Daily Pack: puzzles are town houses and the big Play button opens the next
     await page.locator(".dp-game[data-game=tinker]").waitFor();
     assert.match(await page.getAttribute(".dp-game[data-game=match] .dp-house img", "src"), /thumb\/match-on\.webp$/);
     assert.match(await page.getAttribute(".dp-game[data-game=tinker] .dp-house img", "src"), /thumb\/tinker-off\.webp$/);
-    assert.equal(await page.getAttribute("#daily-go", "href"), `/tinker/?pack=${today}`);
+    assert.equal(await page.getAttribute("#daily-go", "href"), `/tinker2/?pack=${today}`);
     assert.equal(await page.textContent("#daily-go-text"), "Play Tinker Factory");
     assert.equal(await page.isVisible("#daily-go"), true);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -1121,6 +1127,20 @@ test("Games: the storybook arrival shows the game's house and name, then gets ou
     assert.equal(await page.locator(".nt-entry").count(), 0, "not again in the same visit, and never under automation without ?entry");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
+});
+
+// The arrival's house picture loads for every game (Tinker Factory's /tinker2/ showed a broken picture: there is no
+// tinker2 house, it lives in the tinker one).
+test("Games: every game's storybook arrival shows its house picture", {timeout: 90000}, async () => {
+  for (const route of ["/tycoon2/", "/paws/", "/flow/", "/match/", "/tinker2/", "/rescue/", "/starlight/", "/tangle/"]) {
+    const {context, page, errors} = await open(route + "?entry");
+    try {
+      await page.locator(".nt-entry-house img").waitFor({timeout: 8000});
+      await page.waitForFunction(() => document.querySelector(".nt-entry-house img")?.complete, null, {timeout: 5000});
+      assert.ok(await page.evaluate(() => document.querySelector(".nt-entry-house img").naturalWidth > 0), `${route}: the house picture loads`);
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
 });
 
 // Daily Pack: once a puzzle is played, Share copies an emoji grid of today's medals (the share sheet is off here).
@@ -1371,7 +1391,7 @@ test("Town: the home page town links all eight games and lights the ones played"
     const doors = await page.$$eval(".town-door", els => els.map(a => [a.getAttribute("href"), a.getAttribute("aria-label")]));
     assert.equal(doors.length, 8);
     assert.match(doors.find(d => d[0] === "/flow/")[1], /^Great Flow, lit up\. Trail stop 3: Clear 2 Great Flow levels\. Done\./);
-    assert.match(doors.find(d => d[0] === "/tinker/")[1], /^Tinker Factory, new to you\. Trail stop 5/);
+    assert.match(doors.find(d => d[0] === "/tinker2/")[1], /^Tinker Factory, new to you\. Trail stop 5/);
     assert.match(await page.textContent(".town-note"), /1 of 8 buildings lit/);
     assert.ok(await page.$eval("#town canvas", c => c.width > 300 && c.getContext("2d").getImageData(c.width / 2, c.height / 2, 1, 1).data[3] === 255));
     assert.deepEqual(errors, []);
@@ -1542,7 +1562,7 @@ test("Sky Atlas: finished regions pay once and show their constellation; a const
 // Home button and every other top-bar control must sit below it. Chromium can emulate the inset through CDP.
 test("Every page keeps its top bar clear of the iPhone Dynamic Island", async () => {
   const bad = [];
-  for (const route of ["/", "/tycoon/", "/flow/", "/paws/", "/match/", "/rescue/", "/starlight/", "/tangle/", "/tinker/", "/daily/", "/feedback/", "/privacy/"]) {
+  for (const route of ["/", "/tycoon2/", "/flow/", "/paws/", "/match/", "/rescue/", "/starlight/", "/tangle/", "/tinker/", "/daily/", "/feedback/", "/privacy/"]) {
     const {context, page} = await open(route, {}, {isMobile: true, hasTouch: true, insets: {top: 59, bottom: 34}});
     try {
       await page.waitForTimeout(800);
@@ -1594,7 +1614,7 @@ test("Juice: Match praise for pairs in a row, a bouncy town tap and one sound sw
     assert.equal(await page.getAttribute("#town-sound", "aria-pressed"), "false");
     await page.click("#town-sound");
     assert.equal(await page.evaluate(() => localStorage.getItem("nt-sound")), "on");
-    await Promise.all([page.waitForURL(/\/tinker\/$/, {timeout: 5000}), page.click('.town-door[data-game="tinker"]')]);
+    await Promise.all([page.waitForURL(/\/tinker2\/$/, {timeout: 5000}), page.click('.town-door[data-game="tinker"]')]);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
@@ -1625,7 +1645,7 @@ test("Road: chapter stops on the town map pay once, walk the pups on and badge e
   const {context, page, errors} = await open("/", {"nt-treats": wallet, "nt-road": JSON.stringify({paid: {"1-1": 1}})});
   try {
     await page.waitForSelector("#road:not([hidden])");
-    assert.equal(await page.getAttribute("#road-go", "href"), "/tinker/");
+    assert.equal(await page.getAttribute("#road-go", "href"), "/tinker2/");
     assert.match(await page.textContent("#road-status"), /^4 of 8 stops done\. Next: Solve a Tinker Factory puzzle/);
     const paid = await page.evaluate(() => [JSON.parse(localStorage.getItem("nt-treats")).total, JSON.parse(localStorage.getItem("nt-road")).paid]);
     assert.deepEqual(paid, [85, {"1-match": 1, "1-starlight": 1, "1-paws": 1, "1-flow": 1}]);
@@ -1634,7 +1654,7 @@ test("Road: chapter stops on the town map pay once, walk the pups on and badge e
     // The pups walk past the four cleared houses; once there, the badges show it and the walk is saved.
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("nt-road")).at === "1-4", null, {timeout: 15000});
     const badges = await page.$$eval(".town-door", els => Object.fromEntries(els.map(a => [a.dataset.game, a.dataset.stop])));
-    assert.deepEqual(badges, {starlight: "done", paws: "done", flow: "done", match: "done", tinker: "next", rescue: "open", tangle: "open", tycoon: "later"});
+    assert.deepEqual(badges, {starlight: "done", paws: "done", flow: "done", match: "done", tinker: "next", rescue: "open", tangle: "open", tycoon2: "later"});
     assert.match(await page.getAttribute('.town-door[data-game="tinker"]', "aria-label"), /Trail stop 5: Solve a Tinker Factory puzzle\. Up next/);
     await page.waitForFunction(() => document.getElementById("road-treats-n").textContent === "85", null, {timeout: 5000}); // rolled up when they arrive
     // Settling again pays nothing: each stop pays once.
@@ -2071,6 +2091,9 @@ test("Great Flow: winning water bounces each pipe and the goal gushes", async ()
     await page.evaluate(() => document.getElementById("test-button").click());
     await page.waitForFunction(() => document.querySelector("#pipe-grid .tile.goal.goal-gush"), null, {timeout: 6000});
     assert.ok(await page.evaluate(() => document.querySelectorAll("#pipe-grid .tile.pipe.water-pop").length >= 5), "the pipes on the path bounced");
+    // The flower pot stays in front of the water ribbon, so the last stream never paints over it (Gary, Dec 18).
+    const layers = await page.evaluate(() => ({goal: +getComputedStyle(document.querySelector("#pipe-grid .tile.goal")).zIndex, ribbon: +getComputedStyle(document.getElementById("flow-ribbon")).zIndex, gridStacks: getComputedStyle(document.getElementById("pipe-grid")).zIndex !== "auto"}));
+    assert.ok(layers.goal > layers.ribbon && !layers.gridStacks, JSON.stringify(layers));
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
@@ -2135,6 +2158,233 @@ test("Critter Rescue: more danger marks than dangers says a mark is on a safe ti
     assert.equal(await page.getAttribute("#status", "role"), "status");
     await page.locator("#board .cell.marked").first().click();
     assert.doesNotMatch(await page.textContent("#status"), /safe tile/, "lifting a mark clears the note");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Network Tycoon 2 (preview): a picked card waits until the player puts it on the town; a hint marks the stored
+// answer's first move; undo takes a piece back; playing the answer lights every home in par, with three stars.
+test("Network Tycoon 2: hint, undo, and level 1 solved in par for three stars", async () => {
+  const {context, page, errors} = await open("/tycoon2/", REDUCE);
+  try {
+    await page.waitForFunction(() => window.NT2?.phase() === "pick" && NT2.state().L.id === "1-1", null, {timeout: 8000});
+    const sol = await page.evaluate(() => NT2.state().L.sol);
+    await page.click("#btn-hint");
+    assert.deepEqual(await page.evaluate(() => ({kind: NT2.ghost()?.kind, at: NT2.ghost()?.at, hints: NT2.state().hints})), {kind: await page.evaluate(s => NT2.state().hand[s], sol[0][0]), at: -1, hints: 2});
+    // Place the first move, then undo it: the town and the hand go back.
+    assert.ok(await page.evaluate(([slot, rot, at]) => { NT2.pick(slot); return NT2.put(at, rot); }, sol[0])); await page.click("#btn-place");
+    await page.waitForFunction(() => NT2.phase() === "pick" && NT2.state().used === 1, null, {timeout: 8000});
+    await page.click("#btn-undo"); assert.equal(await page.evaluate(() => NT2.state().used), 0);
+    for (const [k, move] of sol.entries()) {
+      assert.equal(await page.evaluate(() => NT2.ghost()), null); assert.ok(await page.locator("#btn-place").isDisabled(), "Place is off until a piece is on the town");
+      assert.ok(await page.evaluate(([slot, rot, at]) => { NT2.pick(slot); return NT2.put(at, rot); }, move)); await page.click("#btn-place");
+      await page.waitForFunction(k => ["pick", "win", "results"].includes(NT2.phase()) && NT2.state().used === k + 1, k, {timeout: 8000});
+    }
+    await page.waitForFunction(() => NT2.phase() === "results", null, {timeout: 15000});
+    assert.equal(await page.locator(".t2-bigstars .got").count(), 3);
+    assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("networkTycoon2"))).stars["1-1"], 3);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Network Tycoon 2: Turn skips the ways a piece won't fit where it sits, so a piece on a spot that some way fits always
+// turns into a fit; and newly lit homes wait dark until the signal pulse reaches them.
+test("Network Tycoon 2: Turn finds a fit, and homes light when their pulse arrives", async () => {
+  const {context, page, errors} = await open("/tycoon2/", {networkTycoon2: JSON.stringify({v: 2, stars: {}, last: null, tips: {guide: 1, more: 1, drag: 1}})});
+  try {
+    await page.waitForFunction(() => window.NT2?.phase() === "pick", null, {timeout: 8000});
+    await page.evaluate(() => NT2.start("1-3")); await page.waitForFunction(() => NT2.phase() === "pick" && NT2.state().L.id === "1-3", null, {timeout: 8000});
+    const [slot, rot, at] = await page.evaluate(() => NT2.state().L.sol[0]);
+    // Put the answer's piece on its spot turned the wrong way, then press Turn until it fits (at most three presses).
+    const fits = await page.evaluate(([slot, rot, at]) => { NT2.pick(slot); NT2.put(at, rot); const ok = NT2.ghost().valid; NT2.rotate(); NT2.rotate(); NT2.rotate(); NT2.rotate(); return [ok, NT2.ghost().valid]; }, [slot, rot, at]);
+    assert.deepEqual(fits, [true, true], "after a full set of turns the piece still fits where it sits");
+    await page.evaluate(([slot, rot, at]) => { NT2.pick(slot); NT2.put(at, rot); }, [slot, rot, at]);
+    const lit0 = await page.evaluate(() => NT2.D().owned.size); await page.click("#btn-place");
+    await page.waitForFunction(() => NT2.phase() === "pick", null, {timeout: 8000});
+    assert.ok(await page.evaluate(n => NT2.D().owned.size > n, lit0), "the first answer move lights a home");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Network Tycoon 2 on an iPhone 15 Pro: the shared "Save across devices" control has a slot, so it never pins itself
+// over the Place button; the slot shows in the Towns sheet, which scrolls down to Keep playing.
+test("Network Tycoon 2: the save control sits in the Towns sheet, which scrolls to Keep playing", async () => {
+  const {context, page, errors} = await open("/tycoon2/", {networkTycoon2: JSON.stringify({v: 2, stars: {"1-1": 3}, last: "1-2", tips: {guide: 1, more: 1, drag: 1}})}, {viewport: {width: 393, height: 852}, isMobile: true, hasTouch: true});
+  try {
+    await page.waitForFunction(() => window.NT2?.phase() === "pick", null, {timeout: 8000});
+    assert.equal(await page.evaluate(() => document.querySelector("[data-cloud-slot]")?.closest("#t2-sync-park") !== null), true, "the slot waits, hidden, off the board");
+    await page.click("#btn-towns");
+    assert.ok(await page.evaluate(() => !!document.querySelector("#panel [data-cloud-slot]")), "the Towns sheet shows the save control");
+    await page.evaluate(() => document.getElementById("panel").scrollTo(0, 1e5)); await page.waitForTimeout(200);
+    await page.click("#t-keep"); assert.ok(await page.locator("#sheet").isHidden(), "Keep playing is reachable and closes the sheet");
+    assert.ok(await page.evaluate(() => !!document.querySelector("#t2-sync-park [data-cloud-slot]")), "the slot goes back when the sheet closes");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Network Tycoon 2: tapping the picked card again turns its piece (and the card picture), and a card can be dragged
+// straight onto the town, landing where it is let go.
+test("Network Tycoon 2: tap a picked card to turn it; drag a card onto the town", async () => {
+  const {context, page, errors} = await open("/tycoon2/", {networkTycoon2: JSON.stringify({v: 2, stars: {}, last: null, tips: {guide: 1, more: 1, drag: 1}})}, {viewport: {width: 393, height: 852}});
+  try {
+    await page.waitForFunction(() => window.NT2?.phase() === "pick", null, {timeout: 8000});
+    await page.evaluate(() => NT2.start("1-3")); await page.waitForFunction(() => NT2.phase() === "pick" && NT2.state().L.id === "1-3", null, {timeout: 8000});
+    const [slot, rot, at] = await page.evaluate(() => NT2.state().L.sol[0]); await page.waitForTimeout(700); // the cards finish dealing in
+    const card = page.locator("#cards .t2-card").nth(slot), box = await card.boundingBox(), cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+    await page.mouse.click(cx, cy); await page.mouse.click(cx, cy);
+    assert.deepEqual(await page.evaluate(() => [NT2.ghost()?.rot, /rotate\(90deg\)/.test(document.querySelectorAll("#cards .t2-card canvas")[NT2.ghost().slot].style.transform)]), [1, true], "the second tap turned the piece and its card");
+    await page.evaluate(r => { NT2.ghost().rot = r; }, rot);
+    const [tx, ty] = await page.evaluate(([at, rot]) => { const s = NT2.state(), cells = NT2Rules.cover(s, NT2.ghost().kind, rot, at), m = cells[Math.floor(cells.length / 2)], [x, y] = NT2.P(m % s.cols, Math.floor(m / s.cols)), r = document.getElementById("scene").getBoundingClientRect(); return [r.left + x, r.top + y]; }, [at, rot]);
+    await page.mouse.move(cx, cy); await page.mouse.down();
+    for (let k = 1; k <= 12; k++) await page.mouse.move(cx + (tx - cx) * k / 12, cy + (ty - cy) * k / 12);
+    await page.mouse.up();
+    assert.deepEqual(await page.evaluate(() => [NT2.ghost()?.at, NT2.ghost()?.valid]), [at, true], "the dragged piece lands where it was let go");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Tinker Factory rebuild prototype (/tinker2/): drag the ramp onto its spot, tap it to turn it the wrong way and press
+// Go: the run breaks and Mack says where. Turn it back and Go: the ball lands in Pooch's bowl and the win card opens.
+test("Tinker Factory (new): drag, turn, a broken run explains itself, then the machine wins", async () => {
+  const {context, page, errors} = await open("/tinker2/", {"nt-coach-tinker2": "1"});
+  try {
+    await page.waitForFunction(() => window.Tinker2?.state().phase === "build", null, {timeout: 8000});
+    const card = await page.locator(".tk-card").first().boundingBox(), slot = await page.locator(".tk-slot").first().boundingBox();
+    await page.mouse.move(card.x + card.width / 2, card.y + card.height / 2); await page.mouse.down();
+    for (let k = 1; k <= 10; k++) await page.mouse.move(card.x + card.width / 2 + (slot.x - card.x) * k / 10, card.y + card.height / 2 + (slot.y + slot.height / 2 - card.y - card.height / 2) * k / 10);
+    await page.mouse.up();
+    assert.deepEqual(await page.evaluate(() => Tinker2.state().place), [{type: "ramp", flip: false}], "the ramp snaps onto the spot");
+    await page.locator(".tk-slot").first().click();
+    await page.click("#btn-go", {force: true});
+    await page.waitForFunction(() => Tinker2.state().phase === "fail", null, {timeout: 10000});
+    assert.match(await page.textContent("#say"), /fell off here/);
+    await page.locator(".tk-slot").first().click();
+    await page.click("#btn-go", {force: true});
+    await page.waitForFunction(() => Tinker2.state().phase === "win", null, {timeout: 10000});
+    await page.waitForSelector("#sheet:not([hidden]) #w-next", {timeout: 5000});
+    assert.equal(await page.locator(".tk-stars svg.got").count(), 3);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Tinker Factory (new), workshop 2: a seesaw only flings its sleepy ball when the high end faces the falling ball.
+test("Tinker Factory (new): the Toy Shelf seesaw flings the sleepy ball to Pooch only when it tips the right way", async () => {
+  const {context, page, errors} = await open("/tinker2/?all", {"nt-coach-tinker2": "1"});
+  try {
+    await page.waitForFunction(() => window.Tinker2?.state().phase === "build", null, {timeout: 8000});
+    const li = await page.evaluate(() => { const i = Tinker2.levels.findIndex(L => L.id === "2-2"); Tinker2.load(i); return i; });
+    assert.match(await page.textContent("#room-name"), /Toy Shelf/);
+    await page.evaluate(() => { Tinker2.put(0, "seesaw", true); Tinker2.go(); });
+    await page.waitForFunction(() => Tinker2.state().phase === "fail", null, {timeout: 12000});
+    await page.evaluate(i => { Tinker2.load(i); Tinker2.put(0, "seesaw", false); Tinker2.go(); }, li);
+    await page.waitForFunction(() => Tinker2.state().phase === "win", null, {timeout: 12000});
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Tinker Factory (new), workshop 4: a balloon floats off with its ball until a pin pops it over the bowl.
+test("Tinker Factory (new): the Attic balloon floats away without a pin and drops its ball to Pooch with one", async () => {
+  const {context, page, errors} = await open("/tinker2/?all", {"nt-coach-tinker2": "1"});
+  try {
+    await page.waitForFunction(() => window.Tinker2?.state().phase === "build", null, {timeout: 8000});
+    const li = await page.evaluate(() => { const i = Tinker2.levels.findIndex(L => L.id === "4-1"); Tinker2.load(i); Tinker2.go(); return i; });
+    await page.waitForFunction(() => Tinker2.state().phase === "fail", null, {timeout: 20000});
+    assert.match(await page.textContent("#say"), /floated away/);
+    await page.evaluate(i => { Tinker2.load(i); Tinker2.put(0, "pin", false); Tinker2.go(); }, li);
+    await page.waitForFunction(() => Tinker2.state().phase === "win", null, {timeout: 20000});
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Tinker Factory (new), workshop 5: the lid only lifts once a placed gear passes the motor's turn along.
+test("Tinker Factory (new): the Workshop lid stays shut until a gear links the motor to the lid's gear", async () => {
+  const {context, page, errors} = await open("/tinker2/?all", {"nt-coach-tinker2": "1"});
+  try {
+    await page.waitForFunction(() => window.Tinker2?.state().phase === "build", null, {timeout: 8000});
+    const li = await page.evaluate(() => { const i = Tinker2.levels.findIndex(L => L.id === "5-1"); Tinker2.load(i); Tinker2.go(); return i; });
+    await page.waitForFunction(() => Tinker2.state().phase === "fail", null, {timeout: 12000});
+    await page.evaluate(i => { Tinker2.load(i); Tinker2.put(0, "gear", false); Tinker2.go(); }, li);
+    await page.waitForFunction(() => Tinker2.state().phase === "win", null, {timeout: 12000});
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Tinker Factory swap (Dec 2026): a player of the first Tinker gets a one-time thank-you gift on the new page, and a
+// win on the new page stays counted in the wallet after a reload (clears from ids with a digit were once dropped).
+test("Tinker Factory (new): old players get the thank-you biscuits once and wins stay counted", async () => {
+  const {context, page, errors} = await open("/tinker2/", {"nt-coach-tinker2": "1", tinkerFactory: JSON.stringify({schemaVersion: 9, levelIndex: 2, solved: [0, 1]})});
+  try {
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("nt-treats") || "{}").imported?.tinkerthanks === 1, null, {timeout: 8000});
+    assert.equal(await page.evaluate(() => window.NTBiscuits.balance()), 50);
+    await page.evaluate(() => { Tinker2.load(0); Tinker2.put(0, "ramp", false); Tinker2.go(); });
+    await page.waitForFunction(() => Tinker2.state().phase === "win", null, {timeout: 10000});
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("nt-treats") || "{}").cleared?.["tinker2:1"] === 1, null, {timeout: 5000});
+    await page.reload(); await page.waitForTimeout(1200);
+    const w = await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")));
+    assert.equal(w.cleared["tinker2:1"], 1, "the clear survives the reload");
+    assert.ok(w.total - w.spent >= 50 && w.total - w.spent < 100, "the gift is not paid twice");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Tinker Factory level workbench (/tinker2/editor.html): load a level, Check it with the real solver, Play it in the game
+// (?try), win, and come back to the workbench. A test play pays no biscuits and leaves the workshop save alone.
+test("Tinker Factory (new): the level workbench checks a machine and plays it in the game", async () => {
+  const {context, page, errors} = await open("/tinker2/editor.html");
+  try {
+    await page.selectOption("#from", {label: "1-2 " + await page.evaluate(() => window.TinkerLevels[1].name)});
+    await page.click("#check");
+    assert.match(await page.textContent("#out"), /placements win\. Fewest parts: 1/);
+    assert.match(await page.inputValue("#json"), /^\{"id":"1-2-edit"/);
+    await Promise.all([page.waitForURL(/\/tinker2\/\?try$/), page.click("#play")]);
+    await page.waitForFunction(() => window.Tinker2?.state().phase === "build", null, {timeout: 8000});
+    assert.equal(await page.textContent("#level-n"), "Your machine");
+    await page.evaluate(() => { const L = Tinker2.level(); L.answer.forEach((a, i) => a && Tinker2.put(i, a.type, a.flip)); Tinker2.go(); });
+    await page.waitForSelector("#w-bench", {timeout: 20000});
+    const w = await page.evaluate(() => [localStorage.getItem("nt-treats"), localStorage.getItem("tinkerFactory2")]);
+    assert.ok(!w[0] || !JSON.parse(w[0]).cleared?.["tinker2:1"], "a test play clears no level");
+    assert.equal(w[1], null, "the workshop save is untouched");
+    await Promise.all([page.waitForURL(/editor\.html$/), page.click("#w-bench")]);
+    assert.equal(await page.inputValue("#name"), await page.evaluate(() => window.TinkerLevels[1].name));
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Scroll hint (public/scroll-hint.js): on a phone the Daily Pack hides two games and the leaderboard below its pinned Play
+// button. A quiet "More" pill waits just above that button, lets taps through, and goes once the player scrolls.
+test("Scroll hint: Daily Pack shows a More pill above the Play button and drops it after a scroll", async () => {
+  const {context, page, errors} = await open("/daily/");
+  try {
+    await page.waitForSelector(".nt-scroll-hint.on", {timeout: 6000});
+    const [hint, play] = await page.evaluate(() => [document.querySelector(".nt-scroll-hint"), [...document.querySelectorAll("button,a")].find(b => /^Play /.test(b.textContent.trim()) && b.getBoundingClientRect().bottom > innerHeight - 140)].map(e => e && e.getBoundingClientRect().toJSON()));
+    assert.ok(play, "the pinned Play button is there");
+    assert.ok(hint.bottom <= play.top, "the pill rests above the Play button, not over it");
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector(".nt-scroll-hint")).pointerEvents), "none", "taps pass through");
+    await page.mouse.wheel(0, 400);
+    await page.waitForSelector(".nt-scroll-hint:not(.on)", {state: "attached", timeout: 3000});
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Motion (Dec 2026): games play with full motion even when the device asks for reduced motion, like most games.
+// Reduce motion is the player's own choice, in a game's menu or switch, and it holds on every page.
+test("Motion: full motion despite the device's setting; a game's Reduce motion switch stills every game", async () => {
+  const {context, page, errors} = await open("/match/", {}, {reducedMotion: "reduce"});
+  try {
+    const state = () => page.evaluate(() => [document.documentElement.dataset.portfolioMotion, document.documentElement.classList.contains("pref-reduced-motion")]);
+    assert.deepEqual(await state(), ["full", false], "the device's setting is not followed");
+    for (const route of ["/", "/tangle/", "/starlight/", "/tycoon2/", "/tinker2/", "/daily/"]) {
+      await page.goto(base + route, {waitUntil: "load"});
+      assert.deepEqual(await state(), ["full", false], route + " starts in full motion");
+    }
+    await page.goto(base + "/rescue/", {waitUntil: "load"});
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.motion), "on", "Rescue animates");
+    await page.evaluate(() => document.querySelector("#settingsButton").click());
+    await page.locator("#motionToggle").check();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.motion), "off", "Rescue's switch stills it");
+    await page.goto(base + "/tangle/", {waitUntil: "load"});
+    assert.deepEqual(await state(), ["reduce", true], "and the choice holds in another game");
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("portfolio.settings.v1")).accessibility.motion), "reduce");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
