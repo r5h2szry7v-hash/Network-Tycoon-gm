@@ -48,7 +48,7 @@ async function enterLegacy(page, host, mobile, assertions) {
   await page.reload({waitUntil: "domcontentloaded"});
   assert.equal(await page.locator("html").evaluate(html => html.classList.contains("dark-mode")), true);
   if (host === candidate) {
-    assert.equal(await page.locator("#daily-open").getAttribute("href"), "/daily/");
+    assert.equal(await page.locator("#daily-open").getAttribute("href"), "/daily/?from=hud");
     assert.equal(await page.locator("#daily-open").getAttribute("target"), null);
     assert.equal(await page.locator("#daily-panel").count(), 0);
   }

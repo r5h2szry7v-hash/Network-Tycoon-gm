@@ -2388,3 +2388,47 @@ test("Motion: full motion despite the device's setting; a game's Reduce motion s
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+// Home leads with who is visiting (Dec 19, for repeat visits): a first visit gets the trail and a one-time welcome guide
+// that ends on the Play button; a player first seen on an earlier day gets today's Daily Pack card and button first, with
+// the trail as a smaller "continue your road" button; once today's pack is done, the trail leads again with a countdown.
+test("Home: first visit welcome guide, Daily Pack first on return visits, trail again once it's done", async () => {
+  const now = new Date(), day = Math.floor((now.getTime() - now.getTimezoneOffset() * 6e4) / 864e5);
+  const today = new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York"}).format(now), visits = {"nt-visits-flow": JSON.stringify({first: day - 3, last: day - 1})};
+  const ids = ["match", "tinker", "paws", "flow", "rescue", "tangle"], pack = won => JSON.stringify({avatar: "fox", days: {[today]: Object.fromEntries(ids.slice(0, won).map(g => [g, {won: true, score: 1}]))}});
+  const first = await open("/?coach");
+  try {
+    const {page, errors} = first;
+    assert.equal(await page.getAttribute("#town", "data-lead"), "road");
+    assert.equal(await page.isVisible("#day-card"), false);
+    await page.waitForSelector(".ntc-card", {timeout: 15000});
+    assert.match(await page.textContent(".ntc-text"), /Welcome to Mack and Pooch’s town! Every house is a game/);
+    await page.click(".ntc-ok"); await page.waitForFunction(() => /New puzzles land here/.test(document.querySelector(".ntc-text").textContent));
+    await page.click(".ntc-ok"); await page.waitForFunction(() => /Start here! Tap Play/.test(document.querySelector(".ntc-text").textContent));
+    assert.ok(await page.evaluate(() => localStorage.getItem("nt-coach-home")), "seen once, even if Play leaves the page");
+    assert.deepEqual(errors, []);
+  } finally { await first.context.close(); }
+  const back = await open("/", {...visits, "nt-daily-puzzle-pack-v1": pack(2)});
+  try {
+    const {page, errors} = back;
+    assert.equal(await page.getAttribute("#town", "data-lead"), "daily");
+    assert.equal(await page.isVisible("#day-card"), true);
+    assert.equal(await page.getAttribute("#day-go", "href"), "/daily/?from=home");
+    assert.equal(await page.textContent("#day-go-text"), "Keep going: 4 left");
+    assert.equal(await page.locator("#day-houses img.is-won").count(), 2);
+    assert.match(await page.textContent("#road-go-text"), /^Continue your road: Starlight Tracer$/);
+    const card = await page.locator("#day-card").boundingBox(), go = await page.locator("#day-go").boundingBox(), road = await page.locator("#road-go").boundingBox();
+    assert.ok(card.y + card.height <= go.y && go.y + go.height <= road.y && road.y + road.height <= 844, "card, then Play the pack, then the road: " + JSON.stringify([card, go, road]));
+    assert.equal(await page.locator(".ntc-card").count(), 0, "no welcome guide for a returning player");
+    assert.deepEqual(errors, []);
+  } finally { await back.context.close(); }
+  const done = await open("/", {...visits, "nt-daily-puzzle-pack-v1": pack(6)});
+  try {
+    const {page, errors} = done;
+    assert.equal(await page.getAttribute("#town", "data-lead"), "done");
+    assert.equal(await page.isVisible("#day-card"), false);
+    assert.match(await page.textContent("#day-done"), /Daily Pack done! New puzzles in \d/);
+    assert.equal(await page.textContent("#road-go-text"), "Play Starlight Tracer");
+    assert.deepEqual(errors, []);
+  } finally { await done.context.close(); }
+});

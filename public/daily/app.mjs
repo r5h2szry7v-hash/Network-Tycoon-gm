@@ -236,7 +236,10 @@ function trackOpen() {
   } catch {}
   const progress = readProgress(local(SAVE_KEY));
   const streak = packStreak(progress, calendarDate) || packStreak(progress, offsetDay(calendarDate, -1), {restStart: true});
-  window.ntTrack?.("daily_pack", {kind: "open", level: dayTier(calendarDate) + 1, streak});
+  // how says which home button opened the pack: "home" (the Daily Pack card that leads home on return visits) or "hud"
+  // (the Daily button in the top corner). Left out for any other way in.
+  const from = new URLSearchParams(location.search).get("from"), how = ["home", "hud"].includes(from) ? from : undefined;
+  window.ntTrack?.("daily_pack", {kind: "open", how, level: dayTier(calendarDate) + 1, streak});
 }
 
 function render({consumeResult = false} = {}) {
