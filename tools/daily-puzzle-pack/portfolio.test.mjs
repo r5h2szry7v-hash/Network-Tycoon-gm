@@ -86,7 +86,7 @@ async function enterLegacy(page, host, mobile, assertions) {
     }
     if (route === "/tinker2/") assert.ok(await field.locator(".tk-slot").count() > 0);
     if (route === "/tycoon/") assert.match(await field.textContent(), /Start building/);
-    if (route === "/starlight/") assert.ok(await field.locator("#startRing").count());
+    if (route === "/starlight/") assert.ok(await field.locator("#fx").count());
     const title = await page.title();
     if (assertions) assert.equal(title, assertions.find(state => state.route === route).title);
     states.push({route, title});

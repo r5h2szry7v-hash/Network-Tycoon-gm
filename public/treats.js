@@ -73,6 +73,11 @@ export const LEGACY = [["flow","greatFlowExpedition","coins",50],["paws","pawpri
 export function importLegacy(wallet,saves){let w=normalizeWallet(wallet),total=0;for(const [source,key,field,div] of LEGACY){const r=importOnce(w,source,Math.floor((Number(saves?.[key]?.[field])||0)/div),LEGACY_CAP);w=r.wallet;total+=r.amount;}return {amount:total,wallet:w};}
 function importOldCoins(){const w=readWallet();if(LEGACY.every(([s])=>w.imported[s]))return;const saves={};for(const [,key] of LEGACY){try{saves[key]=JSON.parse(localStorage.getItem(key)||"null");}catch{}}const r=importLegacy(w,saves);writeWallet(r.wallet);if(r.amount)window.dispatchEvent(new CustomEvent("nt:treats",{detail:{amount:r.amount,total:balance(r.wallet),note:"from your old game coins"}}));}
 
+// Starlight Tracer was rebuilt as one-line star puzzles (Dec 2026): anyone who traced shapes in the old game gets a
+// one-time thank-you gift (the game shows its own note with it). Same test as rules.js tracedBefore().
+export const STARLIGHT_THANKS = 50;
+export function tracedStarlight(s){s=s&&typeof s==="object"?s:{};const stars=s.stars&&typeof s.stars==="object"?Object.keys(s.stars).length:0;return Number(s.highestLevel)>1||Number(s.level)>1||stars>0;}
+function starlightThanks(){if(!location.pathname.startsWith("/starlight"))return;const w=readWallet();if(w.imported.starlightthanks)return;let s=null;try{s=JSON.parse(localStorage.getItem("starlightTracer")||"null");}catch{}if(!tracedStarlight(s))return;const r=importOnce(w,"starlightthanks",STARLIGHT_THANKS);writeWallet(r.wallet);if(r.amount)window.dispatchEvent(new CustomEvent("nt:treats",{detail:{amount:r.amount,total:balance(r.wallet),note:"thanks for tracing with us"}}));}
 // Tinker Factory was rebuilt (Dec 2026): anyone who played the first one gets a one-time thank-you gift on the new page.
 export const TINKER_THANKS = 50;
 function tinkerThanks(){if(!location.pathname.startsWith("/tinker2"))return;const w=readWallet();if(w.imported.tinkerthanks||!localStorage.getItem("tinkerFactory"))return;const r=importOnce(w,"tinkerthanks",TINKER_THANKS);writeWallet(r.wallet);if(r.amount)window.dispatchEvent(new CustomEvent("nt:treats",{detail:{amount:r.amount,total:balance(r.wallet),note:"thanks for playing the first Tinker Factory"}}));}
@@ -84,7 +89,7 @@ function syncTycoonChapters(){if(!location.pathname.startsWith("/tycoon"))return
   let w=readWallet(),total=0;for(const n of [...done].filter(n=>n>0&&n<1000).sort((a,b)=>a-b)){if(w.cleared["tycoon:"+n])continue;const r=payout(w,{event:"goal_reached",game:"tycoon",params:{goal:"chapter_"+n},date:today()});w=r.wallet;total+=r.amount;}
   if(!total)return;try{localStorage.setItem(TREATS_KEY,JSON.stringify(w));}catch{}window.dispatchEvent(new CustomEvent("nt:treats",{detail:{amount:total,total:balance(w),event:"goal_reached",daily:false,game:"tycoon"}}));}
 // Listens once per page; a module imported twice still pays each win once.
-if(typeof window!=="undefined"&&!window.__ntTreats){window.__ntTreats=true;const later=()=>setTimeout(()=>{importTangle();importOldCoins();syncTycoonChapters();tinkerThanks();},600);if(document.readyState==="complete")later();else addEventListener("load",later,{once:true});
+if(typeof window!=="undefined"&&!window.__ntTreats){window.__ntTreats=true;const later=()=>setTimeout(()=>{importTangle();importOldCoins();syncTycoonChapters();tinkerThanks();starlightThanks();},600);if(document.readyState==="complete")later();else addEventListener("load",later,{once:true});
   window.addEventListener("nt:progress",e=>{const d=e.detail||{};const daily=!!window.NTDaily;
     const {amount,wallet}=payout(readWallet(),{event:d.event,game:d.game,params:d.params,date:today(),daily});if(!amount)return;
     try{localStorage.setItem(TREATS_KEY,JSON.stringify(wallet));}catch{}

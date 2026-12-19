@@ -33,37 +33,13 @@
   new MutationObserver(observe).observe(cover,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
   observe();
  }
- function mountStarlight(){
-  const traceCompletion=document.getElementById('completion');
-  if(traceCompletion){
-   const observeTrace=()=>{
-    // A missed shape gets the shared try-again strip instead of Pooch's calm finish line.
-    if(!traceCompletion.classList.contains('show')||traceCompletion.classList.contains('missed')){delete traceCompletion.dataset.companionShown;traceCompletion.querySelector('.portfolio-companion')?.remove();return}
-    if(traceCompletion.dataset.companionShown)return;
-    traceCompletion.dataset.companionShown='yes';
-    announce(traceCompletion,{pup:'Pooch',line:['That constellation found its way home. Enjoy your little patch of sky.','A quiet, lovely shape. Take a moment to see where the stars led you.','You followed the whole path. Let the new constellation settle in.','There it is, shining in place. You can take your time before the next one.'],mood:'reassure'});
-   };
-   new MutationObserver(observeTrace).observe(traceCompletion,{attributes:true,attributeFilter:['class']});
-   observeTrace();
-  }
-  const colorBoard=document.getElementById('colorArtboard');
-  const colorColumn=document.querySelector('#colorStudio .color-art-column');
-  if(colorBoard&&colorColumn){
-   const observeColor=()=>{
-    if(!colorBoard.classList.contains('complete')){delete colorColumn.dataset.companionShown;colorColumn.querySelector('.portfolio-companion')?.remove();return}
-    if(colorColumn.dataset.companionShown)return;
-    colorColumn.dataset.companionShown='yes';
-    announce(colorColumn,{pup:'Pooch',line:['A little corner of the cosmos is yours. Look at those colors together!','You brought this patch of sky to life, one color at a time.','That planet looks ready to shine. Beautiful work with the palette.','All the spaces are filled. Take a moment to enjoy your cosmic creation.'],mood:'reassure'});
-   };
-   new MutationObserver(observeColor).observe(colorBoard,{attributes:true,attributeFilter:['class']});
-   observeColor();
-  }
- }
+ // Starlight Tracer (one-line puzzles since Dec 2026) talks through its own Mack and Pooch line above the board.
+ function mountStarlight(){}
  function preferenceSettingsRoot(){
   const tinker=document.querySelector('#settings-modal .settings-choices');if(tinker)return tinker;
   const rescue=document.querySelector('#settingsDialog .dialog-inner');if(rescue)return rescue;
   const match=document.getElementById('modal'),matchTitle=match?.querySelector('h2')?.textContent?.trim();if(match&&matchTitle==='Make it yours')return match;
-  const starlight=document.querySelector('#modalCover .modal');if(starlight?.querySelector('#settingsTitle'))return starlight;
+  const starlight=document.querySelector('#settingsSheet .sl-panel');if(starlight)return starlight;
   return null;
  }
  function syncPreferenceToggle(){const enabled=assets.areCompanionsEnabled?.()!==false;document.querySelectorAll('[data-portfolio-companion-toggle]').forEach(input=>{input.checked=enabled})}

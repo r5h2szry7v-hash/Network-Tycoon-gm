@@ -41,8 +41,7 @@ CORE_EXTRAS = [
     "/images/game-icons.svg",  # pages use it as <use href="...svg#id">, which REF does not see
     "/fonts/fonts.css", "/cloud-save.js", "/portfolio-shell.js", "/update-manager.js",
 ]
-SKIP_PREFIXES = ("/flow/assets/toon/region-", "/service-worker.js", "/version.json",
-                 "/starlight/shape-library.svg")  # the shape library is a development file the game never loads
+SKIP_PREFIXES = ("/flow/assets/toon/region-", "/service-worker.js", "/version.json")
 LIMIT_BYTES = 8 * 1024 * 1024
 REF = re.compile(r"""["'(]((?:\.{1,2}/|/)?[A-Za-z0-9_\-./]+\.(?:js|mjs|css|webp|png|svg|jpe?g|gif|woff2|json|webmanifest))(?:\?[^"')]*)?["')]""")
 
@@ -143,7 +142,6 @@ ON_DEMAND = {
     "/images/companions/mack-explain.webp": "first-play guide pose, loaded by coach.js only for new players",
     "/images/companions/pooch-explain.webp": "first-play guide pose, loaded by coach.js only for new players",
     "/flow/assets/toon/region-": "Great Flow's 10 painted region backdrops (about 640 KB), each loaded when its 50 levels open; a plain colour shows offline",
-    "/starlight/shape-library.svg": "development file, not loaded by the game",
     "/images/companions/mack-blink.svg": "blink frame, loaded on first use by companion-art.js",
     "/images/companions/pooch-blink.svg": "blink frame, loaded on first use by companion-art.js",
     "/images/town/": "painted town pieces (about 2.6 MB), loaded by town.js when the town scrolls near; the code-drawn town shows until they arrive",
