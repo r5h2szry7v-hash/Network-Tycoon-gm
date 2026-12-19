@@ -1,7 +1,7 @@
 // Treats payout rules (public/treats.js): first clears, capped repeat wins, Daily Pack bonuses, bad saves.
 import test from "node:test";
 import assert from "node:assert/strict";
-import {payout, normalizeWallet, importOnce, IMPORT_CAP, FIRST_CLEAR, REPEAT_WIN, REPEAT_DAILY_CAP, PACK_SOLVE, PACK_GOLD, PACK_COMPLETE, STAR_BONUS, ATLAS_REGION, TINKER_THANKS} from "../public/treats.js";
+import {payout, normalizeWallet, importOnce, IMPORT_CAP, FIRST_CLEAR, REPEAT_WIN, REPEAT_DAILY_CAP, PACK_SOLVE, PACK_GOLD, PACK_COMPLETE, STAR_BONUS, ATLAS_REGION, STARLIGHT_CHAPTER, TINKER_THANKS} from "../public/treats.js";
 
 const win = (wallet, game, level, extra = {}) => payout(wallet, {event: "level_complete", game, params: {level, ...extra}, date: "2026-12-10", ...extra.opts});
 
@@ -65,6 +65,15 @@ test("a finished Sky Atlas region pays ATLAS_REGION; other goals from Starlight 
   assert.equal(goal("atlas-6"), ATLAS_REGION);
   assert.equal(goal("atlas-x"), 0);
   assert.equal(goal(undefined), 0);
+});
+
+test("a Starlight chapter finale pays STARLIGHT_CHAPTER once per chapter", () => {
+  const goal = (w, g) => payout(w, {event: "goal_reached", game: "starlight", params: {goal: g}, date: "2026-12-19"});
+  let r = goal(null, "chapter-2"); assert.equal(r.amount, STARLIGHT_CHAPTER); assert.equal(r.wallet.cleared["starlightch:2"], 1);
+  assert.equal(goal(r.wallet, "chapter-2").amount, 0, "paid once");
+  assert.equal(goal(r.wallet, "chapter-3").amount, STARLIGHT_CHAPTER);
+  assert.equal(goal(null, "chapter-0").amount, 0); assert.equal(goal(null, "chapter-x").amount, 0);
+  assert.equal(normalizeWallet(r.wallet).cleared["starlightch:2"], 1, "the paid mark survives a reload");
 });
 
 test("the Daily Pack shows the biscuits a solve really pays", async () => {
