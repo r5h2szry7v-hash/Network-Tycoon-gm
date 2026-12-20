@@ -15,7 +15,9 @@ export const GAMES = [
   {id: "flow", name: "Great Flow Expedition", detail: "Connect the water route"},
   {id: "rescue", name: "Critter Rescue", detail: "Read clues and clear a trail"},
   // The Midnight Knot, the same night's puzzle as in the game when your date and the pack's agree.
-  {id: "tangle", name: "Twinkle Tangle", detail: "Untie the Midnight Knot", since: "2026-12-07"}
+  {id: "tangle", name: "Twinkle Tangle", detail: "Untie the Midnight Knot", since: "2026-12-07"},
+  // One star puzzle a day (draw every line once, in one path), made from the pack's seed: easy Monday, hardest Sunday.
+  {id: "starlight", name: "Starlight Tracer", detail: "Draw every star line in one path", since: "2026-12-21"}
 ];
 
 const CAST = [

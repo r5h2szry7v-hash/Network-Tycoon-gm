@@ -48,7 +48,14 @@ function wild(n,cap){cap=cap||{trap:.9,lines:24};var slot=(n-91)%5,o={};Object.k
  var want=Math.min(WILD_TRAP[slot],cap.trap),best=null;
  for(var t=0;t<60;t++){var p=generate(n*7919+t*104729+5,o);if(!p)continue;var d=R.difficulty(p,200,n);if(!d.starts||d.trap>cap.trap||d.lines>cap.lines)continue;var score=Math.abs(d.trap-want);if(!best||score<best.score)best={score:score,p:p,d:d};if(score<.04)break}
  if(!best)return null;var q=best.p;q.n=n;q.chapter=7;q.id="wild-"+n;q.title=nameFor(n);q.kind=R.kindOf(q);q.d={lines:best.d.lines,choices:best.d.choices,trap:best.d.trap};return q}
-var api={generate:generate,nameFor:nameFor,wild:wild};
+// The Daily Pack sky (/starlight/?pack=DATE): one sky from the pack's seed, easy on Monday (tier 0) and hardest on
+// Sunday (tier 6), every twist mixed in from Wednesday. Same cap as Wild Sky. The first seed that fits is used.
+var DAILY_SLOT=[0,0,1,2,3,4,4],DAILY_TRAP=[.4,.5,.62,.7,.78,.84,.9];
+function daily(seed,tier,cap){cap=cap||{trap:.9,lines:24};tier=Math.max(0,Math.min(6,tier|0));var o={};Object.keys(WILD[DAILY_SLOT[tier]]).forEach(function(k){o[k]=WILD[DAILY_SLOT[tier]][k]});if(tier===0){delete o.comet}
+ var want=Math.min(DAILY_TRAP[tier],cap.trap),best=null;
+ for(var t=0;t<60;t++){var p=generate(((seed>>>0)%2147483000)+t*104729+11,o);if(!p)continue;var d=R.difficulty(p,200,t+1);if(!d.starts||d.trap>cap.trap||d.lines>cap.lines)continue;var score=Math.abs(d.trap-want);if(!best||score<best.score)best={score:score,p:p,d:d};if(score<.04)break}
+ if(!best)return null;var q=best.p;q.n=0;q.chapter=8;q.id="daily";q.title=nameFor((seed>>>0)%997);q.kind=R.kindOf(q);q.d={lines:best.d.lines,choices:best.d.choices,trap:best.d.trap};return q}
+var api={generate:generate,nameFor:nameFor,wild:wild,daily:daily};
 root.StarlightSky=api;
 if(typeof module==="object"&&module.exports)module.exports=api;
 })(typeof window==="undefined"?globalThis:window);

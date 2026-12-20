@@ -57,7 +57,7 @@ function solve(p,st,limit){st=st||fresh(p);var used=st.used.slice(),fails=new Se
 function starts(p){var out=[];for(var s=0;s<p.nodes.length;s++){var st=fresh(p);st.at=s;if(solve(p,st))out.push(s)}return out}
 // The next step of a solution reachable from where the player is: {start} when no star is chosen yet, {k, to} for the
 // next line, or {stuck: true} when this path can't be finished any more.
-function hint(p,st){if(st.at<0){var s=starts(p);return s.length?{start:s}:{stuck:true}}var sol=solve(p,st);if(!sol)return {stuck:true};if(!sol.lines.length)return {done:true};var l=compile(p)[sol.lines[0]];return {k:sol.lines[0],to:l.a===st.at?l.b:l.a}}
+function hint(p,st){if(st.at<0){var s=starts(p);return s.length?{start:s}:{stuck:true}}var sol=solve(p,st);if(!sol)return {stuck:true};if(!sol.lines.length)return {done:true};var l=compile(p)[sol.lines[0]];return {k:sol.lines[0],k2:sol.lines.length>1?sol.lines[1]:-1,to:l.a===st.at?l.b:l.a}}
 // True when the path from here can still be finished.
 function canFinish(p,st){return !!solve(p,st)}
 // A seeded random number generator (Park-Miller), so a seed always gives the same numbers.
@@ -93,6 +93,15 @@ function kindOf(p){var k=[];if((p.edges||[]).some(function(e){return e[2]==="b"}
    haptics and ignoreDeviceReducedMotion carry over. Old Star Puzzles stars carry over by picture id. */
 var OLD_PICTURES=["tent","kite","bow","house","fish","sailboat","star","rocket","envelope","paw"];
 function cleanBest(v){var out={};if(v&&typeof v==="object"&&!Array.isArray(v))Object.keys(v).forEach(function(k){var s=Math.floor(Number(v[k]));if(/^[a-z0-9-]{1,32}$/.test(k)&&s>=1&&s<=3)out[k]=s});return out}
+// Wild Sky nights: day (local date of the latest Wild Sky solve), count (solved that day), last (latest day a night was
+// made), run (nights made on days in a row, up to last) and best (longest run).
+function cleanNights(v){var o=v&&typeof v==="object"&&!Array.isArray(v)?v:{},day=function(x){return typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)?x:""},num=function(x){return Math.max(0,Math.min(99999,Math.floor(Number(x))||0))};return {day:day(o.day),count:num(o.count),last:day(o.last),run:num(o.run),best:num(o.best)}}
+// A Wild Sky solve on day today (yesterday = the day before, local dates): the nights after it, and made: true when it
+// is the NIGHT_GOAL-th solve of the day (a night made, its run extended when yesterday made one too).
+var NIGHT_GOAL=3;
+function nightSolve(n,today,yesterday){n=cleanNights(n);if(n.day!==today){n.day=today;n.count=0}n.count++;var made=n.count===NIGHT_GOAL;if(made){n.run=n.last===yesterday?n.run+1:1;n.last=today;n.best=Math.max(n.best,n.run)}return {nights:n,made:made}}
+// What the player sees today: solves today, the run still alive (made today or yesterday), and whether today is made.
+function nightView(n,today,yesterday){n=cleanNights(n);return {today:n.day===today?n.count:0,run:n.last===today||n.last===yesterday?n.run:0,best:n.best,done:n.last===today}}
 function cleanSeen(v){var out={};if(v&&typeof v==="object"&&!Array.isArray(v))Object.keys(v).forEach(function(k){if(/^[a-z0-9-]{1,32}$/.test(k)&&v[k]===1)out[k]=1});return out}
 // True when an old save shows the player traced shapes in the old game (for the one-time thank-you).
 function tracedBefore(s){s=s&&typeof s==="object"?s:{};var stars=s.stars&&typeof s.stars==="object"?Object.keys(s.stars).length:0;return Number(s.highestLevel)>1||Number(s.level)>1||stars>0}
@@ -101,12 +110,12 @@ function loadSave(stored){var s={};if(stored&&typeof stored==="object"&&!Array.i
  s.sound="sound" in s?s.sound!==false:true;s.music=s.music===true;s.haptics=s.haptics!==false;s.ignoreDeviceReducedMotion=!!s.ignoreDeviceReducedMotion;
  var sky=s.sky&&typeof s.sky==="object"&&!Array.isArray(s.sky)?s.sky:null,best=cleanBest(sky&&sky.best);
  if(!sky){var old=s.puzzles&&typeof s.puzzles==="object"&&s.puzzles.stars&&typeof s.puzzles.stars==="object"?s.puzzles.stars:{};OLD_PICTURES.forEach(function(id,i){var v=Math.floor(Number(old[i+1]));if(v>=1&&v<=3)best[id]=v})}
- s.sky={v:1,best:best,seen:cleanSeen(sky&&sky.seen)};return s}
+ s.sky={v:1,best:best,seen:cleanSeen(sky&&sky.seen),nights:cleanNights(sky&&sky.nights)};return s}
 // Progress through a list of puzzles (ids in play order): solved count, the furthest playable number (one past the
 // furthest solved) and where to open (the first unsolved puzzle up to there). Numbers count from 1.
 function progressIn(ids,best){var far=0,solved=0;ids.forEach(function(id,i){if(best[id]){solved++;far=i+1}});var open=Math.min(ids.length,far+1),at=open;for(var n=1;n<=open;n++)if(!best[ids[n-1]]){at=n;break}return {solved:solved,open:open,at:at}}
 
-var api={BOARD:BOARD,LEVEL_BASE:LEVEL_BASE,MIN_GAP:MIN_GAP,CLEAR:CLEAR,compile:compile,cap:cap,fresh:fresh,moves:moves,lineFrom:lineFrom,blocked:blocked,left:left,isDone:isDone,apply:apply,undo:undo,linked:linked,eulerOk:eulerOk,solve:solve,starts:starts,hint:hint,canFinish:canFinish,seeded:seeded,difficulty:difficulty,crosses:crosses,segGap:segGap,check:check,gradePuzzle:gradePuzzle,kindOf:kindOf,OLD_PICTURES:OLD_PICTURES,tracedBefore:tracedBefore,loadSave:loadSave,progressIn:progressIn};
+var api={BOARD:BOARD,LEVEL_BASE:LEVEL_BASE,MIN_GAP:MIN_GAP,CLEAR:CLEAR,compile:compile,cap:cap,fresh:fresh,moves:moves,lineFrom:lineFrom,blocked:blocked,left:left,isDone:isDone,apply:apply,undo:undo,linked:linked,eulerOk:eulerOk,solve:solve,starts:starts,hint:hint,canFinish:canFinish,seeded:seeded,difficulty:difficulty,crosses:crosses,segGap:segGap,check:check,gradePuzzle:gradePuzzle,kindOf:kindOf,OLD_PICTURES:OLD_PICTURES,tracedBefore:tracedBefore,loadSave:loadSave,progressIn:progressIn,NIGHT_GOAL:NIGHT_GOAL,nightSolve:nightSolve,nightView:nightView};
 root.StarlightRules=api;
 if(typeof module==="object"&&module.exports)module.exports=api;
 })(typeof window==="undefined"?globalThis:window);

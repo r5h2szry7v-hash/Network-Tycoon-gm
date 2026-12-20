@@ -2403,3 +2403,57 @@ test("Starlight: painted art drops in by name: a chapter sky behind the board an
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+const slDay = back => { const d = new Date(); d.setDate(d.getDate() - back); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+
+test("Starlight Wild Sky: the third Wild Sky solve of the day makes a night, pays 15 biscuits once and extends the run", async () => {
+  const best = {}; (await import("../public/starlight/levels.js")).default.puzzles.forEach(p => { best[p.id] = 2; }); best["wild-91"] = 3; best["wild-92"] = 3;
+  const nights = {day: slDay(0), count: 2, last: slDay(1), run: 1, best: 1};
+  const {context, page, errors} = await open("/starlight/", {starlightTracer: JSON.stringify({sky: {v: 1, best, seen: {thanks: 1, ch7: 1}, nights}})}, PHONE);
+  try {
+    assert.match(await page.textContent("#say"), /Tonight's Wild Sky: 2 of 3 · 1 night so far/);
+    await slTapSolve(context, page);
+    await page.waitForSelector("#win.show", {timeout: 3000});
+    assert.match(await page.textContent("#winText"), /Wild night complete: 15 bonus biscuits! 2 nights in a row\./);
+    assert.deepEqual((await slSave(page)).sky.nights, {day: slDay(0), count: 3, last: slDay(0), run: 2, best: 2});
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("nt-treats") || "{}").day?.night === 1, null, {timeout: 3000});
+    await page.click("#skyBtn");
+    assert.match(await page.textContent(".sl-night"), /Wild night complete · 2 nights in a row.*best run 2/);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Starlight hints light the next two lines, and the faint one turns bright once the first is drawn", async () => {
+  const {context, page, errors} = await open("/starlight/", {starlightTracer: JSON.stringify({sky: {v: 1, best: {}, seen: {thanks: 1, ch1: 1}}})}, PHONE);
+  try {
+    await slTapSolve(context, page, 1);
+    await page.click("#hintBtn");
+    const [k, k2] = await page.evaluate(() => window.StarlightGame.hinted());
+    assert.ok(k >= 0 && k2 >= 0 && k !== k2);
+    assert.match(await page.textContent("#say"), /bright glowing line next, then the faint one/);
+    const pts = await page.evaluate(k => { const G = window.StarlightGame, l = G.puzzle().edges[k], at = G.state().at; return G.toScreen(l[0] === at ? l[1] : l[0]); }, k);
+    const t = await touchpad(context, page); await t.tap(pts.x, pts.y); await page.waitForTimeout(60);
+    assert.deepEqual(await page.evaluate(() => window.StarlightGame.hinted()), [k2, -1]);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Starlight in the Daily Pack: one sky for the day, its own save, a Gold medal for a clean solve and a way back", async () => {
+  const date = "2026-12-21";
+  const {context, page, errors} = await open("/starlight/?pack=" + date, {}, PHONE);
+  try {
+    assert.match(await page.textContent("#where"), /Daily Pack · Easy/);
+    assert.equal(await page.isVisible("#skyBtn"), false);
+    const edges = JSON.stringify(await page.evaluate(() => window.StarlightGame.puzzle().edges));
+    await slTapSolve(context, page);
+    await page.waitForSelector("#win.show", {timeout: 3000});
+    assert.equal((await page.textContent("#nextBtn")).trim(), "Back to Daily Pack");
+    await page.waitForFunction(day => JSON.parse(localStorage.getItem("nt-daily-puzzle-pack-v1") || "{}").days?.[day]?.starlight?.won === true, date, {timeout: 3000});
+    assert.equal((await page.evaluate(day => JSON.parse(localStorage.getItem("nt-daily-puzzle-pack-v1")).days[day].starlight.medal, date)), "Gold");
+    assert.equal(await page.evaluate(() => localStorage.getItem("starlightTracer")), null, "the chapters' save is left alone");
+    await page.reload(); await page.waitForSelector("#keys button");
+    assert.equal(JSON.stringify(await page.evaluate(() => window.StarlightGame.puzzle().edges)), edges, "the same sky all day");
+    await page.click("#nextBtn").catch(() => {});
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});

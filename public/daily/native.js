@@ -7,7 +7,7 @@
   // The rebuilt Tinker Factory (/tinker2/, Dec 2026) plays the Daily "tinker" puzzle, so its results keep the same id.
   const game = {tinker2: "tinker"}[location.pathname.split("/")[1]] || location.pathname.split("/")[1];
   // The Daily game ids; progress.mjs GAMES is the full list, and puzzles.test.mjs keeps the two in step.
-  if (!["match", "tinker", "paws", "flow", "rescue", "tangle"].includes(game)) return;
+  if (!["match", "tinker", "paws", "flow", "rescue", "tangle", "starlight"].includes(game)) return;
 
   const root = document.documentElement;
   let resultPending = Promise.resolve();

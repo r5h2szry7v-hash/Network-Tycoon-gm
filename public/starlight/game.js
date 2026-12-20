@@ -5,19 +5,31 @@
 // same frame, never eased), springs, pops and sparkles. Glows are sprites made once; nothing blurs per frame; the loop
 // sleeps when nothing moves. All motion is timed by the frame clock, so 60 Hz and 120 Hz look the same.
 (function(){"use strict";
-const R=window.StarlightRules,LV=window.StarlightLevels,SKY=window.StarlightSky,KEY="starlightTracer",D=document,HTML=D.documentElement,$=id=>D.getElementById(id);
+const R=window.StarlightRules,LV=window.StarlightLevels,SKY=window.StarlightSky,D=document,HTML=D.documentElement,$=id=>D.getElementById(id);
+// Played from the Daily Puzzle Pack (/starlight/?pack=DATE, public/daily/native.js): one sky for the day from the pack's
+// seed (sky.js daily, easy Monday to hardest Sunday), with its own save so the chapters and Your Sky are left alone.
+const DAILY=window.NTDaily&&window.NTDaily.game==="starlight"?window.NTDaily:null,KEY=DAILY?DAILY.storage("starlightTracer"):"starlightTracer";
 /* Painted art (brief: design/art/toon-repaint-batch12-starlight.md). Everything is drawn in code until its painting
    lands; then put the file under /images/starlight/ and list it here (nothing else changes):
    pictures: puzzle ids, constellations/<id>.webp (square, 1080 px, the picture lined up with its stars)
    chapters: chapter ids, sky/<chapter id>.webp (square night sky behind the board)
    sky: true for your-sky.webp (the Your Sky backdrop, 1080 x 3240)
    sprites: true for sprites.webp (1536 x 256: star, spent star, glow, swirl, spark, gold glint, 256 px each) */
-const ART=Object.assign({pictures:["tent","kite","bow","fish","house","sailboat","envelope","star","paw","rocket","pooch","mack","bone","pooch-kite","doghouse","ball"],chapters:["first-light","bright-nebula","comet-trail","wormhole-way","deep-sky","starfall"],sky:true,sprites:true},window.StarlightArtTest||{});// StarlightArtTest: tests try paintings
+const ART=Object.assign({pictures:["tent","kite","bow","fish","house","sailboat","envelope","star","paw","rocket","pooch","mack","bone","pooch-kite","doghouse","ball"],chapters:["first-light","bright-nebula","comet-trail","wormhole-way","deep-sky","starfall","wild-sky"],sky:true,sprites:true},window.StarlightArtTest||{});// StarlightArtTest: tests try paintings
 const PUZ=LV.puzzles,IDS=PUZ.map(p=>p.id),CH=LV.chapters,HIT=26,NEAR_NO=18,LAST=PUZ.length;
+// The Daily sky wears the chapter sky of its difficulty (Monday First Light to Sunday Starfall).
+const TIERS=["Easy","Gentle","Steady","Tricky","Tough","Expert","Maximum"],DAILY_PUZ=DAILY&&(SKY.daily(DAILY.seed("sky"),DAILY.tier,LV.wild)||PUZ[Math.min(LAST-1,DAILY.tier*14)]),DAILY_CH=DAILY&&Object.assign({},CH[Math.min(CH.length-1,DAILY.tier)],{name:"Daily Pack",first:1,last:1});
+// The level reported to analytics: 5000 + the puzzle number, or 5000 for the Daily sky.
+const levelNo=()=>R.LEVEL_BASE+(DAILY?0:num);
 // Wild Sky: puzzle 91 on, made on the device from its number (sky.js), the next one made ahead while the page is idle.
 const WILD_CH={n:7,id:"wild-sky",name:"Wild Sky",twist:"all",first:LAST+1,last:Infinity},wildMade={};
-function puzzleAt(n){if(n<=LAST)return PUZ[n-1];if(!wildMade[n])wildMade[n]=SKY.wild(n,LV.wild);return wildMade[n]}
+function puzzleAt(n){if(DAILY)return DAILY_PUZ;if(n<=LAST)return PUZ[n-1];if(!wildMade[n])wildMade[n]=SKY.wild(n,LV.wild);return wildMade[n]}
 function makeAhead(n){if(n>LAST&&!wildMade[n])(window.requestIdleCallback||setTimeout)(()=>puzzleAt(n))}
+// Local dates for Wild Sky nights (three Wild Sky puzzles in one day; nights on days in a row make a run).
+function dayKey(back){const d=new Date();d.setDate(d.getDate()-(back||0));return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function nightNow(){return R.nightView(state.sky.nights,dayKey(),dayKey(1))}
+// The nights line: tonight's count, or the run once tonight is made.
+function nightLine(v){const run=v.run>1?v.run+" nights in a row":v.run?"1 night so far":"";return v.done?"Wild night complete"+(run?" · "+run:"")+". Play on for fun, or come back tomorrow":"Tonight's Wild Sky: "+v.today+" of "+R.NIGHT_GOAL+(run?" · "+run:"")}
 // The first Wild Sky puzzle not yet solved.
 function wildNext(){let n=LAST+1;while(state.sky.best["wild-"+n])n++;return n}
 const AUTO=!!navigator.webdriver;
@@ -30,11 +42,13 @@ if(window.NTJuice){window.NTJuice.autoSound=false;window.NTJuice.auto=false;wind
 let state;try{state=R.loadSave(JSON.parse(localStorage.getItem(KEY)||"null"))}catch(e){state=R.loadSave(null)}
 const tracedBefore=R.tracedBefore(state);let firstVisit=false;try{firstVisit=!localStorage.getItem(KEY)}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+// The Daily Pack's own Motion choice wins in a pack game.
+if(DAILY)HTML.setAttribute("data-portfolio-motion",DAILY.motion);
 const reduced=()=>HTML.getAttribute("data-portfolio-motion")==="reduce";
 const track=(e,p)=>{try{window.ntTrack&&window.ntTrack(e,p)}catch(err){}};
 
 /* Puzzle state for the one on the board. */
-let puzzle=null,num=1,st=null,undos=0,hints=0,solved=false,dragging=false,finger=null,last=null,noStar=-1,hintK=-1,hintStars=null,stuckAt=0,sentFail=false;
+let puzzle=null,num=1,st=null,undos=0,hints=0,solved=false,dragging=false,finger=null,last=null,noStar=-1,hintK=-1,hintK2=-1,hintStars=null,stuckAt=0,sentFail=false;
 const board=$("board"),fxC=$("fx"),baseC=$("base"),artC=$("art"),bgC=$("bg"),fx=fxC.getContext("2d"),base=baseC.getContext("2d"),artX=artC.getContext("2d"),bgX=bgC.getContext("2d");
 let S=330,k=1,dpr=1;// board size in CSS px, CSS px per board unit, device pixel ratio
 
@@ -129,7 +143,8 @@ function drawFx(dt){const N=puzzle.nodes,L=R.compile(puzzle),calm=reduced();let 
  if(anim.wobble){const w=anim.wobble;w.t+=dt;const u=w.t/320;if(u>=1){anim.wobble=null}else{const a=N[w.a],b=N[w.b],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1,ox=-dy/len,oy=dx/len,amp=calm?0:5*(1-u)*Math.sin(u*Math.PI*6);fx.lineCap="round";fx.strokeStyle="rgba(200,190,255,"+(.8*(1-u))+")";fx.lineWidth=4;fx.beginPath();fx.moveTo(a[0],a[1]);fx.quadraticCurveTo((a[0]+b[0])/2+ox*amp*2,(a[1]+b[1])/2+oy*amp*2,b[0],b[1]);fx.stroke();busy=true}}
  // Hints: the next line and its star glow gold.
  const beat=calm?1:.75+.25*Math.sin(clock/260);
- if(hintK>=0&&!solved){const l=L[hintK];fx.lineCap="round";fx.strokeStyle="rgba(255,210,122,"+(.85*beat)+")";fx.lineWidth=5;if(l.warp)fx.setLineDash([2,12]);seg(fx,N[l.a],N[l.b]);fx.setLineDash([]);blit(fx,SPR.gold,N[hintTo()][0],N[hintTo()][1],.8,beat);busy=busy||!calm}
+ // A hint lights two lines: the next one bright, the one after it faint (it turns bright once the first is drawn).
+ if(hintK>=0&&!solved){const l=L[hintK],l2=L[hintK2];fx.lineCap="round";if(l2&&!l2.warp){fx.strokeStyle="rgba(255,210,122,"+(.4*beat)+")";fx.lineWidth=4;seg(fx,N[l2.a],N[l2.b])}fx.strokeStyle="rgba(255,210,122,"+(.85*beat)+")";fx.lineWidth=5;if(l.warp)fx.setLineDash([2,12]);seg(fx,N[l.a],N[l.b]);fx.setLineDash([]);blit(fx,SPR.gold,N[hintTo()][0],N[hintTo()][1],.8,beat);busy=busy||!calm}
  if(hintStars&&!solved){hintStars.forEach(i=>blit(fx,SPR.gold,N[i][0],N[i][1],.85,beat));busy=busy||!calm}
  // The glowing star the path continues from.
  if(st.at>=0&&!solved){const n=N[st.at];fx.strokeStyle="rgba(255,231,168,"+(.9*beat)+")";fx.lineWidth=2.6;fx.beginPath();fx.arc(n[0],n[1],15+(calm?0:2*Math.sin(clock/300)),0,7);fx.stroke();busy=busy||!calm}
@@ -178,25 +193,27 @@ function say(text,pup,mood){$("say").textContent=text;const img=$("pup"),on=!(wi
 function linesLeft(){const n=R.left(puzzle,st.used);return n+(n===1?" line":" lines")+" to go."}
 
 /* Showing puzzle n: fresh state, the board redrawn, the talk line set. */
-function chapterOf(n){return n>LAST?WILD_CH:CH.find(c=>n>=c.first&&n<=c.last)||CH[CH.length-1]}
+function chapterOf(n){return DAILY?DAILY_CH:n>LAST?WILD_CH:CH.find(c=>n>=c.first&&n<=c.last)||CH[CH.length-1]}
 // Mack introduces each chapter once, naming its twist.
 const INTRO={1:"Welcome to First Light! Draw every star line once, in one path.",2:"Welcome to Bright Nebula! Gold lines are bright lines: draw each one twice.",3:"Welcome to Comet Trail! Comet lines only flow one way. Follow the arrows.",
  4:"Welcome to Wormhole Way! Two swirls make a wormhole. Standing on one, tap the other to hop across. One hop per puzzle.",5:"Welcome to Deep Sky! Two twists in every puzzle now.",6:"Welcome to Starfall! Bright lines, comets and wormholes, all together.",7:"Welcome to Wild Sky! A new sky every time, with every twist."};
 function show(n){leaveCheck();num=Math.max(1,n);puzzle=puzzleAt(num);warpSaid=false;st=R.fresh(puzzle);undos=0;hints=0;solved=false;dragging=false;finger=null;hintK=-1;hintStars=null;sentFail=false;anim.flare=null;anim.spring=null;anim.pops.length=0;anim.wobble=null;anim.pulse=null;anim.glints.length=0;anim.warp=null;anim.shower=null;springK=-1;clearTimeout(stuckAt);clearTimeout(pulseAt);D.querySelectorAll(".sl-float").forEach(e=>e.remove());
- board.classList.remove("solved");$("win").classList.remove("show");D.body.classList.remove("won");board.style.transform="";$("undoBtn").classList.remove("glow");const ch=chapterOf(num);$("where").textContent=ch.name+" · Puzzle "+num;
- drawBg();drawArt();drawBase();placeKeys();buttons();loadArt(puzzle);if(num<LAST)loadArt(PUZ[num]);makeAhead(num+1);
+ board.classList.remove("solved");$("win").classList.remove("show");D.body.classList.remove("won");board.style.transform="";$("undoBtn").classList.remove("glow");const ch=chapterOf(num);$("where").textContent=ch.name+" · "+(DAILY?TIERS[DAILY.tier]:"Puzzle "+num);if(DAILY)DAILY.begin();
+ drawBg();drawArt();drawBase();placeKeys();buttons();loadArt(puzzle);if(!DAILY&&num<LAST)loadArt(PUZ[num]);makeAhead(num+1);
  const intro="ch"+ch.n;
- if(tracedBefore&&!state.sky.seen.thanks){state.sky.seen.thanks=1;save();say("Starlight has a new look! Here's a thank-you for tracing with us. Now draw every line in one go.","pooch","cheer")}
+ if(DAILY)say(state.sky.best[puzzle.id]?"Today's sky is solved. Play again for a better grade!":"Today's star puzzle! Draw every line once, in one path. No undos, no hints for Gold.","pooch","explain");
+ else if(tracedBefore&&!state.sky.seen.thanks){state.sky.seen.thanks=1;save();say("Starlight has a new look! Here's a thank-you for tracing with us. Now draw every line in one go.","pooch","cheer")}
  else if(num===ch.first&&!state.sky.seen[intro]){state.sky.seen[intro]=1;save();say(INTRO[ch.n],"mack","explain")}
  else if(puzzle.tip)say(puzzle.tip,"pooch","explain");
+ else if(num>LAST&&!state.sky.best[puzzle.id])say(nightLine(nightNow())+(nightNow().done?"":". Solve "+R.NIGHT_GOAL+" today for 15 biscuits."),"pooch","explain");
  else say(state.sky.best[puzzle.id]?"Your best here is "+state.sky.best[puzzle.id]+(state.sky.best[puzzle.id]===1?" star":" stars")+". No undos for all 3!":"Draw every line once, in one path. Lift your finger any time.","pooch","explain");
- track("level_start",{level:R.LEVEL_BASE+num,kind:puzzle.kind});wake()}
+ track("level_start",{level:levelNo(),kind:puzzle.kind});wake()}
 function buttons(){$("undoBtn").disabled=solved||st.at<0;$("restartBtn").disabled=solved||!st.path.length;$("hintBtn").disabled=solved}
 
 /* Moves. begin: choose the starting star. step: draw line k from the glowing star. nope: a wrong move (a used line, or
    against a comet) gets a wobble and a soft low note. */
 function begin(i){st.at=i;hintStars=null;anim.pops.push({i,t:0});burst(puzzle.nodes[i][0],puzzle.nodes[i][1],6,70);play("ting",PENTA[0]);buzz("tap");say(linesLeft(),"pooch","explain");after()}
-function step(kk,from){const l=R.compile(puzzle)[kk],a=st.at,to=l.a===a?l.b:l.a;R.apply(puzzle,st,kk);hintK=-1;hintStars=null;
+function step(kk,from){const l=R.compile(puzzle)[kk],a=st.at,to=l.a===a?l.b:l.a;R.apply(puzzle,st,kk);hintK=kk===hintK?hintK2:-1;hintK2=-1;hintStars=null;
  const b=puzzle.nodes[to];if(l.warp){anim.warp={a,b:to,t:0};play("warp");anim.pops.push({i:a,t:0});burst(puzzle.nodes[a][0],puzzle.nodes[a][1],8,70)}else{if(l.dir)stream(puzzle.nodes[a],b);if(l.need>1&&st.used[kk]===l.need){anim.glints.push({k:kk,from:a,t:0});play("shimmer",1,.05)}}if(!l.warp) if(from&&!reduced()){anim.spring={k:kk,from:a,to,t:0,fx:from.x,fy:from.y};springK=kk}anim.pops.push({i:to,t:0});burst(b[0],b[1],10,80);
  play("ting",PENTA[Math.min(PENTA.length-1,st.path.length)]);buzz("tap");drawBase();
  if(R.isDone(puzzle,st.used)){win();return}say(l.warp?"Whoosh! Through the wormhole. "+linesLeft():onSwirl()?"You're on a swirl! Tap the other swirl to hop, or keep drawing.":linesLeft(),"pooch",l.warp?"cheer":"explain");after()}
@@ -214,7 +231,7 @@ function restart(){if(solved||!st.path.length)return;st=R.fresh(puzzle);undos++;
 function hint(){if(solved)return;const h=R.hint(puzzle,st);
  if(h.stuck){$("undoBtn").classList.add("glow");say("This path can't be finished from here. Undo a few steps and try another way.","mack","explain");return}
  hints++;if(h.start){hintStars=h.start;say(h.start.length===puzzle.nodes.length?"Every star works as a start here. Pick any!":"Start on a glowing star.","mack","explain")}
- else{hintK=h.k;say(R.compile(puzzle)[h.k].warp?"Hop through the wormhole next: tap the other swirl.":"Try the glowing line next.","mack","explain")}buttons();wake()}
+ else{hintK=h.k;hintK2=h.k2;say(R.compile(puzzle)[h.k].warp?"Hop through the wormhole next: tap the other swirl.":h.k2>=0?"Try the bright glowing line next, then the faint one.":"Try the glowing line next.","mack","explain")}buttons();wake()}
 
 /* Touch and mouse: Pointer Events with capture; every coalesced sample is walked in short steps so a fast swipe can't
    skip a star. A swipe that passes over several stars connects them in order, along real lines only. */
@@ -236,15 +253,18 @@ fxC.addEventListener("pointerdown",down);fxC.addEventListener("pointermove",move
 
 /* Winning: grade, save, report, then the flare, the picture and the card (transform and opacity only). */
 function win(){solved=true;dragging=false;finger=null;clearTimeout(stuckAt);clearTimeout(pulseAt);anim.pulse=null;$("undoBtn").classList.remove("glow");hintK=-1;hintStars=null;
- const stars=R.gradePuzzle({undos,hints}),best=state.sky.best[puzzle.id]||0,gain=Math.max(0,stars-best);if(gain)state.sky.best[puzzle.id]=stars;save();
- track("level_complete",{level:R.LEVEL_BASE+num,moves:undos,how:hints?"hint":"clean",kind:puzzle.kind,newStars:gain});
+ const stars=R.gradePuzzle({undos,hints}),best=state.sky.best[puzzle.id]||0,gain=Math.max(0,stars-best);let night=null;if(num>LAST&&!best){night=R.nightSolve(state.sky.nights,dayKey(),dayKey(1));state.sky.nights=night.nights}if(gain)state.sky.best[puzzle.id]=stars;save();
+ track("level_complete",{level:levelNo(),moves:undos,how:hints?"hint":"clean",kind:puzzle.kind,newStars:gain});
  // A chapter's finale, solved for the first time: the chapter reward (paid once by treats.js) and a shooting-star shower.
  const reward=!!puzzle.finale&&!best;if(reward){track("goal_reached",{goal:"chapter-"+chapterOf(num).n});if(!reduced())anim.shower={t:0};for(let i=0;i<6;i++)play("ting",PENTA[i*2],.5+i*.09)}
+ // A Wild Sky night made (the third Wild Sky puzzle today): its reward (paid once a day by treats.js) and the same shower.
+ const nv=night&&nightNow();if(night&&night.made){track("goal_reached",{goal:"wild-night",streak:nv.run});if(!reduced())anim.shower={t:0};for(let i=0;i<6;i++)play("ting",PENTA[i*2],.5+i*.09)}
  anim.flare={t:0,order:st.path.slice()};board.classList.add("solved");buttons();placeKeys();play("win");buzz("win");
  const g=$("grade");g.setAttribute("aria-label",stars+" of 3 stars");Array.prototype.forEach.call(g.children,(s,i)=>{s.classList.remove("got");s.style.setProperty("--d",(.25+i*.18)+"s");if(i<stars){void s.getBoundingClientRect();s.classList.add("got")}});
- const ch=chapterOf(num);$("winKick").textContent=ch.name+" · Puzzle "+num;$("winTitle").textContent=puzzle.finale?puzzle.title+"!":puzzle.title+" shines!";
- $("winText").textContent=(reward?"Chapter complete: 30 bonus biscuits! ":"")+(stars===3?"No undos, no hints. Perfect!":hints?"Solve it without hints for more stars.":"Solve it without undoing for 3 stars.");
- $("nextBtn").textContent="Next puzzle";say(puzzle.finale?"You finished "+ch.name+"! Next up: "+chapterOf(num+1).name+".":"Every line is lit!","pooch","cheer");
+ if(DAILY)DAILY.report(true,[390,390,200,0][stars]);
+ const ch=chapterOf(num);$("winKick").textContent=ch.name+" · "+(DAILY?TIERS[DAILY.tier]:"Puzzle "+num);$("winTitle").textContent=puzzle.finale?puzzle.title+"!":puzzle.title+" shines!";
+ $("winText").textContent=(reward?"Chapter complete: 30 bonus biscuits! ":"")+(night&&night.made?"Wild night complete: 15 bonus biscuits!"+(nv.run>1?" "+nv.run+" nights in a row. ":" "):night&&!nv.done?"Tonight's Wild Sky: "+nv.today+" of "+R.NIGHT_GOAL+". ":"")+(stars===3?"No undos, no hints. Perfect!":hints?"Solve it without hints for more stars.":"Solve it without undoing for 3 stars.");
+ $("nextBtn").textContent=DAILY?"Back to Daily Pack":"Next puzzle";say(DAILY?"Today's sky is lit! "+["","Bronze","Silver","Gold"][stars]+" for the Daily Pack.":puzzle.finale?"You finished "+ch.name+"! Next up: "+chapterOf(num+1).name+".":"Every line is lit!","pooch","cheer");
  setTimeout(()=>{if(solved&&puzzle===puzzleAt(num))showCard()},reduced()?150:750);wake()}
 // The card slides up; if it would cover the board, the board glides up and shrinks into the space above it (transform only).
 function showCard(){const card=$("win");card.classList.add("show");D.body.classList.add("won");fit();$("nextBtn").focus({preventScroll:true});setTimeout(floatToSky,reduced()?200:1100)}
@@ -260,11 +280,11 @@ function fit(){if(!D.body.classList.contains("won"))return;const card=$("win"),b
  const top=$("say").parentNode.getBoundingClientRect().top,bottom=innerHeight-h-18,room=bottom-top;if(b.bottom<=bottom||room<120)return;const sc=Math.min(1,room/b.height);board.style.transform="translateY("+(top-b.top+(room-b.height*sc)/2)+"px) scale("+sc+")"}
 addEventListener("resize",fit);new ResizeObserver(fit).observe($("win"));
 // Leaving a puzzle with lines drawn but not finished reports level_fail once.
-function leaveCheck(){if(puzzle&&!solved&&!sentFail&&st&&st.path.length){sentFail=true;track("level_fail",{level:R.LEVEL_BASE+num,moves:undos,how:"left",kind:puzzle.kind})}}
+function leaveCheck(){if(puzzle&&!solved&&!sentFail&&st&&st.path.length){sentFail=true;track("level_fail",{level:levelNo(),moves:undos,how:"left",kind:puzzle.kind})}}
 addEventListener("pagehide",leaveCheck);
 
 // Where play opens: the first unsolved chapter puzzle, or the next Wild Sky once all 90 shine.
-function startAt(){const pr=R.progressIn(IDS,state.sky.best);return pr.solved>=LAST?wildNext():pr.at}
+function startAt(){if(DAILY)return 1;const pr=R.progressIn(IDS,state.sky.best);return pr.solved>=LAST?wildNext():pr.at}
 
 /* Your Sky: the sky map, then the puzzles by chapter with their stars (tap one to play it), then Wild Sky. */
 function openSheet(id){const s=$(id);s.hidden=false;const f=s.querySelector("button,input");if(f)f.focus({preventScroll:true})}
@@ -275,7 +295,8 @@ function renderSky(){const pr=R.progressIn(IDS,state.sky.best),box=$("skyList");
  CH.forEach(c=>{const h=D.createElement("h3");h.className="sl-chapter";h.textContent=c.n+". "+c.name;box.appendChild(h);const grid=D.createElement("div");grid.className="sl-grid";
   for(let n=c.first;n<=c.last;n++){const b=D.createElement("button"),s=state.sky.best[IDS[n-1]]||0;b.type="button";b.disabled=n>pr.open;b.className=n===num?"here":"";b.setAttribute("aria-label","Puzzle "+n+(s?", "+s+" of 3 stars":n>pr.open?", locked":""));b.innerHTML="<b>"+n+"</b><i>"+[0,1,2].map(x=>"<em class='"+(x<s?"got":"")+"'></em>").join("")+"</i>";b.addEventListener("click",()=>{closeSheets();show(n)});grid.appendChild(b)}
   box.appendChild(grid)});
- const h=D.createElement("h3");h.className="sl-chapter";h.textContent="7. Wild Sky";box.appendChild(h);const wn=wildNext()-LAST-1,b=D.createElement("button");b.type="button";b.className="sl-btn nt-candy sl-wild";b.disabled=pr.solved<LAST;b.textContent=pr.solved<LAST?"Opens after Starfall":wn?"Play Wild Sky ("+wn+" solved)":"Play Wild Sky";b.addEventListener("click",()=>{closeSheets();show(wildNext())});box.appendChild(b)}
+ const h=D.createElement("h3");h.className="sl-chapter";h.textContent="7. Wild Sky";box.appendChild(h);const wn=wildNext()-LAST-1,b=D.createElement("button");b.type="button";b.className="sl-btn nt-candy sl-wild";b.disabled=pr.solved<LAST;b.textContent=pr.solved<LAST?"Opens after Starfall":wn?"Play Wild Sky ("+wn+" solved)":"Play Wild Sky";b.addEventListener("click",()=>{closeSheets();show(wildNext())});box.appendChild(b);
+ if(pr.solved>=LAST){const p=D.createElement("p");p.className="sl-night";p.textContent=nightLine(nightNow())+(nightNow().best>1?" · best run "+nightNow().best:"");box.appendChild(p)}}
 $("skyBtn").addEventListener("click",()=>{openSheet("skySheet");renderSky()});
 /* Your Sky map: one night sky with a band for each chapter; every solved puzzle shines there as its constellation (gold
    with 3 stars), the next to play is ringed, the rest wait as faint stars. Drawn once each time the sheet opens. */
@@ -315,14 +336,14 @@ D.addEventListener("pointerdown",()=>setTimeout(music,50),{once:true});D.addEven
 
 $("undoBtn").addEventListener("click",undo);$("restartBtn").addEventListener("click",restart);$("hintBtn").addEventListener("click",hint);
 $("againBtn").addEventListener("click",()=>show(num));
-$("nextBtn").addEventListener("click",()=>show(num+1));
+$("nextBtn").addEventListener("click",()=>DAILY?DAILY.back():show(num+1));if(DAILY)$("skyBtn").style.display="none";
 D.addEventListener("portfolio:settings",()=>{syncSettings();wake()});
 
 // Opens straight into play: the first unsolved puzzle (a first visit starts at puzzle 1).
 syncSettings();resize();show(startAt());
 // A first-time player gets the shared first-play guide (public/coach.js).
-if(firstVisit&&!AUTO)window.NTCoach&&window.NTCoach.run("starlight",[{at:"#board",text:"Touch a star, then slide along the lines. Draw every line once, in one path!",until:"tap"}]);
+if(firstVisit&&!AUTO&&!DAILY)window.NTCoach&&window.NTCoach.run("starlight",[{at:"#board",text:"Touch a star, then slide along the lines. Draw every line once, in one path!",until:"tap"}]);
 save();
 // Tests and tools: read-only peeks at the board.
-window.StarlightGame={state:()=>({num,at:st.at,path:st.path.length,left:R.left(puzzle,st.used),solved,undos,hints}),puzzle:()=>puzzle,toScreen:i=>{const r=fxC.getBoundingClientRect(),n=puzzle.nodes[i];return {x:r.left+n[0]/360*r.width,y:r.top+n[1]/360*r.height}},solution:()=>R.solve(puzzle,st),show,sfx:()=>sfxReady};
+window.StarlightGame={state:()=>({num,at:st.at,path:st.path.length,left:R.left(puzzle,st.used),solved,undos,hints}),puzzle:()=>puzzle,toScreen:i=>{const r=fxC.getBoundingClientRect(),n=puzzle.nodes[i];return {x:r.left+n[0]/360*r.width,y:r.top+n[1]/360*r.height}},solution:()=>R.solve(puzzle,st),hinted:()=>[hintK,hintK2],show,sfx:()=>sfxReady};
 })();
