@@ -175,8 +175,8 @@ test("home tile opens the Daily Pack with 15 avatars and the native game routes"
     assert.equal(await pop.locator("[data-avatar]").count(), 15);
     for (const label of ["Bear","Raccoon","Penguin","Hedgehog"]) await pop.getByRole("button",{name:label,exact:true}).waitFor();
     await pop.getByRole("button",{name:"Penguin",exact:true}).click();
-    await pop.waitForFunction(()=>document.querySelector('[data-player="you"]')?.textContent.includes("🐧"));
-    assert.match(await pop.locator('[data-player="you"]').textContent(),/🐧/);
+    // Avatars are paintings now (the Match cheerleaders); the emoji is only the fallback.
+    await pop.waitForFunction(()=>document.querySelector('[data-player="you"] img')?.getAttribute("src")?.endsWith("/cheer/penguin.webp"));
     await auditDashboard(pop,"dark phone dashboard");
     assert.match(await pop.locator("#daily-date").textContent(),/Sunday.*Maximum/);
     const hrefs = await pop.locator("#daily-games a").evaluateAll(links=>links.map(link=>link.getAttribute("href")));

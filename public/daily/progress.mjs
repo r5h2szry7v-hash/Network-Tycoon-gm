@@ -21,25 +21,26 @@ export const GAMES = [
 ];
 
 const CAST = [
-  {id: "mack", name: "Mack", image: "/images/companions/mack.svg"},
-  {id: "pooch", name: "Pooch", image: "/images/companions/pooch.svg"},
+  {id: "mack", name: "Mack", image: "/daily/art/mack.webp"},
+  {id: "pooch", name: "Pooch", image: "/daily/art/pooch.webp"},
   {id: "kitty", name: "Kitty", image: "/paws/images/cat-black-sleek.webp"},
   {id: "kitn", name: "Kit’n", image: "/paws/images/cat-black-fluffy.webp"},
   {id: "westley", name: "Westley", image: "/paws/images/cat-gray.webp"}
 ];
 export const AVATARS = [
-  {id: "fox", name: "Fox", icon: "🦊"}, {id: "frog", name: "Frog", icon: "🐸"},
-  {id: "owl", name: "Owl", icon: "🦉"}, {id: "bee", name: "Bee", icon: "🐝"},
-  {id: "rabbit", name: "Rabbit", icon: "🐰"}, {id: "otter", name: "Otter", icon: "🦦"},
-  {id: "bear", name: "Bear", icon: "🐻"}, {id: "penguin", name: "Penguin", icon: "🐧"},
-  {id: "hedgehog", name: "Hedgehog", icon: "🦔"}, {id: "raccoon", name: "Raccoon", icon: "🦝"},
+  {id: "fox", name: "Fox", icon: "🦊", image: "/match/art/cheer/fox.webp"}, {id: "frog", name: "Frog", icon: "🐸", image: "/match/art/cheer/frog.webp"},
+  {id: "owl", name: "Owl", icon: "🦉", image: "/match/art/cheer/owl.webp"}, {id: "bee", name: "Bee", icon: "🐝", image: "/match/art/cheer/bee.webp"},
+  {id: "rabbit", name: "Rabbit", icon: "🐰", image: "/match/art/cheer/bunny.webp"}, {id: "otter", name: "Otter", icon: "🦦", image: "/match/art/cheer/otter.webp"},
+  {id: "bear", name: "Bear", icon: "🐻", image: "/match/art/cheer/bear.webp"}, {id: "penguin", name: "Penguin", icon: "🐧", image: "/match/art/cheer/penguin.webp"},
+  {id: "hedgehog", name: "Hedgehog", icon: "🦔", image: "/daily/art/hedgehog.webp"}, {id: "raccoon", name: "Raccoon", icon: "🦝", image: "/match/art/cheer/raccoon.webp"},
   ...CAST
 ];
+// Guests: [name, emoji, painting]; the emoji shows if the painting can't load (offline before Match art is cached).
 const GUESTS = [
-  ["Luna Steps", "🌙"], ["Bolt Button", "🔩"], ["Little Fern", "🌿"], ["Nimbus", "☁️"],
-  ["Maple Dash", "🍁"], ["Pebble Pie", "🪨"], ["Pocket Rocket", "🚀"], ["Berry Scout", "🍓"],
-  ["Bluebell", "🪻"], ["Moon Moth", "🦋"], ["Acorn Ace", "🌰"], ["Starling", "⭐"],
-  ["River Skip", "🐟"], ["Tilly Treetop", "🦉"], ["Waffle Whisk", "🧇"], ["Sunny Button", "🌻"]
+  ["Luna Steps", "🌙", "/match/art/weather/moon.webp"], ["Bolt Button", "🔩", "/match/art/robots/bolt.webp"], ["Little Fern", "🌿", "/match/art/dinosaurs/fern.webp"], ["Nimbus", "☁️", "/match/art/weather/cloud.webp"],
+  ["Maple Dash", "🍁", "/daily/art/maple.webp"], ["Pebble Pie", "🪨", "/match/art/dinosaurs/boulder.webp"], ["Pocket Rocket", "🚀", "/match/art/space/rocket.webp"], ["Berry Scout", "🍓", "/match/art/garden/strawberry.webp"],
+  ["Bluebell", "🪻", "/daily/art/bluebell.webp"], ["Moon Moth", "🦋", "/match/art/woodland/butterfly.webp"], ["Acorn Ace", "🌰", "/match/art/dinosaurs/nut.webp"], ["Starling", "⭐", "/match/art/space/star.webp"],
+  ["River Skip", "🐟", "/match/art/ocean/fish.webp"], ["Tilly Treetop", "🦉", "/match/art/woodland/owl.webp"], ["Waffle Whisk", "🧇", "/match/art/treats/waffle.webp"], ["Sunny Button", "🌻", "/match/art/garden/sunflower.webp"]
 ];
 
 export function readProgress(raw) {
@@ -154,7 +155,7 @@ export function dayTotals(day) {
 export function leaderboard(progress, date) {
   const random = seededRandom("nt-daily-rivals-v1:" + date);
   const guests = shuffled(GUESTS, random).slice(0, 5)
-    .map(([name, icon]) => ({id: name, name, icon}));
+    .map(([name, icon, image]) => ({id: name, name, icon, image}));
   const day = progress.days[date];
   const avatar = AVATARS.find(entry => entry.id === progress.avatar) ?? AVATARS[0];
   const rivals = [...CAST, ...guests].map((entry, index) => {
