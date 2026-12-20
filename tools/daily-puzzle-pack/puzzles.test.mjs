@@ -56,7 +56,8 @@ test("Eastern calendar, weekday tiers, and native seeds agree", () => {
     assert.notEqual(mode.seed("deck"), nativeMode("match", offsetDay(date, 1)).seed("deck"));
   }
   assert.equal(nativeMode("match", "2026-02-30"), undefined);
-  assert.equal(nativeMode("starlight", MONDAY), undefined);
+  assert.equal(nativeMode("tycoon2", MONDAY), undefined);
+  assert.equal(nativeMode("starlight", MONDAY).tier, 0);
 });
 
 function reachablePaws(puzzle) {

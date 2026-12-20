@@ -150,3 +150,32 @@ test("levels.js is up to date with tools/starlight/build-levels.mjs", async () =
   const {readFileSync} = await import("node:fs");
   assert.equal(out, readFileSync("public/starlight/levels.js", "utf8"), "run node tools/starlight/build-levels.mjs");
 });
+
+test("Wild Sky nights: 3 solves in a day make a night, nights on days in a row make a run, and a bad save is repaired", () => {
+  let n = null, r;
+  for (let i = 0; i < 2; i++) { r = R.nightSolve(n, "2026-12-19", "2026-12-18"); n = r.nights; assert.equal(r.made, false); }
+  r = R.nightSolve(n, "2026-12-19", "2026-12-18"); n = r.nights; assert.equal(r.made, true); assert.equal(n.run, 1);
+  r = R.nightSolve(n, "2026-12-19", "2026-12-18"); n = r.nights; assert.equal(r.made, false, "a 4th solve makes no second night");
+  assert.deepEqual(R.nightView(n, "2026-12-19", "2026-12-18"), {today: 4, run: 1, best: 1, done: true});
+  for (let i = 0; i < 3; i++) n = R.nightSolve(n, "2026-12-20", "2026-12-19").nights;
+  assert.equal(n.run, 2); assert.equal(n.best, 2);
+  assert.deepEqual(R.nightView(n, "2026-12-22", "2026-12-21"), {today: 0, run: 0, best: 2, done: false}, "a missed day ends the run");
+  for (let i = 0; i < 3; i++) n = R.nightSolve(n, "2026-12-22", "2026-12-21").nights;
+  assert.equal(n.run, 1); assert.equal(n.best, 2);
+  assert.deepEqual(R.loadSave({sky: {nights: {day: "<b>", count: -4, run: "x", best: 3}}}).sky.nights, {day: "", count: 0, last: "", run: 0, best: 3});
+  assert.deepEqual(R.loadSave(null).sky.nights, {day: "", count: 0, last: "", run: 0, best: 0});
+});
+
+test("Daily Pack skies: one per seed, solvable, the same every time, and harder from Monday to Sunday", () => {
+  globalThis.StarlightRules = R;
+  const SKY = require("../public/starlight/sky.js"), cap = require("../public/starlight/levels.js").wild;
+  const trap = [0, 0, 0, 0, 0, 0, 0];
+  for (let week = 0; week < 8; week++) for (let tier = 0; tier < 7; tier++) {
+    const seed = Math.imul(week * 7 + tier + 1, 2654435761) >>> 0, p = SKY.daily(seed, tier, cap);
+    assert.ok(p, "a sky for every day"); assert.equal(p.id, "daily");
+    assert.ok(R.solve(p, R.fresh(p)), "solvable"); assert.ok(p.d.trap <= cap.trap && p.d.lines <= cap.lines, "never past the cap");
+    assert.deepEqual(SKY.daily(seed, tier, cap).edges, p.edges, "same seed, same sky");
+    trap[tier] += p.d.trap / 8;
+  }
+  for (let t = 1; t < 7; t++) assert.ok(trap[t] > trap[t - 1] - .02, "tier " + t + " is not easier than tier " + (t - 1));
+});
