@@ -2,7 +2,7 @@
 // and trails you can buy with biscuits. Drawn in the same style as sprites.mjs.
 const INK = "#4b2e1f";
 
-// Pups. `base` is which of the two home-screen spots the pup takes (tan = Pooch's, dark = Mack's).
+// Pups (painted in the toon look, art batch 14). `base` is which of the two home-screen spots the pup takes (tan = Pooch's, dark = Mack's).
 export const PUPS = [
   { id: "pooch", name: "Pooch", base: "tan", stars: 0 },
   { id: "mack", name: "Mack", base: "dark", stars: 0 },
@@ -20,11 +20,11 @@ export const pupById = id => PUPS.find(p => p.id === id) || PUPS[0];
 const PUP_ART = {
   pooch: ["/images/dog-tan.webp"],
   mack: ["/images/dog-dark.webp"],
-  waffles: ["/paws/images/pups/waffles.svg"],
-  dottie: ["/paws/images/pups/dottie.svg"],
-  nugget: ["/paws/images/pups/nugget.svg"],
-  snowball: ["/paws/images/pups/snowball.svg"],
-  marshmallow: ["/paws/images/pups/marshmallow.svg"],
+  waffles: ["/paws/images/pups/waffles.webp"],
+  dottie: ["/paws/images/pups/dottie.webp"],
+  nugget: ["/paws/images/pups/nugget.webp"],
+  snowball: ["/paws/images/pups/snowball.webp"],
+  marshmallow: ["/paws/images/pups/marshmallow.webp"],
 };
 // Options are accepted for older callers; the picture no longer changes with Puppy mode.
 export function pupSrc(id, _opts = {}) {
@@ -38,22 +38,22 @@ export const tallArt = id => !["pooch", "mack"].includes(pupById(id).id);
 const ART = {
   "pooch": { x: 0, y: 0, w: 840, h: 768, neck: { x: 385, y: 515, width: 230, tilt: 15 } },
   "mack": { x: 0, y: 0, w: 840, h: 768, neck: { x: 410, y: 612, width: 290, tilt: 0 } },
-  waffles: { x: 158, y: 100, w: 933, h: 1100, neck: { x: 713, y: 838, width: 360, tilt: 0 } },
-  dottie: { x: 176, y: 48, w: 942, h: 1123, neck: { x: 705, y: 855, width: 345, tilt: 0 } },
-  nugget: { x: 234, y: 31, w: 837, h: 1154, neck: { x: 723, y: 885, width: 345, tilt: 0 } },
-  snowball: { x: 202, y: 6, w: 906, h: 1187, neck: { x: 725, y: 880, width: 375, tilt: 0 } },
-  marshmallow: { x: 174, y: 30, w: 957, h: 1159, neck: { x: 684, y: 818, width: 375, tilt: 0 } },
+  waffles: { x: 0, y: 0, w: 320, h: 320, neck: { x: 176, y: 182, width: 96, tilt: 0 } },
+  dottie: { x: 0, y: 0, w: 320, h: 320, neck: { x: 186, y: 186, width: 90, tilt: 0 } },
+  nugget: { x: 0, y: 0, w: 320, h: 320, neck: { x: 180, y: 192, width: 100, tilt: 0 } },
+  snowball: { x: 0, y: 0, w: 320, h: 320, neck: { x: 190, y: 186, width: 96, tilt: 0 } },
+  marshmallow: { x: 0, y: 0, w: 320, h: 320, neck: { x: 195, y: 182, width: 110, tilt: 0 } },
 };
 // Where tears start on each picture: just below each eye, as fractions of the picture's width
 // and height (left eye, then right eye as you look at it).
 const EYES = {
   "pooch": [[0.45, 0.37], [0.66, 0.40]],
   "mack": [[0.43, 0.39], [0.66, 0.34]],
-  waffles: [[0.38, 0.30], [0.67, 0.28]],
-  dottie: [[0.40, 0.31], [0.66, 0.29]],
-  nugget: [[0.39, 0.40], [0.67, 0.40]],
-  snowball: [[0.43, 0.39], [0.66, 0.39]],
-  marshmallow: [[0.41, 0.39], [0.645, 0.39]],
+  waffles: [[0.48, 0.28], [0.67, 0.29]],
+  dottie: [[0.47, 0.33], [0.64, 0.32]],
+  nugget: [[0.52, 0.34], [0.67, 0.34]],
+  snowball: [[0.55, 0.34], [0.70, 0.34]],
+  marshmallow: [[0.55, 0.34], [0.72, 0.34]],
 };
 export const eyesFor = id => EYES[pupById(id).id];
 export const artFor = id => ART[pupById(id).id];

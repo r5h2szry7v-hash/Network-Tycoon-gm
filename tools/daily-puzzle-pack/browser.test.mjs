@@ -79,7 +79,7 @@ const click = locator => locator.evaluate(button => button.click());
 async function winMatch(page) {
   const cards = page.locator("#board .card:not(.wildflower)");
   await cards.first().waitFor();
-  const faces = await cards.locator(".face.front").allTextContents();
+  const faces = await cards.locator(".face.front").evaluateAll(fronts => fronts.map(front => front.dataset.face));
   const pairs = new Map();
   faces.forEach((face,index) => pairs.set(face, [...(pairs.get(face) ?? []), index]));
   assert.ok([...pairs.values()].every(pair=>pair.length===2));

@@ -31,13 +31,23 @@ export const SPRITES = {
 
 export const SPRITE_LABELS = { treat: "Treat", toy: "Squeaky toy", bell: "Bell", key: "Key", zoom: "Zoom boost", squeak: "Squeak boost", magnet: "Magnet boost", basket: "Toy basket", doghouse: "Doghouse", lock: "Gate lock" };
 
+// Painted pieces (art batch 14, toon look). Paths are written out in full so the offline precache finds them.
+// Each <symbol> shows the painting; the vector drawing above stays for a piece with no painting.
+export const PAINTED = {
+  treat: "/paws/images/items/treat.webp", toy: "/paws/images/items/toy.webp", bell: "/paws/images/items/bell.webp",
+  key: "/paws/images/items/key.webp", zoom: "/paws/images/items/zoom.webp", squeak: "/paws/images/items/squeak.webp",
+  magnet: "/paws/images/items/magnet.webp", basket: "/paws/images/items/basket.webp", doghouse: "/paws/images/items/doghouse.webp",
+  lock: "/paws/images/items/lock.webp",
+};
+const body = id => PAINTED[id] ? `<image href="${PAINTED[id]}" x="-1" y="-1" width="34" height="34" preserveAspectRatio="xMidYMid meet"/>` : SPRITES[id];
+
 // <symbol> sheet for <use href="#spr-…">. Insert once into the page.
 export function spriteSheet() {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">${Object.entries(SPRITES).map(([id, body]) => `<symbol id="spr-${id}" viewBox="0 0 32 32">${body}</symbol>`).join("")}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">${Object.keys(SPRITES).map(id => `<symbol id="spr-${id}" viewBox="0 0 32 32" overflow="visible">${body(id)}</symbol>`).join("")}</svg>`;
 }
 export const sprite = (id, cls = "spr") => SPRITES[id] ? `<svg class="${cls} spr-${id}" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><use href="#spr-${id}"/></svg>` : "";
 // A data: URL of one sprite, for CSS backgrounds on pseudo-elements.
-export const spriteURL = id => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${SPRITES[id]}</svg>`)}")`;
+export const spriteURL = id => PAINTED[id] ? `url("${PAINTED[id]}")` : `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${SPRITES[id]}</svg>`)}")`;
 
-// The exit: a wooden door with a dog flap that swings up when the goal is complete.
-export const exitFlap = `<svg class="exit-flap" viewBox="0 0 32 32" aria-hidden="true" focusable="false">${ol(`<rect x="4.6" y="2.6" width="22.8" height="27.6" rx="3.2"/>`, "#b77b48", 2.6)}<path d="M8 6.6h16" stroke="#8d5a32" stroke-width="1.3" stroke-linecap="round"/><circle cx="16" cy="8.8" r="1.1" fill="#8d5a32"/><rect class="flap-hole" x="8.4" y="12.4" width="15.2" height="15" rx="2.8"/><g class="flap-panel"><rect x="8.4" y="12.4" width="15.2" height="15" rx="2.8" fill="#e2b07a" stroke="${INK}" stroke-width="1.4"/><ellipse cx="16" cy="21.8" rx="2.6" ry="2.2" fill="#9a6640"/><circle cx="12.6" cy="18.4" r="1.15" fill="#9a6640"/><circle cx="15" cy="16.9" r="1.15" fill="#9a6640"/><circle cx="17.6" cy="16.9" r="1.15" fill="#9a6640"/><circle cx="19.8" cy="18.6" r="1.15" fill="#9a6640"/></g>${shine("M7.6 5.4v9", "#e2ad78", 1.4)}</svg>`;
+// The painted exit door (art batch 14): shut until the goal is complete, then the flap-open painting.
+export const exitFlap = `<span class="exit-door" aria-hidden="true"><img class="door-shut" src="/paws/images/items/door.webp" alt="" draggable="false"><img class="door-open" src="/paws/images/items/door-open.webp" alt="" draggable="false"></span>`;
