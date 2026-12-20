@@ -719,6 +719,8 @@ html.dark-mode #result-modal .retry-broken-heart svg{
 #result-dialog .spark.s3{left:15%;top:31%;bottom:auto;font-size:1.05rem}
 #result-dialog .spark.s4{right:16%;top:27%;bottom:auto;font-size:1.05rem}
 #result-dialog>:not(.spark){position:relative;z-index:1}
+#result-dialog.nt-wc .spark{display:none}
+.result-actions{display:contents}
 #result-button{min-height:48px;padding-inline:22px}
 
 /* Failed Flow! check: water runs as far as it reaches, then the tile where it stops pulses with a drip on the open side. */
@@ -1198,13 +1200,13 @@ html[data-portfolio-motion=reduce] .nt-loader-cookie{animation:none!important}
 </div><div class="tutorial-ruleline"><span class="tutorial-rule"><b>💡</b> Set a pipe</span><span class="tutorial-rule"><b>♥+</b> Restore a heart</span><span class="tutorial-rule"><b>➜</b> One-way valves</span><span class="tutorial-rule"><b>↕</b> Tap sluice to open/close</span></div><button class="home-action primary" id="tutorial-close" type="button">Got it</button></div></div>
 <div class="modal" id="result-modal" hidden role="dialog" aria-modal="true" aria-labelledby="result-title">
  <div class="dialog" id="result-dialog"><i class="spark s1" aria-hidden="true">✦</i><i class="spark s2" aria-hidden="true">✧</i><i class="spark s3" aria-hidden="true">✦</i><i class="spark s4" aria-hidden="true">✧</i>
-  <div class="dialog-pets" id="dialog-pets"></div>
-  <span class="level-tag" id="result-kicker">Bramblewick Gardens · Level 1</span>
-  <h2 id="result-title"></h2><p id="result-copy"></p>
+  <div class="dialog-pets nt-wc-art" id="dialog-pets"></div>
+  <span class="level-tag nt-wc-kicker" id="result-kicker">Bramblewick Gardens · Level 1</span>
+  <h2 class="nt-wc-title" id="result-title"></h2><p class="nt-wc-line" id="result-copy"></p>
   <div class="retry-broken-heart" id="retry-broken-heart" hidden role="img" aria-label="A heart splitting apart">
    <svg viewBox="0 0 80 74" aria-hidden="true"><g id="retry-heart-left"><path d="M40 20C22 4 2 10 5 27C8 46 28 61 40 69L45 57L35 47L43 37L34 28Z"/></g><g id="retry-heart-right"><path d="M40 20C58 4 78 10 75 27C72 46 52 61 40 69L45 57L35 47L43 37L34 28Z"/></g></svg>
   </div>
-  <button class="button primary nt-candy green" id="result-button" type="button"></button>
+  <div class="result-actions nt-wc-actions"><button class="button nt-candy cream" id="result-again" type="button" hidden>Play again</button><button class="button primary nt-candy green" id="result-button" type="button"></button></div>
  </div>
 </div>
 <dialog id="new-game-confirm" class="flow-confirm" aria-labelledby="new-game-confirm-title"><form method="dialog"><h2 id="new-game-confirm-title">Start a new expedition?</h2><p id="new-game-confirm-copy">A new expedition starts again at level 1 and resets your hints. Your biscuits and garden shop items stay.</p><div class="flow-confirm-actions"><button id="new-game-keep" class="home-action primary" value="keep">Keep my progress</button><button class="home-action" value="restart">Start over</button></div></form></dialog>

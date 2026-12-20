@@ -863,18 +863,18 @@
     save.stars[id] = Math.max(prev, n); persist();
     track("level_complete", {level: LEVELS.findIndex(l => l.id === id) + 1, moves: s.used, kind: n === 3 ? "par" : "over", how: (s.hints ?? R.HINTS) < R.HINTS ? "hint" : "solo"});
     const title = n === 3 ? "In par. Perfect!" : n === 2 ? "Lit, one over par" : "Every home is lit!";
-    const tip = n === 3 ? (s.used < s.L.par ? "You beat our best! Mack and Pooch are amazed." : "Mack and Pooch are doing zoomies.") : `Par is ${s.L.par}. Try again for ${n === 2 ? "the third star" : "more stars"}: the cards come in the same order.`;
-    sheet(`<div class="t2-cheer" aria-hidden="true"><img src="/images/companions/mack-cheer.webp" alt=""><img src="/images/companions/pooch-cheer.webp" alt=""></div><h2 id="panel-title">${title}</h2>${starRow(n, "t2-bigstars")}<p>${tip}</p>
-      <div class="t2-result"><div><b>${s.used}</b>pieces</div><div><b>${s.L.par}</b>par</div><div><b>${D.total}</b>homes</div></div>
-      <div class="t2-row"><button class="t2-btn" id="r-again">Play again</button><button class="t2-btn go" id="r-next">${nextL ? "Next level" : "All towns"}</button></div>`);
+    const town = R.TOWNS.find(tn => tn.id === s.L.town), line = n === 3 ? `${s.used} ${s.used === 1 ? "piece" : "pieces"}, par ${s.L.par}.` : `${s.used} pieces. Par is ${s.L.par}: try again for ${n === 2 ? "the third star" : "more stars"}.`;
+    sheet(`<div class="t2-cheer nt-wc-art" aria-hidden="true"><img src="/images/companions/mack-cheer.webp" alt=""><img src="/images/companions/pooch-cheer.webp" alt=""></div><p class="nt-wc-kicker">${town ? town.name + " · " : ""}Level ${s.L.n}</p><h2 class="nt-wc-title" id="panel-title">${title}</h2>${starRow(n, "t2-bigstars nt-wc-stars")}<p class="nt-wc-line">${line}</p>
+      <div class="t2-row nt-wc-actions"><button class="t2-btn nt-candy cream" id="r-again">Play again</button><button class="t2-btn go nt-candy green" id="r-next">${nextL ? "Next level" : "All towns"}</button></div>`, true);
     $("r-again").onclick = () => { close(); startLevel(id, true); };
     $("r-next").onclick = () => { close(); if (nextL) startLevel(nextL.id); else levels(); };
     setTimeout(() => { for (let k = 0; k < n; k++) setTimeout(() => sfx.star(k), 250 + k * 350); if (n) J()?.burst?.({x: innerWidth / 2, y: innerHeight * .35}, {big: true, count: 18, size: 12}); }, 60);
     say(n === 3 ? "Best. Town. Ever!" : "We did it! Want to try for more stars?", n === 3 ? "pooch" : "mack");
   }
   // The save-across-devices control lives in the Towns sheet; every other sheet puts it back in its hidden slot first.
+  // `win` dresses the sheet as the shared win card (juice.css .nt-wc).
   const parkSync = () => { const sy = $("t2-sync"), pk = $("t2-sync-park"); if (sy && pk && sy.parentElement !== pk) pk.append(sy); };
-  function sheet(html) { parkSync(); const sh = $("sheet"); $("panel").innerHTML = html; $("panel").classList.toggle("cheer", html.includes("t2-cheer")); $("panel").scrollTop = 0; sh.hidden = false; setTimeout(() => ($("panel").querySelector(".go") || $("panel").querySelector("button"))?.focus(), 50); }
+  function sheet(html, win = false) { parkSync(); const sh = $("sheet"); $("panel").innerHTML = html; $("panel").classList.toggle("cheer", html.includes("t2-cheer")); $("panel").classList.toggle("nt-wc", win); $("panel").scrollTop = 0; sh.hidden = false; setTimeout(() => ($("panel").querySelector(".go") || $("panel").querySelector("button"))?.focus(), 50); }
   function close() { $("sheet").hidden = true; parkSync(); }
   // A level is open once the one before it has a star (the first is always open).
   const isOpen = id => { const k = LEVELS.findIndex(l => l.id === id); return k <= 0 || (save.stars[LEVELS[k - 1].id] || 0) > 0; };

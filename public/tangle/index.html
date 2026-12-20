@@ -416,12 +416,13 @@ html[data-portfolio-motion=reduce] .nt-loader-cookie{animation:none!important}
  <figure class="pup pooch" data-pup="pooch" data-no-dress><button class="pup-poke" type="button" data-poke="pooch" aria-label="Pet Pooch"></button><div class="pup-body"><img src="/images/companions/pooch.svg" alt="" width="480" height="587"><svg class="pup-gear" id="gearPooch" viewBox="0 0 480 587" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg></div></figure>
 </div>
 
-<section class="tt-win" id="win" hidden aria-labelledby="winTitle" role="dialog">
- <h2 id="winTitle">All untangled!</h2>
- <div class="tt-paws" id="winPaws" role="img" aria-label="3 out of 3 paws"></div>
- <p id="winText"></p>
+<section class="tt-win nt-wc" id="win" hidden aria-labelledby="winTitle" role="dialog">
+ <p class="nt-wc-kicker" id="winKick"></p>
+ <h2 class="nt-wc-title" id="winTitle">All untangled!</h2>
+ <div class="tt-paws nt-wc-stars" id="winPaws" role="img" aria-label="3 out of 3 paws"></div>
+ <p class="nt-wc-line" id="winText"></p>
  <div class="tt-rewards" id="winRewards"></div>
- <div class="win-actions"><button class="tt-btn" id="againBtn" type="button">Play again</button><button class="tt-btn primary nt-candy green" id="nextBtn" type="button">Next lights →</button></div>
+ <div class="win-actions nt-wc-actions"><button class="tt-btn nt-candy cream" id="againBtn" type="button">Play again</button><button class="tt-btn primary nt-candy green" id="nextBtn" type="button">Next level</button></div>
 </section>
 
 <dialog id="mapDialog" aria-labelledby="mapTitle">
@@ -1068,18 +1069,14 @@ function showWin(paws,reward){
  $("winPaws").innerHTML=winPaw(0,paws>=1)+winPaw(1,paws>=2)+winPaw(2,paws>=3);
  $("winPaws").classList.toggle("full",paws===3);
  $("winPaws").setAttribute("aria-label",paws+" out of 3 paws");
- var text="You did it in "+moves+(moves===1?" move":" moves")+"."+(paws<3?" Try it in "+L.par+(L.par===1?" move":" moves")+" for 3 paws.":"");
- if(daily&&pack)text+=reward.again?"":" That's "+reward.streak+(reward.streak===1?" night":" nights in a row")+" in the festival too.";
- else if(daily)text+=reward.again?" Come back after midnight for a new knot.":" That's "+reward.streak+(reward.streak===1?" night":" nights in a row")+". A new knot ties itself at midnight.";
- else text+=last?" Every light in town is shining. Happy festival!":(n===R.seasonOf(n).to?" "+R.seasonOf(n).name+" is all lit up! "+R.seasonOf(n+1).name+" is next.":"");
+ var text="Done in "+moves+(moves===1?" move.":" moves.")+(paws<3?" Try "+L.par+" for 3 paws.":"");
+ $("winKick").textContent=daily?"Midnight Knot":R.seasonOf(n).name+" · Level "+n;
  $("winText").textContent=text;
  announce($("winTitle").textContent+" "+paws+(paws===1?" paw. ":" paws. ")+text);
  showRewards(reward);
- $("nextBtn").textContent=pack?"Daily Pack →":daily?"Back to the festival":last?"Festival map":"Next lights →";
+ $("againBtn").hidden=!!pack;$("nextBtn").textContent=pack?"Daily Pack":daily?"Back to the festival":last?"Festival map":"Next level";
  card.querySelector(".portfolio-companion")&&card.querySelector(".portfolio-companion").remove();
  card.hidden=false;
- var line=daily?["Mack","Midnight knot, all undone. See you tomorrow night!"]:milestone?["Pooch","A milestone! There's a new sticker in your album."]:null;
- if(window.PortfolioCompanions)window.PortfolioCompanions.announce(card,line?{pup:line[0],mood:"celebrate",line:[line[1]]}:{pup:n%2?"Pooch":"Mack",mood:"celebrate",line:n%2?["The whole street is glowing. You're a lantern champ!","Every strand is shining. Let's do the next one!","Look at it sparkle! Mack is wagging his tail."]:["Lights on, and not a single knot. Nice work.","That untangle was neat and tidy. Well done!","The festival thanks you. Ready for the next string?"]});
  setTimeout(function(){$("nextBtn").focus({preventScroll:true})},50);
  setTimeout(function(){$("pups").classList.remove("dance")},4000);
 }
