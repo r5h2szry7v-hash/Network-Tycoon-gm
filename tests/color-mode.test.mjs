@@ -58,13 +58,13 @@ test("with nothing saved, every page follows the phone", {timeout: 90000}, async
 });
 
 test("dark mode turned on in Match Garden carries to every page, and off on the home page clears it", {timeout: 90000}, async () => {
-  // Every visit lands in play; Settings is on the menu, one tap away.
+  // Light and dark live in the shared ⚙ menu; Match's own settings sheet keeps companion, card backs and colors.
   const {context, page, errors} = await phone("light", {matchGarden: "{}"});
   try {
     await page.goto(base + "/match/", {waitUntil: "load"});
-    await page.click("#game .back");
-    await page.getByRole("button", {name: /Settings/}).first().click();
-    await page.locator('input[onchange^="setDarkMode"]').check();
+    await page.locator(".portfolio-shell__toggle").click();
+    assert.equal(await page.locator('select[aria-label="Game theme"]').count(), 0, "no empty Theme picker");
+    await page.locator('select[aria-label="Color mode"]:visible').selectOption("dark");
     assert.ok(await page.evaluate(() => document.documentElement.classList.contains("dark-mode")));
     await expectAll(page, true, "after Match's switch");
     await page.goto(base + "/", {waitUntil: "load"});
