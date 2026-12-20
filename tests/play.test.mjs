@@ -1182,23 +1182,42 @@ test("Treats: a first win pays 10, a repeat pays 3, and the top bar shows the to
 });
 
 // The shared win strip: a real Match win shows a painted pup and the Treats just earned at the top of the win card.
-test("Win strip: winning a Match round adds the pup and +10 biscuits to the win card", async () => {
+// Plays every pair of the Match board on screen.
+async function matchAllPairs(page) {
+  const pairs = await page.evaluate(() => {
+    const byFace = {};
+    for (const card of deck.filter(c => !c.matched)) (byFace[card.value] ??= []).push(card.id);
+    return Object.values(byFace);
+  });
+  for (const pair of pairs) {
+    for (const id of pair) await page.evaluate(id => document.querySelector(`.card[data-id="${id}"]`).click(), id);
+    await page.waitForTimeout(80);
+  }
+}
+
+test("Win card: a Match win uses the shared card, with the biscuits just above Home and Next level", async () => {
   const {context, page, errors} = await open("/match/");
   try {
     await page.evaluate(() => startGame(false));
     await page.waitForTimeout(500);
-    const pairs = await page.evaluate(() => {
-      const byFace = {};
-      for (const card of deck.filter(c => !c.matched)) (byFace[card.value] ??= []).push(card.id);
-      return Object.values(byFace);
-    });
-    for (const pair of pairs) {
-      for (const id of pair) await page.evaluate(id => document.querySelector(`.card[data-id="${id}"]`).click(), id);
-      await page.waitForTimeout(80);
-    }
-    await page.locator(".win-copy .nt-win-strip").waitFor({state: "visible", timeout: 8000});
-    assert.match(await page.locator(".nt-win-strip").textContent(), /\+10 biscuits.*10 in all/);
-    assert.match(await page.locator(".nt-win-pup").getAttribute("alt"), /^(Mack|Pooch) cheering$/);
+    await matchAllPairs(page);
+    await page.locator("#modal.nt-wc .nt-win-strip").waitFor({state: "visible", timeout: 8000});
+    assert.match(await page.locator(".nt-win-strip").textContent(), /^\+10 biscuits/);
+    assert.equal(await page.locator(".nt-win-strip + .nt-wc-actions").count(), 1, "the biscuits sit just above the buttons");
+    assert.deepEqual(await page.locator("#modal .nt-wc-actions button").allTextContents(), ["Home", "Next level"]);
+    assert.equal(await page.locator("#modal .portfolio-companion:visible, #modal .stat-grid, #modal .close").count(), 0, "no extra copy, stats or close button");
+    assert.equal(await page.locator("#nt-treats-note.show").count(), 0, "the biscuits show once, on the card");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Win card: a Daily Pack win has one way back, the Daily Pack button", async () => {
+  const {context, page, errors} = await open("/match/?pack=2026-12-21");
+  try {
+    await page.waitForFunction(() => typeof deck !== "undefined" && deck.length > 0, null, {timeout: 8000});
+    await matchAllPairs(page);
+    await page.locator("#modal.nt-wc .nt-wc-actions").waitFor({state: "visible", timeout: 8000});
+    assert.deepEqual(await page.locator("#modal .nt-wc-actions button:visible").allTextContents(), ["Daily Pack"]);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
@@ -2447,7 +2466,8 @@ test("Starlight in the Daily Pack: one sky for the day, its own save, a Gold med
     const edges = JSON.stringify(await page.evaluate(() => window.StarlightGame.puzzle().edges));
     await slTapSolve(context, page);
     await page.waitForSelector("#win.show", {timeout: 3000});
-    assert.equal((await page.textContent("#nextBtn")).trim(), "Back to Daily Pack");
+    assert.equal((await page.textContent("#nextBtn")).trim(), "Daily Pack");
+    assert.equal(await page.isVisible("#againBtn"), false, "one way back, no Play again");
     await page.waitForFunction(day => JSON.parse(localStorage.getItem("nt-daily-puzzle-pack-v1") || "{}").days?.[day]?.starlight?.won === true, date, {timeout: 3000});
     assert.equal((await page.evaluate(day => JSON.parse(localStorage.getItem("nt-daily-puzzle-pack-v1")).days[day].starlight.medal, date)), "Gold");
     assert.equal(await page.evaluate(() => localStorage.getItem("starlightTracer")), null, "the chapters' save is left alone");

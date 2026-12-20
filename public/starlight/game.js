@@ -264,7 +264,7 @@ function win(){solved=true;dragging=false;finger=null;clearTimeout(stuckAt);clea
  if(DAILY)DAILY.report(true,[390,390,200,0][stars]);
  const ch=chapterOf(num);$("winKick").textContent=ch.name+" · "+(DAILY?TIERS[DAILY.tier]:"Puzzle "+num);$("winTitle").textContent=puzzle.finale?puzzle.title+"!":puzzle.title+" shines!";
  $("winText").textContent=(reward?"Chapter complete: 30 bonus biscuits! ":"")+(night&&night.made?"Wild night complete: 15 bonus biscuits!"+(nv.run>1?" "+nv.run+" nights in a row. ":" "):night&&!nv.done?"Tonight's Wild Sky: "+nv.today+" of "+R.NIGHT_GOAL+". ":"")+(stars===3?"No undos, no hints. Perfect!":hints?"Solve it without hints for more stars.":"Solve it without undoing for 3 stars.");
- $("nextBtn").textContent=DAILY?"Back to Daily Pack":"Next puzzle";say(DAILY?"Today's sky is lit! "+["","Bronze","Silver","Gold"][stars]+" for the Daily Pack.":puzzle.finale?"You finished "+ch.name+"! Next up: "+chapterOf(num+1).name+".":"Every line is lit!","pooch","cheer");
+ $("nextBtn").textContent=DAILY?"Daily Pack":"Next puzzle";$("againBtn").hidden=!!DAILY;say(DAILY?"Today's sky is lit! "+["","Bronze","Silver","Gold"][stars]+" for the Daily Pack.":puzzle.finale?"You finished "+ch.name+"! Next up: "+chapterOf(num+1).name+".":"Every line is lit!","pooch","cheer");
  setTimeout(()=>{if(solved&&puzzle===puzzleAt(num))showCard()},reduced()?150:750);wake()}
 // The card slides up; if it would cover the board, the board glides up and shrinks into the space above it (transform only).
 function showCard(){const card=$("win");card.classList.add("show");D.body.classList.add("won");fit();$("nextBtn").focus({preventScroll:true});setTimeout(floatToSky,reduced()?200:1100)}

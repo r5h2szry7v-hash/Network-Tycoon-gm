@@ -347,20 +347,21 @@
     render();
   }
   function talk(text) { say.textContent = text; }
-  // The win card: three stars, each with what it was for, then Next.
+  // The win card in the shared layout (juice.css .nt-wc): Pooch with the biscuit, where it was, the stars, and one line
+  // that says how it went or how to earn the star still missing.
   function winCard(n, r) {
-    const rows = [["Pooch got the biscuit", true], [L.bolt ? "Picked up the golden bolt" : "No bolt on this level", r.bolt || !L.bolt], [r.tries <= T.TRIES ? `Solved in ${r.tries} ${r.tries === 1 ? "try" : "tries"}` : `Solved in ${r.tries} tries (${T.TRIES} or fewer earns this star)`, r.tries <= T.TRIES]];
-    sheet(`<p class="tk-kick">${daily ? "Daily machine built" : `Level ${inRoom(L)[0]} cleared`}</p><h2 id="panel-title">${L.name}</h2><div class="tk-stars">${rows.map(([, ok], i) => `<svg class="${ok ? "got" : ""}" style="--d:${i * .18}s" viewBox="0 0 24 24"><use href="#i-star"/></svg>`).join("")}</div>
-      <ul class="tk-why">${rows.map(([t, ok]) => `<li class="${ok ? "ok" : ""}">${t}</li>`).join("")}</ul>
-      <div class="tk-row"><button class="tk-btn" id="w-again">Play again</button>${daily ? `<button class="tk-btn go" id="w-daily">Back to Daily Pack</button>` : trying ? `<button class="tk-btn go" id="w-bench">Back to the workbench</button>` : li < LEVELS.length - 1 ? `<button class="tk-btn go" id="w-next">Next level</button>` : `<button class="tk-btn go" id="w-levels">All levels</button>`}</div>`);
+    const bolt = r.bolt || !L.bolt, quick = r.tries <= T.TRIES, room = (ROOMS[L.room || 1] || ROOMS[1]).name;
+    const line = !bolt ? "Grab the golden bolt for another star." : !quick ? `Solve it in ${T.TRIES} tries for another star.` : `Solved in ${r.tries} ${r.tries === 1 ? "try" : "tries"}.`;
+    sheet(`<div class="tk-cheer nt-wc-art"><img src="/tinker2/art/pooch-catch.webp" alt="Pooch with the biscuit"></div><p class="tk-kick nt-wc-kicker">${daily ? "Daily machine" : `${room} · Level ${inRoom(L)[0]}`}</p><h2 class="nt-wc-title" id="panel-title">${n === 3 ? "Perfect machine!" : "Machine works!"}</h2><div class="tk-stars nt-wc-stars" role="img" aria-label="${n} of 3 stars">${[true, bolt, quick].map((ok, i) => `<svg class="${ok ? "got" : ""}" style="--d:${i * .18}s" viewBox="0 0 24 24"><use href="#i-star"/></svg>`).join("")}</div><p class="nt-wc-line">${line}</p>
+      <div class="tk-row nt-wc-actions">${daily ? "" : `<button class="tk-btn nt-candy cream" id="w-again">Play again</button>`}${daily ? `<button class="tk-btn go nt-candy green" id="w-daily">Daily Pack</button>` : trying ? `<button class="tk-btn go nt-candy green" id="w-bench">Workbench</button>` : li < LEVELS.length - 1 ? `<button class="tk-btn go nt-candy green" id="w-next">Next level</button>` : `<button class="tk-btn go nt-candy green" id="w-levels">All levels</button>`}</div>`, true);
     for (let k = 0; k < n; k++) setTimeout(() => sfx("star", k), 300 + k * 180);
-    $("w-again").onclick = () => { closeSheet(); load(li); }; ($("w-next") || {}).onclick = () => { closeSheet(); next(); }; ($("w-levels") || {}).onclick = () => levels(); ($("w-daily") || {}).onclick = () => daily.back(); ($("w-bench") || {}).onclick = () => location.assign("/tinker2/editor.html");
+    ($("w-again") || {}).onclick = () => { closeSheet(); load(li); }; ($("w-next") || {}).onclick = () => { closeSheet(); next(); }; ($("w-levels") || {}).onclick = () => levels(); ($("w-daily") || {}).onclick = () => daily.back(); ($("w-bench") || {}).onclick = () => location.assign("/tinker2/editor.html");
     ($("w-daily") || $("w-bench") || $("w-next") || $("w-levels")).focus();
   }
   const next = () => load(Math.min(LEVELS.length - 1, li + 1));
   // The sheet's content is replaced each time, so the save control goes back to its hidden park first.
   const parkSync = () => { const sy = $("tk-sync"), pk = $("tk-sync-park"); if (sy && pk && sy.parentElement !== pk) pk.append(sy); };
-  function sheet(html) { parkSync(); $("panel").innerHTML = html; $("sheet").hidden = false; }
+  function sheet(html, win = false) { parkSync(); $("panel").innerHTML = html; $("panel").classList.toggle("nt-wc", win); $("sheet").hidden = false; }
   function closeSheet() { $("sheet").hidden = true; parkSync(); }
   const open = i => i === 0 || !!save.stars[LEVELS[i - 1].id] || /[?&]all\b/.test(location.search);
   // The level list: each workshop's machines, with their best stars.

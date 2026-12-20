@@ -85,7 +85,7 @@ async function winMatch(page) {
   assert.ok([...pairs.values()].every(pair=>pair.length===2));
   for (const pair of pairs.values()) for (const index of pair) await click(cards.nth(index));
   await page.getByRole("heading",{name:"Beautifully matched!"}).waitFor();
-  await intoPack(page, page.getByRole("button",{name:"Daily Pack →"}));
+  await intoPack(page, page.getByRole("button",{name:"Daily Pack",exact:true}));
   return faces;
 }
 
@@ -96,7 +96,7 @@ async function winTinker(page) {
   await page.evaluate(() => window.Tinker2.level().answer.forEach((a, i) => a && window.Tinker2.put(i, a.type, a.flip)));
   await page.locator("#btn-go").click();
   await page.locator("#w-daily").waitFor({timeout: 30000});
-  assert.match(await page.locator(".tk-kick").textContent(), /Daily machine built/);
+  assert.match(await page.locator(".tk-kick").textContent(), /Daily machine/);
   await intoPack(page, page.locator("#w-daily"));
 }
 
@@ -111,7 +111,7 @@ async function winFlow(page, date) {
   await page.locator("#test-button").click();
   await page.locator("#result-modal").waitFor({timeout: 18000});
   assert.ok(await page.locator("#hero-scene.world-awake").count());
-  assert.match(await page.locator("#result-copy").textContent(), /water is flowing/);
+  assert.match(await page.locator("#result-copy").textContent(), /^Water home in \d+ turns?\.$/);
   await intoPack(page, page.locator("#result-button"));
 }
 
@@ -390,7 +390,8 @@ test("Twinkle Tangle joins the pack: one Midnight Knot counts for the pack and t
     assert.equal(await page.locator("#levelsBtn").isVisible(), false);
     assert.equal(await page.getByRole("link", {name: "Back to Daily Pack"}).count(), 1);
     await untieKnot(page);
-    assert.equal(await page.locator("#nextBtn").textContent(), "Daily Pack →");
+    assert.equal(await page.locator("#nextBtn").textContent(), "Daily Pack");
+    assert.equal(await page.locator("#againBtn").isVisible(), false, "one way back to the pack");
     await intoPack(page, page.locator("#nextBtn"));
     const won = await result(page, date, "tangle");
     assert.ok(won.won && ["Gold", "Silver", "Bronze"].includes(won.medal));
