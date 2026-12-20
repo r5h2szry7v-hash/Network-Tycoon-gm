@@ -137,6 +137,7 @@ ON_DEMAND = {
     "/map-touch-pan.": "original Network Tycoon map panning; not uploaded",
     "/images/companions/mack-rig.svg": "original Network Tycoon companion rig; not uploaded",
     "/images/companions/pooch-rig.svg": "original Network Tycoon companion rig; not uploaded",
+    "/match/art/": "Match Garden painted card faces, cheerleaders and tinted card backs (art batch 14, about 1.8 MB); built from rules.js `art` and the themes list, emoji show offline until each picture loads",
     "/tangle/art/": "Twinkle Tangle painted seasons (polish pass); listed per season in TANGLE_PAINTED, cached on first play",
     "/images/starlight/": "Starlight Tracer paintings (art batch 12, about 2 MB); game.js builds the paths from its ART list and draws code art until each one loads",
     "/images/rescue/": "Critter Rescue painted art (art batch 5); pic() builds the paths, the browser caches them on first play",
