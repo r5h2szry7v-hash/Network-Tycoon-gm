@@ -53,7 +53,8 @@ function applyMotion() {
 }
 
 function avatarMarkup(avatar) {
-  const face = avatar.image ? `<img src="${avatar.image}" alt="" width="40" height="40">` : avatar.icon;
+  // Paintings first; a face with an emoji falls back to it if the picture can't load.
+  const face = avatar.image ? `<img src="${avatar.image}" alt="" width="40" height="40"${avatar.icon ? ` onerror="this.replaceWith(${JSON.stringify(avatar.icon).replace(/"/g, "&quot;")})"` : ""}>` : avatar.icon;
   return `<span class="dp-avatar" aria-hidden="true">${face}</span>`;
 }
 
