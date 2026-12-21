@@ -124,9 +124,13 @@
     g.fillStyle = "#3f8fe0"; rr(g, -2, -27, 12, 54, 5); g.fill(); g.stroke(); g.globalAlpha = .45; g.fillStyle = "#fff"; g.fillRect(-40, -st.y, 6, st.y - 14); g.globalAlpha = 1; g.restore(); } }
     g.restore(); return c;
   }
-  // Pooch's red bowl, with his name on it.
-  function bowl(g, x, y) {
-    g.fillStyle = "#00000030"; g.beginPath(); g.ellipse(x, y + 34, 56, 9, 0, 0, 7); g.fill();
+  // Pooch's red bowl, with his name on it, leaning by q.a around the base edge it stands on (q = the machine's bowl).
+  // Its shadow stays on the floor, right under its foot.
+  function bowl(g, x, y, q) {
+    g.fillStyle = "#00000030"; g.beginPath(); g.ellipse(x, y + 22, 50, 8, 0, 0, 7); g.fill();
+    g.save(); if (q?.a) { g.translate(q.px, q.py); g.rotate(q.a); g.translate(-q.px, -q.py); } bowlFace(g, x, y); g.restore();
+  }
+  function bowlFace(g, x, y) {
     const bw = art("bowl"); if (bw) { g.drawImage(bw, x - 56, y - 44, 112, 70); return; }
     const gr = g.createLinearGradient(0, y - 34, 0, y + 30); gr.addColorStop(0, "#ff8a7a"); gr.addColorStop(.5, "#e4443a"); gr.addColorStop(1, "#9c2420");
     g.beginPath(); g.moveTo(x - 50, y - 30); g.lineTo(x + 50, y - 30); g.lineTo(x + 38, y + 30); g.lineTo(x - 38, y + 30); g.closePath(); g.fillStyle = gr; g.fill(); g.lineWidth = 3; g.strokeStyle = "#6b1512"; g.stroke();
@@ -236,6 +240,8 @@
       zoomTo = near && !reduced() ? 1.22 : 1; acc += dt * (near && !reduced() ? .3 : 1); let n = 0; while (acc >= T.DT && n < 40 && !mach.st.done) { acc -= T.DT; n++; effects(mach.step()); }
       if (mach.st.done) end();
     }
+    // The run is over, but the bowl rocks itself still and a caught ball settles in it.
+    else if (mach) { acc += dt; while (acc >= T.DT) { acc -= T.DT; effects(mach.settle()); } }
     for (const k in flash) flash[k] = Math.max(0, flash[k] - dt * 4);
     fx = fx.filter(p => (p.age += dt) < p.life); for (const p of fx) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt; if (p.rect) { p.vx *= .97; p.vy = Math.min(p.vy, 130); } }
     shake = Math.max(0, shake - dt * 3);
@@ -284,21 +290,27 @@
     const side = L.pooch === "left" ? -1 : L.pooch === "behind" ? 0 : 1, px = L.goal.x + side * 92 + (side ? 0 : 6), py = L.goal.y + (side ? 36 : -2), hk = finale && !reduced() ? (t - finale) * 2.4 : 9, hop = hk < 2 ? Math.abs(Math.sin(hk * Math.PI)) * (hk < 1 ? 52 : 22) : 0, land = hk < 2.3 ? Math.max(0, 1 - Math.min(Math.abs(hk - 1), Math.abs(hk - 2)) * 6) * .14 : 0;
     const pc = finale && art("pooch-catch"); if (pc) { const h = 130; c.save(); c.translate(px, py - hop); c.scale(1 + land, 1 - land); if (side < 0) c.scale(-1, 1); c.drawImage(pc, -h / 2, -h, h, h); c.restore(); }
     else if (pooch.complete && pooch.naturalWidth) { const h = side ? 120 : 104, w = h * pooch.naturalWidth / pooch.naturalHeight; c.save(); c.translate(px, py - hop); c.scale(1 + land, 1 - land); if (side < 0) c.scale(-1, 1); c.drawImage(pooch, -w / 2, -h, w, h); c.restore(); }
-    bowl(c, L.goal.x, L.goal.y);
+    // The bowl goes in front of a ball that is over its opening, so the ball drops into it; a ball outside it (or knocking its rim from the side) stays in front.
+    const inBowl = b => Math.abs(b.x - L.goal.x) < 44 && b.y < L.goal.y + 30;
+    if (st) for (const b of st.balls) if ((b.live || st.win) && inBowl(b)) rolling(c, b);
+    bowl(c, L.goal.x, L.goal.y, wd?.bowl);
     // Balloons on their strings (before Go they wait where the level puts them).
     const bl = art("balloon"), bls = st ? st.world.balloons : (preview?.balloons || []);
     for (const q of bls) { if (!q.live) continue; const bob = phase === "run" || reduced() ? 0 : Math.sin(t * 2 + q.x) * 3, x = q.x, y = q.y + bob;
       c.strokeStyle = "#5a4a3a"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y + (bl ? 58 : T.BR)); c.quadraticCurveTo(x + (bl ? 2 : 6), y + T.BR + T.BT / 2 + (bl ? 14 : 0), x, y + T.BR + T.BT - 12); c.stroke();
       if (bl) c.drawImage(bl, x - 30, y - 30, 60, 90); else { const g = c.createRadialGradient(x - 9, y - 10, 3, x, y, T.BR); g.addColorStop(0, "#ffb0b0"); g.addColorStop(1, "#d8202a"); c.fillStyle = g; c.beginPath(); c.ellipse(x, y, T.BR - 2, T.BR + 2, 0, 0, 7); c.fill(); } }
-    // A fast ball leaves a short fading streak.
-    if (st) for (const b of st.balls) { if (!b.live && !st.win) continue; const tr = b._tr || (b._tr = []); if (phase === "run") { tr.push([b.x, b.y]); if (tr.length > 9) tr.shift(); }
-      if (!reduced() && Math.hypot(b.vx, b.vy) > 380) tr.forEach(([x, y], k) => { c.globalAlpha = (k + 1) / tr.length * .28; c.fillStyle = "#fff6e0"; c.beginPath(); c.arc(x, y, T.R * (.45 + .5 * k / tr.length), 0, 7); c.fill(); }); c.globalAlpha = 1; drawBall(c, b); }
+    if (st) for (const b of st.balls) if ((b.live || st.win) && !inBowl(b)) rolling(c, b);
     if (!st && phase !== "run") { drawBall(c, {x: L.start.x, y: L.start.y, vx: 0, vy: 0}); for (const [x, y] of L.balls || []) drawBall(c, {x, y, vx: 0, vy: 0}); }
     if (finale && biscuitImg.complete) { const k = Math.min(1, (t - finale) * 1.6), bx = L.goal.x + (px - L.goal.x) * k, by = L.goal.y - 40 - Math.sin(k * Math.PI) * 120 + (py - 90 - L.goal.y + 40) * k, s = 44 * (1 - k * .3); c.drawImage(biscuitImg, bx - s / 2, by - s / 2, s, s); }
     for (const p of fx) { c.globalAlpha = 1 - p.age / p.life; c.fillStyle = p.col; if (p.rect) { c.save(); c.translate(p.x, p.y); c.rotate(p.age * p.spin); c.scale(1, Math.cos(p.age * p.spin * 1.7)); c.fillRect(-p.r, -p.r * .55, p.r * 2, p.r * 1.1); c.restore(); } else { c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); } } c.globalAlpha = 1;
     // Where a broken run stopped: a pulsing ring.
     if (mark && phase === "fail") { const k = reduced() ? .5 : (t * 1.4) % 1; c.lineWidth = 4; c.strokeStyle = `rgba(255,90,60,${1 - k})`; c.beginPath(); c.arc(mark.x, mark.y, 18 + k * 30, 0, 7); c.stroke(); c.strokeStyle = "#ff5a3c"; c.beginPath(); c.arc(mark.x, mark.y, 18, 0, 7); c.stroke(); }
     if (drag && drag.moved) { const [wx, wy] = toWorld(drag.px, drag.py - (drag.touch ? 60 : 0)), s = drag.slot != null ? L.slots[drag.slot] : [wx, wy]; drawPart(c, drag.type, drag.flip, s[0], s[1], {alpha: drag.slot != null ? .9 : .7}); }
+  }
+  // A ball in a run: a fast one leaves a short fading streak.
+  function rolling(c, b) {
+    const tr = b._tr || (b._tr = []); if (phase === "run") { tr.push([b.x, b.y]); if (tr.length > 9) tr.shift(); }
+    if (!reduced() && Math.hypot(b.vx, b.vy) > 380) tr.forEach(([x, y], k) => { c.globalAlpha = (k + 1) / tr.length * .28; c.fillStyle = "#fff6e0"; c.beginPath(); c.arc(x, y, T.R * (.45 + .5 * k / tr.length), 0, 7); c.fill(); }); c.globalAlpha = 1; drawBall(c, b);
   }
   // Sound, sparkle and shake for what the machine did this tick.
   let lastLand = 0;
@@ -308,6 +320,8 @@
       else if (e.k === "hit") { flash[e.tag] = 1; if (e.v > 160) puff(e.x, e.y + 10, 5, "#fff3dd"); const ty = place[e.tag]?.type; if (ty === "conveyor") part("rattle", .8); else if (ty === "seesaw") part("clunk"); }
       else if (e.k === "bump") { flash[e.tag] = 1; part("ding"); puff(e.x, e.y, 10, "#ffe36b", 160); if (!reduced()) shake = Math.max(shake, .35); }
       else if (e.k === "land") { if (mach.st.t - lastLand > .12) { lastLand = mach.st.t; sfx("tap"); } puff(e.x, e.y + 12, 6, night() ? "#c9c0d8" : "#fff1dc"); if (e.v > 520 && !reduced()) shake = Math.max(shake, .25); }
+      else if (e.k === "bowl") { if (mach.st.t - lastLand > .12) { lastLand = mach.st.t; part("clunk"); } puff(e.x, e.y + 10, 6, "#ffe0d0", 120); }
+      else if (e.k === "rock") { if (e.v > .5) part("clack", .6); }
       else if (e.k === "clack") sfx("flip");
       else if (e.k === "bolt") { sfx("star", 2); puff(e.x, e.y, 16, "#ffd23a", 200); J()?.sparkle?.(pointOf(e.x, e.y)); }
       else if (e.k === "press") sfx("slam");
@@ -458,5 +472,5 @@
   document.fonts?.ready?.then(() => { bg = null; });
   load(Math.min(save.last || 0, LEVELS.length - 1)); track("game_start", {}); requestAnimationFrame(frame);
   // Test hooks (Playwright): place a part, run, read the state.
-  window.Tinker2 = {put: (i, type, flip = false) => { putPart(i, type, flip); }, go, load, state: () => ({li, phase, place: place.slice(), win: mach?.st.win, reason: mach?.st.reason}), level: () => L, levels: LEVELS};
+  window.Tinker2 = {put: (i, type, flip = false) => { putPart(i, type, flip); }, go, load, state: () => ({li, phase, place: place.slice(), win: mach?.st.win, reason: mach?.st.reason}), level: () => L, levels: LEVELS, at: pointOf};
 })();

@@ -56,3 +56,22 @@ test("the Daily machine climbs Monday to Sunday, adds one spare part and still w
   assert.deepEqual(T.daily(LEVELS, 3, .5, .5), T.daily(LEVELS, 3, .5, .5), "the same day gives the same machine");
   for (const ids of T.DAILY_POOLS) for (const id of ids) assert.ok(LEVELS.some(v => v.id === id), id);
 });
+
+// Pooch's bowl rocks like a real one (Dec 2026): a ball that knocks its corner tips it and it rocks back and forth, softer
+// each time, until it is flat again, also when the run is a miss. A ball dropped straight in does not tip it.
+const drop = x => ({start: {x: 300 + x, y: 500, vx: 0}, goal: {x: 300, y: 800}, slots: [], hand: {}});
+const leans = L => { const m = T.machine(L, []), a = []; while (!m.st.done) { m.step(); a.push(m.st.world.bowl.a); } for (let i = 0; i < 1200; i++) { m.settle(); a.push(m.st.world.bowl.a); } return {st: m.st, a}; };
+test("the bowl rocks back and forth when a missing ball knocks its corner, then stands flat", () => {
+  for (const s of [-1, 1]) {
+    const {st, a} = leans(drop(54 * s)), first = a.find(v => v), peak = (sign, from = 0) => Math.max(0, ...a.slice(from).map(v => v * sign));
+    assert.equal(st.win, false, "a knock on the outside of the rim is a miss");
+    assert.equal(Math.sign(first), s, "it tips toward the side that was hit");
+    assert.ok(peak(s) > .08, `it tips enough to see (${peak(s)})`);
+    assert.ok(peak(-s) > .03 && peak(-s) < peak(s), "it rocks back the other way, softer");
+    assert.equal(a[a.length - 1], 0, "it ends flat");
+  }
+});
+test("a ball dropped straight into the bowl wins, stays inside it and does not tip it", () => {
+  const {st, a} = leans(drop(0)); assert.ok(st.win); assert.ok(a.every(v => v === 0));
+  assert.ok(Math.abs(st.caught.x - 300) < 34 && st.caught.y > 795 && st.caught.y < 810, `it rests in the bowl (${st.caught.y})`);
+});

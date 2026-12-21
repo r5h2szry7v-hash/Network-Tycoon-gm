@@ -32,6 +32,10 @@
   const BUP = 150, BR = 26, BT = 48, LK = 240, LD = 48;
   // A fan's air: FA is its push (pixels a second, every second) at the fan, fading to 40% at the end of its reach.
   const FA = 2400, FAN = {len: 260, h: 56};
+  // Pooch's bowl rocks like a real one: it stands on a small foot (BASE = half its width, FOOT = how far down it is), a
+  // knock outside the foot tips it onto that edge, and it falls back (BFALL) and over to the other edge, losing a bit
+  // each time (BLOSS), until it is still. BMU is how easily a ball turns it, LEAN the furthest it tips (radians).
+  const BASE = 18, FOOT = 20, BFALL = 13, BLOSS = .76, BMU = .00016, LEAN = .32;
   // Turning without trigonometry: the rational formula gives [sin, cos] of the angle 2 * atan(t) (t = 1 is 90 degrees).
   const rot = t => { const d = 1 + t * t; return [2 * t / d, (1 - t * t) / d]; };
   // Dominoes fall over KD ticks; a seesaw tips between -KS and KS ticks (TS sets its tilt, about 20 degrees).
@@ -71,10 +75,17 @@
   function seesawSegs(q) { const b = seesawSeg(q), nx = b.uy * 14, ny = -b.ux * 14; return [b, seg(b.ax, b.ay, b.ax + nx, b.ay + ny, .2, .0003, q.tag), seg(b.bx, b.by, b.bx + nx, b.by + ny, .2, .0003, q.tag)]; }
   // A standing or falling domino: from its foot (on the falling side) up to its tip.
   function dominoSeg(d) { const [sn, cs] = rot(d.k / KD); return seg(d.x, d.y, d.x + d.dir * DH * sn, d.y - DH * cs, .2, .0003, "d"); }
+  // The bowl's solid pieces right now: two sides with a lip each and a floor, turned by its lean around the base edge it stands on.
+  function bowlSegs(q) { const px = q.x + (q.a < 0 ? -BASE : BASE), py = q.y + FOOT, [sn, cs] = rot(q.a / 2), at = (x, y) => { const dx = q.x + x - px, dy = q.y + y - py; return [px + dx * cs - dy * sn, py + dx * sn + dy * cs]; };
+    const line = (ax, ay, bx, by, e, f) => seg(...at(ax, ay), ...at(bx, by), e, f); q.px = px; q.py = py;
+    q.segs = [line(-44, -34, -34, 16, .15), line(-34, 16, 34, 16, 0, .02), line(34, 16, 44, -34, .15), line(-54, -32, -44, -35, .25), line(44, -35, 54, -32, .25)]; return q; }
+  // The bowl standing still. A wall close by leaves it less room to lean that way (room = [left, right]).
+  function bowl(L) { const g = L.goal, room = [LEAN, LEAN];
+    for (const [ax, ay, bx, by] of L.segs || []) { const y = g.y - 34; if ((ay - y) * (by - y) > 0 || ay === by) continue; const d = ax + (bx - ax) * (y - ay) / (by - ay) - g.x, i = d < 0 ? 0 : 1; room[i] = Math.max(.05, Math.min(room[i], (Math.abs(d) - 62) / 54)); }
+    return bowlSegs({x: g.x, y: g.y, a: 0, w: 0, room}); }
   // Everything solid in a level with these parts placed: placement[i] is null or {type, flip} for slot i.
   function build(L, placement = []) {
-    const segs = (L.segs || []).map(s => seg(...s)), circles = (L.bumpers || []).map(([x, y]) => ({x, y, r: 20, kick: 430, tag: "b"})), g = L.goal;
-    segs.push(seg(g.x - 44, g.y - 34, g.x - 34, g.y + 26, .15), seg(g.x - 34, g.y + 26, g.x + 34, g.y + 26, 0, .02), seg(g.x + 34, g.y + 26, g.x + 44, g.y - 34, .15));
+    const segs = (L.segs || []).map(s => seg(...s)), circles = (L.bumpers || []).map(([x, y]) => ({x, y, r: 20, kick: 430, tag: "b"}));
     (L.slots || []).forEach(([x, y], i) => { const p = placement[i]; if (!p) return; const s = partShape(p.type, p.flip, x, y, i); segs.push(...s.segs); circles.push(...s.circles); });
     const seesaws = (L.seesaws || []).map(q => seesaw(q.x, q.y, q.tilt, "s"));
     // Fans fixed in the level (on, or off until a button powers them) and fans the player placed (always on).
@@ -95,7 +106,7 @@
     (L.slots || []).forEach(([x, y], i) => { const p = placement[i]; if (p && p.type === "gear") gears.push({...partShape("gear", false, x, y, i).gears[0], on: false}); });
     for (const q of gears) q.powered = q.drive && !q.id;
     for (const q of L.belts || []) { const b = seg(q.x - (q.len || 58), q.y, q.x + (q.len || 58), q.y, 0, .0002, "c"); b.belt = (q.dir || 1) * BELT; b.id = q.id || null; b.off = !!q.id; segs.push(b); }
-    return {segs, circles, gates, seesaws, dominoes, fans, pins, balloons, lifts, gears};
+    return {bowl: bowl(L), segs, circles, gates, seesaws, dominoes, fans, pins, balloons, lifts, gears};
   }
   // A running machine. step() moves it on by one tick (1/240 s) and returns what happened in it, for sound and sparkle.
   function machine(L, placement = []) {
@@ -118,6 +129,24 @@
       if (s.belt && !s.off) { const vt = b.vx * s.ux + b.vy * s.uy, dv = (s.belt - vt) * .12; b.vx += s.ux * dv; b.vy += s.uy * dv; b.asleep = false; return -vn; }
       const tx = -ny, ty = nx, vt = b.vx * tx + b.vy * ty, k = vt * s.f * 10; b.vx -= tx * k; b.vy -= ty * k; return -vn;
     };
+    // The bowl gives way as the ball knocks it: the push is shared between them by where it lands. Outside the base it
+    // tips the bowl onto that edge; over the base it does not. Returns the speed of the knock.
+    const hitBowl = (b, s) => { const q = world.bowl;
+      let t = (b.x - s.ax) * s.ux + (b.y - s.ay) * s.uy; t = t < 0 ? 0 : t > s.len ? s.len : t;
+      const cx = s.ax + s.ux * t, cy = s.ay + s.uy * t, ex = b.x - cx, ey = b.y - cy, d2 = ex * ex + ey * ey; if (d2 >= R * R || d2 < 1e-9) return 0;
+      const d = Math.sqrt(d2), nx = ex / d, ny = ey / d; b.x += nx * (R - d); b.y += ny * (R - d);
+      // How hard a push here turns the bowl about its left or right base edge (0 = it only presses it down).
+      const turn = px => (cy - q.py) * nx - (cx - px) * ny, still = !q.a && !q.w, r = turn(q.x + BASE), l = turn(q.x - BASE), px = still ? (r > 0 ? q.x + BASE : q.x - BASE) : q.x + (q.a || q.w) / Math.abs(q.a || q.w) * BASE, arm = still ? (r > 0 ? r : l < 0 ? l : 0) : turn(px);
+      const vn = (b.vx + q.w * (cy - q.py)) * nx + (b.vy - q.w * (cx - px)) * ny; if (vn >= 0) return 0;
+      const push = (1 + (-vn > 60 ? s.e : 0)) * -vn / (1 + BMU * arm * arm); b.vx += nx * push; b.vy += ny * push; q.w = Math.max(-3, Math.min(3, q.w + BMU * arm * push));
+      const k = (b.vy * nx - b.vx * ny) * s.f * 10; b.vx += ny * k; b.vy -= nx * k; return -vn;
+    };
+    // One tick of rocking: it falls back toward flat, knocks down on its base and carries on over the other edge, softer.
+    function rock(ev) { const q = world.bowl; if (!q.a && !q.w) return;
+      const s = (q.a || q.w) > 0 ? 1 : -1; q.w -= s * BFALL * DT; const a = q.a + q.w * DT, max = q.room[s < 0 ? 0 : 1];
+      if (a * s <= 0) { const v = Math.abs(q.w); if (!q.a || v < .3) q.a = q.w = 0; else { q.a = a; q.w *= BLOSS; ev.push({k: "rock", x: q.x - s * BASE, y: q.y + FOOT, v}); } }
+      else if (a * s > max) { q.a = s * max; q.w *= -.4; } else q.a = a;
+      bowlSegs(q); }
     // A round bumper throws the ball away from its centre, at least as fast as its kick.
     const hitCircle = (b, c) => {
       const ex = b.x - c.x, ey = b.y - c.y, rr = R + c.r, d2 = ex * ex + ey * ey; if (d2 >= rr * rr) return 0;
@@ -151,13 +180,14 @@
     }
     function step() {
       if (st.done) return [];
-      const ev = []; if (!st.geared) { st.geared = true; gearsTurn(ev); } st.t += DT; parts(ev);
+      const ev = []; if (!st.geared) { st.geared = true; gearsTurn(ev); } st.t += DT; parts(ev); rock(ev);
       for (const b of balls) {
         if (!b.live) continue;
         if (b.tied) { const q = b.tied; b.x = q.x; b.y = q.y + BR + BT; b.vx = q.vx; b.vy = q.vy; continue; }
         b.vy += G * DT; blow(b, ev); const sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy); if (sp > MAXV) { b.vx *= MAXV / sp; b.vy *= MAXV / sp; }
         b.x += b.vx * DT; b.y += b.vy * DT;
         for (const s of world.segs) { const v = hitSeg(b, s); if (v > 0 && s.tag !== null) touch(s.tag, v, b, ev); else if (v > 140) ev.push({k: "land", x: b.x, y: b.y, v}); }
+        for (const s of world.bowl.segs) { const v = hitBowl(b, s); if (v > 140) ev.push({k: "bowl", x: b.x, y: b.y, v}); }
         for (const q of world.lifts) for (const sg of q.segs) { const v = hitSeg(b, sg); if (v > 140) ev.push({k: "land", x: b.x, y: b.y, v}); }
         // A loose ball bumping a balloon bounces off it softly.
         for (const q of world.balloons) if (q.live) { const ex = b.x - q.x, ey = b.y - q.y, rr = R + BR, d2 = ex * ex + ey * ey; if (d2 < rr * rr) { const d = Math.sqrt(d2) || 1, nx = ex / d, ny = ey / d; b.x = q.x + nx * rr; b.y = q.y + ny * rr; const vn = b.vx * nx + b.vy * ny; if (vn < 0) { b.vx -= 1.5 * vn * nx; b.vy -= 1.5 * vn * ny; ev.push({k: "boing", x: q.x, y: q.y}); } } }
@@ -168,7 +198,7 @@
         for (const o of balls) if (o !== b && o.live && o.id > b.id) { const ex = o.x - b.x, ey = o.y - b.y, d2 = ex * ex + ey * ey; if (d2 < 4 * R * R) { const d = Math.sqrt(d2) || 1, nx = ex / d, ny = ey / d, push = (2 * R - d) / 2; b.x -= nx * push; b.y -= ny * push; o.x += nx * push; o.y += ny * push; const vn = (o.vx - b.vx) * nx + (o.vy - b.vy) * ny; if (vn < 0) { b.asleep = o.asleep = false; b.vx += vn * nx * .95; b.vy += vn * ny * .95; o.vx -= vn * nx * .95; o.vy -= vn * ny * .95; ev.push({k: "clack", x: b.x + nx * R, y: b.y + ny * R, v: -vn}); } } }
         if (st.bolt && !st.gotBolt && (b.x - L.bolt.x) ** 2 + (b.y - L.bolt.y) ** 2 < boltR2) { st.gotBolt = true; ev.push({k: "bolt", x: L.bolt.x, y: L.bolt.y}); }
         for (const u of buttons) if (!u.down && Math.abs(b.x - u.x) < u.w / 2 + 4 && b.y > u.y - R - 8 && b.y < u.y + 10) press(u, ev);
-        if (Math.abs(b.x - g.x) < 34 && b.y > g.y - 20 && b.y < g.y + 30) { st.win = st.done = true; st.at = {x: b.x, y: b.y}; ev.push({k: "goal", x: g.x, y: g.y}); return ev; }
+        if (Math.abs(b.x - g.x) < 34 && b.y > g.y - 20 && b.y < g.y + 30) { st.win = st.done = true; st.caught = b; st.at = {x: b.x, y: b.y}; ev.push({k: "goal", x: g.x, y: g.y}); return ev; }
         if (b.asleep) { if (b.y > H + 60) b.live = false; if (Math.abs(b.vx) + Math.abs(b.vy) > 260) b.asleep = false; else continue; }
         b.still = Math.abs(b.vx) + Math.abs(b.vy) < 9 ? b.still + DT : 0;
         if (b.y > H + 60 || b.x < -60 || b.x > W + 60) { b.live = false; b.lost = "fell"; b.at = {x: Math.max(20, Math.min(W - 20, b.x)), y: Math.min(H - 20, b.y)}; ev.push({k: "lost", ball: b.id}); }
@@ -179,6 +209,12 @@
       if ((!moving && !balls.some(b => b.live && !b.asleep && !(b.tied && b.tied.stuck))) || st.t > LIMIT) { st.done = true; const last = balls.filter(b => b.lost).pop() || balls[0]; st.reason = st.t > LIMIT ? "slow" : last.lost || (balls.some(b => b.live && b.tied) ? "stuck" : "stopped"); st.at = last.at || {x: last.x, y: last.y}; }
       return ev;
     }
+    // After the run is over (it changes nothing about the result): the bowl rocks itself still and a caught ball drops
+    // the rest of the way in and settles with it.
+    function settle() { const ev = []; if (!st.done) return ev; rock(ev);
+      if (st.win) { const b = st.caught; b.vy += G * DT; b.vx = Math.max(-420, Math.min(420, b.vx)); b.vy = Math.max(-60, Math.min(420, b.vy)); b.x += b.vx * DT; b.y += b.vy * DT;
+        for (const s of world.bowl.segs) hitBowl(b, s); b.x = Math.max(g.x - 34, Math.min(g.x + 34, b.x)); b.y = Math.max(g.y - 20, Math.min(g.y + 6, b.y)); }
+      return ev; }
     // The turn spreads from every powered driver through gears whose rims meet; an output gear it reaches opens its
     // gate, lets out its ball or powers its fan or belt, once. Gears next to each other turn opposite ways (spin).
     function gearsTurn(ev) { const G2 = world.gears, seen = new Set(), todo = []; for (const q of G2) if (q.powered) { q.spin = 1; seen.add(q); todo.push(q); }
@@ -189,7 +225,7 @@
       b.vx += f.dir * FA * k * (1 - .6 * dx / f.len) * DT; b.asleep = false; const key = "fan" + f.x + "," + f.y; if (!b[key]) { b[key] = 1; if (f.tag !== "f") touch(f.tag, 200, b, ev); ev.push({k: "blow", x: b.x, y: b.y, tag: f.tag}); } } }
     // A part the ball reached for the first time sends a "part" event (the rising note); every hit sends "hit".
     function touch(tag, v, b, ev) { if (!st.touched.has(tag)) { st.touched.add(tag); ev.push({k: "part", tag, n: st.touched.size}); } ev.push({k: "hit", tag, v, x: b.x, y: b.y}); }
-    return {st, step};
+    return {st, step, settle};
   }
   // Runs a machine to the end without drawing it.
   function run(L, placement) { const m = machine(L, placement); while (!m.st.done) m.step(); const s = m.st; return {win: s.win, bolt: s.gotBolt, t: s.t, reason: s.reason, at: s.at, parts: placement.filter(Boolean).length}; }
@@ -211,6 +247,6 @@
   function daily(levels, tier, rnd, rnd2) { const ids = DAILY_POOLS[Math.max(0, Math.min(6, tier | 0))], pool = levels.filter(L => ids.includes(L.id)), L0 = pool[Math.floor(rnd * pool.length) % pool.length];
     const spare = ORDER.filter(k => !L0.hand[k]), extra = spare[Math.floor(rnd2 * spare.length) % spare.length], hand = {...L0.hand}; if (extra) hand[extra] = 1;
     return {...L0, hand, from: L0.id, id: "daily", spare: extra}; }
-  const api = {W, H, R, SLOT, DT, PARTS, ORDER, KD, KS, TS, DH, FA, FAN, BUP, BR, BT, LK, LD, GR, BELT, rot, arc, partShape, seesawSeg, seesawSegs, dominoSeg, build, machine, run, stars, placements, solve, TRIES, DAILY_POOLS, daily};
+  const api = {W, H, R, SLOT, DT, PARTS, ORDER, KD, KS, TS, DH, FA, FAN, BUP, BR, BT, LK, LD, GR, BELT, BASE, FOOT, rot, arc, partShape, seesawSeg, seesawSegs, dominoSeg, build, machine, run, stars, placements, solve, TRIES, DAILY_POOLS, daily};
   if (typeof module === "object" && module.exports) module.exports = api; else root.TinkerRules = api;
 })(typeof window !== "undefined" ? window : globalThis);

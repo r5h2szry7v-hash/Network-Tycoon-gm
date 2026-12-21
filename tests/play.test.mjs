@@ -1088,7 +1088,7 @@ test("Daily Pack: Share today's result copies a medal grid", async () => {
     await page.waitForTimeout(200);
     const text = await page.evaluate(() => window.copied);
     assert.match(text, /^Daily Puzzle Pack · /);
-    assert.match(text, /\n🥇🟨⬜⬜⬜⬜ 1\/6\n/);
+    assert.match(text, /\n🥇🟨⬜⬜⬜⬜⬜ 1\/7\n/);
     assert.match(text, /\nCan you match it\? 🐾\n/);
     assert.match(text, /\/daily\/\?utm_source=share&utm_medium=player&utm_campaign=daily$/);
     assert.equal(await page.textContent("#daily-share-status"), "Copied! Paste it to a friend.");
@@ -2095,6 +2095,23 @@ test("Tinker Factory (new): old players get the thank-you biscuits once and wins
   } finally { await context.close(); }
 });
 
+// The ball drops into Pooch's bowl, not in front of it (Dec 2026): once a win has settled, the front of the bowl looks the
+// same as it did before the run.
+test("Tinker Factory (new): the caught ball is behind the front of the bowl", async () => {
+  const {context, page, errors} = await open("/tinker2/", {"nt-coach-tinker2": "1"});
+  try {
+    await page.waitForFunction(() => window.Tinker2?.state().phase === "build", null, {timeout: 8000}); await page.waitForLoadState("networkidle");
+    // The average color of the bowl's face, 28 x 28 machine units (an average, since a longer line of text can move the machine a pixel or two).
+    const face = () => page.evaluate(() => { const g = Tinker2.level().goal, a = Tinker2.at(g.x - 14, g.y - 12), b = Tinker2.at(g.x + 14, g.y + 16), cv = document.elementsFromPoint(a.x, a.y).find(e => e.tagName === "CANVAS") || document.querySelector("canvas"), r = cv.getBoundingClientRect(), k = cv.width / r.width;
+      const d = cv.getContext("2d").getImageData(Math.round((a.x - r.left) * k), Math.round((a.y - r.top) * k), Math.round((b.x - a.x) * k), Math.round((b.y - a.y) * k)).data, sum = [0, 0, 0]; d.forEach((v, i) => { if (i % 4 < 3) sum[i % 4] += v * 4 / d.length; }); return sum.map(Math.round); });
+    const before = await face(); await page.evaluate(() => { Tinker2.put(0, "ramp"); Tinker2.go(); });
+    await page.waitForFunction(() => Tinker2.state().phase === "win", null, {timeout: 10000}); await page.waitForTimeout(4000);
+    const after = await face(), off = Math.max(...before.map((v, i) => Math.abs(v - after[i])));
+    assert.ok(off < 12, `the bowl's face is unchanged (${before} before, ${after} after)`);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Tinker Factory level workbench (/tinker2/editor.html): load a level, Check it with the real solver, Play it in the game
 // (?try), win, and come back to the workbench. A test play pays no biscuits and leaves the workshop save alone.
 test("Tinker Factory (new): the level workbench checks a machine and plays it in the game", async () => {
@@ -2163,7 +2180,7 @@ test("Motion: full motion despite the device's setting; a game's Reduce motion s
 test("Home: first visit welcome guide, Daily Pack first on return visits, trail again once it's done", async () => {
   const now = new Date(), day = Math.floor((now.getTime() - now.getTimezoneOffset() * 6e4) / 864e5);
   const today = new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York"}).format(now), visits = {"nt-visits-flow": JSON.stringify({first: day - 3, last: day - 1})};
-  const ids = ["match", "tinker", "paws", "flow", "rescue", "tangle"], pack = won => JSON.stringify({avatar: "fox", days: {[today]: Object.fromEntries(ids.slice(0, won).map(g => [g, {won: true, score: 1}]))}});
+  const ids = ["match", "tinker", "paws", "flow", "rescue", "tangle", "starlight"], pack = won => JSON.stringify({avatar: "fox", days: {[today]: Object.fromEntries(ids.slice(0, won).map(g => [g, {won: true, score: 1}]))}});
   const first = await open("/?coach");
   try {
     const {page, errors} = first;
@@ -2182,7 +2199,7 @@ test("Home: first visit welcome guide, Daily Pack first on return visits, trail 
     assert.equal(await page.getAttribute("#town", "data-lead"), "daily");
     assert.equal(await page.isVisible("#day-card"), true);
     assert.equal(await page.getAttribute("#day-go", "href"), "/daily/?from=home");
-    assert.equal(await page.textContent("#day-go-text"), "Keep going: 4 left");
+    assert.equal(await page.textContent("#day-go-text"), "Keep going: 5 left");
     assert.equal(await page.locator("#day-houses img.is-won").count(), 2);
     assert.match(await page.textContent("#road-go-text"), /^Continue your road: Starlight Tracer$/);
     const card = await page.locator("#day-card").boundingBox(), go = await page.locator("#day-go").boundingBox(), road = await page.locator("#road-go").boundingBox();
@@ -2190,7 +2207,7 @@ test("Home: first visit welcome guide, Daily Pack first on return visits, trail 
     assert.equal(await page.locator(".ntc-card").count(), 0, "no welcome guide for a returning player");
     assert.deepEqual(errors, []);
   } finally { await back.context.close(); }
-  const done = await open("/", {...visits, "nt-daily-puzzle-pack-v1": pack(6)});
+  const done = await open("/", {...visits, "nt-daily-puzzle-pack-v1": pack(7)});
   try {
     const {page, errors} = done;
     assert.equal(await page.getAttribute("#town", "data-lead"), "done");
