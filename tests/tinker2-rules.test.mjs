@@ -75,3 +75,19 @@ test("a ball dropped straight into the bowl wins, stays inside it and does not t
   const {st, a} = leans(drop(0)); assert.ok(st.win); assert.ok(a.every(v => v === 0));
   assert.ok(Math.abs(st.caught.x - 300) < 34 && st.caught.y > 795 && st.caught.y < 810, `it rests in the bowl (${st.caught.y})`);
 });
+
+// A lid is pushed open by its gear's teeth (Dec 2026): the gear touches the bar, the bar moves exactly as far as the
+// gear's rim turns, and it ends clear of the bowl. No other gear may touch the bar: it would turn the wrong way.
+const touches = (q, L, g) => Math.abs(q.y + T.GR - (g.a[1] - 6)) < 6 && [0, 1].some(k => { const xs = [g.a[0], g.b[0]].map(x => x + g.dir * T.GS * k); return q.x > xs[0] - 1 && q.x < xs[1] + 1; });
+test("every lid has a gear in its teeth that pushes it clear of the bowl, tooth by tooth", () => {
+  const lids = LEVELS.filter(L => L.gates); assert.ok(lids.length >= 7);
+  for (const L of lids) { const g = L.gates[0], out = L.gears.find(q => q.opens === g.id); assert.ok(out && touches(out, L, g), `${L.id}: the lid's gear touches the lid`);
+    for (const [x, y] of [...L.slots, ...L.gears.filter(q => q !== out).map(q => [q.x, q.y])]) assert.ok(!(y + T.GR + 4 > g.a[1] - 14 && y < g.a[1] && x > Math.min(g.a[0], g.a[0] + g.dir * T.GS) - 40 && x < Math.max(g.b[0], g.b[0] + g.dir * T.GS) + 40), `${L.id}: nothing else sits on the lid`);
+    const m = T.machine(L, L.answer), q = m.st.world.gates[0], gear = m.st.world.gears.find(o => o.opens); let before = null;
+    while (!m.st.done) { m.step(); if (q.open && q.k > 0 && q.k < T.GK) { assert.ok(Math.abs(Math.abs(q.s.ax - g.a[0]) - gear.turn) < 3, `${L.id}: rim and lid move together`); before = q.s.ax; } }
+    assert.ok(before !== null && q.k === T.GK, `${L.id}: it slides, then stands open`); assert.equal(gear.spin, -g.dir, `${L.id}: the gear turns the way the lid goes`);
+    assert.ok(g.dir > 0 ? q.s.ax > L.goal.x + 44 : q.s.bx < L.goal.x - 44, `${L.id}: the bowl is clear`); }
+});
+test("a gear that runs a belt turns the way the belt runs", () => {
+  for (const L of LEVELS.filter(v => v.belts)) { const m = T.machine(L, L.answer); while (!m.st.done) m.step(); assert.equal(m.st.world.gears.find(q => q.powers && q.powers !== q.id).spin, L.belts[0].dir, L.id); }
+});

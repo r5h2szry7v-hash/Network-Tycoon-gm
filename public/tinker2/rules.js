@@ -26,6 +26,9 @@
   const ORDER = ["ramp", "curve", "bumper", "seesaw", "spring", "trampoline", "fan", "pin", "gear", "conveyor"];
   // Gears (radius GR) turn together when their rims meet; a belt carries a ball at BELT pixels a second.
   const GR = 46, BELT = 280;
+  // A lid is a toothed bar over the bowl: once it is let go (by a gear or a button) it slides GS pixels to one side over
+  // GK ticks. A gear that works it sits with its teeth in the bar's teeth, so its rim and the bar move the same way.
+  const GS = 108, GK = 190;
   // Balloons rise toward BUP pixels a second carrying the ball tied under them, sliding along any sloped shelf they
   // float into (BR = balloon radius, BT = string length).
   // A bucket lift lowers its bucket and raises its platform by dy over LK ticks, then tips the platform over LD ticks.
@@ -93,7 +96,7 @@
     (L.slots || []).forEach(([x, y], i) => { const p = placement[i]; if (p && p.type === "fan") fans.push(partShape(p.type, p.flip, x, y, i).fans[0]); });
     (L.slots || []).forEach(([x, y], i) => { const p = placement[i]; if (p && p.type === "seesaw") seesaws.push(...partShape(p.type, p.flip, x, y, i).seesaws); });
     const dominoes = []; for (const row of L.dominoes || []) for (let i = 0; i < row.n; i++) dominoes.push({x: row.x + row.dir * i * row.gap, y: row.y, dir: row.dir, gap: row.gap, k: 0, falling: false, row: dominoes.length - i, last: i === row.n - 1});
-    const gates = (L.gates || []).map(q => ({id: q.id, open: false, s: seg(q.a[0], q.a[1], q.b[0], q.b[1], .2)}));
+    const gates = (L.gates || []).map(q => ({id: q.id, a: q.a, b: q.b, dir: q.dir || 1, open: false, k: 0, s: seg(q.a[0], q.a[1], q.b[0], q.b[1], .2)}));
     // Pins (their points pop balloons), balloons with the ball tied under them, and bucket lifts.
     const pins = (L.pins || []).map(([x, y, d]) => ({x: x + 34 * (d || 1), y, tag: "p"})); for (const [x, y, d] of L.pins || []) segs.push(seg(x - 30 * (d || 1), y, x + 18 * (d || 1), y, .2));
     (L.slots || []).forEach(([x, y], i) => { const p = placement[i]; if (p && p.type === "pin") pins.push(...partShape(p.type, p.flip, x, y, i).pins); });
@@ -104,6 +107,7 @@
     // when the turn reaches it) and the ones placed. Belts in the level wait for power too unless they have no id.
     const gears = (L.gears || []).map(q => ({...q, r: q.r || GR, tag: "g", on: false})); for (const q of gears) circles.push({x: q.x, y: q.y, r: q.r - 6, kick: 0, tag: "g"});
     (L.slots || []).forEach(([x, y], i) => { const p = placement[i]; if (p && p.type === "gear") gears.push({...partShape("gear", false, x, y, i).gears[0], on: false}); });
+    for (const q of gears) q.turn = 0; // how far its rim has travelled, in pixels
     for (const q of gears) q.powered = q.drive && !q.id;
     for (const q of L.belts || []) { const b = seg(q.x - (q.len || 58), q.y, q.x + (q.len || 58), q.y, 0, .0002, "c"); b.belt = (q.dir || 1) * BELT; b.id = q.id || null; b.off = !!q.id; segs.push(b); }
     return {bowl: bowl(L), segs, circles, gates, seesaws, dominoes, fans, pins, balloons, lifts, gears};
@@ -170,7 +174,7 @@
       for (const q of world.balloons) { if (!q.live) continue; const b = balls[q.ball];
         for (const p of world.pins) if ((p.x - q.x) ** 2 + (p.y - q.y) ** 2 < (BR + 3) ** 2) { q.live = false; ev.push({k: "pop", x: q.x, y: q.y, tag: p.tag}); if (p.tag !== "p") touch(p.tag, 300, b, ev); b.tied = null; b.vx = q.vx; b.vy = q.vy; break; }
         if (!q.live) continue; q.vy += (-BUP - q.vy) * 4 * DT; q.vx *= 1 - 1.5 * DT; blow(q, ev, .22); q.x += q.vx * DT; q.y += q.vy * DT;
-        for (const sg of world.segs.concat(world.gates.filter(o => !o.open).map(o => o.s))) { let t = (q.x - sg.ax) * sg.ux + (q.y - sg.ay) * sg.uy; t = t < 0 ? 0 : t > sg.len ? sg.len : t; let ex = q.x - sg.ax - sg.ux * t, ey = q.y - sg.ay - sg.uy * t; const d2 = ex * ex + ey * ey; if (d2 >= BR * BR) continue;
+        for (const sg of world.segs.concat(world.gates.map(o => o.s))) { let t = (q.x - sg.ax) * sg.ux + (q.y - sg.ay) * sg.uy; t = t < 0 ? 0 : t > sg.len ? sg.len : t; let ex = q.x - sg.ax - sg.ux * t, ey = q.y - sg.ay - sg.uy * t; const d2 = ex * ex + ey * ey; if (d2 >= BR * BR) continue;
           const d = Math.sqrt(d2) || 1, nx = ex / d, ny = ey / d; q.x += nx * (BR - d); q.y += ny * (BR - d); const vn = q.vx * nx + q.vy * ny; if (vn < 0) { q.vx -= vn * nx; q.vy -= vn * ny; } }
         q.still = Math.abs(q.vx) + Math.abs(q.vy) < 6 ? q.still + DT : 0; q.stuck = q.still > .4;
         if (q.y < -80) { q.live = false; b.live = false; b.lost = "floated"; b.at = {x: q.x, y: 30}; ev.push({k: "lost", ball: b.id}); } }
@@ -180,7 +184,7 @@
     }
     function step() {
       if (st.done) return [];
-      const ev = []; if (!st.geared) { st.geared = true; gearsTurn(ev); } st.t += DT; parts(ev); rock(ev);
+      const ev = []; if (!st.geared) { st.geared = true; gearsTurn(ev); } st.t += DT; parts(ev); slide(ev); rock(ev);
       for (const b of balls) {
         if (!b.live) continue;
         if (b.tied) { const q = b.tied; b.x = q.x; b.y = q.y + BR + BT; b.vx = q.vx; b.vy = q.vy; continue; }
@@ -191,7 +195,7 @@
         for (const q of world.lifts) for (const sg of q.segs) { const v = hitSeg(b, sg); if (v > 140) ev.push({k: "land", x: b.x, y: b.y, v}); }
         // A loose ball bumping a balloon bounces off it softly.
         for (const q of world.balloons) if (q.live) { const ex = b.x - q.x, ey = b.y - q.y, rr = R + BR, d2 = ex * ex + ey * ey; if (d2 < rr * rr) { const d = Math.sqrt(d2) || 1, nx = ex / d, ny = ey / d; b.x = q.x + nx * rr; b.y = q.y + ny * rr; const vn = b.vx * nx + b.vy * ny; if (vn < 0) { b.vx -= 1.5 * vn * nx; b.vy -= 1.5 * vn * ny; ev.push({k: "boing", x: q.x, y: q.y}); } } }
-        for (const q of world.gates) if (!q.open) { const v = hitSeg(b, q.s); if (v > 140) ev.push({k: "land", x: b.x, y: b.y, v}); }
+        for (const q of world.gates) { const v = hitSeg(b, q.s); if (v > 140) ev.push({k: "land", x: b.x, y: b.y, v}); }
         for (const d of world.dominoes) { const v = hitSeg(b, dominoSeg(d)); if (!v) continue; if (!d.falling) { if (v > 40) { d.falling = true; ev.push({k: "domino", x: d.x, y: d.y - DH / 2, n: 0}); } } else if (d.k < KD) b.vx = d.dir * Math.max(d.dir * b.vx, 160); }
         for (const q of world.seesaws) { if (q.flung.has(b.id)) continue; const [sg, ...lips] = seesawSegs(q); for (const lp of lips) hitSeg(b, lp); const v = hitSeg(b, sg); if (!v) continue; if (q.tag !== "s") touch(q.tag, v, b, ev); const high = q.k > 0 ? -1 : 1; if (q.k === q.to && v > 110 && Math.sign(b.x - q.x) === high && Math.abs(b.x - q.x) > 20) { q.to = -q.to; ev.push({k: "tip", x: q.x, y: q.y}); } }
         for (const c of world.circles) { const v = hitCircle(b, c); if (v > 0) { if (c.tag !== "b") touch(c.tag, v, b, ev); ev.push({k: "bump", x: c.x, y: c.y, tag: c.tag}); } }
@@ -205,20 +209,30 @@
         else if (b.still > 1.1) { b.live = false; b.lost = "stopped"; b.at = {x: b.x, y: b.y}; ev.push({k: "lost", ball: b.id}); }
       }
       if (Math.round(st.t / DT) % 12 === 0) for (const b of balls) if (b.live) st.trail.push([Math.round(b.x), Math.round(b.y)]);
-      const moving = world.dominoes.some(d => d.falling && d.k < KD) || world.seesaws.some(q => q.k !== q.to) || world.balloons.some(q => q.live && !q.stuck) || world.lifts.some(q => q.on && (q.k < LK || q.j < LD));
+      const moving = world.dominoes.some(d => d.falling && d.k < KD) || world.seesaws.some(q => q.k !== q.to) || world.balloons.some(q => q.live && !q.stuck) || world.lifts.some(q => q.on && (q.k < LK || q.j < LD)) || world.gates.some(q => q.open && q.k < GK);
       if ((!moving && !balls.some(b => b.live && !b.asleep && !(b.tied && b.tied.stuck))) || st.t > LIMIT) { st.done = true; const last = balls.filter(b => b.lost).pop() || balls[0]; st.reason = st.t > LIMIT ? "slow" : last.lost || (balls.some(b => b.live && b.tied) ? "stuck" : "stopped"); st.at = last.at || {x: last.x, y: last.y}; }
       return ev;
     }
-    // After the run is over (it changes nothing about the result): the bowl rocks itself still and a caught ball drops
+    // After the run is over (it changes nothing about the result): the gears finish their turn, the bowl rocks itself still and a caught ball drops
     // the rest of the way in and settles with it.
-    function settle() { const ev = []; if (!st.done) return ev; rock(ev);
+    function settle() { const ev = []; if (!st.done) return ev; slide(ev); rock(ev);
       if (st.win) { const b = st.caught; b.vy += G * DT; b.vx = Math.max(-420, Math.min(420, b.vx)); b.vy = Math.max(-60, Math.min(420, b.vy)); b.x += b.vx * DT; b.y += b.vy * DT;
         for (const s of world.bowl.segs) hitBowl(b, s); b.x = Math.max(g.x - 34, Math.min(g.x + 34, b.x)); b.y = Math.max(g.y - 20, Math.min(g.y + 6, b.y)); }
       return ev; }
+    // One tick of sliding lids and turning gears. The gears that work a lid turn exactly as far as it slides ("tooth" for
+    // each tooth that passes) and stop with it when it is wide open ("clunk"); the others keep turning at the same speed.
+    function slide(ev) { const v = GS / GK, P = GR * .7854;
+      for (const q of world.gears) if (q.on && !(q.gate && q.gate.k >= GK)) q.turn += v;
+      for (const q of world.gates) { if (!q.open || q.k >= GK) continue; q.k++; const d = v * q.k; q.s = seg(q.a[0] + q.dir * d, q.a[1], q.b[0] + q.dir * d, q.b[1], .2);
+        const at = {x: (q.s.ax + q.s.bx) / 2, y: q.s.ay}; if (q.k === GK) ev.push({k: "clunk", ...at}); else if (Math.floor(d / P) > Math.floor((d - v) / P)) ev.push({k: "tooth", ...at}); } }
     // The turn spreads from every powered driver through gears whose rims meet; an output gear it reaches opens its
-    // gate, lets out its ball or powers its fan or belt, once. Gears next to each other turn opposite ways (spin).
-    function gearsTurn(ev) { const G2 = world.gears, seen = new Set(), todo = []; for (const q of G2) if (q.powered) { q.spin = 1; seen.add(q); todo.push(q); }
-      while (todo.length) { const a = todo.shift(); for (const o of G2) if (!seen.has(o) && (a.x - o.x) ** 2 + (a.y - o.y) ** 2 <= (a.r + o.r + 6) ** 2) { o.spin = -a.spin; seen.add(o); todo.push(o); } }
+    // gate, lets out its ball or powers its fan or belt, once. Gears next to each other turn opposite ways (spin); the
+    // motor runs whichever way makes the last gear push its lid open, or its belt along, the right way.
+    function gearsTurn(ev) { const G2 = world.gears, seen = new Set(), todo = []; for (const m of G2) if (m.powered && !seen.has(m)) { const train = [m]; m.spin = 1; seen.add(m); todo.push(m);
+      while (todo.length) { const a = todo.shift(); for (const o of G2) if (!seen.has(o) && (a.x - o.x) ** 2 + (a.y - o.y) ** 2 <= (a.r + o.r + 6) ** 2) { o.spin = -a.spin; seen.add(o); todo.push(o); train.push(o); } }
+      const out = train.find(q => q.opens) || train.find(q => q.powers && q.powers !== q.id); if (!out) continue;
+      const gate = world.gates.find(q => q.id === out.opens), belt = world.segs.find(q => q.belt && q.id && q.id === out.powers), want = gate ? gate.dir * (out.y < gate.a[1] ? -1 : 1) : belt ? Math.sign(belt.belt) : out.spin;
+      for (const q of train) { if (want !== out.spin) q.flip = true; if (gate) q.gate = gate; } for (const q of train) if (q.flip) { q.spin = -q.spin; q.flip = false; } }
       for (const q of G2) { const was = q.on; q.on = seen.has(q); if (q.on && !was) { ev.push({k: "gear", x: q.x, y: q.y, tag: q.tag}); if (q.tag !== "g" && balls[0]) touch(q.tag, 200, balls[0], ev); if (q.opens || q.drops || q.powers) press({x: q.x, y: q.y, opens: q.opens, drops: q.drops, powers: q.powers === q.id ? null : q.powers}, ev); } } }
     // Running fans push a ball in their air sideways, harder close up (k: a balloon feels a little of it). The first gust a ball meets from a fan sends "blow".
     function blow(b, ev, k = 1) { for (const f of world.fans) { if (!f.on) continue; const dx = (b.x - f.x) * f.dir - 22; if (dx < 0 || dx > f.len || Math.abs(b.y - f.y) > f.h) continue;
@@ -247,6 +261,6 @@
   function daily(levels, tier, rnd, rnd2) { const ids = DAILY_POOLS[Math.max(0, Math.min(6, tier | 0))], pool = levels.filter(L => ids.includes(L.id)), L0 = pool[Math.floor(rnd * pool.length) % pool.length];
     const spare = ORDER.filter(k => !L0.hand[k]), extra = spare[Math.floor(rnd2 * spare.length) % spare.length], hand = {...L0.hand}; if (extra) hand[extra] = 1;
     return {...L0, hand, from: L0.id, id: "daily", spare: extra}; }
-  const api = {W, H, R, SLOT, DT, PARTS, ORDER, KD, KS, TS, DH, FA, FAN, BUP, BR, BT, LK, LD, GR, BELT, BASE, FOOT, rot, arc, partShape, seesawSeg, seesawSegs, dominoSeg, build, machine, run, stars, placements, solve, TRIES, DAILY_POOLS, daily};
+  const api = {W, H, R, SLOT, DT, PARTS, ORDER, KD, KS, TS, DH, FA, FAN, BUP, BR, BT, LK, LD, GR, GS, GK, BELT, BASE, FOOT, rot, arc, partShape, seesawSeg, seesawSegs, dominoSeg, build, machine, run, stars, placements, solve, TRIES, DAILY_POOLS, daily};
   if (typeof module === "object" && module.exports) module.exports = api; else root.TinkerRules = api;
 })(typeof window !== "undefined" ? window : globalThis);

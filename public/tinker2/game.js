@@ -152,9 +152,10 @@
     else if (type === "gear") { c.translate(x, y); c.rotate(opt.a || 0); const r = T.GR + 4;
       if (im) c.drawImage(im, -r, -r, 2 * r, 2 * r); else { c.fillStyle = "#8a4fd8"; c.beginPath(); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, q = i % 2 ? r - 10 : r; c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.fill(); c.fillStyle = "#fff3dc"; c.beginPath(); c.arc(0, 0, 14, 0, 7); c.fill(); } }
     else if (type === "conveyor") { c.translate(x, y); const on = opt.on !== false; if (!on) c.filter = "grayscale(1) brightness(.85)";
-      if (im) c.drawImage(im, -64, -13, 128, 27); else { c.fillStyle = "#2c2c34"; rr(c, -62, -12, 124, 24, 12); c.fill(); } c.filter = "none";
+      const hw = (opt.len || 58) + 6; // a longer belt keeps its round ends and stretches in the middle
+      if (im) { c.drawImage(im, 0, 0, 160, 160, -hw, -13, 27, 27); c.drawImage(im, 160, 0, 448, 160, 27 - hw, -13, 2 * hw - 54, 27); c.drawImage(im, 608, 0, 160, 160, hw - 27, -13, 27, 27); } else { c.fillStyle = "#2c2c34"; rr(c, -hw, -12, 2 * hw, 24, 12); c.fill(); } c.filter = "none";
       // Little arrows riding the belt show which way it runs.
-      if (on) { c.fillStyle = "#ffd23a"; const off = ((opt.t || 0) * 60 % 30) * m; for (let k = -2; k <= 2; k++) { const ax = k * 24 + off; if (Math.abs(ax) > 46) continue; c.beginPath(); c.moveTo(ax + 5 * m, -1); c.lineTo(ax - 3 * m, -5); c.lineTo(ax - 3 * m, 3); c.fill(); } } }
+      if (on) { c.fillStyle = "#ffd23a"; const off = ((opt.t || 0) * 60 % 30) * m; for (let k = -4; k <= 4; k++) { const ax = k * 24 + off; if (Math.abs(ax) > hw - 18) continue; c.beginPath(); c.moveTo(ax + 5 * m, -1); c.lineTo(ax - 3 * m, -5); c.lineTo(ax - 3 * m, 3); c.fill(); } } }
     else if (type === "pin") { c.translate(x, y); c.scale(-m, 1); if (im) c.drawImage(im, -36, -20, 72, 40);
       else { c.fillStyle = "#c9ced8"; c.beginPath(); c.moveTo(-34, 0); c.lineTo(-6, -3); c.lineTo(-6, 3); c.fill(); const g = c.createLinearGradient(0, -14, 0, 14); g.addColorStop(0, "#ffe08a"); g.addColorStop(1, "#b07a10"); c.fillStyle = g; rr(c, -8, -8, 22, 16, 5); c.fill(); rr(c, 12, -16, 10, 32, 5); c.fill(); } }
     else if (type === "ramp") { const sq = 1 + hit * .06; c.translate(x, y); c.scale(sq, 1 / sq); plank(c, -56 * m, -24, 56 * m, 24, 18, TEAL); for (const k of [-.6, .6]) { c.fillStyle = "#e8fff8"; c.beginPath(); c.arc(56 * k * m, 24 * k, 3.4, 0, 7); c.fill(); c.strokeStyle = "#0c4e45"; c.lineWidth = 1.5; c.stroke(); } }
@@ -222,10 +223,37 @@
     const g = c.createLinearGradient(-15, -15, 15, 15); g.addColorStop(0, "#fff3b0"); g.addColorStop(.5, "#ffc23a"); g.addColorStop(1, "#c07a10"); c.fillStyle = g; c.fill(); c.lineWidth = 2.5; c.strokeStyle = "#7a4a06"; c.stroke();
     c.beginPath(); c.arc(0, 0, 6, 0, 7); c.fillStyle = "#7a4a06"; c.fill(); c.restore();
   }
-  // Buttons (press a ball onto them), gates (striped bars) and droppers (a hopper holding a ball).
+  // The gears' starting angles, so their teeth sit in each other's gaps (8 teeth, one every 45 degrees): worked out from
+  // each lid's or belt's gear outwards, then from the motors, through every gear whose rim meets the last one.
+  function meshPhases(gears) {
+    const ph = new Map(), todo = [], step = Math.PI / 4; for (const root of [...gears.filter(q => q.opens), ...gears]) { if (ph.has(root)) continue; ph.set(root, 0); todo.push(root);
+      while (todo.length) { const a = todo.shift(); for (const o of gears) if (!ph.has(o) && Math.hypot(a.x - o.x, a.y - o.y) <= a.r + o.r + 6) { const f = Math.atan2(o.y - a.y, o.x - a.x); ph.set(o, (2 * f + Math.PI + step / 2 - ph.get(a)) % step); todo.push(o); } } }
+    return ph;
+  }
+  // A lid: the striped bar with a row of teeth cut from the painted gear, so it plainly fits the gear that pushes it. It
+  // rides on two little wheels beside the bowl. A gap between teeth waits under the gear, one tooth every eighth turn.
+  function drawLid(c, q) {
+    const slid = q.dir * T.GS * q.k / T.GK, x0 = Math.min(q.a[0], q.b[0]) + slid - 8, x1 = Math.max(q.a[0], q.b[0]) + slid + 8, y = q.a[1] + 8, gx = (L.gears || []).find(o => o.opens === q.id)?.x, tooth = art("gear"), wheel = art("pulley"), lid = art("lid"), P = T.GR * Math.PI / 4;
+    if (gx != null) { for (const x of [gx, gx + q.dir * 104]) { c.save(); c.translate(x, y + 26); if (wheel) { c.scale(1, -1); c.drawImage(wheel, -17, -17, 34, 34); } else { c.fillStyle = "#d8a832"; c.beginPath(); c.arc(0, 0, 14, 0, 7); c.fill(); } c.restore(); }
+      for (let x = gx + slid + P / 2 - P * 12; x < x1 - 12; x += P) if (x > x0 + 12) { if (tooth) c.drawImage(tooth, 142, 0, 100, 60, x - 14, y - 22, 28, 17); else { c.fillStyle = "#8a4fd8"; rr(c, x - 9, y - 21, 18, 16, 4); c.fill(); } } }
+    // The painted stripes: both round ends kept, whole stripes repeated between them.
+    const s = 20 / 96, e = 60 * s; c.fillStyle = "#00000026"; rr(c, x0 + 2, y - 3, x1 - x0 - 4, 18, 9); c.fill();
+    if (!lid) { c.fillStyle = "#ffc93a"; rr(c, x0, y - 9, x1 - x0, 18, 9); c.fill(); c.lineWidth = 3; c.strokeStyle = "#2a2a2a"; c.stroke(); return; }
+    const mid = x1 - x0 - 2 * e, n = Math.max(1, Math.round(mid / (392 * s))), w = mid / n; for (let i = 0; i < n; i++) c.drawImage(lid, 60, 0, 392, 96, x0 + e + i * w - .3, y - 10, w + .6, 20);
+    c.drawImage(lid, 0, 0, 60, 96, x0, y - 10, e, 20); c.drawImage(lid, 452, 0, 60, 96, x1 - e, y - 10, e, 20);
+  }
+  // The rubber band from a gear's hub to the near wheel of the belt it runs; its light stitches travel with the turn.
+  function driveBand(c, q, blt) {
+    const side = Math.sign(q.x - blt.x) || 1, bx = blt.x + side * ((blt.len || 58) - 8), by = blt.y, f = Math.atan2(by - q.y, bx - q.x), r1 = 15, r2 = 9, nx = -Math.sin(f), ny = Math.cos(f), go = (q.spin || 1) * q.turn * r1 / T.GR;
+    const path = () => { c.beginPath(); c.arc(q.x, q.y, r1, f + Math.PI / 2, f - Math.PI / 2); c.lineTo(bx - nx * r2, by - ny * r2); c.arc(bx, by, r2, f - Math.PI / 2, f + Math.PI / 2); c.closePath(); };
+    c.save(); c.lineJoin = "round"; path(); c.strokeStyle = "#1a1016"; c.lineWidth = 9; c.stroke(); path(); c.strokeStyle = "#5a4650"; c.lineWidth = 5; c.stroke(); path(); c.setLineDash([7, 11]); c.lineDashOffset = -go; c.strokeStyle = q.on ? "#ffd23a" : "#a8929c"; c.lineWidth = 3; c.stroke(); c.setLineDash([]);
+    for (const [x, y, r] of [[q.x, q.y, r1 - 4], [bx, by, r2 - 3]]) { const g = c.createRadialGradient(x - r * .4, y - r * .5, 1, x, y, r); g.addColorStop(0, "#fff0b8"); g.addColorStop(.5, "#e0a830"); g.addColorStop(1, "#8a5a10"); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+    c.restore();
+  }
+  // Buttons (press a ball onto them), lids (toothed bars) and droppers (a hopper holding a ball).
   function drawProps(c, st, t) {
     for (const u of st ? st.buttons : (L.buttons || [])) { c.save(); c.translate(u.x, u.y); const sw = u.kind === "switch" && art("switch"); if (sw) { c.save(); c.translate(0, -12); if (u.down) c.scale(1, -1); c.drawImage(sw, -21, -28, 42, 56); c.restore(); c.restore(); continue; } const bi = art(u.down ? "button-down" : "button-up"); if (bi) { const w2 = u.w + 18, h = w2 / 2; c.drawImage(bi, -w2 / 2, 17 - h, w2, h); c.restore(); continue; } c.fillStyle = "#4a3a30"; rr(c, -u.w / 2 - 6, 4, u.w + 12, 12, 5); c.fill(); const dn = u.down ? 6 : 0; const g = c.createLinearGradient(0, -8 + dn, 0, 6); g.addColorStop(0, u.down ? "#8ff0a0" : "#ff9a8a"); g.addColorStop(1, u.down ? "#22a04a" : "#d8322a"); c.fillStyle = g; rr(c, -u.w / 2, -8 + dn, u.w, 12, 6); c.fill(); c.lineWidth = 2; c.strokeStyle = "#3a1a10"; c.stroke(); c.restore(); }
-    for (const q of L.gates || []) { const open = st?.world.gates.find(o => o.id === q.id)?.open, k = open ? Math.min(1, (t - (q.t0 ??= t)) * 4) : (q.t0 = undefined, 0); c.save(); c.globalAlpha = 1 - k * .85; c.translate(0, -k * 30); const [ax, ay] = q.a, [bx, by] = q.b, lidImg = art("lid"); if (lidImg) { c.translate(ax, ay); c.rotate(Math.atan2(by - ay, bx - ax)); c.drawImage(lidImg, -8, -10, Math.hypot(bx - ax, by - ay) + 16, 20); c.restore(); continue; } c.lineCap = "round"; c.lineWidth = 14; c.strokeStyle = "#3a2a10"; c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke(); c.setLineDash([12, 12]); c.lineWidth = 10; c.strokeStyle = "#ffc93a"; c.stroke(); c.lineDashOffset = 12; c.strokeStyle = "#2a2a2a"; c.stroke(); c.setLineDash([]); c.restore(); }
+    for (const q of (st ? st.world : preview)?.gates || []) drawLid(c, q);
     for (const d of st ? st.droppers : (L.droppers || [])) { c.save(); c.translate(d.x, d.y); const hp = art("hopper"); if (hp) { if (!d.out) drawBall(c, {x: 0, y: -24, vx: 0, vy: 0}); c.drawImage(hp, -34, -44, 68, 51); c.restore(); continue; } c.fillStyle = "#6d7d9a"; rr(c, -26, -34, 52, 26, 8); c.fill(); c.lineWidth = 2.5; c.strokeStyle = "#2c3446"; c.stroke(); if (!d.out) drawBall(c, {x: 0, y: -2, vx: 0, vy: 0}); c.restore(); }
   }
   // Dust puffs, sparks and confetti on the machine's own canvas.
@@ -268,11 +296,12 @@
       if (bk) c.drawImage(bk, a.bx - 40, a.by - 66, 80, 80); else { c.fillStyle = "#9aa6b8"; rr(c, a.bx - 30, a.by - 34, 60, 48, 8); c.fill(); }
       plank(c, a.px - a.w * a.cs, a.py - a.w * a.sn, a.px + a.w * a.cs, a.py + a.w * a.sn, 14, TEAL); }
     for (const [x, y, d] of L.pins || []) drawPart(c, "pin", (d || 1) < 0, x, y);
-    // The level's belts, and its gears: a driver sits on a little motor; an output gear has a dotted line to what it works.
-    for (const q of L.belts || []) { const on = !q.id || !!st?.world.segs.find(sg => sg.belt && sg.id === q.id && !sg.off); drawPart(c, "conveyor", (q.dir || 1) < 0, q.x, q.y, {on, t: phase === "run" ? t : 0}); }
-    for (const q of wd?.gears || []) { if (q.tag !== "g") continue; const tgt = q.opens ? L.gates?.find(o => o.id === q.opens) : null, dd = q.drops ? L.droppers?.find(o => o.id === q.drops) : null, to = tgt ? [(tgt.a[0] + tgt.b[0]) / 2, (tgt.a[1] + tgt.b[1]) / 2] : dd ? [dd.x, dd.y] : null;
-      if (to) { c.save(); c.setLineDash([6, 8]); c.strokeStyle = q.on ? "#ffd23a" : "#6b4a2a88"; c.lineWidth = 3; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(...to); c.stroke(); c.restore(); }
-      drawPart(c, "gear", false, q.x, q.y, {a: q.on ? t * 2 * (q.spin || 1) : 0});
+    // The level's belts, and its gears: a driver sits on a little motor; a gear that runs a belt turns it with a drive band.
+    for (const q of L.belts || []) { const on = !q.id || !!st?.world.segs.find(sg => sg.belt && sg.id === q.id && !sg.off); drawPart(c, "conveyor", (q.dir || 1) < 0, q.x, q.y, {on, len: q.len, t: phase === "run" ? t : 0}); }
+    const ph = meshPhases(wd?.gears || []), turned = q => (ph.get(q) || 0) + (q.spin || 1) * q.turn / T.GR;
+    for (const q of wd?.gears || []) { if (q.tag !== "g") continue; drawPart(c, "gear", false, q.x, q.y, {a: turned(q)});
+      const dr = q.drops && L.droppers?.find(o => o.id === q.drops); if (dr) { c.save(); c.setLineDash([6, 8]); c.strokeStyle = q.on ? "#ffd23a" : "#6b4a2a88"; c.lineWidth = 3; c.beginPath(); c.moveTo(q.x, q.y); c.lineTo(dr.x, dr.y); c.stroke(); c.restore(); }
+      const blt = q.powers && q.powers !== q.id && L.belts?.find(o => o.id === q.powers); if (blt) driveBand(c, q, blt);
       // The motor: a grey box on the driver's hub with a light that turns green when it runs.
       if (q.drive) { c.fillStyle = "#3a4458"; rr(c, q.x - 17, q.y - 17, 34, 34, 9); c.fill(); c.lineWidth = 2.5; c.strokeStyle = "#1d2230"; c.stroke(); c.fillStyle = q.on ? "#7dff9a" : "#ff6a6a"; c.beginPath(); c.arc(q.x, q.y, 6, 0, 7); c.fill(); } }
     for (const f of wd?.fans || []) if (f.tag === "f") drawPart(c, "fan", f.dir < 0, f.x, f.y, {on: f.on, air: f.on && phase === "run", t});
@@ -281,9 +310,9 @@
     L.slots.forEach(([x, y], i) => { if (place[i]) return; if (phase === "run") return; const hot = drag && drag.slot === i, pulse = reduced() ? .5 : .5 + .5 * Math.sin(t * 3 + i);
       c.save(); c.setLineDash([10, 8]); c.lineWidth = hot ? 5 : 3; c.strokeStyle = hot ? "#ffb02e" : `rgba(255,255,255,${.55 + pulse * .35})`; c.fillStyle = hot ? "#ffd27a55" : `rgba(255,240,200,${.16 + pulse * .12})`; rr(c, x - 52, y - 52, 104, 104, 22); c.fill(); c.stroke(); c.setLineDash([]);
       c.fillStyle = hot ? "#ffb02e" : "#ffffffcc"; c.font = "400 34px 'Lilita One',sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("+", x, y + 2); c.restore(); });
-    place.forEach((p, i) => { if (!p || p.type === "seesaw" || (drag && drag.from === i)) return; const gq = p.type === "gear" && st?.world.gears.find(q => q.tag === i); const sq = reduced() ? 0 : Math.sin(hitOf(i) * Math.PI) * .2, [sx, sy] = L.slots[i];
+    place.forEach((p, i) => { if (!p || p.type === "seesaw" || (drag && drag.from === i)) return; const gq = p.type === "gear" && wd?.gears.find(q => q.tag === i); const sq = reduced() ? 0 : Math.sin(hitOf(i) * Math.PI) * .2, [sx, sy] = L.slots[i];
       // Squash and stretch: a part pops when it lands in its spot and when the ball hits it.
-      c.save(); c.translate(sx, sy); c.scale(1 + sq, 1 - sq * .7); c.translate(-sx, -sy); drawPart(c, p.type, p.flip, sx, sy, {hit: hitOf(i), air: phase === "run", t: phase === "run" ? t : 0, a: gq && gq.on ? t * 2 * (gq.spin || 1) : 0}); c.restore(); });
+      c.save(); c.translate(sx, sy); c.scale(1 + sq, 1 - sq * .7); c.translate(-sx, -sy); drawPart(c, p.type, p.flip, sx, sy, {hit: hitOf(i), air: phase === "run", t: phase === "run" ? t : 0, a: gq ? turned(gq) : 0}); c.restore(); });
     if (hint && phase === "build" && !place[hint.slot]) drawPart(c, hint.type, hint.flip, ...L.slots[hint.slot], {alpha: .35 + .25 * Math.sin(t * 5)});
     if (L.bolt && !(st?.gotBolt) && !(won && won.bolt)) drawBolt(c, L.bolt.x, L.bolt.y, t);
     // Pooch waits beside his bowl (or peeks over it when walls box it in) and hops on the catch.
@@ -332,6 +361,8 @@
       else if (e.k === "pop") { part("puff"); puff(e.x, e.y, 16, "#ff6a6a", 220); if (!reduced()) shake = Math.max(shake, .3); }
       else if (e.k === "boing") { if (mach.st.t - lastLand > .12) { lastLand = mach.st.t; part("boing"); } puff(e.x, e.y, 8, "#ffe9a8", 150); if (!reduced()) shake = Math.max(shake, .2); }
       else if (e.k === "lift") part("creak");
+      else if (e.k === "tooth") part("tick", .7);
+      else if (e.k === "clunk") { part("clunk"); if (!reduced()) shake = Math.max(shake, .2); }
       else if (e.k === "gear") { part("tick"); puff(e.x, e.y, 6, "#e0c8ff", 120); }
       else if (e.k === "blow") { if (mach.st.t - lastLand > .12) { lastLand = mach.st.t; sfx("whoosh"); } puff(e.x, e.y, 4, "#ffffff", 120); }
       else if (e.k === "fan") { part("whirr"); puff(e.x, e.y, 8, "#bff5c8", 140); }
@@ -468,7 +499,7 @@
   goBtn.onclick = go; $("btn-clear").onclick = () => { toBuild(); place = place.map(() => null); sfx("tap"); talk("All parts back in the box."); render(); }; $("btn-hint").onclick = giveHint; $("btn-levels").onclick = levels; if (daily || trying) $("btn-levels").style.display = "none"; if (daily || trying) { const tag = document.querySelector(".tk-sub i"); if (tag) tag.textContent = daily ? "Daily" : "Test"; }
   $("sheet").addEventListener("click", e => { if (e.target.id === "sheet" && phase !== "win") closeSheet(); }); addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheet").hidden && phase !== "win") closeSheet(); });
   const soundBtn = $("btn-sound"), syncSound = () => soundBtn.setAttribute("aria-pressed", String(J()?.sound?.on?.() !== false)); soundBtn.onclick = () => { J()?.sound?.set?.(!(J()?.sound?.on?.())); syncSound(); }; addEventListener("nt:sound", syncSound); syncSound();
-  new ResizeObserver(layout).observe(stage); new MutationObserver(() => { bg = null; }).observe(doc, {attributes: true, attributeFilter: ["class"]});
+  new ResizeObserver(() => { layout(); if (L) draw(last / 1000); }).observe(stage); /* resizing clears the canvas, so paint it again at once: no blank flash */ new MutationObserver(() => { bg = null; }).observe(doc, {attributes: true, attributeFilter: ["class"]});
   document.fonts?.ready?.then(() => { bg = null; });
   load(Math.min(save.last || 0, LEVELS.length - 1)); track("game_start", {}); requestAnimationFrame(frame);
   // Test hooks (Playwright): place a part, run, read the state.

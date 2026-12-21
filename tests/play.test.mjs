@@ -2064,7 +2064,7 @@ test("Tinker Factory (new): the Attic balloon floats away without a pin and drop
   } finally { await context.close(); }
 });
 
-// Tinker Factory (new), workshop 5: the lid only lifts once a placed gear passes the motor's turn along.
+// Tinker Factory (new), workshop 5: the lid only slides open once a placed gear passes the motor's turn along.
 test("Tinker Factory (new): the Workshop lid stays shut until a gear links the motor to the lid's gear", async () => {
   const {context, page, errors} = await open("/tinker2/?all", {"nt-coach-tinker2": "1"});
   try {

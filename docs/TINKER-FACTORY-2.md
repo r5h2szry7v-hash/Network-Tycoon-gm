@@ -28,8 +28,13 @@ other game in the portfolio has (Flow turns pipes, Tycoon 2 places lines).
   shelves; a fan nudges it), the pin (its point pops a balloon and drops the ball) and bucket lifts (a ball in the
   bucket lowers it, raising a platform that then tips). `start.balloon` ties the starting ball to a balloon.
 - **Workshop 5, Mack's Workshop:** 8 levels with gears (a turn spreads from a motor through every gear whose rim
-  touches; a level's output gear then opens a lid, drops a ball or powers a belt), conveyor belts (carry a ball along;
+  touches; a level's output gear then pushes a lid open, drops a ball or runs a belt), conveyor belts (carry a ball along;
   tap to reverse) and switches (buttons drawn as a wall switch, `kind: "switch"`, that power a motor or belt).
+- **Gears do visible work (Dec 21 2026, Gary):** a lid is a toothed bar over the bowl (`gates`: `a`, `b`, `dir`) and the
+  gear that `opens` it sits with its teeth in the bar's teeth (gear centre 52 above the bar's top line, 95 or more to the
+  side it slides to). The bar moves exactly as far as the gear's rim turns (`GS` pixels in `GK` ticks) and stays solid,
+  parked beside the bowl. Keep other gears off the bar. A gear that `powers` a belt turns it with a drive band. The
+  button lid (1-7) starts a motor gear (`drive`, `id`, `opens` on one gear).
 - **Art:** Gary's painted batch 10 lives in `public/tinker2/art/` (parts, rooms with night versions, Pooch's catch).
   `game.js` draws each picture once it has loaded and keeps the code-drawn piece as the fallback. On screens wider than
   the machine, a blurred copy of the room fills the sides.
