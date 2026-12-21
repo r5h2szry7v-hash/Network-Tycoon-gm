@@ -1,0 +1,132 @@
+{
+  "week": "2026-52",
+  "generated_at": "2026-12-21T00:08:11Z",
+  "clips": [
+    {
+      "id": "flow-5",
+      "game": "flow",
+      "name": "Great Flow Expedition",
+      "hook": "Five taps. One happy garden.",
+      "suggested_caption": "Tiny puzzle, big splash. Try it on your phone right now. Play free at networktycoongames.com #puzzlegame #cozygames #mackandpooch",
+      "video_url": "https://firebasestorage.googleapis.com/v0/b/network-tycoon-gm.firebasestorage.app/o/clips%2F2026-52%2Fflow-5.mp4?alt=media&token=70e6d79f-e7c4-4b53-b990-0c2accdb403a",
+      "thumbnail_url": "https://firebasestorage.googleapis.com/v0/b/network-tycoon-gm.firebasestorage.app/o/clips%2F2026-52%2Fflow-5.jpg?alt=media&token=ff4bac76-e6f6-45b3-abec-05c72814b07a",
+      "landing_link": {
+        "tiktok": "https://networktycoongames.com/play/great-flow-expedition/?utm_source=tiktok&utm_medium=social&utm_campaign=flow",
+        "youtube": "https://networktycoongames.com/play/great-flow-expedition/?utm_source=youtube&utm_medium=video&utm_campaign=flow",
+        "instagram": "https://networktycoongames.com/play/great-flow-expedition/?utm_source=instagram&utm_medium=social&utm_campaign=flow"
+      },
+      "level": 5,
+      "theme": null,
+      "puzzle_date": null,
+      "note": null
+    },
+    {
+      "id": "flow-151",
+      "game": "flow",
+      "name": "Great Flow Expedition",
+      "hook": "Pipes in a brand-new world 🌿",
+      "suggested_caption": "Every 50 levels the world changes. Where will the water go next? Play free at networktycoongames.com #puzzlegame #cozygames #mackandpooch",
+      "video_url": "https://firebasestorage.googleapis.com/v0/b/network-tycoon-gm.firebasestorage.app/o/clips%2F2026-52%2Fflow-151.mp4?alt=media&token=c32ded35-c8b4-4594-8e26-0337f817f11f",
+      "thumbnail_url": "https://firebasestorage.googleapis.com/v0/b/network-tycoon-gm.firebasestorage.app/o/clips%2F2026-52%2Fflow-151.jpg?alt=media&token=668225f3-3836-467e-94d7-7f83ded7ca8e",
+      "landing_link": {
+        "tiktok": "https://networktycoongames.com/play/great-flow-expedition/?utm_source=tiktok&utm_medium=social&utm_campaign=flow",
+        "youtube": "https://networktycoongames.com/play/great-flow-expedition/?utm_source=youtube&utm_medium=video&utm_campaign=flow",
+        "instagram": "https://networktycoongames.com/play/great-flow-expedition/?utm_source=instagram&utm_medium=social&utm_campaign=flow"
+      },
+      "level": 151,
+      "theme": null,
+      "puzzle_date": null,
+      "note": null
+    },
+    {
+      "id": "match-5-weather",
+      "game": "match",
+      "name": "Match Garden",
+      "hook": "Every pair makes the garden grow 🌷",
+      "suggested_caption": "Match them all and watch it bloom. Free in your browser. Play free at networktycoongames.com #puzzlegame #cozygames #mackandpooch",
+      "video_url": "https://firebasestorage.googleapis.com/v0/b/network-tycoon-gm.firebasestorage.app/o/clips%2F2026-52%2Fmatch-5-weather.mp4?alt=media&token=2ed6e1d3-8eac-45bf-8d2e-d3828eedf994",
+      "thumbnail_url": "https://firebasestorage.googleapis.com/v0/b/network-tycoon-gm.firebasestorage.app/o/clips%2F2026-52%2Fmatch-5-weather.jpg?alt=media&token=51edf20c-9464-4507-8be7-9c081a46e09f",
+      "landing_link": {
+        "tiktok": "https://networktycoongames.com/play/match-garden/?utm_source=tiktok&utm_medium=social&utm_campaign=match",
+        "youtube": "https://networktycoongames.com/play/match-garden/?utm_source=youtube&utm_medium=video&utm_campaign=match",
+        "instagram": "https://networktycoongames.com/play/match-garden/?utm_source=instagram&utm_medium=social&utm_campaign=match"
+      },
+      "level": 5,
+      "theme": "weather",
+      "puzzle_date": null,
+      "note": null
+    },
+    {
+      "id": "match-3-dinosaurs",
+      "game": "match",
+      "name": "Match Garden",
+      "hook": "Dino pairs, go! 🦖",
+      "suggested_caption": "Can you remember where the T-rex was? We believe in you. Play free at networktycoongames.com #puzzlegame #cozygames #mackandpooch",
+      "video_url": "https://firebasestorage.googleapis.com/v0/b/network-tycoon-gm.firebasestorage.app/o/clips%2F2026-52%2Fmatch-3-dinosaurs.mp4?alt=media&token=6950c7dd-d91f-46b5-8087-57376b826673",
+      "thumbnail_url": "https://firebasestorage.googleapis.com/v0/b/network-tycoon-gm.firebasestorage.app/o/clips%2F2026-52%2Fmatch-3-dinosaurs.jpg?alt=media&token=3f8b02dc-7c7b-4353-9356-157a1590dddd",
+      "landing_link": {
+        "tiktok": "https://networktycoongames.com/play/match-garden/?utm_source=tiktok&utm_medium=social&utm_campaign=match",
+        "youtube": "https://networktycoongames.com/play/match-garden/?utm_source=youtube&utm_medium=video&utm_campaign=match",
+        "instagram": "https://networktycoongames.com/play/match-garden/?utm_source=instagram&utm_medium=social&utm_campaign=match"
+      },
+      "level": 3,
+      "theme": "dinosaurs",
+      "puzzle_date": null,
+      "note": null
+    },
+    {
+      "id": "paws-3",
+      "game": "paws",
+      "name": "Pawprint Pursuit",
+      "hook": "Ring every bell! 🔔",
+      "suggested_caption": "A maze, three cats and a very good pup. Your turn. Play free at networktycoongames.com #puzzlegame #cozygames #mackandpooch",
+      "video_url": "https://firebasestorage.googleapis.com/v0/b/network-tycoon-gm.firebasestorage.app/o/clips%2F2026-52%2Fpaws-3.mp4?alt=media&token=cbc4b2d5-b566-4875-af54-6df48850c21b",
+      "thumbnail_url": "https://firebasestorage.googleapis.com/v0/b/network-tycoon-gm.firebasestorage.app/o/clips%2F2026-52%2Fpaws-3.jpg?alt=media&token=6cf38a09-3dd8-4629-bf93-674cbf0309e9",
+      "landing_link": {
+        "tiktok": "https://networktycoongames.com/play/pawprint-pursuit/?utm_source=tiktok&utm_medium=social&utm_campaign=paws",
+        "youtube": "https://networktycoongames.com/play/pawprint-pursuit/?utm_source=youtube&utm_medium=video&utm_campaign=paws",
+        "instagram": "https://networktycoongames.com/play/pawprint-pursuit/?utm_source=instagram&utm_medium=social&utm_campaign=paws"
+      },
+      "level": 3,
+      "theme": null,
+      "puzzle_date": null,
+      "note": null
+    },
+    {
+      "id": "paws-7",
+      "game": "paws",
+      "name": "Pawprint Pursuit",
+      "hook": "Speedrun, but make it cozy 🐾",
+      "suggested_caption": "Grab the treats, dodge the cats, run for the exit. Play free at networktycoongames.com #puzzlegame #cozygames #mackandpooch",
+      "video_url": "https://firebasestorage.googleapis.com/v0/b/network-tycoon-gm.firebasestorage.app/o/clips%2F2026-52%2Fpaws-7.mp4?alt=media&token=6400b20b-04a8-49e8-bdf3-bcfb89bf92c9",
+      "thumbnail_url": "https://firebasestorage.googleapis.com/v0/b/network-tycoon-gm.firebasestorage.app/o/clips%2F2026-52%2Fpaws-7.jpg?alt=media&token=7a4a4b3f-bd10-4548-9a63-c48b80eaaf85",
+      "landing_link": {
+        "tiktok": "https://networktycoongames.com/play/pawprint-pursuit/?utm_source=tiktok&utm_medium=social&utm_campaign=paws",
+        "youtube": "https://networktycoongames.com/play/pawprint-pursuit/?utm_source=youtube&utm_medium=video&utm_campaign=paws",
+        "instagram": "https://networktycoongames.com/play/pawprint-pursuit/?utm_source=instagram&utm_medium=social&utm_campaign=paws"
+      },
+      "level": 7,
+      "theme": null,
+      "puzzle_date": null,
+      "note": null
+    },
+    {
+      "id": "daily-2026-12-21",
+      "game": "daily",
+      "name": "Daily Puzzle Pack",
+      "hook": "Today's puzzle, solved! Can you match it?",
+      "suggested_caption": "Six fresh puzzles every day. Keep your streak going! 🔥 Play free at networktycoongames.com #puzzlegame #cozygames #mackandpooch",
+      "video_url": "https://firebasestorage.googleapis.com/v0/b/network-tycoon-gm.firebasestorage.app/o/clips%2F2026-52%2Fdaily-2026-12-21.mp4?alt=media&token=c86a8296-6f02-4952-a1c4-5eb86db089bb",
+      "thumbnail_url": "https://firebasestorage.googleapis.com/v0/b/network-tycoon-gm.firebasestorage.app/o/clips%2F2026-52%2Fdaily-2026-12-21.jpg?alt=media&token=eceb063d-9d30-42f9-8319-b6b9e5a4536e",
+      "landing_link": {
+        "tiktok": "https://networktycoongames.com/play/daily-puzzle-pack/?utm_source=tiktok&utm_medium=social&utm_campaign=daily",
+        "youtube": "https://networktycoongames.com/play/daily-puzzle-pack/?utm_source=youtube&utm_medium=video&utm_campaign=daily",
+        "instagram": "https://networktycoongames.com/play/daily-puzzle-pack/?utm_source=instagram&utm_medium=social&utm_campaign=daily"
+      },
+      "level": null,
+      "theme": null,
+      "puzzle_date": "2026-12-21",
+      "note": "Today's Daily Pack puzzle: post it on 2026-12-21 (US Eastern), or not at all, so it doesn't spoil another day."
+    }
+  ]
+}
