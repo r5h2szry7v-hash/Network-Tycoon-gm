@@ -5,7 +5,7 @@
 // Progress is read on this device only (nt-visits-<game> from analytics.js, cleared levels from nt-treats).
 
 import {NEIGHBORS} from "./story-lines.js";
-import {gameWins, readRoad, roadState, storyDone, writeRoad} from "./road.js";
+import {TOWN_LAST, gameWins, readRoad, roadState, storyDone, visiting, writeRoad} from "./road.js";
 const GAMES = {
   tycoon2: {name: "Network Tycoon 2", short: "Tycoon 2", href: "/tycoon2/", art: "/images/key-art/tycoon2.webp", wall: ["#c9744f", "#9a4f35"], roof: ["#4b5d7a", "#2f3c55"], w: 150, h: 230, d: 60, kind: "tower", save: "networkTycoon2"},
   flow: {name: "Great Flow", short: "Flow", href: "/flow/", art: "/flow/assets/toon/menu-hero.webp", wall: ["#e9dcc2", "#bfae8c"], roof: ["#3f8f8a", "#22615e"], w: 170, h: 130, d: 56, kind: "tank", save: "greatFlowExpedition"},
@@ -28,7 +28,8 @@ const LAYOUTS = {
 // the same eight games in the same two layouts; what changes is its folder of pictures (the four backdrops, each house off and on, and
 // the scenes) and where its chimneys smoke ([x, y] in a house's 1024 x 1536 picture).
 export const PLACES = {
-  town: {dir: "/images/town/", chimneys: {paws: [650, 610], match: [330, 640], rescue: [698, 605]}}
+  town: {dir: "/images/town/", chimneys: {paws: [650, 610], match: [330, 640], rescue: [698, 605]}},
+  harbor: {dir: "/images/harbor/", chimneys: {}} // the sea, the fog and the boats are drawn by public/harbor.js
 };
 const placeOf = view => PLACES[view?.ch.place] || PLACES.town;
 const OX = .62, OY = -.4; // oblique depth: up and to the right, like Network Tycoon's map
@@ -234,7 +235,7 @@ function drawPaintedBackdrop(c, L, img) { c.drawImage(img, 0, 0, L.W, L.H); }
 const ready = im => im?.complete && im.naturalWidth > 0;
 
 // Draws the whole town into an offscreen canvas; the animation pass only adds glow and fireflies on top.
-function renderStatic(L, tiers, night, scale, imgs, done, box, scene) {
+function renderStatic(L, tiers, night, scale, imgs, done, box, scene, sea) {
   const cv = document.createElement("canvas"); cv.width = Math.round(box.VW * scale); cv.height = Math.round(box.VH * scale);
   const c = cv.getContext("2d"); c.scale(scale, scale);
   const plain = "backdrop-" + (L === LAYOUTS.tall ? "tall" : "wide") + "-" + (night ? "night" : "day"), dressed = scene && imgs[scene.sky + "-" + plain], bd = ready(dressed) ? dressed : imgs[plain];
@@ -253,7 +254,9 @@ function renderStatic(L, tiers, night, scale, imgs, done, box, scene) {
   for (const [id, x, y, sc] of front) building(id, x, y, sc);
   for (const [x, y] of L.frontLamps || []) lamp(c, x, y, night, glows);
   light(c, L, night, box);
-  return {cv, glows};
+  // By the sea: the houses once more on their own, so boats in the bay pass behind them.
+  let cover = null; if (sea) { cover = document.createElement("canvas"); cover.width = cv.width; cover.height = cv.height; const m = cover.getContext("2d"); m.scale(scale, scale); m.translate(box.ox, box.oy); for (const [id, x, y, sc] of spots) if (ready(imgs[id + "-off"])) drawPaintedBuilding(m, id, x, y, sc, 1, night, imgs, []); m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = "source-in"; m.drawImage(cv, 0, 0); }
+  return {cv, glows, cover};
 }
 // The map fills the whole home screen: the town keeps its layout in the middle, and the space around it continues the
 // painted scene: the sky's own colour fades up above it, the ground is mirrored below it, the sides are mirrored.
@@ -509,8 +512,8 @@ export function mountTown(root) {
   const load = (key, src) => { const im = new Image(); im.decoding = "async"; im.onload = im.onerror = () => schedule(); im.src = src; imgs[key] = im; };
   for (const [id, g] of Object.entries(GAMES)) load(id, g.art);
   // The pictures of the place the current chapter is in; moving on to another place lets go of the last one's.
-  let place = null; const settle = () => {
-    const p = placeOf(view); if (p === place) return; if (place) for (const [key, im] of Object.entries(imgs)) if (im.src.includes(place.dir)) delete imgs[key]; place = p; if (!PAINTED) return;
+  let place = null, sea = null; const settle = () => {
+    const p = placeOf(view); if (p === place) return; root.dataset.place = p === PLACES.harbor ? "harbor" : "town"; if (p === PLACES.harbor && !sea) import("./harbor.js").then(m => { sea = m; schedule(); }).catch(() => {}); if (place) for (const [key, im] of Object.entries(imgs)) if (im.src.includes(place.dir)) delete imgs[key]; place = p; if (!PAINTED) return;
     for (const id of Object.keys(GAMES)) for (const state of ["off", "on"]) load(id + "-" + state, p.dir + id + "-" + state + ".webp"); for (const f of ["wide", "tall"]) for (const t of ["day", "night"]) load("backdrop-" + f + "-" + t, p.dir + "backdrop-" + f + "-" + t + ".webp"); };
   load("mack", "/images/companions/mack-wave.webp"); load("pooch", "/images/companions/pooch-wave.webp"); load("mack-cheer", "/images/companions/mack-cheer.webp"); load("pooch-cheer", "/images/companions/pooch-cheer.webp");
   let prized = null; const prizes = () => { if (dressing && prized) dressing.givePrizes(Object.keys(prized).filter(n => /^\d+$/.test(n)).map(Number)); };
@@ -521,8 +524,11 @@ export function mountTown(root) {
   const schedule = () => { cancelAnimationFrame(pending); pending = requestAnimationFrame(() => build()); };
   // The road as the map shows it (public/road.js): the chapter on the trail, the stop Mack and Pooch stand before
   // (pos; the chapter's length once they reach the tower), the first stop not yet done (target) and chapters won.
-  const roadView = () => { try { const st = roadState(), ch = st.current, target = ch.complete ? ch.stops.length : ch.stops.findIndex(s => !s.done); return {st, ch, target, pos: target, won: st.chapters.filter(x => x.complete).length}; } catch { return null; } };
+  const roadView = () => { try { const st = roadState(); if (visiting()) { const ch = st.chapters[TOWN_LAST - 1], n = ch.stops.length; return {st, ch, target: n, pos: n, won: TOWN_LAST}; } const ch = st.current, target = ch.complete ? ch.stops.length : ch.stops.findIndex(s => !s.done); return {st, ch, target, pos: target, won: st.chapters.filter(x => x.complete).length}; } catch { return null; } };
   const stateOf = (v, i) => { const s = v.ch.stops[i]; return s.done && (i < v.pos || i >= v.target) ? "done" : i === v.pos ? "next" : i < v.target || v.ch.open.some(o => o.game === s.game) ? "open" : "later"; };
+  const finished = v => v.ch.stops.filter((s, i) => stateOf(v, i) === "done").map(s => s.game);
+  // What public/harbor.js needs to know to draw a frame.
+  const bayView = (v, now, t, k) => ({L: built.L, tall: built.L === LAYOUTS.tall, box: built.box, t, now, night: built.night, k, ch: v.ch, won: v.won, done: finished(v), next: v.ch.stops[v.pos]?.game, cover: built.cover, spots: built.L.spots.map(([id, x, y, sc]) => { const g = GAMES[id], w = (g.w + g.d * OX) * sc, h = g.h * sc * (id === "tycoon2" ? 1.1 : 1.35); return [id, x + w / 2, y - h * .46, w, h]; }), image: name => { want(name, name); return ready(imgs[name]) ? imgs[name] : null; }});
   const approach = (L, v, i) => { const T = trailOf(L); return i >= v.ch.stops.length ? T.len : T.stop[v.ch.stops[i].game] - 46 * T.k; };
   // The stop badge on a house (its mark drawn by CSS from data-n, so the link's text stays its name): a gold check once done, a glowing number up next or open, a quiet number later.
   const setStop = (a, v, i) => { const s = v.ch.stops[i], st = stateOf(v, i); a.dataset.stop = st; a.querySelector(".town-stop").dataset.n = st === "done" ? "✓" : String(s.n); a.setAttribute("aria-label", a.dataset.name + ". Trail stop " + s.n + ": " + s.text + (s.need > 1 && st !== "done" ? ` (${Math.min(s.count, s.need)} of ${s.need})` : "") + ". " + STATE_TEXT[st] + "."); };
@@ -532,7 +538,7 @@ export function mountTown(root) {
   // in use and a layer for each house. Snow lies on every house; flowers cover a house once its stop is done; stars and lamps replace the flowers; at the festival a house has both.
   const want = (key, src) => { if (!imgs[key]) load(key, place.dir + src + ".webp"); };
   const wrap = (L, night) => {
-    const id = view?.ch.scene, fest = id === "festival", sky = fest ? night ? "parade" : "spring" : id; if (!id) return null; const b = "backdrop-" + (L === LAYOUTS.tall ? "tall" : "wide") + "-" + (night ? "night" : "day"), done = view.ch.stops.filter((s, i) => stateOf(view, i) === "done").map(s => s.game);
+    const id = place === PLACES.town ? view?.ch.scene : "", fest = id === "festival", sky = fest ? night ? "parade" : "spring" : id; if (!id) return null; const b = "backdrop-" + (L === LAYOUTS.tall ? "tall" : "wide") + "-" + (night ? "night" : "day"), done = view.ch.stops.filter((s, i) => stateOf(view, i) === "done").map(s => s.game);
     const wear = g => fest ? done.includes(g) ? "spring+parade" : "parade" : id === "snow" || done.includes(g) ? id : id === "parade" ? "spring" : "", all = [[sky, b], ...Object.keys(GAMES).flatMap(g => fest ? [["parade", g], ["spring", g]] : id === "parade" ? [[id, g], ["spring", g]] : [[id, g]])]; for (const [d, n] of all) want(d + "-" + n, d + "/" + n);
     return all.every(([d, n]) => ready(imgs[d + "-" + n])) ? {id, sky, key: sky + id + Object.keys(GAMES).map(wear).join(), wear} : null;
   };
@@ -558,7 +564,7 @@ export function mountTown(root) {
   let favor = null; if (storyDone()) import("./favors.js").then(m => { favor = m.favorToday(); layoutKey = ""; schedule(); }).catch(() => {});
   // Builds the links for the current layout, sized in percent so they track the canvas.
   const links = (L, tiers, {VW, VH, ox, oy}) => {
-    stage.querySelectorAll(".town-door").forEach(a => a.remove()); const asking = view?.ch.complete && favor && !favor.done ? favor : null;
+    stage.querySelectorAll(".town-door").forEach(a => a.remove()); const asking = place === PLACES.town && view?.ch.complete && favor && !favor.done ? favor : null;
     for (const [id, x, y, sc] of L.spots) {
       const g = GAMES[id], w = g.w * sc + g.d * sc * OX, h = g.h * sc + 70 * sc, below = 30 * sc, a = document.createElement("a");
       a.className = "town-door" + (tiers[id] ? "" : " is-new"); a.href = g.href; a.dataset.game = id;
@@ -594,7 +600,7 @@ export function mountTown(root) {
     const [id, x, y, sc] = spot, g = GAMES[id], fw = (g.w + g.d * OX) * sc, sq = k < .14 ? Math.sin(k / .14 * Math.PI) * .07 : 0, u = Math.max(0, k - .1), a = Math.max(0, Math.sin(Math.min(1, u / .22) * Math.PI / 2) * Math.exp(-4.2 * Math.max(0, u - .22)) * Math.cos(Math.max(0, u - .22) * 11)) * .11;
     if (!(ready(imgs[id + "-off"]) && ready(imgs[id + "-on"]))) return;
     c.save(); c.translate(x + fw / 2, y); c.scale(1 + a * .55 + sq, 1 + a * 1.25); c.translate(-(x + fw / 2), -y); if ("filter" in c) c.filter = `brightness(${1 + .22 * Math.exp(-5 * k)})`;
-    drawPaintedBuilding(c, id, x, y, sc, built.tiers[id], night, imgs, [], built.scene); c.restore();
+    drawPaintedBuilding(c, id, x, y, sc, built.lit[id], night, imgs, [], built.scene); c.restore();
   };
   // Renders the town for the current width, theme and progress.
   const build = () => {
@@ -606,9 +612,11 @@ export function mountTown(root) {
     if (!view) view = roadView();
     settle();
     canvas.width = Math.round(VW * scale); canvas.height = Math.round(VH * scale);
-    const done = view ? approach(L, view, view.pos) : 0, scene = wrap(L, night), was = built;
-    built = {...renderStatic(L, tiers, night, scale, imgs, done, box, scene), L, scale, night, tiers, done, box, scene, snow: scene?.id === "snow", spring: scene?.id === "spring", parade: scene?.id === "parade", fest: scene?.id === "festival"};
-    if (was && was.scene?.key !== scene?.key && was.L === L && was.night === night && motionOK()) fade = {cv: was.cv, t0: performance.now()}; // the season settles over the town, and each house bursts into flower
+    // The harbor's houses are dark in the fog until their own stop is done, whatever has been played before.
+    const bay = place === PLACES.harbor, lit = bay ? Object.fromEntries(Object.keys(GAMES).map(g => [g, view.ch.n > 8 || finished(view).includes(g) ? 3 : 0])) : tiers;
+    const done = view ? approach(L, view, view.pos) : 0, scene = wrap(L, night), was = built, look = scene?.key || (bay ? JSON.stringify(lit) : undefined);
+    built = {...renderStatic(L, lit, night, scale, imgs, done, box, scene, bay), bay, look, lit, L, scale, night, tiers, done, box, scene, snow: scene?.id === "snow", spring: scene?.id === "spring", parade: scene?.id === "parade", fest: scene?.id === "festival"};
+    if (was && was.look !== look && was.L === L && was.night === night && motionOK()) fade = {cv: was.cv, t0: performance.now()}; // the season settles over the town, and each house bursts into flower
     if (fade && (fade.cv.width !== built.cv.width || fade.cv.height !== built.cv.height)) fade = null;
     const key = Math.round(VW) + "x" + Math.round(VH) + (L === LAYOUTS.tall) + JSON.stringify(tiers) + (view ? view.ch.n + "-" + view.pos + "-" + view.target : ""); if (key !== layoutKey) { layoutKey = key; links(L, tiers, box); }
     frame(performance.now(), true);
@@ -622,9 +630,10 @@ export function mountTown(root) {
     if (!force && !pop && !walk && now - last < 45) { raf = requestAnimationFrame(frame); return; }
     last = now; const {cv, glows, L, scale, night} = built, moving = motionOK(), t = moving ? now / 1000 : 0, T = trailOf(L), k = T.k;
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cv, 0, 0); if (fade) { const a = 1 - (now - fade.t0) / 2200; if (a > 0) { c.globalAlpha = Math.min(1, a); c.drawImage(fade.cv, 0, 0); c.globalAlpha = 1; } else fade = null; } c.setTransform(scale, 0, 0, scale, built.box.ox * scale, built.box.oy * scale);
+    const bay = built.bay && sea && view ? bayView(view, now, t, k) : null; if (bay) sea.paintHarbor(c, bay);
     c.globalCompositeOperation = "lighter";
     for (const [x, y, r, col, a, seed] of glows) { const p = a * (moving ? .85 + .15 * Math.sin(t * 2 + seed) : 1), g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col + Math.round(p * 255).toString(16).padStart(2, "0")); g.addColorStop(1, col + "00"); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
-    if (!built.snow && (night || moving)) for (let i = 0; i < 14; i++) { const fx = (i * 97 % L.W) + Math.sin(t * .7 + i) * 18, fy = L.horizon + 70 + (i * 53 % (L.H - L.horizon - 90)) + Math.cos(t * .9 + i * 2) * 10, fa = (night ? .8 : .35) * (.5 + .5 * Math.sin(t * 3 + i * 1.7)); const g = c.createRadialGradient(fx, fy, 0, fx, fy, 7); g.addColorStop(0, "#fff6a8" + Math.round(fa * 255).toString(16).padStart(2, "0")); g.addColorStop(1, "#fff6a800"); c.fillStyle = g; c.fillRect(fx - 7, fy - 7, 14, 14); }
+    if (!built.snow && !built.bay && (night || moving)) for (let i = 0; i < 14; i++) { const fx = (i * 97 % L.W) + Math.sin(t * .7 + i) * 18, fy = L.horizon + 70 + (i * 53 % (L.H - L.horizon - 90)) + Math.cos(t * .9 + i * 2) * 10, fa = (night ? .8 : .35) * (.5 + .5 * Math.sin(t * 3 + i * 1.7)); const g = c.createRadialGradient(fx, fy, 0, fx, fy, 7); g.addColorStop(0, "#fff6a8" + Math.round(fa * 255).toString(16).padStart(2, "0")); g.addColorStop(1, "#fff6a800"); c.fillStyle = g; c.fillRect(fx - 7, fy - 7, 14, 14); }
     if (moving) for (let i = 0; i < 9; i++) { const ph = (t / 3.4 + hash(i)) % 1; twinkle(c, L.W * hash(i * 7 + Math.floor(t / 3.4 + hash(i))), L.horizon * (.15 + .7 * hash(i * 3 + 1)), 5 * k * Math.sin(ph * Math.PI), .9 * Math.sin(ph * Math.PI)); } // sky glints
     const v = view, wd = walk ? walk.d : v ? approach(L, v, v.pos) : 0;
     if (v) {
@@ -651,8 +660,8 @@ export function mountTown(root) {
       if (moving) v.ch.stops.forEach((s, i) => { if (stateOf(v, i) !== "done") return; const sp = L.spots.find(p => p[0] === s.game); if (!sp) return; const g = GAMES[s.game], fw = (g.w + g.d * OX) * sp[3], ht = g.h * sp[3]; for (let j = 0; j < 2; j++) { const cyc = t / 2.3 + hash(i * 4 + j), n = Math.floor(cyc), ph = cyc - n; if (ph < .4) twinkle(c, sp[1] + fw * (.1 + .8 * hash(n * 13 + i + j)), sp[2] - ht * (.15 + .9 * hash(n * 7 + j * 3 + i)), 8 * k * Math.sin(ph / .4 * Math.PI), Math.sin(ph / .4 * Math.PI)); } });
     }
     c.globalCompositeOperation = "source-over";
-    if (v && v.won >= 4 && (night || built.snow)) drawAurora(c, L, built.box, t, night);
-    if (v && v.won >= 5) want("bits", "spring/bits"); if (v) drawPrizes(c, L, v.won, t, night, imgs.bits);
+    const inTown = !built.bay; if (v && inTown && v.won >= 4 && (night || built.snow)) drawAurora(c, L, built.box, t, night);
+    if (v && inTown && v.won >= 5) want("bits", "spring/bits"); if (v && inTown) drawPrizes(c, L, v.won, t, night, imgs.bits);
     if (v && built.snow) { if (moving) v.ch.stops.forEach((s, i) => { if (stateOf(v, i) === "done") drawSmoke(c, L, s.game, t, night, place.chimneys); }); drawGrowing(L, now, night, moving); }
     if (v && built.parade) { if (moving) drawShootingStars(c, L, built.box, t, k); drawGrowing(L, now, night, moving); }
     if (v && built.fest) {
@@ -660,10 +669,11 @@ export function mountTown(root) {
       for (const id of out) if (!imgs["dance-" + id]) load("dance-" + id, NEIGHBORS[id].img); drawGrowing(L, now, night, moving); if (moving && out.length >= 6) drawMusic(c, x, y, h, t); if (onStage(v)) drawPups(c, x, y - h * .1, h * .34, imgs, night, t); drawCrowd(c, L, imgs, night, out, t, k);
     }
     if (v && built.spring) { want("bits", "spring/bits"); if (!imgs.butterfly) load("butterfly", "/match/art/cheer/butterfly.webp"); drawGrowing(L, now, night, moving); if (moving) v.ch.stops.forEach((s, i) => { if (stateOf(v, i) === "done") drawButterfly(c, L, s.game, imgs.butterfly, t, i, night); }); }
-    drawWires(c, L, v ? (v.won ? Object.keys(GAMES).filter(g => g !== "tycoon2") : v.ch.stops.filter((s, i) => s.game !== "tycoon2" && stateOf(v, i) === "done").map(s => s.game)) : [], moving ? now : 0, night);
-    if (v) { if (walk) step(now, L); if (rolling(v, now, moving)) drawFloat(c, L, imgs, night, (now - roll.t0) / 1000, k); if (!onStage(v)) drawWalker(c, L, imgs, night, {d: walk ? walk.d : wd, moving: !!walk && walk.d < walk.d1 && now > walk.t0, cheer: walk?.cheer || (!walk && v.pos >= v.ch.stops.length)}, t); }
+    drawWires(c, L, v ? ((inTown ? v.won : v.won >= 8) ? Object.keys(GAMES).filter(g => g !== "tycoon2") : v.ch.stops.filter((s, i) => s.game !== "tycoon2" && stateOf(v, i) === "done").map(s => s.game)) : [], moving ? now : 0, night);
+    if (bay) { sea.paintGulls(c, bay); sea.paintFog(c, bay); }
+    if (v) { if (walk) step(now, L); if (inTown && rolling(v, now, moving)) drawFloat(c, L, imgs, night, (now - roll.t0) / 1000, k); if (!onStage(v)) drawWalker(c, L, imgs, night, {d: walk ? walk.d : wd, moving: !!walk && walk.d < walk.d1 && now > walk.t0, cheer: walk?.cheer || (!walk && v.pos >= v.ch.stops.length)}, t); }
     if (pop) drawPop(now, L, night);
-    if (built.snow) drawSnowfall(c, built.box, t, k); else if (moving && v && (built.spring || v.won >= 5)) drawPetals(c, built.box, t, k, imgs.bits, v.won >= 5 ? 34 : 12, night);
+    if (built.snow) drawSnowfall(c, built.box, t, k); else if (moving && v && inTown && (built.spring || v.won >= 5)) drawPetals(c, built.box, t, k, imgs.bits, v.won >= 5 ? 34 : 12, night);
     if ((moving || pop || walk) && visible) raf = requestAnimationFrame(frame);
   };
   // ---- The walk: Mack and Pooch go from where they were last shown to the next stop, cheering at each house cleared
@@ -672,7 +682,7 @@ export function mountTown(root) {
   const doorLink = id => stage.querySelector(`.town-door[data-game="${id}"]`);
   // A stop cleared on screen: the badge flips to a gold check with sparkles, a chime, and a few Treats fly up.
   const cheerStop = (L, i, n) => {
-    const s = view.ch.stops[i], a = doorLink(s.game), j = J(); if (a) setStop(a, view, i); if (!j) return;
+    const s = view.ch.stops[i], a = doorLink(s.game), j = J(); if (a) setStop(a, view, i); if (built.bay) schedule(); if (!j) return;
     const p = client(L, doorOf(L, s.game)); j.burst(p, {count: 16}); j.ring?.(p, {r: 70}); j.play("match", n); const b = a?.querySelector(".town-stop"); if (b) { j.popIn(b); j.glow?.(b, {small: true}); }
     if (el("road-treats")) j.fly(b || p, el("road-treats"), {count: 3});
   };
@@ -703,8 +713,11 @@ export function mountTown(root) {
   const told = ms => setTimeout(() => { prized = readRoad().paid; prizes(); window.__ntRoadReady = true; dispatchEvent(new Event("nt:road-ready")); }, ms);
   // Plans the walk from the saved spot (road.at) to the first stop not yet done, across a finished chapter if need be.
   const planWalk = () => {
-    const v = roadView(); if (!v) return; const m = /^(\d+)-(\d+)$/.exec(readRoad().at), from = m ? {n: +m[1], p: +m[2]} : {n: v.ch.n, p: 0}, legs = [];
-    if (from.n < v.ch.n && v.st.chapters[from.n - 1]) { const old = v.st.chapters[from.n - 1]; legs.push({ch: old, from: Math.min(from.p, old.stops.length), to: old.stops.length, won: from.n - 1}); legs.push({ch: v.ch, from: 0, to: v.target, won: v.won}); }
+    const v = roadView(); if (!v) return; if (visiting()) { view = v; return; } const m = /^(\d+)-(\d+)$/.exec(readRoad().at), from = m ? {n: +m[1], p: +m[2]} : {n: v.ch.n, p: 0}, legs = [];
+    if (from.n < v.ch.n && v.st.chapters[from.n - 1]) {
+      const old = v.st.chapters[from.n - 1], n = old.stops.length, moved = old.place !== v.ch.place; if (from.p < n) legs.push({ch: old, from: from.p, to: n, won: from.n - 1});
+      if (!(moved && from.p < n) && (v.target || !moved)) legs.push({ch: v.ch, from: 0, to: v.target, won: v.won}); // a chapter in another town waits for the train (index.html), after the ending has been told
+    }
     else if (from.n === v.ch.n && from.p < v.target) legs.push({ch: v.ch, from: from.p, to: v.target, won: v.won});
     view = v; if (!legs.length || !motionOK() || !J()) { if (window.__ntRoadPay && J()) { plan = {legs: []}; return; } writeRoad({...readRoad(), at: v.ch.n + "-" + v.target}); told(900); return; }
     view = {...v, ch: legs[0].ch, target: legs[0].to, pos: legs[0].from, won: legs[0].won}; if (legs[0].ch !== v.ch) setBanner(legs[0].ch);

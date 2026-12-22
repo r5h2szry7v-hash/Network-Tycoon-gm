@@ -147,6 +147,7 @@ ON_DEMAND = {
     "/images/companions/mack-blink.svg": "blink frame, loaded on first use by companion-art.js",
     "/images/companions/pooch-blink.svg": "blink frame, loaded on first use by companion-art.js",
     "/images/town/": "painted town pieces (about 2.6 MB), loaded by town.js when the town scrolls near; the code-drawn town shows until they arrive",
+    "/images/harbor/": "Pip's harbor, the home story's second town (about 2.5 MB), loaded by town.js once the story gets there",
     "/images/closet/": "Mack and Pooch closet pieces, loaded only for what a player owns or browses (public/closet.js)",
     "/og/": "link-preview images for other sites",
     "/feedback/": "feedback form, needs a connection to send",

@@ -1,0 +1,94 @@
+// Pip's harbor on the map (home story chapters 8 and 9, design/harbor-story.md): what moves in the second town. Fetched by public/town.js
+// only when the story is there. The view and houses are painted; the light on the water, the fog, the boats' bobbing and the gulls are drawn here.
+//   paintHarbor(c, s)   under the trail: glints on the sea, the fog bank far out, the boats, then the houses in front of them again
+//   paintFog(c, s)      over the houses: the fog of chapter 8, open round every house whose stop is done
+//   paintGulls(c, s)    the chapter 8 prize
+// s: {L, tall, box, t (seconds, 0 when still), now, night, k, done (ids of finished stops), ch, won, next (id), spots, image(name), cover}
+const hash = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }, clamp = v => Math.max(0, Math.min(1, v)), ease = v => 1 - (1 - clamp(v)) ** 3;
+const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+// The sea on each layout: its top and bottom edge, where the sun or moon stands over it, and the eight berths in the order the boats come
+// home: [boat, x, waterline y, width, faces right]. On the tall map the first four moor in the little basin, the rest in the bay.
+const SEA = {
+  wide: {top: 221, bottom: 280, sun: 1074, berths: [["fishing", 590, 263, 92], ["row", 506, 273, 58, 1], ["sail", 690, 269, 84], ["tug", 448, 255, 60, 1], ["sail", 640, 239, 42, 1], ["row", 232, 271, 52], ["tug", 548, 238, 46], ["fishing", 984, 266, 62, 1]]},
+  tall: {top: 164, bottom: 199, sun: 548, basin: [305, 357, 92, 40], berths: [["fishing", 340, 385, 72], ["row", 266, 352, 50, 1], ["sail", 330, 346, 50], ["tug", 264, 383, 60, 1], ["sail", 170, 188, 40], ["tug", 366, 186, 40, 1], ["fishing", 208, 195, 46, 1], ["row", 400, 195, 36]]}
+};
+const SPRITES = {}; // pictures made once: night boats, fog, a gull's wing beats
+
+// Light on the water: short bright dashes that come and go, thick under the sun or the moon.
+function glints(c, s, sea) {
+  c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = "round"; const h = sea.bottom - sea.top;
+  for (let i = 0; i < 70; i++) {
+    const path = i % 2, ph = s.t * (.35 + hash(i) * .5) + hash(i * 3), n = Math.floor(ph), u = ph - n, v = hash(i * 7 + n * 5), y = sea.top + 3 + v * (h - 6), x = path ? sea.sun + (hash(i * 11 + n) - .5) * (24 + v * 70) * s.k : -s.box.ox + hash(i * 13 + n * 3) * s.box.VW, w = (3 + v * 9) * s.k, a = Math.sin(u * Math.PI) * (path ? .8 : .42);
+    c.strokeStyle = s.night ? `rgba(190,212,255,${a * .75})` : `rgba(255,252,225,${a})`; c.lineWidth = (1 + v * 1.1) * s.k; c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x, y - 1.4 * s.k, x + w, y); c.stroke();
+  }
+  if (sea.basin) { const [bx, by, rx, ry] = sea.basin; for (let i = 0; i < 12; i++) { const ph = s.t * (.3 + hash(i + 80) * .3) + hash(i + 40), n = Math.floor(ph), a = Math.sin((ph - n) * Math.PI), an = hash(i * 5 + n) * 6.28, r = Math.sqrt(hash(i * 9 + n * 7)) * .86, x = bx + Math.cos(an) * rx * r, y = by + Math.sin(an) * ry * r; c.strokeStyle = s.night ? `rgba(170,215,255,${a * .5})` : `rgba(240,255,255,${a * .6})`; c.lineWidth = 1.3; c.beginPath(); c.moveTo(x - 6, y); c.quadraticCurveTo(x, y - 2, x + 6, y); c.stroke(); } }
+  c.restore();
+}
+// A boat's picture, facing left, or turned; the night one is shaded blue with its lamps still warm.
+function boatPic(s, name, night, flip) {
+  const key = name + (night ? "-n" : "") + (flip ? "-f" : ""), im = s.image("boats/" + name); if (SPRITES[key]) return SPRITES[key]; if (!im) return null;
+  const v = canvas(im.naturalWidth, im.naturalHeight), x = v.getContext("2d"); if (flip) { x.translate(v.width, 0); x.scale(-1, 1); } if (night) x.filter = "brightness(.74) saturate(1.05)"; x.drawImage(im, 0, 0); x.filter = "none";
+  if (night) { x.globalCompositeOperation = "source-atop"; x.fillStyle = "rgba(38,52,150,.2)"; x.fillRect(0, 0, v.width, v.height); }
+  return (SPRITES[key] = v);
+}
+const LAMPS = {fishing: [.035, .33], row: [.21, .22], tug: [.36, .32], sail: [.4, .83]}; // where each boat's light shines at night, in its picture
+// The boats already home, each riding the swell on its own beat over a rippling reflection. One that has just come home glides in out of the haze.
+const home = {n: -1, t0: 0};
+function boats(c, s, sea, count) {
+  if (home.n < 0 || count < home.n || !s.t) home.n = count; else if (count > home.n) { home.n = count; home.t0 = s.now; }
+  const order = sea.berths.slice(0, count).map((b, i) => [...b.slice(0, 4), b[4] || 0, i]).sort((a, b) => a[2] - b[2]);
+  for (const [name, x0, y0, w, flip, i] of order) {
+    const im = boatPic(s, name, s.night, flip); if (!im) continue; const q = i === count - 1 && home.t0 ? ease((s.now - home.t0) / 2600) : 1, inBasin = sea.basin && y0 > sea.bottom + 20, from = inBasin ? 0 : (flip ? -1 : 1) * 120 * s.k;
+    const x = x0 + from * (1 - q), bob = s.t ? Math.sin(s.t * 1.15 + i * 1.7) * w * .014 : 0, tilt = s.t ? Math.sin(s.t * .9 + i * 2.3) * .022 : 0, h = w * im.height / im.width, sink = h * .085;
+    c.save(); c.globalAlpha = q;
+    c.save(); c.beginPath(); if (inBasin) c.ellipse(sea.basin[0], sea.basin[1], sea.basin[2], sea.basin[3], 0, 0, 7); else c.rect(-s.box.ox, sea.top, s.box.VW, sea.bottom - sea.top + 3); c.clip(); // the reflection stays on the water
+    c.translate(x, y0); const g = c.createRadialGradient(0, 0, 0, 0, 0, w * .56); g.addColorStop(0, s.night ? "rgba(4,10,44,.6)" : "rgba(0,60,90,.5)"); g.addColorStop(1, "rgba(0,50,80,0)"); c.save(); c.scale(1, .16); c.fillStyle = g; c.fillRect(-w, -w, w * 2, w * 2); c.restore();
+    c.globalAlpha = q * .3; for (let r = 0; r < 6; r++) { const sh = im.height * .5 / 6; c.drawImage(im, 0, im.height - (r + 1) * sh - im.height * .08, im.width, sh, -w / 2 + (s.t ? Math.sin(s.t * 2.2 + r * 1.3 + i) * w * .012 * (r + 1) * .5 : 0), r * h * .05, w, h * .056); } c.restore();
+    c.translate(x, y0 + bob); c.rotate(tilt); c.beginPath(); c.rect(-w, -h * 1.3, w * 2, h * 1.3 - .5); c.clip(); c.drawImage(im, -w / 2, -h + sink, w, h); c.restore();
+    c.save(); c.globalAlpha = q; c.strokeStyle = s.night ? "rgba(190,215,255,.5)" : "rgba(255,255,255,.85)"; c.lineCap = "round"; c.lineWidth = Math.max(1, w * .018); c.beginPath(); for (let j = 0; j <= 10; j++) { const u = j / 10, px = x - w * .4 + u * w * .8, py = y0 + Math.sin(u * 9 + s.t * 2.4 + i) * w * .008; if (j) c.lineTo(px, py); else c.moveTo(px, py); } c.stroke();
+    if (s.night) { const [lx, ly] = LAMPS[name], gx = x + (flip ? .5 - lx : lx - .5) * w, gy = y0 + bob - h + sink + ly * h, r = w * .5; c.globalCompositeOperation = "lighter"; const l = c.createRadialGradient(gx, gy, 0, gx, gy, r); l.addColorStop(0, "rgba(255,226,140,.85)"); l.addColorStop(.25, "rgba(255,180,70,.36)"); l.addColorStop(1, "rgba(255,150,40,0)"); c.fillStyle = l; c.fillRect(gx - r, gy - r, r * 2, r * 2); }
+    c.restore();
+  }
+}
+// One soft bank of fog, made once from layered noise: lit from above, blue-grey below, ragged at its edge.
+function fogSprite(night) {
+  const key = "fog" + night; if (SPRITES[key]) return SPRITES[key]; const N = 160, v = canvas(N, N), x = v.getContext("2d"), d = x.createImageData(N, N), lat = (a, b, m) => hash((a % m) * 57.3 + (b % m) * 131.9 + m);
+  const noise = (px, py, f) => { const u = px * f, w = py * f, i = Math.floor(u), j = Math.floor(w), a = u - i, b = w - j, sa = a * a * (3 - 2 * a), sb = b * b * (3 - 2 * b); return (lat(i, j, f) * (1 - sa) + lat(i + 1, j, f) * sa) * (1 - sb) + (lat(i, j + 1, f) * (1 - sa) + lat(i + 1, j + 1, f) * sa) * sb; };
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const u = i / N, w = j / N, n = noise(u, w, 4) * .5 + noise(u, w, 9) * .3 + noise(u, w, 19) * .2, r = Math.hypot(u - .5, (w - .5) * 1.12) * 2, a = clamp((1 - r) * 1.7 - (1 - n) * .55), lit = clamp(1.05 - w * .75 + (n - .5) * .7), o = (j * N + i) * 4, mix = (p, q) => p + (q - p) * lit;
+    d.data[o] = night ? mix(52, 142) : mix(184, 255); d.data[o + 1] = night ? mix(64, 160) : mix(203, 255); d.data[o + 2] = night ? mix(112, 214) : mix(224, 255); d.data[o + 3] = 255 * a * a * (3 - 2 * a); }
+  x.putImageData(d, 0, 0); return (SPRITES[key] = v);
+}
+const opened = {}; let layer = null, wasDone = null, gone = 0;
+// Fog over the harbor: slow banks sliding past each other on a small canvas, with a hole melted round each finished house (it widens when
+// a stop has just been cleared) and a thin place at the next one, so the way on can be seen. When the chapter ends it all rolls away.
+export function paintFog(c, s) {
+  const {VW, VH, ox, oy} = s.box; if (s.ch.n !== 8) { gone = 0; return; }
+  if (!wasDone) { for (const id of s.done) opened[id] = -1e9; if (s.done.length >= s.ch.stops.length) gone = -1e9; } wasDone = s.done; for (const id of s.done) opened[id] ??= s.now;
+  if (s.done.length >= s.ch.stops.length) gone ||= s.now + 600; const lift = gone ? s.t ? clamp((s.now - gone) / 4200) : 1 : 0; if (lift >= 1) return;
+  const q = .3, W = Math.round(VW * q), H = Math.round(VH * q); if (!layer || layer.width !== W || layer.height !== H) layer = canvas(W, H); const x = layer.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.clearRect(0, 0, W, H); x.scale(q, q); x.translate(ox, oy);
+  const top = s.L.horizon - 175 * s.k, tone = s.night ? "74,90,146" : "222,233,245", g = x.createLinearGradient(0, top - 60, 0, s.L.H); g.addColorStop(0, `rgba(${tone},0)`); g.addColorStop(.2, `rgba(${tone},.8)`); g.addColorStop(.45, `rgba(${tone},.62)`); g.addColorStop(1, `rgba(${tone},.5)`); x.fillStyle = g; x.fillRect(-ox, -oy, VW, VH);
+  const im = fogSprite(s.night ? 1 : 0), rows = 6, cols = Math.ceil(VW / 230) + 1;
+  for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) { const n = r * 17 + i, size = (300 + hash(n) * 170) * (s.tall ? .9 : 1), span = cols * 230, y = top + 40 + r * (s.L.H - top + 40) / rows + Math.sin(s.t * .2 + n) * 10, px = ((i * 230 + hash(n * 3) * 160 + s.t * (r % 2 ? 9 : -7) * (.6 + hash(n + 2))) % span + span) % span - ox - 130; x.globalAlpha = .74 + .22 * Math.sin(s.t * .3 + n * 1.9); x.drawImage(im, px - size / 2, y - size * .34, size, size * .68); }
+  x.globalCompositeOperation = "destination-out"; x.globalAlpha = 1;
+  for (const [id, hx, hy, hw, hh] of s.spots) { const at = opened[id], open = at !== undefined && s.done.includes(id) ? ease((s.now - at) / 1900) : 0, a = open || (id === s.next ? .5 : .12), r = Math.max(hw, hh) * (open ? .35 + .62 * open : .62); x.save(); x.translate(hx, hy); x.scale(Math.min(1.15, hw / hh + .32), 1); const m = x.createRadialGradient(0, 0, r * .25, 0, 0, r); m.addColorStop(0, `rgba(0,0,0,${a})`); m.addColorStop(.6, `rgba(0,0,0,${a * .85})`); m.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = m; x.fillRect(-r, -r, r * 2, r * 2); x.restore(); }
+  c.save(); c.globalAlpha = (1 - lift) * (.96 - s.done.length * .035); c.imageSmoothingQuality = "high"; c.drawImage(layer, -ox - lift * 120, -oy, VW, VH); c.restore();
+}
+// A gull seen from the side, its wings at `beat` (-1 down, 1 up): a rounded white body, grey wings with dark tips.
+function gull(beat) {
+  const key = "gull" + beat; if (SPRITES[key]) return SPRITES[key]; const v = canvas(160, 128), x = v.getContext("2d"), b = beat / 3; x.translate(80, 70); x.lineJoin = "round";
+  const wing = (far, dx) => { const up = -46 * b - 10; x.beginPath(); x.moveTo(-10 + dx, -4); x.quadraticCurveTo(-14 + dx, up * .75 - 8, 20 + dx, up - 6); x.quadraticCurveTo(38 + dx, up - 2, 52 + dx, up * .92 + 6); x.quadraticCurveTo(26 + dx, up * .6 + 8, 14 + dx, 3); x.closePath(); const g = x.createLinearGradient(0, 0, 52 + dx, up); g.addColorStop(0, far ? "#aab6c8" : "#e8eef7"); g.addColorStop(.62, far ? "#8795ac" : "#aebbd0"); g.addColorStop(.8, "#3b4254"); x.fillStyle = g; x.fill(); x.lineWidth = 2.5; x.strokeStyle = "#39405466"; x.stroke(); };
+  wing(1, 6); x.beginPath(); x.moveTo(38, 2); x.quadraticCurveTo(8, 16, -26, 4); x.quadraticCurveTo(-44, 0, -42, -7); x.quadraticCurveTo(-36, -15, -24, -10); x.quadraticCurveTo(4, -14, 40, -3); x.closePath(); let g = x.createLinearGradient(0, -14, 0, 12); g.addColorStop(0, "#fff"); g.addColorStop(.55, "#f3f7fd"); g.addColorStop(1, "#a9b8d2"); x.fillStyle = g; x.fill(); x.lineWidth = 2.5; x.strokeStyle = "#39405466"; x.stroke();
+  x.beginPath(); x.moveTo(-41, -9); x.quadraticCurveTo(-52, -7, -55, -2); x.quadraticCurveTo(-48, -1, -41, -3); x.closePath(); g = x.createLinearGradient(0, -9, 0, 0); g.addColorStop(0, "#ffc94a"); g.addColorStop(1, "#f08a1c"); x.fillStyle = g; x.fill(); x.fillStyle = "#20263a"; x.beginPath(); x.arc(-34, -8, 2.3, 0, 7); x.fill(); wing(0, 0); return (SPRITES[key] = v);
+}
+// Gulls over the bay (chapter 8's prize): they flap a few times, glide, and wheel slowly from side to side.
+export function paintGulls(c, s) {
+  if (!(s.won >= 8 || s.ch.n === 8 && s.done.length >= s.ch.stops.length) || s.night && !s.t) return; const top = -s.box.oy, room = s.L.horizon + s.box.oy;
+  for (let i = 0; i < (s.night ? 2 : 5); i++) { const u = s.t * (.05 + hash(i) * .025) + i * 1.31, x = s.L.W * (.5 + .56 * Math.sin(u)), y = top + room * (.42 + .3 * hash(i * 5 + 1)) + Math.sin(s.t * .7 + i * 2) * 9 * s.k, right = Math.cos(u) > 0, size = (24 + hash(i * 3) * 18) * s.k, ph = (s.t * .28 + hash(i + 9)) % 1, beat = ph < .5 ? Math.round(Math.sin(ph * 2 * Math.PI * 5) * 3) : 1;
+    c.save(); c.translate(x, y); c.rotate(Math.sin(s.t * .7 + i * 2 + 1.2) * .1 * (right ? -1 : 1)); if (right) c.scale(-1, 1); if (s.night) c.globalAlpha = .75; c.drawImage(gull(beat), -size, -size * .87, size * 2, size * 1.6); c.restore(); }
+}
+export function paintHarbor(c, s) {
+  const sea = SEA[s.tall ? "tall" : "wide"], count = s.ch.n > 9 || s.won >= 9 ? 8 : s.ch.n === 9 ? s.done.length : 0; if (s.t) glints(c, s, sea);
+  // Chapter 9: one last bank lies along the horizon, a little thinner with every boat that finds its way in.
+  if (s.ch.n === 9) { const im = fogSprite(s.night ? 1 : 0), a = .85 - count * .06; c.save(); for (let i = 0; i < 12; i++) { const w = (190 + hash(i) * 90) * s.k, span = s.box.VW + 260, x = (hash(i * 7) * span + s.t * (3 + hash(i) * 3)) % span - s.box.ox - 130; c.globalAlpha = a * (.6 + .3 * Math.sin(s.t * .25 + i)); c.drawImage(im, x - w / 2, sea.top - w * .17, w, w * .3); } c.restore(); }
+  boats(c, s, sea, count); if (s.cover) c.drawImage(s.cover, -s.box.ox, -s.box.oy, s.box.VW, s.box.VH);
+}

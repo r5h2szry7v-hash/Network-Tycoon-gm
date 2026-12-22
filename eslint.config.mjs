@@ -36,7 +36,7 @@ export default [
   },
   // Browser ES modules: pages import these, and Network Tycoon embeds tycoon-src/modules.
   {
-    files: ["public/**/*.mjs", "public/cloud-save.js", "public/portfolio-shell.js", "public/treats.js", "public/treats-ui.js", "public/town.js", "public/road.js", "public/closet.js", "public/closet-ui.js", "public/game-entry.js", "public/coach.js", "public/stop-cleared.js", "public/story.js", "public/story-lines.js", "public/favors.js", "public/story-save.js", "public/music.js", "tycoon-src/modules/**/*.js"],
+    files: ["public/**/*.mjs", "public/cloud-save.js", "public/portfolio-shell.js", "public/treats.js", "public/treats-ui.js", "public/town.js", "public/road.js", "public/closet.js", "public/closet-ui.js", "public/game-entry.js", "public/coach.js", "public/stop-cleared.js", "public/story.js", "public/story-lines.js", "public/favors.js", "public/story-save.js", "public/harbor.js", "public/train.js", "public/music.js", "tycoon-src/modules/**/*.js"],
     languageOptions: {sourceType: "module", globals: {...globals.browser, ...portfolioGlobals}},
   },
   // The service worker.

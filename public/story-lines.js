@@ -6,6 +6,15 @@ export const NEIGHBORS = {
   tinker: {name: "Rocky the raccoon", img: "/match/art/cheer/raccoon.webp"}, rescue: {name: "Hazel the hedgehog", img: "/daily/art/hedgehog.webp"},
   tangle: {name: "Finn the fox", img: "/match/art/cheer/fox.webp"}, tycoon2: {name: "Bruno the bear", img: "/match/art/cheer/bear.webp"}
 };
+// Story two's neighbors, in Pip's harbor.
+const HARBOR = {
+  starlight: {name: "Nell the seal", img: "/images/harbor/pals/seal.webp"}, paws: {name: "Gus the gull", img: "/images/harbor/pals/gull.webp"},
+  flow: {name: "Percy the pelican", img: "/images/harbor/pals/pelican.webp"}, match: {name: "Sandy the crab", img: "/images/harbor/pals/crab.webp"},
+  tinker: {name: "Dot the puffin", img: "/images/harbor/pals/puffin.webp"}, rescue: {name: "Tilda the turtle", img: "/images/harbor/pals/turtle.webp"},
+  tangle: {name: "Coral the octopus", img: "/images/harbor/pals/octopus.webp"}, tycoon2: {name: "Marlow the walrus", img: "/images/harbor/pals/walrus.webp"}
+};
+// Who lives in a chapter's houses (ch.place).
+export const neighbors = ch => ch?.place === "harbor" ? HARBOR : NEIGHBORS;
 export const SAYS = {4: {
   starlight: "Snow clouds hid the North Star, and you found it anyway. The sleigh will know its way home.",
   paws: "You found every mitten. I was not sitting on them. I was keeping them warm.",
@@ -42,4 +51,22 @@ export const SAYS = {4: {
   rescue: "The little ones have a song ready. It’s mostly squeaking. Please clap a lot.",
   tangle: "A whole Daily Pack in one day! I hung every last bulb on the stage while you did it.",
   tycoon2: "Every house, every lamp, every star, all shining at once. I never thought I’d see it."
+}, 8: {
+  starlight: "There’s my telescope! I’ve been looking through a teacup since Tuesday.",
+  paws: "You can see the chip stand from here now. Not that I was looking. I would never look.",
+  flow: "All pumps running! I kept some fog in my beak as a souvenir. It got out.",
+  match: "My shells! I’ve been sorting them by feel. One of them was a biscuit.",
+  tinker: "I can see my hammer! I can also see where I’ve been hammering. Oh dear.",
+  rescue: "Everyone’s home, dear, and it only took all morning. That’s quick for us.",
+  tangle: "Eight arms, and I couldn’t see one of them. Turns out I was holding my own hand.",
+  tycoon2: "Harbor office, open for business. Thirty years at this desk, and I’ve missed that view."
+}, 9: {
+  starlight: "One sky, one chart, one boat home by morning. She followed your line the whole way in.",
+  paws: "I flew out and showed them the way. They gave me a chip. It was given. I have witnesses.",
+  flow: "High tide, right on time. That boat floated in like a duck in a bath.",
+  match: "Every rope has its ring and every boat has its spot. Oh, I do like a tidy harbor.",
+  tinker: "She had a leak, a squeak and a wobble. Now she only has the squeak. I like the squeak.",
+  rescue: "No rush, I told them. Slow and steady finds the harbor. And here they are.",
+  tangle: "Lanterns all along the pier, and only two of them are on me. The boats saw every one.",
+  tycoon2: "Eight boats out, eight boats in. I’ve waited a long time to write that in the book."
 }};

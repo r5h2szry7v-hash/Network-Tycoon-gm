@@ -151,7 +151,7 @@ test("chapter 7 stops count only the full feat, and its pack stop only a finishe
   assert.equal(recordFeat(win("tangle", {kind: "solve"}, "daily_pack"), s), null, "one puzzle of the pack");
   const r = recordFeat(win("starlight", {kind: "complete"}, "daily_pack"), s); assert.deepEqual([r.id, r.done], ["7-tangle", true]);
   assert.equal(recordFeat(win("starlight", {kind: "complete"}, "daily_pack"), s), null, "once");
-  assert.equal(roadState(s).current.complete, true);
+  assert.equal(roadState(s).chapters[6].complete, true);
 });
 
 // Daily favors: open only after the last chapter is paid, one a day, one win of the right kind, paid once on the map.
