@@ -6,6 +6,9 @@
 import {readWallet, writeWallet, balance} from "./treats.js";
 
 export const ROAD_KEY = "nt-road", STOP_TREATS = 15, CHAPTER_TREATS = 100, OPEN_STOPS = 3;
+// Chapters 1 to 3 count levels cleared in all. From chapter 4 a stop asks for a small feat instead (feat: how a win must have
+// gone): feats count from the moment the chapter opens on the map, on any level, replays too, so every stop is something new
+// to do and no game can run out of levels. daily: the win must come from the Daily Pack. scene: what the town wears that lap.
 // Each chapter is one more lap of the storybook trail around town (the same order every lap, ending at the Network
 // Tycoon 2 tower, where every line meets). Needs count levels cleared in all since Treats began, so later chapters ask for a few more of each game.
 export const CHAPTERS = [
@@ -38,19 +41,34 @@ export const CHAPTERS = [
     {game: "rescue", need: 6, text: "Win 6 Critter Rescue levels in all"},
     {game: "tangle", need: 10, text: "Light 10 Twinkle Tangle strings in all"},
     {game: "tycoon2", need: 8, text: "Clear 8 Network Tycoon 2 levels in all"}
+  ]},
+  {n: 4, title: "Snow day", prize: "Northern lights over the snowy town", scene: "snow", stops: [
+    {game: "starlight", need: 3, text: "Solve 3 Starlight puzzles without a hint", feat: p => p.how === "clean"},
+    {game: "paws", need: 2, text: "Finish 2 Pawprint Pursuit mazes with all 3 hearts", feat: p => p.hearts >= 3},
+    {game: "flow", need: 3, text: "Clear 3 Great Flow levels with all 3 hearts", feat: p => p.hearts >= 3},
+    {game: "match", need: 2, text: "Match 3 pairs in a row in 2 Match Garden rounds", feat: p => p.run >= 3},
+    {game: "tinker", need: 2, text: "Solve 2 Tinker Factory puzzles without a hint", feat: p => p.how === "solo"},
+    {game: "rescue", need: 1, text: "Solve Critter Rescue in the Daily Pack", daily: true, href: "/daily/?from=road", go: "today’s Daily Pack"},
+    {game: "tangle", need: 2, text: "Earn 3 paws on 2 Twinkle Tangle strings", feat: p => p.paws >= 3},
+    {game: "tycoon2", need: 3, text: "Clear 3 Network Tycoon 2 levels in par", feat: p => p.kind === "par"}
   ]}
 ];
+// Where a stop's Play button goes.
+export const stopHref = s => s.href || "/" + (s.game === "tinker" ? "tinker2" : s.game) + "/";
 export const GAME_NAMES = {match: "Match Garden", flow: "Great Flow", paws: "Pawprint Pursuit", rescue: "Critter Rescue", tangle: "Twinkle Tangle", starlight: "Starlight Tracer", tinker: "Tinker Factory", tycoon2: "Network Tycoon 2"};
 
 const readJSON = (store, key) => { try { return JSON.parse(store.getItem(key) || "null"); } catch { return null; } };
 // Chapter 1's first order (Dec 2026, stop ids were numbers then): saved payouts move over to ids by game.
 const V1_ORDER = ["match", "flow", "paws", "rescue", "tangle", "starlight", "tinker", "tycoon"];
-// The saved road: which stops and chapters have already paid out (so each pays once), and where Mack and Pooch were
-// last shown on the trail (at: "<chapter>-<stop number>", 0 before the first stop), so the page can walk them on.
+// The saved road: which stops and chapters have already paid out (so each pays once), how many feats count so far (feats, by stop id) and which story scenes were shown (seen: "4a" opens chapter 4, "4b" ends it).
+// Where Mack and Pooch were last shown on the trail (at: "<chapter>-<stop number>", 0 before the first stop), so the page can walk them on.
 export function readRoad(store = localStorage) {
   const r = readJSON(store, ROAD_KEY) || {}, paid = {};
-  for (const k of Object.keys(r.paid && typeof r.paid === "object" ? r.paid : {})) { const m = /^(\d+)(?:-(\d+|[a-z]+))?$/.exec(k); if (!m) continue; paid[m[2] && /^\d/.test(m[2]) && r.v !== 2 ? m[1] + "-" + V1_ORDER[m[2] - 1] : k] = 1; }
-  return {v: 2, paid, at: /^\d+-\d+$/.test(r.at) ? r.at : ""};
+  for (const k of Object.keys(r.paid && typeof r.paid === "object" ? r.paid : {})) { const m = /^(\d+)(?:-(\d+|[a-z]+\d?))?$/.exec(k); if (!m) continue; paid[m[2] && /^\d/.test(m[2]) && r.v !== 2 ? m[1] + "-" + V1_ORDER[m[2] - 1] : k] = 1; }
+  const feats = {}, seen = {};
+  for (const [k, n] of Object.entries(r.feats && typeof r.feats === "object" ? r.feats : {})) if (/^\d+-[a-z]+\d?$/.test(k) && n > 0) feats[k] = Math.min(99, Math.floor(n));
+  for (const k of Object.keys(r.seen && typeof r.seen === "object" ? r.seen : {})) if (/^\d+[ab]$/.test(k)) seen[k] = 1;
+  return {v: 2, paid, at: /^\d+-\d+$/.test(r.at) ? r.at : "", feats, seen};
 }
 export function writeRoad(road, store = localStorage) { try { store.setItem(ROAD_KEY, JSON.stringify(road)); } catch {} }
 
@@ -69,14 +87,25 @@ export function gameWins(store = localStorage) {
 // Where the player is on the road: every stop with its count and done flag, the open stops (the next few not yet
 // done, in road order), and whether each chapter is complete. Pure apart from reading `store`.
 export function roadState(store = localStorage) {
-  const counts = gameWins(store);
+  const counts = gameWins(store), feats = readRoad(store).feats;
   const chapters = CHAPTERS.map(ch => {
-    const stops = ch.stops.map((s, i) => { const count = counts[s.game] || 0; return {...s, id: ch.n + "-" + s.game, n: i + 1, count, done: count >= s.need}; });
+    const stops = ch.stops.map((s, i) => { const count = (s.feat || s.daily ? feats[ch.n + "-" + s.game] : counts[s.game]) || 0; return {...s, id: ch.n + "-" + s.game, n: i + 1, count, done: count >= s.need}; });
     const done = stops.filter(s => s.done).length;
     return {...ch, stops, done, complete: done === stops.length, open: stops.filter(s => !s.done).slice(0, OPEN_STOPS)};
   });
   const current = chapters.find(c => !c.complete) || chapters[chapters.length - 1];
   return {chapters, current, fresh: chapters.every(c => c.done === 0)};
+}
+
+// A win reported by a game (juice.js passes every "nt:progress" on): counts it toward the open chapter's stop for that game when
+// the win was the feat it asks for. A chapter opens once the one before it is paid on the map. Returns the stop it moved, or null.
+export function recordFeat({event, game, params = {}}, store = localStorage) {
+  const g = game === "tinker2" ? "tinker" : game, road = readRoad(store), ch = roadState(store).current;
+  if (ch.n > 1 && !road.paid[ch.n - 1]) return null;
+  const s = ch.stops.find(s => s.game === g); if (!s || s.done) return null;
+  if (!(s.daily ? event === "daily_pack" && params.kind === "solve" : s.feat && event === "level_complete" && s.feat(params))) return null;
+  road.feats[s.id] = s.count + 1; writeRoad(road, store);
+  return {...s, count: s.count + 1, done: s.count + 1 >= s.need};
 }
 
 // Pays for stops and chapters cleared since the last visit: Treats into the shared wallet, the stops marked paid, and

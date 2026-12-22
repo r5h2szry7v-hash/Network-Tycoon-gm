@@ -383,7 +383,7 @@
       const r = {win: true, bolt: st.gotBolt, parts: place.filter(Boolean).length, tries}, n = T.stars(L, r), id = L.id; won = r; phase = "win"; finale = performance.now() / 1000;
       const first = !save.stars[id]; save.stars[id] = Math.max(save.stars[id] || 0, n); if (r.bolt) save.bolts[id] = 1; save.last = Math.min(LEVELS.length - 1, li + 1); store();
       sfx("win"); confetti(L.goal.x, L.goal.y - 40); J()?.ring?.(pointOf(L.goal.x, L.goal.y - 20)); if (!reduced()) shake = Math.max(shake, .3); puff(L.goal.x, L.goal.y - 30, 28, "#ffd23a", 260); puff(L.goal.x, L.goal.y - 30, 18, "#7fe0c8", 220); talk("Pooch got a biscuit!");
-      track("level_complete", {level: li + 1, moves: r.parts, seconds: Math.max(0, Math.round((Date.now() - shownAt) / 1000)), kind: first ? "first" : "replay"});
+      track("level_complete", {level: li + 1, moves: r.parts, seconds: Math.max(0, Math.round((Date.now() - shownAt) / 1000)), kind: first ? "first" : "replay", how: hintsUsed ? "hint" : "solo"});
       daily?.report(true, hintsUsed * 110); setTimeout(() => winCard(n, r), reduced() ? 400 : 1300);
     } else {
       phase = "fail"; mark = {x: Math.max(30, Math.min(T.W - 30, st.at.x)), y: Math.min(820, st.at.y)}; sfx("miss"); track("level_fail", {level: li + 1}); daily?.report(false);
