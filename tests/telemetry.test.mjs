@@ -115,6 +115,17 @@ test("each allowed event is in the Tag Manager trigger and the analytics README"
   assert.deepEqual(events.filter(e => !readme.includes("| `" + e + "` |")), [], "missing from the README event table");
 });
 
+// GA4 reads event parameters with these names as where the visit came from (js_error's "source" once filled the traffic report).
+test("no Tag Manager event parameter uses a GA4 traffic-source name", async () => {
+  const {readFile} = await import("node:fs/promises");
+  const root = new URL("../", import.meta.url);
+  const gtm = JSON.parse(await readFile(new URL("docs/analytics/gtm-ga4-network-tycoon.json", root), "utf8"));
+  const reserved = ["source", "medium", "campaign", "campaign_id", "term", "content", "gclid", "dclid", "srsltid"];
+  const sent = gtm.containerVersion.tag.flatMap(t => t.parameter.filter(p => p.key === "eventSettingsTable").flatMap(p => p.list.map(row => Object.fromEntries(row.map.map(m => [m.key, m.value])))));
+  assert.deepEqual(sent.filter(p => reserved.includes(p.parameter)), []);
+  assert.equal(sent.find(p => p.parameterValue === "{{DLV - nt_source}}")?.parameter, "error_source");
+});
+
 // The Journey's stops (Tycoon, Phase 1): stop_shown carries lane, stop_choice carries how and choice.
 test("Tycoon's stop_shown and stop_choice reach the data layer with lane and choice", async () => {
   const {context, page} = await open("/tycoon/");

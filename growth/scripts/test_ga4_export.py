@@ -24,8 +24,14 @@ class FakeGa:
 
 
 class Ga4ExportTest(unittest.TestCase):
-    def test_week_range_is_monday_to_today(self):
-        self.assertEqual(ex.week_range(today=dt.date(2026, 12, 20)), (dt.date(2026, 12, 14), dt.date(2026, 12, 20)))
+    def test_default_week_is_the_last_full_week(self):
+        last_week = (dt.date(2026, 12, 14), dt.date(2026, 12, 20))
+        self.assertEqual(ex.week_range(today=dt.date(2026, 12, 20)), (dt.date(2026, 12, 7), dt.date(2026, 12, 13)))  # Sunday: its own week isn't over
+        self.assertEqual(ex.week_range(today=dt.date(2026, 12, 21)), last_week)  # Monday
+        self.assertEqual(ex.week_range(today=dt.date(2026, 12, 23)), last_week)  # Wednesday
+
+    def test_explicit_week_start(self):
+        self.assertEqual(ex.week_range("2026-12-14", today=dt.date(2026, 12, 16)), (dt.date(2026, 12, 14), dt.date(2026, 12, 16)))
         self.assertEqual(ex.week_range("2026-12-07", today=dt.date(2026, 12, 20)), (dt.date(2026, 12, 7), dt.date(2026, 12, 13)))
 
     def test_rows(self):
