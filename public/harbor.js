@@ -1,8 +1,9 @@
-// Pip's harbor on the map (home story chapters 8 and 9, design/harbor-story.md): what moves in the second town. Fetched by public/town.js
-// only when the story is there. The view and houses are painted; the light on the water, the fog, the boats' bobbing and the gulls are drawn here.
+// Pip's harbor on the map (home story chapters 8 to 11, design/harbor-story.md): what moves in the second town. Fetched by public/town.js
+// only when the story is there. The view and houses are painted; the light on the water, the fog, the boats' bobbing, the lighthouse beam, the swinging bell, the waving flags and the gulls are drawn here.
 //   paintHarbor(c, s)   under the trail: glints on the sea, the fog bank far out, the boats, then the houses in front of them again
 //   paintFog(c, s)      over the houses: the fog of chapter 8, open round every house whose stop is done
 //   paintGulls(c, s)    the chapter 8 prize
+//   paintBeam(c, s)     the chapter 10 prize
 // s: {L, tall, box, t (seconds, 0 when still), now, night, k, done (ids of finished stops), ch, won, next (id), spots, image(name), cover}
 const hash = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }, clamp = v => Math.max(0, Math.min(1, v)), ease = v => 1 - (1 - clamp(v)) ** 3;
 const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
@@ -24,9 +25,9 @@ function glints(c, s, sea) {
   if (sea.basin) { const [bx, by, rx, ry] = sea.basin; for (let i = 0; i < 12; i++) { const ph = s.t * (.3 + hash(i + 80) * .3) + hash(i + 40), n = Math.floor(ph), a = Math.sin((ph - n) * Math.PI), an = hash(i * 5 + n) * 6.28, r = Math.sqrt(hash(i * 9 + n * 7)) * .86, x = bx + Math.cos(an) * rx * r, y = by + Math.sin(an) * ry * r; c.strokeStyle = s.night ? `rgba(170,215,255,${a * .5})` : `rgba(240,255,255,${a * .6})`; c.lineWidth = 1.3; c.beginPath(); c.moveTo(x - 6, y); c.quadraticCurveTo(x, y - 2, x + 6, y); c.stroke(); } }
   c.restore();
 }
-// A boat's picture, facing left, or turned; the night one is shaded blue with its lamps still warm.
+// A picture by its path (or a boat by its name), as painted, or turned; the night one is shaded blue with its lamps still warm.
 function boatPic(s, name, night, flip) {
-  const key = name + (night ? "-n" : "") + (flip ? "-f" : ""), im = s.image("boats/" + name); if (SPRITES[key]) return SPRITES[key]; if (!im) return null;
+  const key = name + (night ? "-n" : "") + (flip ? "-f" : ""), im = s.image(LAMPS[name] ? "boats/" + name : name); if (SPRITES[key]) return SPRITES[key]; if (!im) return null;
   const v = canvas(im.naturalWidth, im.naturalHeight), x = v.getContext("2d"); if (flip) { x.translate(v.width, 0); x.scale(-1, 1); } if (night) x.filter = "brightness(.74) saturate(1.05)"; x.drawImage(im, 0, 0); x.filter = "none";
   if (night) { x.globalCompositeOperation = "source-atop"; x.fillStyle = "rgba(38,52,150,.2)"; x.fillRect(0, 0, v.width, v.height); }
   return (SPRITES[key] = v);
@@ -86,9 +87,58 @@ export function paintGulls(c, s) {
   for (let i = 0; i < (s.night ? 2 : 5); i++) { const u = s.t * (.05 + hash(i) * .025) + i * 1.31, x = s.L.W * (.5 + .56 * Math.sin(u)), y = top + room * (.42 + .3 * hash(i * 5 + 1)) + Math.sin(s.t * .7 + i * 2) * 9 * s.k, right = Math.cos(u) > 0, size = (24 + hash(i * 3) * 18) * s.k, ph = (s.t * .28 + hash(i + 9)) % 1, beat = ph < .5 ? Math.round(Math.sin(ph * 2 * Math.PI * 5) * 3) : 1;
     c.save(); c.translate(x, y); c.rotate(Math.sin(s.t * .7 + i * 2 + 1.2) * .1 * (right ? -1 : 1)); if (right) c.scale(-1, 1); if (s.night) c.globalAlpha = .75; c.drawImage(gull(beat), -size, -size * .87, size * 2, size * 1.6); c.restore(); }
 }
+// How far a piece that has just been earned has popped into place: 0 to 1 with a little bounce. What was there at the first look just stands.
+const born = {}; let looked = 0;
+const pop = (key, s) => { born[key] ??= looked && s.t ? s.now : -1e9; const u = (s.now - born[key]) / 700; return u >= 1 || !s.t ? 1 : u <= 0 ? 0 : 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2; };
+// A picture standing on the ground at (x, y), h tall, with a soft shadow under it.
+function stand(c, s, name, x, y, h, q = 1, shade = .4) {
+  const im = boatPic(s, name, s.night, 0); if (!im || q <= 0) return 0; const w = h * im.width / im.height; c.save(); c.translate(x, y);
+  if (shade) { c.save(); c.scale(1, .17); const g = c.createRadialGradient(0, 0, 0, 0, 0, w * .62); g.addColorStop(0, `rgba(30,16,50,${shade})`); g.addColorStop(.6, `rgba(30,16,50,${shade * .7})`); g.addColorStop(1, "rgba(30,16,50,0)"); c.fillStyle = g; c.fillRect(-w, -w, w * 2, w * 2); c.restore(); }
+  c.scale(1 + (1 - q) * .3, q); c.drawImage(im, -w / 2, -h, w, h); c.restore(); return w;
+}
+const glow = (c, x, y, r, col, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,248,214,${a})`); g.addColorStop(.25, `rgba(${col},${a * .5})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); };
+// The lighthouse on its rock in the bay: [x, waterline y, height]. LAMP is where its lamp sits, measured up from the rock.
+const TOWER = {wide: [742, 247, 178], tall: [180, 201, 196]}, LAMP = .757;
+const litUp = s => s.won >= 10 || s.ch.n === 10 && s.done.length >= s.ch.stops.length;
+// It grows by one painted step a stop. Before the first, its rock is only a shape in the last of the fog.
+function lighthouse(c, s) {
+  if (s.ch.n < 10) return; const [x, y, h] = TOWER[s.tall ? "tall" : "wide"], n = s.done.length, lit = litUp(s), step = lit ? "lit" : Math.max(1, n), q = lit || n ? pop("tower" + step, s) : 1, w = h * .58;
+  const pic = boatPic(s, "lighthouse/" + step, s.night, 0); if (!pic) return;
+  c.save(); c.translate(x, y); c.scale(1, .14); const g = c.createRadialGradient(0, 0, w * .2, 0, 0, w * .66); g.addColorStop(0, s.night ? "rgba(4,10,44,.7)" : "rgba(0,60,90,.6)"); g.addColorStop(1, "rgba(0,50,80,0)"); c.fillStyle = g; c.fillRect(-w, -w, w * 2, w * 2); c.restore();
+  if (q < 1 && step > 1 && !lit) stand(c, s, "lighthouse/" + (step - 1), x, y + h * .02, h * boatPicRatio(s, step - 1), 1, 0);
+  c.save(); c.beginPath(); c.rect(x - w, y - h * 1.3, w * 2, h * 1.3 + h * .012); c.clip(); c.globalAlpha = clamp(q * 1.6); const ph = h * pic.height / 480, pw = ph * pic.width / pic.height; c.drawImage(pic, x - pw / 2, y - ph + h * .02 - (1 - q) * h * .12, pw, ph); c.restore();
+  c.strokeStyle = s.night ? "rgba(190,215,255,.5)" : "rgba(255,255,255,.85)"; c.lineCap = "round"; c.lineWidth = Math.max(1.2, w * .016); c.beginPath(); for (let j = 0; j <= 16; j++) { const u = j / 16, px = x - w * .5 + u * w, py = y + h * .008 + Math.sin(u * 14 + s.t * 2) * 1.2 + Math.sin(u * Math.PI) * h * .012; if (j) c.lineTo(px, py); else c.moveTo(px, py); } c.stroke();
+  if (lit) { c.save(); c.globalCompositeOperation = "lighter"; glow(c, x, y - h * LAMP, h * (s.night ? .34 : .2), "255,196,84", (s.night ? .95 : .5) * (.92 + .08 * Math.sin(s.t * 3))); c.restore(); }
+  else if (n < 3) { const im = fogSprite(s.night ? 1 : 0), a = [.95, .55, .25][n]; c.save(); for (let i = 0; i < 5; i++) { const fw = w * (1.5 + hash(i) * .6); c.globalAlpha = a * (.75 + .25 * Math.sin(s.t * .4 + i * 2)); c.drawImage(im, x - fw / 2 + (hash(i + 5) - .5) * w * .8 + Math.sin(s.t * .22 + i) * 8, y - fw * (.34 + hash(i + 3) * .16), fw, fw * .5); } c.restore(); }
+}
+const boatPicRatio = (s, n) => { const im = boatPic(s, "lighthouse/" + n, s.night, 0); return im ? im.height / 480 : 1; };
+// The beam: two arms of light turning with the lamp. Each is long when it points along the picture and flares as it swings past the viewer.
+export function paintBeam(c, s) {
+  if (s.ch.n < 10 || !litUp(s) || !s.night) return; const [x, y, h] = TOWER[s.tall ? "tall" : "wide"], ly = y - h * LAMP, turn = s.t ? s.t * .42 : .5, far = s.box.VW * 1.1; c.save(); c.globalCompositeOperation = "lighter";
+  for (const side of [0, Math.PI]) { const a = turn + side, dx = Math.cos(a), near = Math.sin(a), len = far * Math.abs(dx) + h * .3, ex = x + Math.sign(dx) * len, ey = ly + near * h * .55, wide = h * (.16 + .2 * Math.abs(dx) + .3 * Math.max(0, near)), al = .34 + .2 * near, g = c.createLinearGradient(x, ly, ex, ey); g.addColorStop(0, `rgba(255,240,186,${al})`); g.addColorStop(.35, `rgba(255,226,150,${al * .45})`); g.addColorStop(1, "rgba(255,220,140,0)"); c.fillStyle = g; for (const k of [1, .55]) { c.beginPath(); c.moveTo(x, ly - 3); c.lineTo(ex, ey - wide * k); c.lineTo(ex, ey + wide * k); c.lineTo(x, ly + 3); c.closePath(); c.fill(); } if (near > .55) glow(c, x, ly, h * 1.1 * (near - .55), "255,214,120", .8); }
+  c.restore();
+}
+// Market day: a stall for each stop on the pier and the square, [x, ground y] by game, the bell among them, and the flags once all are open: [left, top, width, how deep they hang], over the bay or over the square.
+const MARKET = {
+  wide: {size: 70, bell: [599, 388, 104], flags: [390, 158, 424, .9], at: {starlight: [246, 408], paws: [322, 408], flow: [554, 414], match: [642, 414], tinker: [882, 410], rescue: [874, 574], tangle: [568, 574], tycoon2: [262, 574]}},
+  tall: {size: 65, bell: [278, 486, 88], flags: [104, 372, 356, .72], at: {starlight: [196, 484], paws: [360, 484], flow: [190, 552], match: [278, 556], tinker: [366, 552], rescue: [196, 620], tangle: [278, 624], tycoon2: [360, 620]}}
+};
+const BELL = [.67, .657]; // the hook's height in the bell's frame, and how tall the bell and its rope are
+function market(c, s) {
+  if (s.ch.n < 11) return; const m = MARKET[s.tall ? "tall" : "wide"], all = s.won >= 11 || s.done.length >= s.ch.stops.length, [bx, by, bh] = m.bell;
+  // The bell hangs in its frame and swings, hard for a moment after a stall opens.
+  const rung = Math.max(...Object.keys(born).filter(k => k.startsWith("stall")).map(k => born[k]), -1e9), hard = s.t ? Math.exp(-Math.max(0, s.now - rung) / 1600) : 0, sway = s.t ? Math.sin(s.t * (2.2 + hard * 4)) * (.035 + hard * .3) : 0, items = [[by, () => { stand(c, s, "bell-frame", bx, by, bh); const b = boatPic(s, "bell-ring", s.night, 0); if (b) { const h = bh * BELL[1]; c.save(); c.translate(bx, by - bh * BELL[0]); c.rotate(sway); c.drawImage(b, -h * b.width / b.height / 2, -h * .015, h * b.width / b.height, h); c.restore(); } }]];
+  for (const [game, [x, y]] of Object.entries(m.at)) if (all || s.done.includes(game)) items.push([y, () => { stand(c, s, "stalls/" + game, x, y, m.size, pop("stall" + game, s)); if (s.night) { c.save(); c.globalCompositeOperation = "lighter"; glow(c, x, y - m.size * .5, m.size * .6, "255,186,90", .55); c.restore(); } }]);
+  items.sort((a, b) => a[0] - b[0]).forEach(i => i[1]());
+}
+// The market's flags, cut in upright strips so the breeze can run along them.
+function flags(c, s) {
+  if (!(s.won >= 11 || s.ch.n === 11 && s.done.length >= s.ch.stops.length)) return; const im = boatPic(s, "flags", s.night, 0); if (!im) return;
+  { const [x, y, w, f] = MARKET[s.tall ? "tall" : "wide"].flags, h = w * im.height / im.width * f, n = 48, sw = im.width / n; for (let i = 0; i < n; i++) { const u = i / n, pin = Math.sin(u * Math.PI), dy = s.t ? Math.sin(s.t * 2.1 - u * 9) * pin * w * .009 : 0, st = s.t ? 1 + Math.sin(s.t * 2.6 - u * 12) * pin * .05 : 1; c.drawImage(im, i * sw, 0, sw, im.height, x + u * w, y + dy, w / n + .6, h * st); } }
+}
 export function paintHarbor(c, s) {
   const sea = SEA[s.tall ? "tall" : "wide"], count = s.ch.n > 9 || s.won >= 9 ? 8 : s.ch.n === 9 ? s.done.length : 0; if (s.t) glints(c, s, sea);
   // Chapter 9: one last bank lies along the horizon, a little thinner with every boat that finds its way in.
   if (s.ch.n === 9) { const im = fogSprite(s.night ? 1 : 0), a = .85 - count * .06; c.save(); for (let i = 0; i < 12; i++) { const w = (190 + hash(i) * 90) * s.k, span = s.box.VW + 260, x = (hash(i * 7) * span + s.t * (3 + hash(i) * 3)) % span - s.box.ox - 130; c.globalAlpha = a * (.6 + .3 * Math.sin(s.t * .25 + i)); c.drawImage(im, x - w / 2, sea.top - w * .17, w, w * .3); } c.restore(); }
-  boats(c, s, sea, count); if (s.cover) c.drawImage(s.cover, -s.box.ox, -s.box.oy, s.box.VW, s.box.VH);
+  lighthouse(c, s); if (!s.tall) flags(c, s); boats(c, s, sea, count); market(c, s); if (s.cover) c.drawImage(s.cover, -s.box.ox, -s.box.oy, s.box.VW, s.box.VH); if (s.tall) flags(c, s); looked = 1;
 }

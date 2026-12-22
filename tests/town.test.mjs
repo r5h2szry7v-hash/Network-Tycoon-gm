@@ -186,10 +186,10 @@ test("a Daily Pack stop counts a puzzle solved before its chapter opened, in eve
   const all = Object.fromEntries(CHAPTERS[0].stops.map(s => [s.game, true])), won = Object.fromEntries(CHAPTERS[0].stops.flatMap(s => [...Array(30).keys()].map(i => [s.game + ":" + (i + 1), 1])));
   const at = (n, skip) => { const feats = {}; for (const c of CHAPTERS) if (c.n >= 4 && c.n <= n) for (const s of c.stops) if (c.n < n || !(s.daily || s.pack) && !skip) feats[c.n + "-" + s.game] = s.need; return live({"nt-treats": JSON.stringify({total: 0, cleared: won}), "nt-road": JSON.stringify({v: 2, paid: {}, at: "", feats})}); };
   const stop = n => CHAPTERS[n - 1].stops.find(s => s.daily || s.pack), count = (st, n) => readRoad(st).feats[n + "-" + stop(n).game] || 0;
-  for (const n of [4, 5, 6, 7]) {
+  for (const n of CHAPTERS.slice(3).map(c => c.n)) {
     let st = at(n, true); assert.equal(creditPack({}, false, st), false); assert.equal(count(st, n), 0);
     assert.equal(creditPack(all, true, st), true); assert.equal(count(st, n), 1); assert.equal(creditPack(all, true, st), false, "once");
-    if (n < 7) { assert.equal(count(st, n + 1), 0, "a chapter not open yet waits"); st = at(n); creditPack(all, true, st); assert.equal(count(st, n), 1); assert.equal(count(st, n + 1), 1, "the stop that ends a chapter opens the next one, on the same pack"); }
+    if (n < CHAPTERS.length) { assert.equal(count(st, n + 1), 0, "a chapter not open yet waits"); st = at(n); creditPack(all, true, st); assert.equal(count(st, n), 1); assert.equal(count(st, n + 1), 1, "the stop that ends a chapter opens the next one, on the same pack"); }
   }
   const st = at(7, true); creditPack(all, false, st); assert.equal(count(st, 7), 0, "the whole pack means every puzzle");
 });
