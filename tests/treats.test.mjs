@@ -146,3 +146,12 @@ test("Starlight's one-time thank-you goes to players who traced shapes in the ol
   assert.equal(tracedStarlight({stars: {2: 3}}), true);
   for (const none of [null, {}, {level: 1, highestLevel: 1}, {sky: {best: {tent: 3}}}, "x"]) assert.equal(tracedStarlight(none), false);
 });
+
+test("Critter Rescue: clearing every trail of a world pays 30 biscuits once", () => {
+  const goal = (w, g) => payout(w, {event: "goal_reached", game: "rescue", params: {goal: g}, date: "2026-12-22"});
+  const one = goal(null, "world-1");
+  assert.equal(one.amount, 30);
+  assert.equal(goal(one.wallet, "world-1").amount, 0);
+  assert.equal(goal(one.wallet, "world-2").amount, 30);
+  assert.equal(goal(null, "world-9").amount, 0);
+});

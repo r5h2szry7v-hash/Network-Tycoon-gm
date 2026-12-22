@@ -33,8 +33,35 @@
   function countAdjacentHazards(cells, index, n) {
     return neighborsFor(index, n).reduce((count, j) => count + (cells[j].hazard ? 1 : 0), 0);
   }
+  // The tiles in the same row and column as index: what a crystal looks along (Crystal Caverns).
+  function lineFor(index, n) {
+    const r = Math.floor(index / n), c = index % n, out = [];
+    for (let k = 0; k < n; k++) { if (k !== c) out.push(r * n + k); if (k !== r) out.push(k * n + c); }
+    return out;
+  }
+  // The four tiles that share a side with index: where a twin danger can stand (Twin Dunes).
+  function sidesFor(index, n) {
+    const r = Math.floor(index / n), c = index % n, out = [];
+    if (r > 0) out.push(index - n);
+    if (c > 0) out.push(index - 1);
+    if (c < n - 1) out.push(index + 1);
+    if (r < n - 1) out.push(index + n);
+    return out;
+  }
   function recalc(cells, n) {
-    for (let i = 0; i < cells.length; i++) cells[i].count = countAdjacentHazards(cells, i, n);
+    for (let i = 0; i < cells.length; i++) {
+      cells[i].count = countAdjacentHazards(cells, i, n);
+      if (cells[i].crystal) cells[i].line = lineFor(i, n).reduce((sum, j) => sum + (cells[j].hazard ? 1 : 0), 0);
+    }
+  }
+  // What an open tile tells the player: the tiles it talks about and how many of them hide a danger, from min to max.
+  // Snow hides the number (null), a crystal counts along its row and column, a twinkling clue is one of two numbers.
+  function clueAt(cells, i, n) {
+    const cell = cells[i];
+    if (cell.snow) return null;
+    if (cell.crystal) return {around: lineFor(i, n), min: cell.line, max: cell.line};
+    if (cell.twinkle) return {around: neighborsFor(i, n), min: cell.twinkle, max: cell.twinkle + 1};
+    return {around: neighborsFor(i, n), min: cell.count, max: cell.count};
   }
   function clueCountsAreConsistent(cells, n) {
     return cells.every((cell, index) => cell.count === countAdjacentHazards(cells, index, n));
@@ -42,7 +69,9 @@
 
   // Can the whole board be cleared from startIndex by logic alone, never guessing? Uses single clues and
   // pairs of clues whose unknown cells nest. firstSafe is the first cell proven safe (the page's hint).
-  function solveWithDeductions(cells, startIndex, n, initialOpen, initialKnown) {
+  // With twins, dangers stand in side-by-side pairs and no pair touches another along a side: a danger with its twin
+  // found has safe sides, one with a single place left for its twin gives it away, and a tile with no room for a twin is safe.
+  function solveWithDeductions(cells, startIndex, n, initialOpen, initialKnown, twins = false) {
     recalc(cells, n);
     const total = cells.length, opened = initialOpen ? initialOpen.slice() : Array(total).fill(false),
       known = initialKnown ? initialKnown.slice() : Array(total).fill(false),
@@ -61,25 +90,33 @@
     for (let pass = 0; pass < total + 2; pass++) {
       const constraints = [];
       for (let i = 0; i < total; i++) if (opened[i] && cells[i].count > 0) {
-        const around = neighborsFor(i, n), unknown = around.filter(j => !opened[j] && !known[j]),
-          need = cells[i].count - around.filter(j => known[j]).length;
-        if (need < 0 || need > unknown.length) { failed = true; break; }
-        if (unknown.length) constraints.push({cells: unknown, need});
+        const clue = clueAt(cells, i, n);
+        if (!clue) continue;
+        const {around} = clue, unknown = around.filter(j => !opened[j] && !known[j]), found = around.filter(j => known[j]).length,
+          min = clue.min - found, max = clue.max - found;
+        if (max < 0 || min > unknown.length) { failed = true; break; }
+        if (unknown.length) constraints.push({cells: unknown, min: Math.max(0, min), max: Math.min(max, unknown.length)});
       }
       if (failed) break;
       const safes = new Set(), mines = new Set();
       for (const x of constraints) {
-        if (x.need === 0) x.cells.forEach(i => safes.add(i));
-        else if (x.need === x.cells.length) x.cells.forEach(i => mines.add(i));
+        if (x.max === 0) x.cells.forEach(i => safes.add(i));
+        else if (x.min === x.cells.length) x.cells.forEach(i => mines.add(i));
       }
       for (let a = 0; a < constraints.length; a++) for (let b = 0; b < constraints.length; b++) {
         if (a === b) continue;
         const A = constraints[a], B = constraints[b];
         if (A.cells.length > B.cells.length || !A.cells.every(i => B.cells.includes(i))) continue;
-        const diff = B.cells.filter(i => !A.cells.includes(i)), need = B.need - A.need;
+        const diff = B.cells.filter(i => !A.cells.includes(i));
         if (!diff.length) continue;
-        if (need === 0) diff.forEach(i => safes.add(i));
-        else if (need === diff.length) diff.forEach(i => mines.add(i));
+        if (B.max - A.min === 0) diff.forEach(i => safes.add(i));
+        else if (B.min - A.max === diff.length) diff.forEach(i => mines.add(i));
+      }
+      if (twins) for (let i = 0; i < total; i++) {
+        if (opened[i]) continue;
+        const sides = sidesFor(i, n), free = sides.filter(j => !opened[j] && !known[j]), twin = sides.some(j => known[j]);
+        if (known[i]) { if (twin) free.forEach(j => safes.add(j)); else if (free.length === 1) mines.add(free[0]); }
+        else if (!free.length && !twin) safes.add(i);
       }
       for (const i of safes) if (cells[i].hazard) failed = true;
       for (const i of mines) if (!cells[i].hazard) failed = true;
@@ -174,11 +211,58 @@
     cells[options[Math.floor(random() * options.length)]].firefly = true;
     return true;
   }
+  // Twin dangers (Dunes): side-by-side pairs, and no pair shares a side with another. False when they don't all fit.
+  function placeTwinHazards(cells, positions, n, hazardTotal) {
+    const allowed = new Set(positions);
+    let placed = 0;
+    for (const i of positions) {
+      if (placed >= hazardTotal) break;
+      if (cells[i].hazard || sidesFor(i, n).some(j => cells[j].hazard)) continue;
+      const mate = positions.find(j => allowed.has(j) && sidesFor(i, n).includes(j) && !sidesFor(j, n).some(k => cells[k].hazard));
+      if (mate === undefined) continue;
+      cells[i].hazard = cells[mate].hazard = true; placed += 2;
+    }
+    return placed === hazardTotal;
+  }
+  // Special clues: turns up to `marks[kind]` numbered tiles into that kind, one at a time, keeping each only while the
+  // board can still be cleared by logic. Snow is judged as if it never melts, so melting it is only ever a help. Each
+  // snowy tile belongs to its nearest friend not found by the first step, who melts it when found. A third of each kind
+  // goes in the first clearing, so the player meets it at once. False if none fits there, or fewer than half fit in all.
+  function placeMarks(cells, start, n, marks, animals, twins, random) {
+    const opening = new Set([start]), queue = [start];
+    for (const i of queue) if (cells[i].count === 0) for (const j of neighborsFor(i, n)) if (!opening.has(j)) { opening.add(j); queue.push(j); }
+    const hidden = animals.map((_, k) => k).filter(k => !opening.has(animals[k]));
+    if (marks.snow && !hidden.length) return false;
+    for (const kind of ["crystal", "twinkle", "snow"]) {
+      const want = marks[kind] || 0;
+      if (!want) continue;
+      const spots = [];
+      for (let i = 0; i < cells.length; i++) {
+        const c = cells[i];
+        if (!c.hazard && !c.gate && !c.firefly && !c.snow && !c.crystal && !c.twinkle && i !== start && c.count > 0) spots.push(i);
+      }
+      for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; }
+      const near = spots.filter(i => opening.has(i)).slice(0, Math.ceil(want / 3)), order = [...near, ...spots.filter(i => !near.includes(i))];
+      let placed = 0;
+      for (const i of order.slice(0, want * 3)) {
+        if (placed >= want) break;
+        cells[i][kind] = kind === "twinkle" ? (cells[i].count > 1 && random() < .5 ? cells[i].count - 1 : cells[i].count) : true;
+        if (solveWithDeductions(cells, start, n, null, null, twins).solved) placed++;
+        else delete cells[i][kind];
+      }
+      if (placed < want / 2 || !cells.some((c, i) => c[kind] && opening.has(i))) return false;
+    }
+    const far = (a, b) => Math.hypot(Math.floor(a / n) - Math.floor(b / n), a % n - b % n);
+    cells.forEach((c, i) => { if (c.snow) c.thaw = hidden.reduce((best, k) => (far(animals[k], i) < far(animals[best], i) ? k : best), hidden[0]); });
+    return true;
+  }
   const blankCell = () => ({hazard: false, open: false, marked: false, count: 0, animal: null, gate: false});
 
   // A board that is safe at firstIndex, has a safe trail to home, three friends, and can be cleared by
-  // logic alone. Returns {cells, animals} (animals are cell indexes), or null after 1800 tries.
-  function generateBoard({n, hazards, firstIndex, twist = null, random}) {
+  // logic alone. Returns {cells, animals} (animals are cell indexes), or null after 1800 tries. twist is the world's own
+  // rule; marks adds special clues ({snow, crystal, twinkle}: how many of each) and twins ({twins: true}).
+  function generateBoard({n, hazards, firstIndex, twist = null, marks = null, random}) {
+    const twins = !!marks?.twins;
     const total = n * n, gateIndex = gateForStart(firstIndex, n, twist === "autumn", random);
     for (let attempt = 0; attempt < 1800; attempt++) {
       const cells = Array.from({length: total}, blankCell);
@@ -188,15 +272,17 @@
       for (let i = positions.length - 1; i > 0; i--) {
         const j = Math.floor(random() * (i + 1)); [positions[i], positions[j]] = [positions[j], positions[i]];
       }
-      if (twist === "reef" && attempt < 1200) placePooledHazards(cells, positions, n, hazards, random);
+      if (twins) { if (!placeTwinHazards(cells, positions, n, hazards)) continue; }
+      else if (twist === "reef" && attempt < 1200) placePooledHazards(cells, positions, n, hazards, random);
       else for (let i = 0; i < hazards; i++) cells[positions[i]].hazard = true;
       recalc(cells, n);
       if (!clueCountsAreConsistent(cells, n)) continue;
       const reachable = safeTrailCells(cells, firstIndex, n);
-      if (!reachable.has(gateIndex) || !solveWithDeductions(cells, firstIndex, n).solved) continue;
+      if (!reachable.has(gateIndex) || !solveWithDeductions(cells, firstIndex, n, null, null, twins).solved) continue;
       const animals = spacedAnimalSlots(cells, reachable, gateIndex, n, firstIndex, random);
       if (!animals) continue;
       if (twist === "moon" && !markFirefly(cells, firstIndex, n, animals, random)) continue;
+      if (marks && !placeMarks(cells, firstIndex, n, marks, animals, twins, random)) continue;
       animals.forEach((i, k) => { cells[i].animal = k; });
       return {cells, animals};
     }
@@ -214,7 +300,7 @@
     };
   }
 
-  const api = {levels, trailHazards, neighborsFor, countAdjacentHazards, recalc, clueCountsAreConsistent, solveWithDeductions,
+  const api = {levels, trailHazards, neighborsFor, lineFor, sidesFor, clueAt, placeTwinHazards, placeMarks, countAdjacentHazards, recalc, clueCountsAreConsistent, solveWithDeductions,
     spacedAnimalSlots, safeTrailCells, gateForStart, placePooledHazards, markFirefly, generateBoard, dailyRandom};
   root.RescueRules = api;
   if (typeof module === "object" && module.exports) module.exports = api;

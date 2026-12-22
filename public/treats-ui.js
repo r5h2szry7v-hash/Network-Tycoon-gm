@@ -82,6 +82,7 @@ function shareLine({event, level, daily} = {}) {
   const game = GAME_NAMES[location.pathname.split("/").filter(Boolean)[0]], n = Math.floor(Number(level));
   if (event !== "level_complete" || daily || !game || !(n > 0)) return "";
   if (n >= 5000) return `I just solved Star Puzzle ${n - 5000} in ${game}! Mack and Pooch say it's your turn.`; // Starlight's Star Puzzles report 5000 + n
+  if (game === GAME_NAMES.rescue) return `I just brought three critters home in ${game}! Mack and Pooch say it's your turn.`; // its numbers are world and trail in one
   return `I just cleared level ${n} in ${game}! Mack and Pooch say it's your turn.`;
 }
 
