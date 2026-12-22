@@ -1,34 +1,35 @@
 week_start,game,source,medium,sessions,users
-2026-12-14,daily,(direct),(none),2,1
-2026-12-14,daily,/tangle/,(not set),2,1
+2026-12-14,daily,/tangle/,(not set),10,2
+2026-12-14,daily,(direct),(none),3,2
 2026-12-14,daily,player_share,share,1,1
-2026-12-14,flow,/tangle/,(not set),5,2
+2026-12-14,flow,/tangle/,(not set),13,2
+2026-12-14,flow,(direct),(none),4,3
 2026-12-14,flow,/town.js:409,(not set),3,1
-2026-12-14,flow,(direct),(none),1,1
 2026-12-14,flow,player_share,share,1,1
-2026-12-14,match,/tangle/,(not set),3,2
-2026-12-14,match,(direct),(none),2,2
+2026-12-14,match,/tangle/,(not set),15,2
+2026-12-14,match,(direct),(none),5,4
 2026-12-14,match,/town.js:409,(not set),1,1
+2026-12-14,match,chrome_test,test,1,1
+2026-12-14,match,github.com,referral,1,1
 2026-12-14,match,player_share,share,1,1
-2026-12-14,paws,/tangle/,(not set),5,2
-2026-12-14,paws,(direct),(none),1,1
+2026-12-14,paws,/tangle/,(not set),12,2
+2026-12-14,paws,(direct),(none),3,3
 2026-12-14,paws,/town.js:409,(not set),1,1
 2026-12-14,paws,player_share,share,1,1
-2026-12-14,rescue,/tangle/,(not set),3,1
-2026-12-14,rescue,(direct),(none),1,1
+2026-12-14,play,chrome_test,test,1,1
+2026-12-14,rescue,/tangle/,(not set),10,2
+2026-12-14,rescue,(direct),(none),2,2
 2026-12-14,rescue,/town.js:409,(not set),1,1
 2026-12-14,rescue,player_share,share,1,1
 2026-12-14,starlight,(direct),(none),2,1
 2026-12-14,starlight,/tangle/,(not set),2,1
 2026-12-14,starlight,/town.js:409,(not set),1,1
-2026-12-14,tangle,/tangle/,(not set),2,1
-2026-12-14,tangle,(direct),(none),1,1
-2026-12-14,tangle,(not set),(not set),1,1
-2026-12-14,tangle,/tangle/,,1,1
+2026-12-14,tangle,/tangle/,(not set),12,2
+2026-12-14,tangle,(direct),(none),2,2
 2026-12-14,tangle,/town.js:409,(not set),1,1
 2026-12-14,tangle,player_share,share,1,1
-2026-12-14,tinker,/tangle/,(not set),3,1
-2026-12-14,tinker,(direct),(none),1,1
+2026-12-14,tinker,/tangle/,(not set),6,2
+2026-12-14,tinker,(direct),(none),2,2
 2026-12-14,tinker,/town.js:409,(not set),1,1
 2026-12-14,tinker,player_share,share,1,1
 2026-12-14,tycoon,(direct),(none),1,1
