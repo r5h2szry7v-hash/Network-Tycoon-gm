@@ -41,8 +41,10 @@ async function play(throttle) {
       if (process.env.SL_DEBUG) console.log(n, await page.evaluate(p => { const e = document.elementFromPoint(p.x, p.y); return e.tagName + "#" + e.id + " board " + JSON.stringify(document.getElementById("board").getBoundingClientRect()) + " say " + JSON.stringify(document.getElementById("say").getBoundingClientRect()) + document.getElementById("board").style.transform + getComputedStyle(document.getElementById("board")).transform; }, pts[0]));
       await page.evaluate(() => { window.__slWatch.frames = []; window.__slWatch.long = []; window.__slPerf.gap = []; window.__slWatch.on = true; });
       await t.drag(pts, n === 3 ? {steps: 2, wait: 8} : {steps: 10, wait: 8});
-      await page.waitForSelector("#win.show", {timeout: 8000}).catch(async e => { throw new Error("puzzle " + n + " " + JSON.stringify(await page.evaluate(() => window.StarlightGame.state())) + " " + JSON.stringify(pts)); });
-      await page.waitForTimeout(700);
+      // Wait inside the page: page.waitForSelector would first load Playwright's own script into it, about 30 ms of work at
+      // 4x slowdown in the middle of the frames being measured.
+      const shown = await page.evaluate(() => new Promise(done => { const t0 = performance.now(), look = () => document.querySelector("#win.show") ? setTimeout(() => done(true), 700) : performance.now() - t0 > 8000 ? done(false) : setTimeout(look, 50); look(); }));
+      if (!shown) throw new Error("puzzle " + n + " " + JSON.stringify(await page.evaluate(() => window.StarlightGame.state())) + " " + JSON.stringify(pts));
       const got = await page.evaluate(() => { window.__slWatch.on = false; const f = window.__slWatch.frames; return {intervals: f.slice(1).map((x, i) => x - f[i]), long: window.__slWatch.long, gap: window.__slPerf.gap}; });
       out.intervals.push(...got.intervals); out.long.push(...got.long); out.gap.push(...got.gap);
       assert.equal((await page.evaluate(() => window.StarlightGame.state())).solved, true, "puzzle " + n + " solved");
