@@ -404,8 +404,11 @@ function drawPrizes(c, L, won, t, night, bits) {
       c.fillStyle = col; c.beginPath(); c.roundRect(x - 5.5 * k, ly - 6.5 * k, 11 * k, 14 * k, 5 * k); c.fill(); c.fillStyle = "#fff9"; c.fillRect(x - 3 * k, ly - 4 * k, 2.2 * k, 9 * k); c.fillStyle = "#4a2e12"; c.fillRect(x - 3.5 * k, ly - 8.5 * k, 7 * k, 2.6 * k); c.fillRect(x - 3 * k, ly + 7 * k, 6 * k, 2 * k);
     }
   }
-  if (won < 3 || !t) return;
-  c.globalCompositeOperation = "lighter";
+  if (won >= 3) drawBursts(c, L, t, k, won);
+}
+// Fireworks over the roofs, more of them from the Grand Festival on.
+function drawBursts(c, L, t, k, won) {
+  if (!t) return; c.globalCompositeOperation = "lighter";
   for (const lag of won >= 7 ? [0, .23, .47, .71] : [0, .47]) { const cyc = t / 1.9 + lag, b = Math.floor(cyc), age = (cyc - b) * 1.9; if (age > 1.35) continue; const cx = L.W * (.12 + .76 * hash(b + lag * 7)), cy = L.horizon * (.28 + .42 * hash(b * 3 + lag)), col = FIRE[Math.floor(hash(b * 5 + lag) * 5)], sp = 1 - Math.exp(-age * 3.2), fade = 1 - age / 1.35;
     if (age < .12) twinkle(c, cx, cy, 16 * k, 1 - age / .12, col);
     for (let i = 0; i < 22; i++) { const an = i / 22 * Math.PI * 2; twinkle(c, cx + Math.cos(an) * 66 * k * sp, cy + Math.sin(an) * 66 * k * sp + 24 * age * age, 2.6 * k * fade + 1.2, fade, col); } }
@@ -494,12 +497,12 @@ function drawWalker(c, L, imgs, night, w, t) {
     const pose = w.cheer ? "cheer" : "wave", im = ready(imgs[key + "-" + pose]) ? imgs[key + "-" + pose] : imgs[key]; if (!ready(im)) continue;
     const hop = (w.moving ? Math.abs(Math.sin(w.d / 15 + ph)) * 10 : t ? Math.max(0, Math.sin(t * 2.3 + ph)) ** 14 * 11 : 0) * T.k, sz = S * .64, px = x + off * S - sz / 2, py = y - sz * .96 - hop;
     c.save(); if (flip) { c.translate(x * 2, 0); c.scale(-1, 1); } if (night) c.filter = "brightness(.86) saturate(.92)";
-    c.drawImage(im, px, py, sz, sz); c.filter = "none"; if (dressing && imgs["wear-" + key]) dressing.drawWorn(c, key + "-" + (im === imgs[key] ? "wave" : pose), px, py, sz, imgs["wear-" + key]); c.restore();
+    c.drawImage(im, px, py, sz, sz); c.filter = "none"; if (dressing && imgs["wear-" + key]) dressing.drawWorn(c, key + "-" + (im === imgs[key] ? "wave" : pose), px, py, sz, imgs["wear-" + key]); if (dressing && imgs["hat-" + key]) dressing.drawWorn(c, key + "-" + (im === imgs[key] ? "wave" : pose), px, py, sz, imgs["hat-" + key], true); c.restore();
   }
 }
 // Mack and Pooch dancing on the festival stage, feet at (x, y), each `z` tall, in whatever they wear.
 function drawPups(c, x, y, z, imgs, night, t) {
-  for (const [n, side] of [["mack", -1], ["pooch", 1]]) { const im = imgs[n + "-cheer"]; if (!ready(im)) continue; const px = x + side * z * .52, hop = t ? Math.abs(Math.sin(t * 3.4 + side)) * z * .08 : 0; c.save(); c.fillStyle = "#2a100066"; c.beginPath(); c.ellipse(px, y, z * .32, z * .06, 0, 0, 7); c.fill(); c.translate(px, y - hop); c.rotate(t ? Math.sin(t * 2.6 + side) * .07 : 0); if (night) c.filter = "brightness(.95)"; c.drawImage(im, -z / 2, -z * .96, z, z); c.filter = "none"; if (dressing && imgs["wear-" + n]) dressing.drawWorn(c, n + "-cheer", -z / 2, -z * .96, z, imgs["wear-" + n]); c.restore(); }
+  for (const [n, side] of [["mack", -1], ["pooch", 1]]) { const im = imgs[n + "-cheer"]; if (!ready(im)) continue; const px = x + side * z * .52, hop = t ? Math.abs(Math.sin(t * 3.4 + side)) * z * .08 : 0; c.save(); c.fillStyle = "#2a100066"; c.beginPath(); c.ellipse(px, y, z * .32, z * .06, 0, 0, 7); c.fill(); c.translate(px, y - hop); c.rotate(t ? Math.sin(t * 2.6 + side) * .07 : 0); if (night) c.filter = "brightness(.95)"; c.drawImage(im, -z / 2, -z * .96, z, z); c.filter = "none"; if (dressing && imgs["wear-" + n]) dressing.drawWorn(c, n + "-cheer", -z / 2, -z * .96, z, imgs["wear-" + n]); if (dressing && imgs["hat-" + n]) dressing.drawWorn(c, n + "-cheer", -z / 2, -z * .96, z, imgs["hat-" + n], true); c.restore(); }
 }
 // Mack and Pooch's closet (public/closet.js), loaded only when it is open: what each pup wears in town.
 let dressing = null;
@@ -518,7 +521,7 @@ export function mountTown(root) {
   load("mack", "/images/companions/mack-wave.webp"); load("pooch", "/images/companions/pooch-wave.webp"); load("mack-cheer", "/images/companions/mack-cheer.webp"); load("pooch-cheer", "/images/companions/pooch-cheer.webp");
   let prized = null; const prizes = () => { if (dressing && prized) dressing.givePrizes(Object.keys(prized).filter(n => /^\d+$/.test(n)).map(Number)); };
   // The pups wear their closet picks; a change in the closet redraws the town.
-  const dress = () => { if (!dressing) return; for (const pup of ["mack", "pooch"]) { const item = dressing.wornBy(pup); if (item) load("wear-" + pup, dressing.itemSrc(item.id)); else delete imgs["wear-" + pup]; } schedule(); };
+  const dress = () => { if (!dressing) return; for (const pup of ["mack", "pooch"]) for (const [slot, item] of [["wear-", dressing.wornBy(pup)], ["hat-", dressing.hatOn(pup)]]) if (item) load(slot + pup, dressing.itemSrc(item.id)); else delete imgs[slot + pup]; schedule(); };
   import("./treats.js").then(t => t.closetLive() && import("./closet.js")).then(m => { if (m) { dressing = m; dress(); addEventListener("nt:closet", dress); prizes(); } }).catch(() => {});
   let pending = 0;
   const schedule = () => { cancelAnimationFrame(pending); pending = requestAnimationFrame(() => build()); };
@@ -670,7 +673,7 @@ export function mountTown(root) {
     }
     if (v && built.spring) { want("bits", "spring/bits"); if (!imgs.butterfly) load("butterfly", "/match/art/cheer/butterfly.webp"); drawGrowing(L, now, night, moving); if (moving) v.ch.stops.forEach((s, i) => { if (stateOf(v, i) === "done") drawButterfly(c, L, s.game, imgs.butterfly, t, i, night); }); }
     drawWires(c, L, v ? ((inTown ? v.won : v.won >= 8) ? Object.keys(GAMES).filter(g => g !== "tycoon2") : v.ch.stops.filter((s, i) => s.game !== "tycoon2" && stateOf(v, i) === "done").map(s => s.game)) : [], moving ? now : 0, night);
-    if (bay) { sea.paintGulls(c, bay); sea.paintFog(c, bay); sea.paintBeam(c, bay); }
+    if (bay) { sea.paintGulls(c, bay); sea.paintFog(c, bay); sea.paintBeam(c, bay); if (night && view.won >= 14) drawBursts(c, L, t, k, 7); }
     if (v) { if (walk) step(now, L); if (inTown && rolling(v, now, moving)) drawFloat(c, L, imgs, night, (now - roll.t0) / 1000, k); if (!onStage(v)) drawWalker(c, L, imgs, night, {d: walk ? walk.d : wd, moving: !!walk && walk.d < walk.d1 && now > walk.t0, cheer: walk?.cheer || (!walk && v.pos >= v.ch.stops.length)}, t); }
     if (pop) drawPop(now, L, night);
     if (built.snow) drawSnowfall(c, built.box, t, k); else if (moving && v && inTown && (built.spring || v.won >= 5)) drawPetals(c, built.box, t, k, imgs.bits, v.won >= 5 ? 34 : 12, night);

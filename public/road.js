@@ -122,6 +122,36 @@ export const CHAPTERS = [
     {game: "rescue", need: 1, text: "Solve Critter Rescue in the Daily Pack", daily: true, href: "/daily/?from=road", go: "today’s Daily Pack"},
     {game: "tangle", need: 4, text: "Light 4 Twinkle Tangle strings without a hint", feat: p => p.how === "solo"},
     {game: "tycoon2", need: 4, text: "Clear 4 Network Tycoon 2 levels in par without a hint", feat: p => p.kind === "par" && p.how === "solo"}
+  ]},
+  {n: 12, title: "The glowing tide", prize: "A sea that glows at night, and a whale who comes up to say hello", place: "harbor", scene: "tide", stops: [
+    {game: "starlight", need: 4, text: "Solve 4 Starlight puzzles without a hint", feat: p => p.how === "clean"},
+    {game: "paws", need: 1, text: "Finish Pawprint Pursuit in the Daily Pack", daily: true, href: "/daily/?from=road", go: "today’s Daily Pack"},
+    {game: "flow", need: 4, text: "Clear 4 Great Flow levels with all 3 hearts", feat: p => p.hearts >= 3},
+    {game: "match", need: 2, text: "Match 5 pairs in a row in 2 Match Garden rounds", feat: p => p.run >= 5},
+    {game: "tinker", need: 3, text: "Solve 3 Tinker Factory puzzles on the first try", feat: p => p.attempts === 1},
+    {game: "rescue", need: 4, text: "Win 4 gold paws in Critter Rescue", feat: p => p.how === "clean"},
+    {game: "tangle", need: 4, text: "Earn 3 paws on 4 Twinkle Tangle strings", feat: p => p.paws >= 3},
+    {game: "tycoon2", need: 4, text: "Clear 4 Network Tycoon 2 levels in par without a hint", feat: p => p.kind === "par" && p.how === "solo"}
+  ]},
+  {n: 13, title: "The Golden Biscuit", prize: "The Golden Biscuit, sailing across the bay", place: "harbor", scene: "ship", stops: [
+    {game: "starlight", need: 4, text: "Solve 4 Starlight puzzles with no hint and no undo", feat: p => p.how === "clean" && p.moves === 0},
+    {game: "paws", need: 3, text: "Finish 3 Pawprint Pursuit mazes with all 3 hearts", feat: p => p.hearts >= 3},
+    {game: "flow", need: 4, text: "Clear 4 Great Flow levels in under a minute with all 3 hearts", feat: p => p.seconds < 60 && p.hearts >= 3},
+    {game: "match", need: 4, text: "Match 4 pairs in a row in 4 Match Garden rounds", feat: p => p.run >= 4},
+    {game: "tinker", need: 3, text: "Solve 3 Tinker Factory puzzles on the first try, no hints", feat: p => p.attempts === 1 && p.how === "solo"},
+    {game: "rescue", need: 4, text: "Win 4 Critter Rescue trails in under 2 minutes", feat: p => p.seconds < 120},
+    {game: "tangle", need: 1, text: "Solve Twinkle Tangle in the Daily Pack", daily: true, href: "/daily/?from=road", go: "today’s Daily Pack"},
+    {game: "tycoon2", need: 5, text: "Clear 5 Network Tycoon 2 levels in par", feat: p => p.kind === "par"}
+  ]},
+  {n: 14, title: "The Lantern Regatta", prize: "The regatta round the bay, a captain’s hat for each pup, and the Harbor Hero medal", place: "harbor", scene: "regatta", stops: [
+    {game: "starlight", need: 5, text: "Solve 5 Starlight puzzles with no hint and no undo", feat: p => p.how === "clean" && p.moves === 0},
+    {game: "paws", need: 3, text: "Earn 3 stars in 3 Pawprint Pursuit mazes with all 3 hearts", feat: p => p.stars >= 3 && p.hearts >= 3},
+    {game: "flow", need: 1, text: "Solve every puzzle in one day’s Daily Pack", pack: true, href: "/daily/?from=road", go: "today’s Daily Pack"},
+    {game: "match", need: 3, text: "Match 5 pairs in a row in 3 Match Garden rounds", feat: p => p.run >= 5},
+    {game: "tinker", need: 4, text: "Solve 4 Tinker Factory puzzles on the first try, no hints", feat: p => p.attempts === 1 && p.how === "solo"},
+    {game: "rescue", need: 3, text: "Win 3 gold paws in Critter Rescue in under 2 minutes each", feat: p => p.how === "clean" && p.seconds < 120},
+    {game: "tangle", need: 4, text: "Earn 3 paws on 4 Twinkle Tangle strings without a hint", feat: p => p.paws >= 3 && p.how === "solo"},
+    {game: "tycoon2", need: 5, text: "Clear 5 Network Tycoon 2 levels in par without a hint", feat: p => p.kind === "par" && p.how === "solo"}
   ]}
 ];
 // The last chapter of story one, the home town's.
