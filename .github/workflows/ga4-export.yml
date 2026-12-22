@@ -1,16 +1,18 @@
 name: GA4 weekly export
 
-# Every Sunday at 23:15 UTC: read last week's GA4 numbers per game (growth/scripts/ga4_export.py) and commit
+# Every Monday at 06:15 UTC: read the last full week's (Monday to Sunday) GA4 numbers per game
+# (growth/scripts/ga4_export.py) and commit
 # growth/data/ga4_weekly.csv and ga4_sources.csv to main with [skip ci]. Needs repository secrets
 # GA4_SA_KEY (service account JSON key) and GA4_PROPERTY_ID (numeric property id); without them it logs why
-# and finishes green. Run it by hand from the Actions tab (optionally for an earlier week).
+# and finishes green. Run it by hand from the Actions tab (optionally for another week).
+# Why 06:15 UTC: Sunday has ended in Eastern time, and the growth analyst routine reads the data at 6:40 AM ET.
 on:
   schedule:
-    - cron: "15 23 * * 0"
+    - cron: "15 6 * * 1"
   workflow_dispatch:
     inputs:
       week_start:
-        description: "Monday of the week to export (YYYY-MM-DD). Empty: this week."
+        description: "Monday of the week to export (YYYY-MM-DD). Empty: last full week."
         required: false
 
 permissions:

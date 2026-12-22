@@ -41,7 +41,7 @@
      garage          a vehicle bought or picked in the Garage              nt_kind (vehicle id), nt_how (buy or drive)
    Every page (site health):
      js_error        an uncaught error or unhandled promise rejection from the site's own code
-                                                                           nt_kind (error or rejection), nt_message, nt_source
+                                                                           nt_kind (error or rejection), nt_message, nt_source (GA4 parameter: error_source)
      web_vital       sent once when the page is first hidden: LCP, CLS and INP as the player saw them
                                                                            nt_kind (LCP, CLS or INP), nt_metric_value, nt_how (good, needs-improvement, poor)
 
