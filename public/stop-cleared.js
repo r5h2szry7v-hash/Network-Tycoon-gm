@@ -4,7 +4,7 @@
 // stars, confetti and a chime go off. Then two choices: "Back to the map" (home, where the Treats are paid and Mack
 // and Pooch walk on) or "Keep playing". Each stop cheers once (localStorage nt-road-cheered). Never in the Daily Pack.
 import {NEIGHBORS, SAYS} from "./story-lines.js";
-import {roadState, readRoad, GAME_NAMES, STOP_TREATS, CHAPTER_TREATS} from "./road.js";
+import {FAVOR_TREATS, roadState, readRoad, GAME_NAMES, STOP_TREATS, CHAPTER_TREATS} from "./road.js";
 
 const KEY = "nt-road-cheered";
 const CSS = `.nt-stop{position:fixed;inset:0;z-index:2147482500;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 42%,#3a215e99,#12082acc);font-family:'DM Sans',system-ui,sans-serif;animation:nt-stop-in .3s ease-out both}
@@ -49,9 +49,19 @@ export function check(game) {
 export function tally(id) {
   if (document.querySelector(".nt-stop,.nt-tally") || (navigator.webdriver && !new URLSearchParams(location.search).has("road"))) return;
   const s = roadState().chapters.flatMap(c => c.stops).find(s => s.id === id); if (!s || s.done) return;
+  note(`<img src="/images/town/thumb/${s.game}-on.webp" alt=""><span><b>${s.count} of ${s.need}</b>${s.text}</span>`); window.NTJuice?.play?.("star", s.count);
+}
+// Today's favor (public/favors.js), moved on or done by this win: the neighbor says thank you and the biscuits wait on the map.
+export function favor(f) {
+  if (document.querySelector(".nt-stop,.nt-tally") || (navigator.webdriver && !new URLSearchParams(location.search).has("road"))) return;
+  const who = NEIGHBORS[f.game]; note(`<img class="who" src="${who.img}" alt=""><span><b>${f.done ? `Favor done! +${FAVOR_TREATS} on the map` : `${f.count} of ${f.need} for ${who.name.split(" ")[0]}`}</b>${f.done ? `“${f.thanks}”` : f.text}</span>`, f.done ? 6500 : 3800);
+  const J = window.NTJuice; J?.play?.(f.done ? "win" : "star", f.count); if (f.done) J?.burst?.({x: innerWidth / 2, y: 110}, {count: 16, size: 9});
+}
+// The small card both use: slides in at the top, stays for `ms`, never takes a tap.
+function note(html, ms = 3800) {
   const n = document.createElement("div"); n.className = "nt-tally"; n.setAttribute("role", "status");
-  n.innerHTML = `<style>.nt-tally{position:fixed;z-index:2147482400;left:50%;top:calc(env(safe-area-inset-top) + 64px);box-sizing:border-box;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 24px);padding:7px 16px 9px 8px;border:3px solid #fff;border-radius:20px;background:linear-gradient(180deg,#fffdf6,#ffeccb);box-shadow:inset 0 -4px 0 #e8b86a,0 10px 24px #2a1a0a59;color:#4a2c0c;font:700 .9rem/1.25 'DM Sans',system-ui,sans-serif;pointer-events:none;transform:translateX(-50%);animation:nt-tally 3.8s ease both}.nt-tally img{width:34px;height:48px;object-fit:contain}.nt-tally b{display:block;font:400 1.15rem/1.1 'Lilita One',Outfit,system-ui,sans-serif;color:#d0602a}html.dark-mode .nt-tally{border-color:#ffffff59;background:linear-gradient(180deg,#3d3656,#29233a);box-shadow:inset 0 -4px 0 #15111f,0 10px 24px #000a;color:#fff1da}html.dark-mode .nt-tally b{color:#ffb27a}@keyframes nt-tally{0%{opacity:0;transform:translate(-50%,-30px) scale(.8)}9%{opacity:1;transform:translate(-50%,4px) scale(1.04)}13%,88%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-16px)}}</style><img src="/images/town/thumb/${s.game}-on.webp" alt=""><span><b>${s.count} of ${s.need}</b>${s.text}</span>`;
-  document.body.append(n); window.NTJuice?.play?.("star", s.count); setTimeout(() => n.remove(), 3800);
+  n.innerHTML = `<style>.nt-tally{position:fixed;z-index:2147482400;left:50%;top:calc(env(safe-area-inset-top) + 64px);box-sizing:border-box;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 24px);padding:7px 16px 9px 8px;border:3px solid #fff;border-radius:20px;background:linear-gradient(180deg,#fffdf6,#ffeccb);box-shadow:inset 0 -4px 0 #e8b86a,0 10px 24px #2a1a0a59;color:#4a2c0c;font:700 .9rem/1.25 'DM Sans',system-ui,sans-serif;pointer-events:none;transform:translateX(-50%);animation:nt-tally var(--ms) ease both}.nt-tally img.who{width:54px;height:54px}.nt-tally img{width:34px;height:48px;object-fit:contain}.nt-tally b{display:block;font:400 1.15rem/1.1 'Lilita One',Outfit,system-ui,sans-serif;color:#d0602a}html.dark-mode .nt-tally{border-color:#ffffff59;background:linear-gradient(180deg,#3d3656,#29233a);box-shadow:inset 0 -4px 0 #15111f,0 10px 24px #000a;color:#fff1da}html.dark-mode .nt-tally b{color:#ffb27a}@keyframes nt-tally{0%{opacity:0;transform:translate(-50%,-30px) scale(.8)}9%{opacity:1;transform:translate(-50%,4px) scale(1.04)}13%,88%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-16px)}}</style>${html}`; n.style.setProperty("--ms", ms + "ms");
+  document.body.append(n); setTimeout(() => n.remove(), ms);
 }
 
 // Plays the celebration for `stop` of chapter `ch`.

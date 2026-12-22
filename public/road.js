@@ -5,7 +5,7 @@
 // stop counts however the player got there. Sent to analytics as goal_reached (goal road-<chapter>-<stop>), so no new event.
 import {readWallet, writeWallet, balance} from "./treats.js";
 
-export const ROAD_KEY = "nt-road", STOP_TREATS = 15, CHAPTER_TREATS = 100, OPEN_STOPS = 3;
+export const ROAD_KEY = "nt-road", STOP_TREATS = 15, CHAPTER_TREATS = 100, OPEN_STOPS = 3, FAVOR_TREATS = 25;
 // Chapters 1 to 3 count levels cleared in all. From chapter 4 a stop asks for a small feat instead (feat: how a win must have
 // gone): feats count from the moment the chapter opens on the map, on any level, replays too, so every stop is something new
 // to do and no game can run out of levels. daily: the win must come from the Daily Pack. pack: a whole day's Daily Pack must be solved. scene: what the town wears that lap.
@@ -98,7 +98,8 @@ export function readRoad(store = localStorage) {
   const feats = {}, seen = {};
   for (const [k, n] of Object.entries(r.feats && typeof r.feats === "object" ? r.feats : {})) if (/^\d+-[a-z]+\d?$/.test(k) && n > 0) feats[k] = Math.min(99, Math.floor(n));
   for (const k of Object.keys(r.seen && typeof r.seen === "object" ? r.seen : {})) if (/^\d+[ab]$/.test(k)) seen[k] = 1;
-  return {v: 2, paid, at: /^\d+-\d+$/.test(r.at) ? r.at : "", feats, seen};
+  const f = r.favor, whole = n => Math.max(0, Math.floor(Number(n) || 0)), favor = f && /^\d{4}-\d\d-\d\d$/.test(f.day) ? {favor: {day: f.day, count: whole(f.count), done: whole(f.done), owed: Math.min(whole(f.owed), whole(f.done))}} : {};
+  return {v: 2, paid, at: /^\d+-\d+$/.test(r.at) ? r.at : "", feats, seen, ...favor};
 }
 export function writeRoad(road, store = localStorage) { try { store.setItem(ROAD_KEY, JSON.stringify(road)); } catch {} }
 
@@ -138,18 +139,23 @@ export function recordFeat({event, game, params = {}}, store = localStorage) {
   return {...s, count: s.count + 1, done: s.count + 1 >= s.need};
 }
 
-// Pays for stops and chapters cleared since the last visit: Treats into the shared wallet, the stops marked paid, and
+// Whether the whole story is done and paid, so the daily favors (public/favors.js, fetched only then) have begun.
+export const storyDone = (store = localStorage) => !!readRoad(store).paid[CHAPTERS.length];
+
+// Pays for stops, chapters and daily favors cleared since the last visit: Treats into the shared wallet, the stops marked paid, and
 // one goal_reached each for analytics. Returns what was new so the page can celebrate it.
 export function settleRoad(store = localStorage) {
-  const state = roadState(store), road = readRoad(store), fresh = {stops: [], chapters: [], treats: 0};
+  const state = roadState(store), road = readRoad(store), fresh = {stops: [], chapters: [], favors: 0, treats: 0};
   for (const ch of state.chapters.slice(0, state.chapters.indexOf(state.current) + 1)) { // later laps wait their turn
     for (const s of ch.stops) if (s.done && !road.paid[s.id]) { road.paid[s.id] = 1; fresh.stops.push(s); fresh.treats += STOP_TREATS; }
     if (ch.complete && !road.paid[String(ch.n)]) { road.paid[String(ch.n)] = 1; fresh.chapters.push(ch); fresh.treats += CHAPTER_TREATS; }
   }
+  if (road.favor?.owed) { fresh.favors = road.favor.owed; fresh.treats += FAVOR_TREATS * road.favor.owed; road.favor.owed = 0; }
   if (!fresh.treats) return {...fresh, state, total: balance(readWallet())};
   writeRoad(road, store);
   const w = readWallet(); w.total += fresh.treats; writeWallet(w);
   for (const s of fresh.stops) window.ntTrack?.("goal_reached", {goal: "road-" + s.id});
   for (const c of fresh.chapters) window.ntTrack?.("goal_reached", {goal: "road-" + c.n});
+  if (fresh.favors) window.ntTrack?.("goal_reached", {goal: "favor", streak: road.favor.done});
   return {...fresh, state, total: balance(w)};
 }

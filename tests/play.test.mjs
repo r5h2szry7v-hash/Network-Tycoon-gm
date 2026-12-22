@@ -2745,12 +2745,31 @@ test("Road: the Grand Festival ends with the medal, the marshal collars and the 
     for (const b of await page.locator(".sb-cast .nt-dress").all()) { const r = await b.boundingBox(); assert.ok(r.width > 120 && r.height > 120, "a dressed pup keeps its size"); }
     for (const title of ["Town Hero", "Marshals of the festival", "A whistle in the night", "Two empty seats"]) { await page.click("#sb-next"); assert.equal(await page.textContent(".sb-scene h2"), title); }
     await page.click("#sb-next"); await page.waitForSelector(".sb", {state: "detached"});
-    assert.match(await page.textContent("#road-kicker"), /Chapter 7 · complete/); assert.match(await page.textContent("#road-status"), /Town Hero/);
+    assert.match(await page.textContent("#road-kicker"), /Chapter 7 · complete/); // From now on a neighbor asks for a favor a day.
+    assert.equal(await page.locator(".town-door.is-asking .town-ask img").count(), 1); assert.match(await page.textContent("#road-status"), /^\w+ the \w+: “.+” /); assert.equal(await page.isVisible("#road-go"), true);
     await page.click("#road-book"); await page.waitForSelector(".sb-book .sb-medal"); await page.keyboard.press("Escape");
     // Taken off, a collar stays off on the next visit: the prize is given once.
     await page.evaluate(() => { const c = JSON.parse(localStorage.getItem("nt-closet")); c.wear.mack = ""; localStorage.setItem("nt-closet", JSON.stringify(c)); });
     await page.reload(); await page.waitForTimeout(3500);
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-closet")).wear.mack), "");
     assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// Daily favors (Dec 2026): with the story done, one neighbor a day looks out over their house and asks; one good win in their game
+// brings a thank you there, and the map pays 25 biscuits once.
+test("Road: a daily favor is asked on the map, thanked in the game and paid once", {timeout: 60000}, async () => {
+  const {context, page, errors} = await open("/"); // saved by hand: open() would put the save back on every page
+  try {
+    await page.evaluate(save => { for (const [k, v] of Object.entries(save)) localStorage.setItem(k, v); }, onRoad([5, 6, 7], "7-8", ["5a", "5b", "6a", "6b", "7a", "7b"])); await page.reload();
+    await page.waitForSelector(".town-door.is-asking", {timeout: 20000}); const game = await page.getAttribute(".town-door.is-asking", "data-game"), href = await page.getAttribute("#road-go", "href");
+    assert.equal(href, "/" + (game === "tinker" ? "tinker2" : game) + "/");
+    await page.goto(new URL(href + "?road", page.url()).href); await page.waitForTimeout(1500);
+    await page.evaluate(clean => { for (let i = 0; i < 2; i++) window.ntTrack("level_complete", {level: 1, how: clean ? "clean" : "solo", moves: 0, hearts: 3, stars: 3, seconds: 20, run: 9, attempts: 1, paws: 3, kind: "par"}); }, ["starlight", "rescue"].includes(game));
+    await page.waitForSelector(".nt-tally img.who", {timeout: 8000}); const before = await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).total);
+    await page.goto(new URL("/", page.url()).href); await page.waitForFunction(() => /^Favor done, Town Hero! That makes 1\./.test(document.querySelector("#road-status").textContent), null, {timeout: 10000});
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).total), before + 25);
+    await page.reload(); await page.waitForTimeout(1500); assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).total), before + 25, "paid once");
+    assert.equal(await page.locator(".town-door.is-asking").count(), 0); assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

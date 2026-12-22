@@ -263,6 +263,7 @@ html.dark-mode .story-banner{border-color:#ffffff40;background:linear-gradient(1
 .town-door[data-stop=done] .town-stop{background:linear-gradient(180deg,#8ef06a,#2fbf4a);color:#fff;text-shadow:0 1px 0 #0d5a1f;box-shadow:0 0 0 2px #ffd24a,0 3px 8px #0005}
 .town-door[data-stop=later] .town-stop{opacity:.85;transform:translateX(-50%) scale(.85)}
 html.dark-mode .town-door[data-stop=later] .town-stop{background:linear-gradient(180deg,#3d3a52,#2a2740);color:#b9b2cc;border-color:#ffffff66}
+.town-ask{position:absolute;left:50%;top:-4%;z-index:2;display:grid;place-items:center;width:58px;height:58px;box-sizing:border-box;border:3px solid #fff;border-radius:50%;background:radial-gradient(circle at 40% 28%,#fffdf0,#ffd76a);box-shadow:inset 0 -4px 0 #e79a1c,0 0 18px 5px #ffd25a99,0 5px 12px #0006;transform:translateX(-50%);pointer-events:none;animation:roadBob 1.4s ease-in-out infinite}.town-ask::after{content:"";position:absolute;left:50%;bottom:-11px;margin-left:-7px;border:7px solid #0000;border-top-color:#fff;border-bottom:0}.town-ask img{width:44px;height:44px;object-fit:contain}.town-door.is-asking .town-stop{display:none}html[data-portfolio-motion=reduce] .town-ask{animation:none}
 @keyframes roadBob{50%{transform:translate(-50%,-5px)}}html[data-portfolio-motion=reduce] .town-door .town-stop{animation:none}
 @media(max-width:639px){.story-banner{top:calc(env(safe-area-inset-top) + 62px);padding:5px 6px 6px 12px;gap:8px;border-width:2.5px}.town-door .town-stop{width:24px;height:24px;font-size:.8rem;border-width:2px}.town-door[data-stop=next] .town-stop{width:30px;height:30px;font-size:.95rem}.road-treats{font-size:.92rem}.road-treats img{width:20px;height:20px}}
 /* The town's buttons are the shared candy buttons (juice.css). */.town-actions{display:inline-flex;align-items:center;gap:8px}.town-closet{font-size:clamp(.88rem,3.7vw,1rem);white-space:nowrap}.town-closet[hidden]{display:none}.town-sound{min-width:46px;padding:.5em .7em .6em}.town-sound[aria-pressed=false]{filter:saturate(.25) brightness(.95)}.town-head h2,.dp-banner-copy h2{font-family:'Lilita One',Outfit,system-ui,sans-serif!important;font-weight:400!important;letter-spacing:.01em}#daily-open{margin-top:4px}
@@ -376,7 +377,8 @@ if ("serviceWorker" in navigator) {
 import {dayKey, offsetDay} from "/daily/puzzles.mjs";
 import {SAVE_KEY, dayTotals, gamesOn, packStreak, readProgress} from "/daily/progress.mjs";
 import {closetLive} from "/treats.js";
-import {GAME_NAMES, STOP_TREATS, gameWins, settleRoad, stopHref} from "/road.js";
+import {storyDone, GAME_NAMES, STOP_TREATS, gameWins, settleRoad, stopHref} from "/road.js";
+  import {NEIGHBORS} from "/story-lines.js";
 const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
 // The Daily button's calendar shows today's date.
 {const now = new Date(); const cal = document.getElementById("hud-cal"); cal.dataset.m = now.toLocaleString("en-US", {month: "short"}).toUpperCase(); cal.dataset.d = now.getDate();}
@@ -418,9 +420,9 @@ if (closetLive()) {
   el("road-title").textContent = ch.title;
   const later = result.treats && J && !J.reduced(); el("road-treats-n").textContent = String(later ? result.total - result.treats : result.total);
   if (later) { window.__ntRoadPay = {from: result.total - result.treats, to: result.total}; setTimeout(() => { if (window.__ntRoadPay) { window.__ntRoadPay = null; el("road-treats-n").textContent = String(result.total); } }, 20000); }
-  const next = ch.open[0], go = el("road-go");
-  el("road-status").textContent = ch.complete ? `${ch.title} is complete! You’re the Town Hero. Every house is lit, so play any game you like.` : result.state.fresh ? `Mack and Pooch are ready to set off. First stop: ${next.text}. Every stop pays ${STOP_TREATS} biscuits.` : `${ch.done} of ${ch.stops.length} stops done. Next: ${next.text}${next.need > 1 ? ` (${next.count} of ${next.need})` : ""}.`;
-  if (next) { go.href = stopHref(next); el("road-go-text").textContent = "Play " + (next.go || GAME_NAMES[next.game]); } else go.hidden = true;
+  const next = ch.open[0], go = el("road-go"), favor = storyDone() ? await import("/favors.js").then(m => m.favorToday()).catch(() => null) : null, asker = favor && NEIGHBORS[favor.game].name; // after the last chapter: one neighbor a day asks for a favor
+  el("road-status").textContent = favor ? favor.done ? `Favor done, Town Hero! That makes ${favor.total}. Another neighbor will ask tomorrow.` : `${asker}: “${favor.ask}” ${favor.text}${favor.need > 1 ? ` (${favor.count} of ${favor.need})` : ""}.` : ch.complete ? `${ch.title} is complete! You’re the Town Hero. Every house is lit, so play any game you like.` : result.state.fresh ? `Mack and Pooch are ready to set off. First stop: ${next.text}. Every stop pays ${STOP_TREATS} biscuits.` : `${ch.done} of ${ch.stops.length} stops done. Next: ${next.text}${next.need > 1 ? ` (${next.count} of ${next.need})` : ""}.`;
+  if (next) { go.href = stopHref(next); el("road-go-text").textContent = "Play " + (next.go || GAME_NAMES[next.game]); } else if (favor && !favor.done) { go.href = stopHref(favor); el("road-go-text").textContent = "Play " + GAME_NAMES[favor.game]; } else go.hidden = true;
   el("road").hidden = false; el("road-foot").hidden = false;
   // The story (public/story.js): the banner opens the chapter book, and once Mack and Pooch have finished walking
   // ("nt:road-ready" from town.js) a chapter's opening or ending scene plays, after the site intro.

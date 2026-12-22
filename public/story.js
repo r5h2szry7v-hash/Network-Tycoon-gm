@@ -4,6 +4,7 @@
 //   sceneDue(state)  the scene the map should show now, if any (each plays once; nt-road "seen")
 //   openBook()       the chapter book: the story so far, every stop with its goal and count, and who lives there
 import {NEIGHBORS, SAYS} from "./story-lines.js";
+import {favorToday} from "./favors.js";
 import {CHAPTERS, GAME_NAMES, STOP_TREATS, CHAPTER_TREATS, readRoad, roadState, stopHref, writeRoad} from "./road.js";
 
 const PUP = "/images/companions/", PAL = "/match/art/cheer/", SNOW = "/images/town/snow/", BED = "/images/town/spring/", FLOAT = "/images/town/parade/", FEST = "/images/town/festival/";
@@ -138,7 +139,7 @@ export function openBook() {
     const ch = pages[at], s = STORIES[ch.n], grown = lookOf(ch.n) && ch.done ? [lookOf(ch.n).grow(ch.done)] : [];
     el.innerHTML = `<div class="sb-card">${stage(ch.n, [PUP + "mack-explain.webp", ...grown, PUP + "pooch-explain.webp"])}<button class="sb-x" type="button" aria-label="Close the book">✕</button><div class="sb-body"><div class="sb-nav"><button type="button" id="sb-prev" aria-label="Chapter before"${at ? "" : " disabled"}>‹</button><div><p class="sb-kick">Chapter ${ch.n} · ${ch.done} of ${ch.stops.length} stops</p><h2>${ch.title}</h2></div><button type="button" id="sb-fwd" aria-label="Next chapter"${at < pages.length - 1 ? "" : " disabled"}>›</button></div><p class="sb-text">${s.tale}</p>
 <ul class="sb-list">${ch.stops.map(st => { const who = NEIGHBORS[st.game], said = st.done && SAYS[ch.n]?.[st.game]; return `<li class="${st.done ? "done" : ""}"><a href="${stopHref(st)}" aria-label="${GAME_NAMES[st.game]}: ${st.text}. ${st.done ? "Done" : st.need > 1 ? `${st.count} of ${st.need}` : "Not done yet"}"><img src="${who.img}" alt=""><span>${st.text}<small>${said ? `“${said}”` : who.name}</small></span><em>${st.done ? "✓" : `${st.count}/${st.need}`}</em></a></li>`; }).join("")}</ul>
-<p class="sb-prize">${ch.complete ? `Won: ${ch.prize}.` : `Each stop pays ${STOP_TREATS} biscuits. Finish all ${ch.stops.length} for ${CHAPTER_TREATS} more and a prize: ${ch.prize.charAt(0).toLowerCase() + ch.prize.slice(1)}.`}</p>${ch.complete && ch.n === CHAPTERS.length ? `<img class="sb-medal" src="${FEST}medal.webp" alt="Your Town Hero medal"><p class="sb-prize"><b>${NEXT.title}.</b> ${NEXT.text}</p>` : ""}</div></div>`;
+<p class="sb-prize">${ch.complete ? `Won: ${ch.prize}.` : `Each stop pays ${STOP_TREATS} biscuits. Finish all ${ch.stops.length} for ${CHAPTER_TREATS} more and a prize: ${ch.prize.charAt(0).toLowerCase() + ch.prize.slice(1)}.`}</p>${ch.complete && ch.n === CHAPTERS.length ? `<img class="sb-medal" src="${FEST}medal.webp" alt="Your Town Hero medal"><p class="sb-prize"><b>${NEXT.title}.</b> ${NEXT.text} Until then, one neighbor a day asks for a small favor.${favorToday()?.total ? ` Favors done so far: ${favorToday().total}.` : ""}</p>` : ""}</div></div>`;
     if (turn) { el.querySelector(".sb-card").style.animation = "none"; window.NTJuice?.play?.("flip"); }
     el.querySelector(".sb-x").onclick = close; el.querySelector("#sb-prev").onclick = () => { at--; show(true); el.querySelector(at ? "#sb-prev" : "#sb-fwd").focus(); }; el.querySelector("#sb-fwd").onclick = () => { at++; show(true); el.querySelector(at < pages.length - 1 ? "#sb-fwd" : "#sb-prev").focus(); };
     if (!turn) el.querySelector(".sb-x").focus({preventScroll: true});
