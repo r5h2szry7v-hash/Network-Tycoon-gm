@@ -478,6 +478,45 @@ export async function signInWithCredential(){return{user}}export async function 
 export async function runTransaction(db,fn){return fn({get:async()=>snap,set(){},update(){}})}export function serverTimestamp(){return Date.now()}export async function setDoc(){}`
 };
 
+// A player signed in on two devices: the town, the biscuits and the closet follow them. The account is a Map here, read and written
+// through the same stand-ins, so the real merge runs in the real pages.
+test("Home story: stops, biscuits and outfits follow the account to another device, and a win on one reaches the other", async () => {
+  const cloud = new Map(), stubs = {...FIREBASE_STUBS, "firebase-firestore.js": `const snap=t=>({exists:()=>!!t,data:()=>t?JSON.parse(t):undefined});export function doc(...p){return{path:p.slice(1).join("/")}}export async function getDoc(r){return snap(await window.cloudGet(r.path))}export function getFirestore(){return{}}
+export async function runTransaction(db,fn){const w=[];const out=await fn({get:async r=>snap(await window.cloudGet(r.path)),set(r,d){w.push([r.path,JSON.stringify(d)])},update(){}});for(const x of w)await window.cloudSet(...x);return out}export function serverTimestamp(){return Date.now()}export async function setDoc(r,d){await window.cloudSet(r.path,JSON.stringify(d))}`};
+  const device = async seed => {
+    const context = await browser.newContext({viewport: {width: 390, height: 844}, serviceWorkers: "block"});
+    await context.route(/^https:\/\//, r => { const file = Object.keys(stubs).find(name => r.request().url().includes("/firebasejs/") && r.request().url().endsWith(name)); return file ? r.fulfill({contentType: "text/javascript", body: stubs[file]}) : r.abort(); });
+    await context.exposeFunction("cloudGet", path => cloud.get(path) || ""); await context.exposeFunction("cloudSet", (path, text) => { cloud.set(path, text); });
+    await context.addInitScript(saved => { sessionStorage.setItem("nt-intro-seen", "1"); if (!localStorage.getItem("test-seeded")) { localStorage.setItem("test-seeded", "1"); for (const [k, v] of Object.entries(saved)) localStorage.setItem(k, JSON.stringify(v)); } }, seed);
+    const page = await context.newPage(), errors = []; page.on("pageerror", e => errors.push(e.message)); return {context, page, errors};
+  };
+  const story = () => JSON.parse(JSON.parse(cloud.get("users/u1/saves/homeStory") || "{}").payload?.story || "null");
+  const until = async (what, ok) => { for (let i = 0; i < 100; i++) { if (ok()) return; await new Promise(r => setTimeout(r, 100)); } assert.fail(what + ": " + JSON.stringify(story())); };
+  const chapter1 = {v: 2, paid: {1: 1, "1-flow": 1, "1-match": 1, "1-paws": 1}, at: "2-1", seen: {"1a": 1, "1b": 1, "2a": 1}};
+  const a = await device({"nt-road": chapter1, "nt-treats": {v: 1, total: 300, spent: 60, cleared: {"flow:1": 1}}, "nt-closet": {v: 1, owned: {"bandana-cherry": 1}, wear: {mack: "bandana-cherry", pooch: ""}}});
+  const b = await device({"nt-treats": {v: 1, total: 40, spent: 0, cleared: {"tangle:1": 1}}});
+  const held = page => page.evaluate(() => ({road: JSON.parse(localStorage.getItem("nt-road") || "{}"), w: JSON.parse(localStorage.getItem("nt-treats") || "{}"), closet: JSON.parse(localStorage.getItem("nt-closet") || "{}")}));
+  try {
+    await a.page.goto(base + "/", {waitUntil: "load"});
+    await until("the first device writes its town to the account", () => story()?.road.paid["1"]);
+    await b.page.goto(base + "/", {waitUntil: "load"});
+    await b.page.waitForFunction(() => JSON.parse(localStorage.getItem("nt-road") || "{}").paid?.["1"] && sessionStorage.getItem("nt-story-reload"));
+    await b.page.waitForFunction(() => document.getElementById("road-treats-n")?.textContent === "280" || document.querySelector(".nt-treats b,.nt-treats span")?.textContent === "280", null, {timeout: 15000}).catch(() => {});
+    const here = await held(b.page);
+    assert.equal(here.w.total - here.w.spent, 280, "300 - 60 + 40"); assert.equal(here.closet.wear.mack, "bandana-cherry");
+    assert.match(await b.page.textContent("body"), /280/, "the new balance shows");
+    // A win inside a game on the second device: both the biscuits and the game's own save go up.
+    await b.page.goto(base + "/flow/", {waitUntil: "load"});
+    await b.page.waitForFunction(() => document.querySelector("canvas,button") && localStorage.getItem("nt-story-link")); await b.page.waitForTimeout(1500);
+    await b.page.evaluate(() => { const w = JSON.parse(localStorage.getItem("nt-treats")); w.total += 15; localStorage.setItem("nt-treats", JSON.stringify(w)); });
+    await until("the win reaches the account", () => story()?.wallet.total === 355);
+    await a.page.goto(base + "/", {waitUntil: "load"});
+    await a.page.waitForFunction(() => JSON.parse(localStorage.getItem("nt-treats")).total === 355);
+    await a.page.waitForTimeout(1500); assert.equal((await held(a.page)).w.total, 355); assert.equal(story().wallet.total, 355, "nothing counts twice");
+    assert.deepEqual([...a.errors, ...b.errors], []);
+  } finally { await a.context.close(); await b.context.close(); }
+});
+
 test("Twinkle Tangle: the sync control sits in Settings, not floating over the pups and buttons", async () => {
   const context = await browser.newContext({viewport: {width: 393, height: 852}, serviceWorkers: "block"});
   await context.route(/^https:\/\//, r => {
@@ -2282,10 +2321,30 @@ test("Home: first visit welcome guide, Daily Pack first on return visits, trail 
     const {page, errors} = done;
     assert.equal(await page.getAttribute("#town", "data-lead"), "done");
     assert.equal(await page.isVisible("#day-card"), false);
-    assert.match(await page.textContent("#day-done"), /Daily Pack done! New puzzles in \d/);
+    assert.match(await page.textContent("#daily-open .hud-label"), /^In \d+[hm]$/, "the Daily button counts down");
+    assert.match(await page.getAttribute("#daily-open", "aria-label"), /All 7 solved today!.*New puzzles in \d/);
     assert.equal(await page.textContent("#road-go-text"), "Play Starlight Tracer");
     assert.deepEqual(errors, []);
   } finally { await done.context.close(); }
+});
+
+// Gary, Dec 22: chapter 4 asked for Critter Rescue in the Daily Pack after today's pack was already solved, and nothing could move it.
+test("Home story: a Daily Pack puzzle solved earlier today counts when its chapter asks for it", async () => {
+  const today = new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York"}).format(new Date()), ids = ["match", "tinker", "paws", "flow", "rescue", "tangle", "starlight"];
+  const cleared = Object.fromEntries(["starlight", "paws", "flow", "match", "tinker", "rescue", "tangle", "tycoon2"].flatMap(g => Array.from({length: 20}, (_, i) => [g + ":" + (i + 1), 1])));
+  const paid = Object.fromEntries([1, 2, 3].flatMap(n => [[n, 1], ...["starlight", "paws", "flow", "match", "tinker", "rescue", "tangle", "tycoon2"].map(g => [n + "-" + g, 1])]).concat(["starlight", "paws", "flow", "match", "tinker"].map(g => ["4-" + g, 1])));
+  const save = won => ({"nt-visits-flow": JSON.stringify({first: 1, last: 2}), "nt-treats": JSON.stringify({v: 1, total: 100, spent: 0, cleared}), "nt-daily-puzzle-pack-v1": JSON.stringify({avatar: "mack", days: {[today]: Object.fromEntries(ids.map(g => [g, {won: g !== "rescue" || won, score: 900, attempts: 1}]))}}),
+    "nt-road": JSON.stringify({v: 2, paid, at: "4-5", seen: {"4a": 1}, feats: {"4-starlight": 3, "4-paws": 2, "4-flow": 3, "4-match": 2, "4-tinker": 2}})});
+  for (const won of [true, false]) {
+    const {context, page, errors} = await open("/", save(won));
+    try {
+      await page.waitForFunction(() => document.getElementById("road-status").textContent);
+      assert.match(await page.textContent("#road-status"), won ? /^6 of 8 stops done\. Next: Earn 3 paws/ : /^5 of 8 stops done\. Next: Solve Critter Rescue in the Daily Pack/);
+      assert.match(await page.textContent("#road-go-text"), won ? /^Play Twinkle Tangle$/ : /today’s Daily Pack$/);
+      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-road")).paid["4-rescue"] || 0), won ? 1 : 0);
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
 });
 
 // Starlight Tracer (one-line star puzzles since Dec 19 2026): play it by touch the way a player does.

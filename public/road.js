@@ -8,7 +8,7 @@ import {readWallet, writeWallet, balance} from "./treats.js";
 export const ROAD_KEY = "nt-road", STOP_TREATS = 15, CHAPTER_TREATS = 100, OPEN_STOPS = 3, FAVOR_TREATS = 25;
 // Chapters 1 to 3 count levels cleared in all. From chapter 4 a stop asks for a small feat instead (feat: how a win must have
 // gone): feats count from the moment the chapter opens on the map, on any level, replays too, so every stop is something new
-// to do and no game can run out of levels. daily: the win must come from the Daily Pack. pack: a whole day's Daily Pack must be solved. scene: what the town wears that lap.
+// to do and no game can run out of levels. daily: the win must come from the Daily Pack (today's, also when it was solved before the chapter opened: creditPack). pack: a whole day's Daily Pack must be solved. place: the town it happens in (PLACES in public/town.js; the home town when left out). scene: what the town wears that lap.
 // Each chapter is one more lap of the storybook trail around town (the same order every lap, ending at the Network
 // Tycoon 2 tower, where every line meets). Needs count levels cleared in all since Treats began, so later chapters ask for a few more of each game.
 export const CHAPTERS = [
@@ -137,6 +137,16 @@ export function recordFeat({event, game, params = {}}, store = localStorage) {
   if (!whole && !(s.daily ? event === "daily_pack" && params.kind === "solve" : s.feat && event === "level_complete" && s.feat(params))) return null;
   road.feats[s.id] = s.count + 1; writeRoad(road, store);
   return {...s, count: s.count + 1, done: s.count + 1 >= s.need};
+}
+
+// A Daily Pack stop also counts puzzles solved earlier the same day, before its chapter opened: nobody has to wait for tomorrow's pack.
+// won: today's solved games by id ({rescue: true}); all: whether the whole pack is solved. The home page calls this before it settles the
+// road. A stop that ends its chapter opens the next one, so that chapter's Daily Pack stop is looked at too. Returns whether anything moved.
+export function creditPack(won, all, store = localStorage) {
+  for (let moved = false; ; moved = true) {
+    const s = roadState(store).current.stops.find(s => !s.done && (s.daily ? won[s.game] : s.pack && all)); if (!s) return moved;
+    const road = readRoad(store); road.feats[s.id] = s.need; writeRoad(road, store); if (!(readRoad(store).feats[s.id] >= s.need)) return moved; // storage is full or blocked
+  }
 }
 
 // Whether the whole story is done and paid, so the daily favors (public/favors.js, fetched only then) have begun.

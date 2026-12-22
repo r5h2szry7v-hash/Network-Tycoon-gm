@@ -22,6 +22,7 @@ import {
   setDoc
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 import { CLOUD_ID as DAILY_ID, SAVE_KEY as DAILY_KEY, mergeProgress, readProgress } from "./daily/progress.mjs";
+import { LINK_KEY, STORY_ID, hasStory, mergeStory, readLink, sameMap, storyBalance } from "./story-save.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBhsKlogLmtsL92MvrCWV8ER4IA4hJ-pKk",
@@ -68,6 +69,8 @@ const gameStorage = {
     "critterRescue.boardSize",
     "critterRescue.palette"
   ],
+  // The home story, the biscuit wallet and the closet: merged, never chosen between (public/story-save.js).
+  homeStory: ["nt-road", "nt-treats", "nt-closet"],
   [DAILY_ID]: [DAILY_KEY]
 };
 function registerCloudSaveGame(id, keys) {
@@ -431,6 +434,57 @@ async function syncDaily(uid) {
   if (navigator.locks) await navigator.locks.request(DAILY_KEY, apply);
   else apply();
 }
+// The home story merges like the Daily Pack: read the account, add this device's part, write both. Runs when the home page opens or
+// comes back to the front, on a visit to a game, and after a win, so a biscuit won on a phone is there on the laptop.
+async function syncStory(uid) {
+  const user = auth.currentUser;
+  if (user?.uid !== uid) return;
+  const meta = parseMeta(STORY_ID);
+  const foreign = meta.ownerUid && meta.ownerUid !== uid && meta.ownerAnonymous === false && hasStory(localPayload(STORY_ID));
+  let keepDevice = true;
+  if (foreign) {
+    // Signed out, or on a game page: leave this device alone until its player chooses on the home page.
+    if (user.isAnonymous || !showAccountControl || !portfolioMode) return;
+    keepDevice = await showChoice(
+      "Which town should be used?",
+      "This device has a town and biscuits from another account.",
+      [
+        { label: "Use this account’s town", value: "account", primary: true },
+        { label: "Add this device’s progress to it", value: "merge" }
+      ]
+    ) === "merge";
+  }
+  if (auth.currentUser?.uid !== uid) return;
+  const link = () => { const note = readLink(localStorage.getItem(LINK_KEY)); if (!localStorage.getItem(LINK_KEY)) localStorage.setItem(LINK_KEY, JSON.stringify(note)); return note; };
+  link(); // the device's id has to be kept before its biscuits are written under it
+  if (readLink(localStorage.getItem(LINK_KEY)).device !== link().device) return; // storage is blocked: every visit would count as a new device
+  const ref = saveRef(uid, STORY_ID);
+  const synced = await runTransaction(db, async transaction => {
+    const snap = await transaction.get(ref);
+    if (auth.currentUser?.uid !== uid) return "";
+    const account = snap.data()?.payload?.story || "", device = localPayload(STORY_ID);
+    if (!account && (!keepDevice || !hasStory(device))) return "";
+    const merged = mergeStory(device, account, link(), keepDevice).account;
+    if (merged !== account) transaction.set(ref, cloudDocument(STORY_ID, { story: merged }));
+    return merged;
+  });
+  const apply = () => {
+    if (auth.currentUser?.uid !== uid) return;
+    if (!synced && keepDevice) return;
+    // A level can be won while Firestore is answering: merge again with what the device holds now.
+    const device = localPayload(STORY_ID), next = mergeStory(device, synced, link(), keepDevice);
+    localStorage.setItem(LINK_KEY, next.link);
+    if (!equalPayload(next.local, device)) {
+      setLocalPayload(STORY_ID, next.local);
+      window.dispatchEvent(new CustomEvent("nt:wallet", { detail: { total: storyBalance(next.local["nt-treats"]) } }));
+      window.dispatchEvent(new CustomEvent("nt:closet", { detail: JSON.parse(next.local["nt-closet"]) }));
+      if (!sameMap(device["nt-road"], next.local["nt-road"])) window.dispatchEvent(new Event("story:cloud-restore"));
+    }
+    putMeta(STORY_ID, { ownerUid: uid, ownerAnonymous: user.isAnonymous });
+  };
+  if (navigator.locks) await navigator.locks.request(STORY_ID, apply);
+  else apply();
+}
 async function restoreCloud(uid, id, payload, timestampMs, { force = false } = {}) {
   const nextPayload = payload || {};
   if (!force && id === gameId && isGameplayActive(id)) {
@@ -468,6 +522,7 @@ async function restoreCloud(uid, id, payload, timestampMs, { force = false } = {
 async function syncGameInternal(uid, id) {
   if (!uid || !id) return;
   if (id === DAILY_ID) return syncDaily(uid);
+  if (id === STORY_ID) return syncStory(uid);
   if (heldCloudSaves.has(id)) {
     setStatus("Saved on this device. Choose which progress to keep to resume cloud sync.");
     return;
@@ -539,7 +594,11 @@ function syncGame(uid, id) {
 }
 async function syncScope(uid) {
   if (!uid) return;
-  if (!portfolioMode) return syncGame(uid, gameId);
+  if (!portfolioMode) {
+    const game = syncGame(uid, gameId);
+    syncGame(uid, STORY_ID).catch(error => console.warn("Cloud save could not sync the home story:", error));
+    return game;
+  }
   // Sync each game independently so one rejected or failed save cannot stop
   // the games after it from syncing.
   const ids = Object.keys(gameStorage);
@@ -687,6 +746,7 @@ function watchDeferredCloudRestore(id) {
   flowRestoreObserver.observe(home, { attributes: true, attributeFilter: ["hidden"] });
   flowRestoreObserver.observe(game, { attributes: true, attributeFilter: ["hidden"] });
 }
+const pendingSyncs = new Set();
 function installStorageWatcher() {
   if (storageWatcherInstalled) return;
   storageWatcherInstalled = true;
@@ -699,20 +759,23 @@ function installStorageWatcher() {
     const nextValue = String(value);
     originalSet.call(this, key, value);
     const changedGame = Object.keys(gameStorage).find(id => gameStorage[id].includes(changedKey));
-    if (this !== localStorage || suppress || !changedGame || (!portfolioMode && changedGame !== gameId) || previousValue === nextValue) return;
+    if (this !== localStorage || suppress || !changedGame || (!portfolioMode && changedGame !== gameId && changedGame !== STORY_ID) || previousValue === nextValue) return;
     // Timestamp campaign saves for conflict resolution. Daily Pack merges
     // individual results and keeps its last confirmed account owner.
-    if (changedGame !== DAILY_ID) {
+    if (changedGame !== DAILY_ID && changedGame !== STORY_ID) {
       const meta = parseMeta(changedGame);
       putMeta(changedGame, { ...meta, ownerUid: auth.currentUser?.uid || meta.ownerUid || null, modifiedAtMs: Date.now() });
     }
     if (!ready) { dirtyDuringBoot = true; return; }
     if (heldCloudSaves.has(changedGame)) return;
+    // A win writes the game's save and the biscuit wallet together, so every changed save waits its turn here.
+    pendingSyncs.add(changedGame);
     clearTimeout(syncTimer);
     syncTimer = setTimeout(() => {
       syncTimer = 0;
-      const user = auth.currentUser;
-      if (user) syncGame(user.uid, changedGame).catch(error => {
+      const user = auth.currentUser, ids = [...pendingSyncs];
+      pendingSyncs.clear();
+      if (user) for (const id of ids) syncGame(user.uid, id).catch(error => {
         console.warn("Cloud save could not sync:", error);
         setStatus("Saved on this device. Cloud sync will retry when available.");
       });
@@ -725,6 +788,7 @@ function installStorageWatcher() {
       if (hasPendingSave) {
         clearTimeout(syncTimer);
         syncTimer = 0;
+        pendingSyncs.clear();
         syncScope(auth.currentUser.uid).catch(error => {
           console.warn("Cloud save could not flush before backgrounding:", error);
           setStatus("Saved on this device. Cloud sync will retry when available.");
@@ -746,7 +810,7 @@ function openAccountModal() {
   overlay.innerHTML = `
     <section class="cloud-card" role="dialog" aria-modal="true" aria-labelledby="cloud-title">
       <h2 id="cloud-title">${portfolioMode ? "Sync your game portfolio" : "Save across devices"}</h2>
-      <p>${portfolioMode ? "Sync your eight games and Daily Puzzle Pack with one account." : "Guest play keeps progress on this device. Link an account to continue the same games on another device."}</p>
+      <p>${portfolioMode ? "Sync your town, biscuits, eight games and Daily Puzzle Pack with one account." : "Guest play keeps progress on this device. Link an account to continue the same games on another device."}</p>
       <div class="cloud-account-name" data-cloud-account>Guest · this device</div>
       <div class="cloud-provider-list">
         <button type="button" class="cloud-primary" data-provider="google">Continue with Google</button>

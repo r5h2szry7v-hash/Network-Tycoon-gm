@@ -24,6 +24,13 @@ const LAYOUTS = {
   tall: {W: 600, H: 820, horizon: 175, snowman: [300, 492, 168], bed: [300, 490, 170], float: [300, 496, 186], stage: [300, 496, 216], crowd: [300, 520, 27, 50], pups: [300, 470, 132], walker: 126, lamps: [[222, 585], [380, 585]], spots: [["rescue", 18, 260, .68], ["tangle", 222, 260, .68], ["tycoon2", 420, 260, .68], ["tinker", 14, 520, .78], ["match", 400, 520, .78], ["starlight", 8, 790, .86], ["paws", 205, 790, .86], ["flow", 404, 790, .86]],
     trail: [[18, 814], "starlight", "paws", "flow", [566, 808], [592, 690], [584, 570], "match", [270, 548], "tinker", [22, 500], [12, 362], [26, 292], "rescue", "tangle", "tycoon2"]}
 };
+// The towns of the story. A chapter (public/road.js) names its place, and chapters that name none are in the home town. Every place has
+// the same eight games in the same two layouts; what changes is its folder of pictures (the four backdrops, each house off and on, and
+// the scenes) and where its chimneys smoke ([x, y] in a house's 1024 x 1536 picture).
+export const PLACES = {
+  town: {dir: "/images/town/", chimneys: {paws: [650, 610], match: [330, 640], rescue: [698, 605]}}
+};
+const placeOf = view => PLACES[view?.ch.place] || PLACES.town;
 const OX = .62, OY = -.4; // oblique depth: up and to the right, like Network Tycoon's map
 // Painted pieces (spec: design/art/town-art-spec.md: four backdrops and each building with lights off and on, in /images/town/).
 // On since Gary's painted set landed (Dec 2026); the code-drawn town still shows while a picture loads, and offline.
@@ -432,9 +439,8 @@ function drawButterfly(c, L, id, im, t, i, night) {
   c.save(); if (night) c.filter = "brightness(.85)"; c.translate(x, y); c.rotate(Math.cos(u) * .3); c.scale(.45 + .55 * Math.abs(Math.sin(t * 7 + i * 2)), 1); c.drawImage(im, -r, -r, r * 2, r * 2); c.restore();
 }
 // Chimneys (in each house's 1024 x 1536 picture) that smoke in the snow once their stop is done.
-const CHIMNEY = {paws: [650, 610], match: [330, 640], rescue: [698, 605]};
-function drawSmoke(c, L, id, t, night) {
-  const s = L.spots.find(p => p[0] === id), at = CHIMNEY[id]; if (!s || !at) return; const g = GAMES[id], k = (g.w + g.d * OX) * s[3] / 820, x = s[1] + (at[0] - 102) * k, y = s[2] + (at[1] - 1480) * k;
+function drawSmoke(c, L, id, t, night, chimneys) {
+  const s = L.spots.find(p => p[0] === id), at = chimneys[id]; if (!s || !at) return; const g = GAMES[id], k = (g.w + g.d * OX) * s[3] / 820, x = s[1] + (at[0] - 102) * k, y = s[2] + (at[1] - 1480) * k;
   for (let i = 0; i < 5; i++) { const ph = (t * .16 + i / 5 + hash(at[0])) % 1, r = (14 + ph * 52) * k * 1.5, px = x + (Math.sin(ph * 5 + i) * 14 + ph * 46) * k, py = y - ph * 230 * k, gr = c.createRadialGradient(px - r * .25, py - r * .3, 0, px, py, r); gr.addColorStop(0, night ? "#d5def8" : "#ffffff"); gr.addColorStop(1, night ? "#8a98cc00" : "#dfe8f800"); c.globalAlpha = Math.min(1, ph * 6) * (1 - ph) * .85; c.fillStyle = gr; c.fillRect(px - r, py - r, r * 2, r * 2); }
   c.globalAlpha = 1;
 }
@@ -502,7 +508,10 @@ export function mountTown(root) {
   const imgs = {}; let built = null, layoutKey = "", raf = 0, visible = false, last = 0, pop = null, view = null, walk = null, plan = null, fade = null, man = {n: -1, t0: 0};
   const load = (key, src) => { const im = new Image(); im.decoding = "async"; im.onload = im.onerror = () => schedule(); im.src = src; imgs[key] = im; };
   for (const [id, g] of Object.entries(GAMES)) load(id, g.art);
-  if (PAINTED) { for (const id of Object.keys(GAMES)) for (const state of ["off", "on"]) load(id + "-" + state, "/images/town/" + id + "-" + state + ".webp"); for (const f of ["wide", "tall"]) for (const t of ["day", "night"]) load("backdrop-" + f + "-" + t, "/images/town/backdrop-" + f + "-" + t + ".webp"); }
+  // The pictures of the place the current chapter is in; moving on to another place lets go of the last one's.
+  let place = null; const settle = () => {
+    const p = placeOf(view); if (p === place) return; if (place) for (const [key, im] of Object.entries(imgs)) if (im.src.includes(place.dir)) delete imgs[key]; place = p; if (!PAINTED) return;
+    for (const id of Object.keys(GAMES)) for (const state of ["off", "on"]) load(id + "-" + state, p.dir + id + "-" + state + ".webp"); for (const f of ["wide", "tall"]) for (const t of ["day", "night"]) load("backdrop-" + f + "-" + t, p.dir + "backdrop-" + f + "-" + t + ".webp"); };
   load("mack", "/images/companions/mack-wave.webp"); load("pooch", "/images/companions/pooch-wave.webp"); load("mack-cheer", "/images/companions/mack-cheer.webp"); load("pooch-cheer", "/images/companions/pooch-cheer.webp");
   let prized = null; const prizes = () => { if (dressing && prized) dressing.givePrizes(Object.keys(prized).filter(n => /^\d+$/.test(n)).map(Number)); };
   // The pups wear their closet picks; a change in the closet redraws the town.
@@ -521,7 +530,7 @@ export function mountTown(root) {
   // (chapter 5), a starry evening for the parade (chapter 6), and for the Grand Festival (chapter 7) spring by day and the parade's
   // sky by night. Its pictures are fetched only then: the backdrop
   // in use and a layer for each house. Snow lies on every house; flowers cover a house once its stop is done; stars and lamps replace the flowers; at the festival a house has both.
-  const want = (key, src) => { if (!imgs[key]) load(key, "/images/town/" + src + ".webp"); };
+  const want = (key, src) => { if (!imgs[key]) load(key, place.dir + src + ".webp"); };
   const wrap = (L, night) => {
     const id = view?.ch.scene, fest = id === "festival", sky = fest ? night ? "parade" : "spring" : id; if (!id) return null; const b = "backdrop-" + (L === LAYOUTS.tall ? "tall" : "wide") + "-" + (night ? "night" : "day"), done = view.ch.stops.filter((s, i) => stateOf(view, i) === "done").map(s => s.game);
     const wear = g => fest ? done.includes(g) ? "spring+parade" : "parade" : id === "snow" || done.includes(g) ? id : id === "parade" ? "spring" : "", all = [[sky, b], ...Object.keys(GAMES).flatMap(g => fest ? [["parade", g], ["spring", g]] : id === "parade" ? [[id, g], ["spring", g]] : [[id, g]])]; for (const [d, n] of all) want(d + "-" + n, d + "/" + n);
@@ -595,6 +604,7 @@ export function mountTown(root) {
     const asp = sw / sh, VW = Math.max(L.W, L.H * asp), VH = Math.max(L.H, L.W / asp), box = {VW, VH, ox: (VW - L.W) / 2, oy: (VH - L.H) * .42}; // a little more room below, for the Play button
     const dpr = Math.min(3, window.devicePixelRatio || 1), scale = Math.min(sw * dpr / VW, 2400 / VW); stage.dataset.layout = L === LAYOUTS.tall ? "tall" : "wide";
     if (!view) view = roadView();
+    settle();
     canvas.width = Math.round(VW * scale); canvas.height = Math.round(VH * scale);
     const done = view ? approach(L, view, view.pos) : 0, scene = wrap(L, night), was = built;
     built = {...renderStatic(L, tiers, night, scale, imgs, done, box, scene), L, scale, night, tiers, done, box, scene, snow: scene?.id === "snow", spring: scene?.id === "spring", parade: scene?.id === "parade", fest: scene?.id === "festival"};
@@ -643,7 +653,7 @@ export function mountTown(root) {
     c.globalCompositeOperation = "source-over";
     if (v && v.won >= 4 && (night || built.snow)) drawAurora(c, L, built.box, t, night);
     if (v && v.won >= 5) want("bits", "spring/bits"); if (v) drawPrizes(c, L, v.won, t, night, imgs.bits);
-    if (v && built.snow) { if (moving) v.ch.stops.forEach((s, i) => { if (stateOf(v, i) === "done") drawSmoke(c, L, s.game, t, night); }); drawGrowing(L, now, night, moving); }
+    if (v && built.snow) { if (moving) v.ch.stops.forEach((s, i) => { if (stateOf(v, i) === "done") drawSmoke(c, L, s.game, t, night, place.chimneys); }); drawGrowing(L, now, night, moving); }
     if (v && built.parade) { if (moving) drawShootingStars(c, L, built.box, t, k); drawGrowing(L, now, night, moving); }
     if (v && built.fest) {
       const out = v.ch.stops.filter((s, i) => stateOf(v, i) === "done").map(s => s.game), [x, y, h] = L.stage; want("sky", "festival/sky"); drawFestivalSky(c, L, built.box, t, k, imgs.sky, night, v.won >= 7); if (night && moving) drawShootingStars(c, L, built.box, t, k);

@@ -39,15 +39,10 @@ Gary's painted bandstand, Pip, train, medal and collars (`festival.mjs`). From c
 for one small feat in their own game, worth 25 biscuits. Three favors a neighbor, so none repeats for 24 days; a missed day costs
 nothing. `recordFeat()` counts it, `settleRoad()` pays it (`goal_reached` `favor`), and the map shows the neighbor over their house.
 
-Ideas for later:
-
-1. **New places.** The train from chapter 7 goes to the harbor Pip came from: a second map with its own neighbors, art and seven
-   chapters. Then a snowy mountain, then a city in the stars. The finished home town stays lit and open to visit.
-2. **A town that never runs out.** Between stories, one neighbor a day asks for a small favor (the feats from chapter 4 on are
-   ready-made favors), paid in biscuits. The town changes with the real seasons; holidays come back each year.
+**Next: story two, the harbor.** Plan in `design/harbor-story.md`, first art brief in `design/art/toon-repaint-batch20-harbor.md`.
 
 Before story two:
-- The story is saved only on the player's device (`nt-road` and `nt-treats` are not in cloud save). A longer story needs both added
-  to `cloud-save.js` and `firestore.rules`.
+- The story, the biscuits and the closet follow a signed-in player's account (Dec 22 2026, `public/story-save.js`): devices merge, and
+  nothing counts twice.
 - `town.js` draws one town. A second place needs its layout, art and trail moved into a data file per place.
 - Critter Rescue's level expansion (its own thread, Dec 2026) matters most: it has the fewest numbered levels.
