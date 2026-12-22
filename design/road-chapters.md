@@ -5,18 +5,37 @@ The home screen is Mack and Pooch's town, full screen. A golden pawprint trail r
 trail with slightly bigger goals. Clearing a stop pays 15 Treats; a whole chapter pays 100 and leaves a prize on the
 map. Code: `public/road.js` (chapters, payouts), `public/town.js` (trail, badges, walk, prizes).
 
-Needs count levels cleared in all since Treats began (`nt-treats` cleared keys), so progress made before a chapter
-opens counts when it does. Tycoon counts Story chapters finished (`goal_reached` chapter_N, recorded by `treats.js`).
+Chapters 1 to 3 count levels cleared in all since Treats began (`nt-treats` cleared keys), so progress made before a chapter
+opens counts when it does.
 
-| # | Title | Stops ask for (in all) | Prize on the map | Status |
-|---|---|---|---|---|
-| 1 | Light up the town | 1 of each (Flow, Tangle 2); start a Tycoon town | Lantern strings between the roofs | Live |
-| 2 | Flags over the rooftops | 3-6 of each; 1 Tycoon Story chapter | Bunting flags on the strings | Live |
-| 3 | Fireworks night | 6-12 of each; 2 Tycoon Story chapters | Fireworks over the town | Live |
-| 4 | Garden party | 10-20 of each; 3 Tycoon chapters; a Daily Pack day | Flower garlands and petals drifting | Planned |
-| 5 | Starry parade | 15-30 of each; a Sky Atlas region | A parade float that rolls along the trail | Planned |
-| 6 | Snow day | 20-40 of each; a Midnight Knot | Snow on the roofs, warm windows | Planned |
-| 7 | The Grand Festival | 30-60 of each; finish a Tycoon Story | Whole town connected, finale outfit, Town Hero badge | Planned |
+**From chapter 4 a stop asks for a small feat, not a bigger number** (Dec 22 2026). Feats count from the moment the chapter
+opens on the map, on any level, replays and Daily Pack games too (`recordFeat()` in `road.js`, kept in `nt-road.feats`), so
+every stop is something new to do, a long-time player never opens a chapter that is already done, and no game can run out of
+levels. One stop a chapter is a Daily Pack puzzle. Each chapter also has a story: an opening scene, a line from the neighbor at
+every stop, something in the square that grows with each stop, and an ending scene (`public/story.js`, `story-lines.js`). The
+banner over the town opens the chapter book, with every goal and its count.
 
-Ideas for later chapters: a "special stop" each chapter that asks for a skill moment (3 stars in Starlight, a
-no-heart-lost Paws maze) instead of a count; painted prize art to replace the code-drawn lanterns and flags.
+## Story one: the Grand Festival
+
+| # | Title | What happens | Stops ask for | Grows in the square | Prize on the map | Status |
+|---|---|---|---|---|---|---|
+| 1 | Light up the town | Every window is dark; the lights come back on | 1 of each (Flow, Tangle 2) | | Lantern strings | Live |
+| 2 | Flags over the rooftops | A box of old flags | 3 to 6 of each in all | | Bunting flags | Live |
+| 3 | Fireworks night | The old festival poster turns up | 6 to 12 of each in all | | Fireworks | Live |
+| 4 | Snow day | First snow; Pip the penguin arrives from the harbor | Feats: no hints, all hearts, 3 pairs in a row, in par; Critter Rescue in the Daily Pack | A snowman, a piece a stop | Northern lights over the snowy town | Live |
+| 5 | Garden party | The snow melts and the neighbors plant the festival garden | New feats; Match Garden in the Daily Pack | A flower bed that blooms | Garlands and drifting petals | Next |
+| 6 | Starry parade | Everyone builds the parade float | New feats; a Wild Sky night in Starlight | The float, a part a stop | The float rolls along the trail | Planned |
+| 7 | The Grand Festival | The festival, and a train whistle at the end | The hardest feats, and a whole Daily Pack | The festival stage | Town all connected, finale outfit, Town Hero badge | Planned |
+
+## After the festival (proposed, Gary has not picked yet)
+
+1. **New places.** The train from chapter 7 goes to the harbor Pip came from: a second map with its own neighbors, art and seven
+   chapters. Then a snowy mountain, then a city in the stars. The finished home town stays lit and open to visit.
+2. **A town that never runs out.** Between stories, one neighbor a day asks for a small favor (the feats from chapter 4 on are
+   ready-made favors), paid in biscuits. The town changes with the real seasons; holidays come back each year.
+
+Before story two:
+- The story is saved only on the player's device (`nt-road` and `nt-treats` are not in cloud save). A longer story needs both added
+  to `cloud-save.js` and `firestore.rules`.
+- `town.js` draws one town. A second place needs its layout, art and trail moved into a data file per place.
+- Critter Rescue's level expansion (its own thread, Dec 2026) matters most: it has the fewest numbered levels.

@@ -24,34 +24,27 @@
       [9, 12, {twinkle: 5, snow: 4}], [9, 13, {twinkle: 5, crystal: 4}], [9, 14, {twinkle: 6, twins: true}], [10, 16, {twinkle: 6, snow: 6}],
       [10, 17, {twinkle: 6, crystal: 6}], [10, 18, {twinkle: 8, twins: true}]]
   };
-  // The worlds on the site. The other four are built and playable at /rescue/?worlds=new; each goes live when its painted
-  // art lands: add its id here and drop its `stand` pictures below.
-  const LIVE = ["moon", "reef", "autumn", "cloud"], WORLDS = Object.keys(TRAILS), COUNT = 12, OPEN_AT = 4;
+  const WORLDS = Object.keys(TRAILS), COUNT = 12, OPEN_AT = 4;
   // Clearing OPEN_AT trails opens the next world.
 
   // The special clues for a free trail of size n: those of the world's hardest numbered trail that size.
   function freeMarks(world, n) { return TRAILS[world].filter(r => r[0] === n).pop()?.[2] || null; }
 
-  // The new worlds' names and lines, in the page's own `worlds` shape. `art`, `hazard`, `exitIcon` and the backdrop are the
-  // painted files to come (design/art/toon-repaint-batch18-rescue-worlds.md); `stand` lends pictures we have until then.
-  const world = (w, stand) => ({homeMotifs: ["✦", "✧"], ...w, ...stand});
+  // The names and lines of the worlds added in Dec 2026, in the page's own `worlds` shape.
+  const world = w => ({homeMotifs: ["✦", "✧"], ...w});
   const NEW_WORLDS = {
     snow: world({name: "Snowbell Pass", hazard: "hazard-icicle", hazardSingular: "thin ice patch", hazardPlural: "thin ice patches", exitName: "Warm Igloo", exitIcon: "exit-igloo",
       critters: ["Penguin", "Seal", "Reindeer"], art: ["penguin", "seal", "reindeer"], homeBeat: "{critter} slides home over the snow!", groupHomeBeat: "The snow friends slide home together!",
-      gateBeat: "The Warm Igloo glows as the trail reaches it!", winBeat: "The snow friends are toasty in their igloo.", missions: ["Find three snow friends and clear a trail to the Warm Igloo."]},
-      {hazard: "hazard-storm", exitIcon: "exit-nest", critters: ["Bunny", "Owl", "Fox"], art: ["bunny", "owl", "fox"]}),
+      gateBeat: "The Warm Igloo glows as the trail reaches it!", winBeat: "The snow friends are toasty in their igloo.", missions: ["Find three snow friends and clear a trail to the Warm Igloo."]}),
     cave: world({name: "Crystal Caverns", hazard: "hazard-geode", hazardSingular: "sharp geode", hazardPlural: "sharp geodes", exitName: "Glow Grotto", exitIcon: "exit-grotto",
       critters: ["Bat", "Mole", "Snail"], art: ["bat", "mole", "snail"], homeBeat: "{critter} follows the crystal light home!", groupHomeBeat: "The cave friends follow the crystal light together!",
-      gateBeat: "The Glow Grotto lights up as the trail reaches it!", winBeat: "The cave friends are safe in the Glow Grotto.", missions: ["Find three cave friends and clear a trail to the Glow Grotto."]},
-      {hazard: "hazard-coral", exitIcon: "exit-lantern-gate", critters: ["Octopus", "Hedgehog", "Turtle"], art: ["octopus", "hedgehog", "turtle"]}),
+      gateBeat: "The Glow Grotto lights up as the trail reaches it!", winBeat: "The cave friends are safe in the Glow Grotto.", missions: ["Find three cave friends and clear a trail to the Glow Grotto."]}),
     dune: world({name: "Twin Dunes", hazard: "hazard-thorns", hazardSingular: "thorn bush", hazardPlural: "thorn bushes", exitName: "Palm Oasis", exitIcon: "exit-oasis",
       critters: ["Camel", "Meerkat", "Lizard"], art: ["camel", "meerkat", "lizard"], homeBeat: "{critter} trots home across the warm sand!", groupHomeBeat: "The desert friends trot home together!",
-      gateBeat: "The Palm Oasis shimmers as the trail reaches it!", winBeat: "The desert friends are resting at the oasis.", missions: ["Find three desert friends and clear a trail to the Palm Oasis."]},
-      {hazard: "hazard-cactus", exitIcon: "exit-den", critters: ["Squirrel", "Raccoon", "Fox"], art: ["squirrel", "raccoon", "fox"]}),
+      gateBeat: "The Palm Oasis shimmers as the trail reaches it!", winBeat: "The desert friends are resting at the oasis.", missions: ["Find three desert friends and clear a trail to the Palm Oasis."]}),
     star: world({name: "Stardust Harbor", hazard: "hazard-meteor", hazardSingular: "hot meteor", hazardPlural: "hot meteors", exitName: "Moon Dock", exitIcon: "exit-moondock",
       critters: ["Moon Mouse", "Star Bear", "Comet Kitten"], art: ["moonmouse", "starbear", "cometkitten"], homeBeat: "{critter} floats home on a trail of stardust!", groupHomeBeat: "The star friends float home together!",
-      gateBeat: "The Moon Dock lights up as the trail reaches it!", winBeat: "The star friends are safe at the Moon Dock.", missions: ["Find three star friends and clear a trail to the Moon Dock."]},
-      {hazard: "hazard-storm", exitIcon: "exit-lagoon", critters: ["Butterfly", "Glider", "Bluebird"], art: ["butterfly", "glider", "bluebird"]})
+      gateBeat: "The Moon Dock lights up as the trail reaches it!", winBeat: "The star friends are safe at the Moon Dock.", missions: ["Find three star friends and clear a trail to the Moon Dock."]})
   };
   // Each new world's clue rule, in the page's `worldTwists` shape.
   const NEW_TWISTS = {
@@ -111,7 +104,7 @@
     return hit ? {world: hit[0], trail: hit[1]} : null;
   }
 
-  const api = {TRAILS, LIVE, WORLDS, NEW_WORLDS, NEW_TWISTS, freeMarks, COUNT, OPEN_AT, levelNumber, trail, readTrails, cleared, worldOpen, trailOpen, nextTrail};
+  const api = {TRAILS, WORLDS, NEW_WORLDS, NEW_TWISTS, freeMarks, COUNT, OPEN_AT, levelNumber, trail, readTrails, cleared, worldOpen, trailOpen, nextTrail};
   root.RescueLevels = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);

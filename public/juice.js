@@ -172,6 +172,13 @@
   // A win that clears this game's stop on the storybook road gets its own celebration (public/stop-cleared.js), a beat
   // after the game's win card appears. Loaded from here, not treats.js, so the modules don't import each other in a loop.
   window.addEventListener("nt:treats", e => { const d = e.detail || {}; if (d.daily || !d.game || window.NTDaily || window.NTPortal || location.pathname.startsWith("/daily")) return; setTimeout(() => import("/stop-cleared.js").then(m => m.check(d.game)).catch(() => {}), 1500); });
+  // The home story's feats (public/road.js recordFeat, from chapter 4): once chapter 3 is paid, every win is also offered to the
+  // open chapter. road.js is fetched ahead of the first win, so a page that leaves right after one still counts it. A win
+  // that moves a stop on brings the same celebration, or a small count. Here for the same reason: no import loop with treats.js.
+  let road = null; const story = () => { try { return !!JSON.parse(localStorage.getItem("nt-road") || "null")?.paid?.["3"]; } catch { return false; } };
+  const fetchRoad = () => import("/road.js").then(m => (road = m)), feat = (m, d) => { const s = m.recordFeat(d); if (s && !window.NTDaily && !window.NTPortal) setTimeout(() => import("/stop-cleared.js").then(m => m.check(d.game) || m.tally(s.id)).catch(() => {}), 1500); };
+  if (location.pathname !== "/" && story()) fetchRoad().catch(() => {});
+  window.addEventListener("nt:progress", e => { const d = e.detail || {}; if (!["level_complete", "daily_pack"].includes(d.event) || !story()) return; if (road) feat(road, d); else fetchRoad().then(m => feat(m, d)).catch(() => {}); });
 
   // The scroll hint (public/scroll-hint.js): a small "More" pill where a page or panel hides more below the fold. Fetched after load.
   const hintLoad = () => setTimeout(() => import("/scroll-hint.js").catch(() => {}), 600);

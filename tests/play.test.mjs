@@ -2563,6 +2563,57 @@ test("Starlight in the Daily Pack: one sky for the day, its own save, a Gold med
   } finally { await context.close(); }
 });
 
+// The home story's chapter 4, Snow day (Dec 22 2026): a player who has finished chapters 1 to 3 gets the opening scene, the
+// snowy town and eight fresh stops; a feat in a game counts on the spot, and the chapter book lists every goal.
+const FINISHED_3 = (() => {
+  const games = ["starlight", "paws", "flow", "match", "tinker", "rescue", "tangle", "tycoon2"], cleared = {}, paid = {1: 1, 2: 1, 3: 1};
+  for (const g of games) { for (let i = 1; i <= 12; i++) cleared[g + ":" + i] = 1; for (const n of [1, 2, 3]) paid[n + "-" + g] = 1; }
+  return {"nt-treats": JSON.stringify({v: 1, total: 500, spent: 0, cleared, day: {date: "", repeat: 0}, imported: {tangle: 1}}), "nt-road": JSON.stringify({v: 2, paid, at: "3-8"})};
+})();
+test("Road: Snow day opens with its story, dresses the town and lists its goals in the chapter book", {timeout: 60000}, async () => {
+  const {context, page, errors} = await open("/?story", FINISHED_3);
+  try {
+    await page.waitForSelector(".sb-scene", {timeout: 20000});
+    assert.equal(await page.textContent(".sb-scene h2"), "Snow day!");
+    for (let i = 0; i < 3; i++) await page.click("#sb-next");
+    await page.waitForSelector(".sb", {state: "detached"});
+    assert.equal(await page.textContent("#road-title"), "Snow day");
+    assert.match(await page.textContent("#road-status"), /^0 of 8 stops done\. Next: Solve 3 Starlight puzzles without a hint \(0 of 3\)\./);
+    assert.ok(await page.evaluate(() => performance.getEntriesByType("resource").some(r => r.name.includes("/images/town/snow/backdrop-tall"))), "snowy pictures load");
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).total), 500, "nothing is paid twice");
+    await page.click("#road-book");
+    await page.waitForSelector(".sb-book");
+    assert.equal(await page.locator(".sb-list li").count(), 8);
+    assert.equal(await page.getAttribute(".sb-list li:nth-child(6) a", "href"), "/daily/?from=road");
+    await page.click("#sb-prev");
+    assert.equal(await page.textContent(".sb-book h2"), "Fireworks night");
+    await page.keyboard.press("Escape");
+    await page.waitForSelector(".sb", {state: "detached"});
+    await page.reload(); await page.waitForTimeout(3500);
+    assert.equal(await page.locator(".sb").count(), 0, "the scene plays once");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Road: a Snow day feat counts in the game, then clears its stop with a word from the neighbor", {timeout: 60000}, async () => {
+  const {context, page, errors} = await open("/match/?road", FINISHED_3);
+  const count = () => page.evaluate(() => JSON.parse(localStorage.getItem("nt-road")).feats?.["4-match"] || 0);
+  const round = async () => {
+    await page.evaluate(() => { document.querySelectorAll(".nt-stop").forEach(e => e.remove()); startGame(false); }); await page.waitForTimeout(500);
+    for (const pair of await page.evaluate(() => { const f = {}; for (const c of deck.filter(c => !c.matched)) (f[c.value] ??= []).push(c.id); return Object.values(f); })) { for (const id of pair) await page.evaluate(id => document.querySelector(`.card[data-id="${id}"]`).click(), id); await page.waitForTimeout(60); }
+  };
+  try {
+    await round();
+    await page.waitForSelector(".nt-tally", {timeout: 6000});
+    assert.match(await page.textContent(".nt-tally b"), /^1 of 2$/); assert.equal(await count(), 1);
+    await round();
+    await page.waitForSelector(".nt-stop", {timeout: 6000});
+    assert.equal(await page.textContent("#nt-stop-title"), "Stop 4 cleared!");
+    assert.match(await page.textContent(".nt-stop-say"), /Bea the bunny/); assert.equal(await count(), 2);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Critter Rescue's trail map (Dec 2026): twelve numbered trails in each world. An old save (two wins a world) keeps its
 // open worlds and starts at trail 3; a win is saved, paid and reported once, opens the next trail, and shows on the map.
 test("Critter Rescue: an old save carries over to the trail map, and a win clears the trail and opens the next", {timeout: 60000}, async () => {
@@ -2594,13 +2645,12 @@ test("Critter Rescue: an old save carries over to the trail map, and a win clear
   } finally { await context.close(); }
 });
 
-// The four worlds waiting for their art (/rescue/?worlds=new): each shows its special clues, wins by following hints (the
-// solver's proven-safe tiles), and saves and pays nothing.
-test("Critter Rescue: the new worlds' clues show, hints solve them, and the preview saves nothing", {timeout: 120000}, async () => {
+// The four worlds added Dec 2026: each shows its special clues and its own painted art, and is won by following hints (the
+// solver's proven-safe tiles), which clears the trail without a gold paw.
+test("Critter Rescue: the new worlds' clues and paintings show, and hints solve them", {timeout: 120000}, async () => {
   for (const [world, trail, kind] of [["snow", 6, ".snowy"], ["cave", 6, ".crystal"], ["dune", 6, ".open"], ["star", 12, ".twinkle"]]) {
-    const {context, page, errors} = await open("/rescue/?worlds=new", {"critterRescue.play": JSON.stringify({mode: "trail", world, trail})});
+    const {context, page, errors} = await open("/rescue/", {"critterRescue.trails": JSON.stringify({v: 1, done: {[world]: {[trail - 1]: {best: 9, gold: 0}}}, open: [world]}), "critterRescue.play": JSON.stringify({mode: "trail", world, trail})});
     try {
-      const before = await page.evaluate(() => JSON.stringify(localStorage["critterRescue.trails"] || null));
       const got = await page.evaluate(async kind => {
         const wait = ms => new Promise(r => setTimeout(r, ms)), $ = id => document.getElementById(id), board = $("board"), n = Math.sqrt(board.children.length);
         window.NTBiscuits = {can: () => true, spend: () => true, balance: () => 0};
@@ -2615,8 +2665,8 @@ test("Critter Rescue: the new worlds' clues show, hints solve them, and the prev
       }, kind);
       assert.ok(got.won, `${world} ${trail} is won by its clues`);
       assert.ok(got.seen > 0, `${world} shows its special clue`);
-      assert.equal(await page.evaluate(() => JSON.stringify(localStorage["critterRescue.trails"] || null)), before);
-      assert.deepEqual(await page.evaluate(() => dataLayer.filter(e => e.event === "level_complete").length), 0);
+      const after = await page.evaluate(([world, trail]) => ({gold: JSON.parse(localStorage["critterRescue.trails"]).done[world][trail]?.gold, sent: dataLayer.filter(e => e.event === "level_complete").map(e => [e.nt_level, e.nt_how]), tile: getComputedStyle(document.documentElement).getPropertyValue("--rx-tile"), broken: [...document.querySelectorAll("img.rx")].filter(i => i.complete && !i.naturalWidth).map(i => i.src)}), [world, trail]);
+      assert.deepEqual({...after, tile: after.tile.includes(`tile-${world}.webp`)}, {gold: 0, sent: [[({snow: 5, cave: 6, dune: 7, star: 8})[world] * 100 + trail, "hint"]], tile: true, broken: []});
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
   }

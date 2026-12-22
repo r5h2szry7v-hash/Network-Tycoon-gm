@@ -183,17 +183,17 @@ test("twins: a danger with one place left for its twin gives it away, and a foun
 test("trail saves: old win counts carry over, worlds open after four trails, and next goes on to what is left", () => {
   const old = L.readTrails(null, {moon: 2, reef: 2, autumn: 1});
   assert.deepEqual(L.WORLDS.map(w => L.cleared(old, w)), [2, 2, 1, 0, 0, 0, 0, 0]);
-  assert.deepEqual(L.LIVE.map(w => L.worldOpen(old, w, L.LIVE)), [true, true, true, false]);
-  assert.deepEqual(L.nextTrail(old, "moon", 2, L.LIVE), {world: "moon", trail: 3});
+  assert.deepEqual(L.WORLDS.map(w => L.worldOpen(old, w)), [true, true, true, false, false, false, false, false]);
+  assert.deepEqual(L.nextTrail(old, "moon", 2), {world: "moon", trail: 3});
   assert.deepEqual(L.readTrails(JSON.parse(JSON.stringify(old)), {moon: 2, reef: 2, autumn: 1}), old, "reading it again changes nothing");
   const fresh = L.readTrails(null, {});
   assert.deepEqual([L.worldOpen(fresh, "reef"), L.trailOpen(fresh, "moon", 1), L.trailOpen(fresh, "moon", 2)], [false, true, false]);
   for (let t = 1; t <= 4; t++) fresh.done.moon[t] = {best: 9, gold: 0};
   assert.ok(L.worldOpen(fresh, "reef"));
   for (let t = 5; t <= 12; t++) fresh.done.moon[t] = {best: 9, gold: 0};
-  assert.deepEqual(L.nextTrail(fresh, "moon", 12, L.LIVE), {world: "reef", trail: 1});
-  for (const w of L.LIVE) for (let t = 1; t <= 12; t++) fresh.done[w][t] = {best: 9, gold: 0};
-  assert.equal(L.nextTrail(fresh, "cloud", 12, L.LIVE), null);
+  assert.deepEqual(L.nextTrail(fresh, "moon", 12), {world: "reef", trail: 1});
+  for (const w of L.WORLDS) for (let t = 1; t <= 12; t++) fresh.done[w][t] = {best: 9, gold: 0};
+  assert.equal(L.nextTrail(fresh, "star", 12), null);
   assert.deepEqual(L.cleared(L.readTrails("junk", {moon: "x", reef: 99}), "reef"), 12);
 });
 

@@ -1,0 +1,108 @@
+// The home story (design/road-chapters.md): what happens in each chapter of the storybook road, told by Mack, Pooch and
+// the eight neighbors. Loaded only when a scene plays or the chapter book opens.
+//   playScene(id)    a short scene over the town, a page at a time: "4a" opens chapter 4, "4b" ends it
+//   sceneDue(state)  the scene the map should show now, if any (each plays once; nt-road "seen")
+//   openBook()       the chapter book: the story so far, every stop with its goal and count, and who lives there
+import {NEIGHBORS, SAYS} from "./story-lines.js";
+import {CHAPTERS, GAME_NAMES, STOP_TREATS, CHAPTER_TREATS, readRoad, roadState, stopHref, writeRoad} from "./road.js";
+
+const PUP = "/images/companions/", PAL = "/match/art/cheer/", SNOW = "/images/town/snow/";
+// Each chapter: a line for the book, its scenes (pages of text and who is on stage; bg is the picture behind them). What each neighbor says when
+// their stop is cleared is in story-lines.js.
+const STORIES = {
+  1: {tale: "Mack and Pooch wake up in a quiet town where every window is dark. One house at a time, they bring the lights back on."},
+  2: {tale: "With the lights on, the neighbors come out to say hello. Somebody finds a box of old flags, and the rooftops have never looked better."},
+  3: {tale: "The old festival poster turns up behind the tower: The Grand Festival, whole town welcome. The neighbors test the fireworks, just to be sure."},
+  4: {tale: "The first snow falls overnight, and the neighbors want one perfect snow day before the festival. Every stop adds a piece to the snowman in the square.",
+    open: [
+      {title: "Snow day!", text: "Last night, the first snow fell on the town. Mack woke up with a cold nose. Pooch had already eaten some.", on: [PUP + "mack-cheer.webp", PUP + "pooch-cheer.webp"]},
+      {title: "All paws needed", text: "The pipes are frozen, the mittens are missing and the hill is perfect for sledding. Each neighbor needs a hand before the fun can start.", on: [NEIGHBORS.starlight.img, NEIGHBORS.flow.img, NEIGHBORS.tangle.img]},
+      {title: "Build the snowman", text: "Every stop now asks for something special, and every stop you clear adds a piece to the snowman. Eight stops, one very fine hat.", on: [PUP + "mack-explain.webp", SNOW + "snowman-3.webp", PUP + "pooch-explain.webp"]}
+    ],
+    end: [
+      {title: "One very fine hat", text: "The last piece goes on, and the whole town cheers. High above the rooftops, the sky begins to glow green and pink.", on: [PUP + "mack-cheer.webp", SNOW + "snowman-8.webp", PUP + "pooch-cheer.webp"]},
+      {title: "A small visitor", text: "Someone waddles up to shake the snowman’s mitten. “I’m Pip! I followed your lights all the way from the harbor. Is this the Grand Festival?”", on: [PAL + "penguin.webp", SNOW + "snowman-8.webp"]},
+      {title: "Not yet, Pip", text: "“But soon,” says Mack. Pooch finds Pip a scarf and a warm spot by the window. There’s a garden to plant first.", on: [PUP + "mack-explain.webp", PAL + "penguin.webp", PUP + "pooch-explain.webp"]}
+    ]}
+};
+const NEXT = {n: 5, title: "Garden party", text: "The snow melts, and something is growing under it. This chapter is still being written."};
+
+// The scene the map owes the player: the open chapter's opening, or a finished chapter's ending. Automated browsers skip
+// scenes unless the page has ?story, so tests of the map stay undisturbed.
+export function sceneDue(state = roadState(), seen = readRoad().seen) {
+  if (navigator.webdriver && !new URLSearchParams(location.search).has("story")) return "";
+  const ended = state.chapters.find(c => c.complete && STORIES[c.n]?.end && !seen[c.n + "b"]), now = state.current;
+  return ended ? ended.n + "b" : !now.complete && STORIES[now.n]?.open && !seen[now.n + "a"] ? now.n + "a" : "";
+}
+
+const CSS = `.sb{position:fixed;inset:0;z-index:2147482500;display:grid;place-items:center;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 14px);background:radial-gradient(circle at 50% 42%,#1d2c6699,#0a0f2bd9);font-family:'DM Sans',system-ui,sans-serif;animation:sb-in .3s ease-out both}
+.sb *{box-sizing:border-box}.sb.is-out{animation:sb-in .22s ease-in reverse forwards}
+.sb-card:focus{outline:none}.sb-card{position:relative;display:flex;flex-direction:column;width:min(100%,460px);max-height:100%;overflow:hidden;border:4px solid #fff;border-radius:30px;background:linear-gradient(180deg,#fffdf6,#ffeccb);box-shadow:inset 0 -6px 0 #e8b86a,0 18px 44px #000a;color:#4a2c0c;animation:sb-pop .5s cubic-bezier(.3,1.5,.5,1) both}
+html.dark-mode .sb-card{border-color:#ffffff59;background:linear-gradient(180deg,#3d3656,#29233a);box-shadow:inset 0 -6px 0 #15111f,0 18px 44px #000c;color:#fff1da}
+.sb-stage{position:relative;height:min(46vh,280px);flex:none;overflow:hidden;background:#bcd6f5 50% 50%/auto 178% no-repeat;border-radius:26px 26px 0 0}
+.sb-stage::after{content:"";position:absolute;inset:0;box-shadow:inset 0 -26px 30px -16px #1d2c6640;pointer-events:none}
+.sb-cast{position:absolute;inset:auto 0 0;display:flex;align-items:flex-end;justify-content:center;padding:0 10px 12px}
+.sb-cast img{position:relative;width:auto;height:min(30vh,176px);max-width:40%;margin:0 -8px;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 8px 7px #1c264d66);animation:sb-hop .55s cubic-bezier(.3,1.6,.5,1) both}.sb-cast img:nth-child(2){animation-delay:.12s;z-index:1}.sb-cast img:nth-child(3){animation-delay:.24s}.sb-cast img[src*=snowman]{height:min(37vh,226px);z-index:0}
+.sb-flake{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.9;filter:blur(.4px);animation:sb-fall linear infinite}
+.sb-body{padding:16px 20px 22px;text-align:center;overflow:auto}
+.sb-kick{margin:0;font:800 .74rem/1.2 'DM Sans',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#b0501e}html.dark-mode .sb-kick{color:#ffb978}
+.sb h2{margin:3px 0 8px;font:400 clamp(1.6rem,7vw,2.1rem)/1.05 'Lilita One',Outfit,system-ui,sans-serif}
+.sb-text{min-height:4.4em;margin:0 0 14px;font:700 1.04rem/1.45 'DM Sans',system-ui,sans-serif}
+.sb-row{display:flex;gap:10px;justify-content:center}.sb-row .nt-candy{flex:0 1 240px;min-height:54px!important;font-size:1.15rem!important}
+.sb-dots{display:flex;gap:7px;justify-content:center;margin:0 0 12px}.sb-dots i{width:9px;height:9px;border-radius:50%;background:#dcc49a}.sb-dots i.on{background:#f07a1a}html.dark-mode .sb-dots i{background:#5a5070}html.dark-mode .sb-dots i.on{background:#ffb347}
+.sb-x{position:absolute;right:10px;top:10px;z-index:3;width:44px;height:44px;border:3px solid #fff;border-radius:50%;background:#4a2c0ccc;color:#fff;font:800 1.15rem/1 'DM Sans',system-ui,sans-serif;cursor:pointer}
+.sb-book .sb-card{width:min(100%,520px)}.sb-book .sb-stage{height:min(22vh,150px)}.sb-book .sb-cast img{height:min(17vh,112px)}.sb-book .sb-cast img[src*=snowman]{height:min(20vh,136px)}
+.sb-book .sb-body{padding:12px 16px 20px}.sb-book .sb-text{min-height:0;margin-bottom:12px;font-size:.96rem}
+.sb-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}.sb-nav>div{min-width:0}.sb-nav h2{margin:2px 0 6px}.sb-nav button{flex:none;width:46px;height:46px;border:3px solid #fff;border-radius:50%;background:linear-gradient(180deg,#7fd8ff,#2f8dff);box-shadow:inset 0 -4px 0 #1b62c4,0 3px 8px #0003;color:#fff;font:800 1.3rem/1 'DM Sans',system-ui,sans-serif;cursor:pointer}.sb-nav button:disabled{visibility:hidden}
+.sb-list{margin:0;padding:0;list-style:none;text-align:left}.sb-list a{display:flex;align-items:center;gap:10px;min-height:60px;margin:0 0 7px;padding:6px 12px 6px 8px;border-radius:18px;background:#fff;box-shadow:inset 0 -3px 0 #f0dcb4;color:inherit;text-decoration:none}html.dark-mode .sb-list a{background:#ffffff14;box-shadow:none}
+.sb-list img{width:48px;height:48px;object-fit:contain;flex:none}.sb-list span{flex:1;min-width:0;font:700 .93rem/1.3 'DM Sans',system-ui,sans-serif}.sb-list small{display:block;font:600 .8rem/1.35 'DM Sans',system-ui,sans-serif;color:#7d5426}html.dark-mode .sb-list small{color:#dccbb6}
+.sb-list em{flex:none;min-width:40px;padding:6px 8px;border-radius:999px;background:#ffe3a6;color:#5a3a06;font:400 .95rem/1 'Lilita One',system-ui,sans-serif;text-align:center}.sb-list .done em{background:linear-gradient(180deg,#8ef06a,#2fbf4a);color:#0b3d17}
+.sb-prize{margin:10px 0 0;font:700 .9rem/1.4 'DM Sans',system-ui,sans-serif;color:#7d4a16}html.dark-mode .sb-prize{color:#ffcf9a}
+@keyframes sb-in{from{opacity:0}}@keyframes sb-pop{0%{transform:scale(.6) translateY(40px);opacity:0}100%{transform:none;opacity:1}}@keyframes sb-hop{0%{transform:translateY(120%)}70%{transform:translateY(-10px)}100%{transform:none}}@keyframes sb-fall{to{transform:translate(26px,330px)}}
+html[data-portfolio-motion=reduce] .sb,html[data-portfolio-motion=reduce] .sb *{animation:none!important}html[data-portfolio-motion=reduce] .sb-flake{display:none}`;
+
+const dark = () => document.documentElement.classList.contains("dark-mode");
+// The picture at the top of a page: the town's backdrop (snowy from chapter 4) with the cast standing in it.
+const stage = (n, cast) => `<div class="sb-stage" style="background-image:url('/images/town/${n >= 4 ? "snow/" : ""}backdrop-wide-${dark() ? "night" : "day"}.webp')" aria-hidden="true">${n >= 4 ? Array.from({length: 26}, (_, i) => { const r = k => (Math.sin(i * 91.7 + k * 37.3) * 43758.5 % 1 + 1) % 1, s = 3 + r(1) * 6; return `<i class="sb-flake" style="left:${(r(2) * 100).toFixed(1)}%;width:${s.toFixed(1)}px;height:${s.toFixed(1)}px;animation-duration:${(4 + r(3) * 5).toFixed(1)}s;animation-delay:-${(r(4) * 9).toFixed(1)}s"></i>`; }).join("") : ""}<div class="sb-cast">${cast.map(src => `<img src="${src}" alt="">`).join("")}</div></div>`;
+
+// Opens a full-screen layer that keeps keyboard focus inside and gives it back when closed. Returns {el, close}.
+function layer(cls, label, onClose) {
+  const back = document.activeElement, el = document.createElement("div"), style = document.createElement("style"); style.textContent = CSS; document.head.append(style);
+  el.className = "sb " + cls; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", label); document.body.append(el);
+  const key = e => { if (e.key === "Escape") close(); if (e.key !== "Tab") return; const f = [...el.querySelectorAll("a[href],button:not(:disabled)")], a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } };
+  let shut = false; const close = () => { if (shut) return; shut = true; removeEventListener("keydown", key); el.classList.add("is-out"); setTimeout(() => { el.remove(); style.remove(); }, 230); back?.focus?.({preventScroll: true}); onClose?.(); };
+  addEventListener("keydown", key); return {el, close};
+}
+
+// Plays a scene and marks it shown (when it ends or is closed). Resolves once the town is back in view.
+export function playScene(id) {
+  const n = parseInt(id, 10), end = id.endsWith("b"), pages = STORIES[n]?.[end ? "end" : "open"], ch = CHAPTERS.find(c => c.n === n), J = window.NTJuice; if (!pages || document.querySelector(".sb")) return Promise.resolve(false);
+  return new Promise(done => {
+    let i = 0; const {el, close} = layer("sb-scene", `Chapter ${n}: ${ch.title}`, () => { const r = readRoad(); r.seen[id] = 1; writeRoad(r); done(true); });
+    const show = () => {
+      const p = pages[i], last = i === pages.length - 1;
+      el.innerHTML = `<div class="sb-card" tabindex="-1">${stage(n, p.on)}<button class="sb-x" type="button" aria-label="Skip the story">✕</button><div class="sb-body"><p class="sb-kick">Chapter ${n}${end ? " · the end" : ""}</p><h2>${p.title}</h2><p class="sb-text" aria-live="polite">${p.text}</p><div class="sb-dots" aria-hidden="true">${pages.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</div><div class="sb-row"><button class="nt-candy ${last ? "green" : "blue"}" type="button" id="sb-next">${last ? end ? "Hooray!" : "Let’s go!" : "Next"}</button></div></div></div>`;
+      if (i) el.querySelector(".sb-card").style.animation = "none";
+      el.querySelector(".sb-x").onclick = close; const next = el.querySelector("#sb-next"); next.onclick = () => { if (last) return close(); i++; show(); }; (i ? next : el.querySelector(".sb-card")).focus({preventScroll: true});
+      J?.play?.(i ? "flip" : end ? "win" : "shine"); if (end && !i) setTimeout(() => J?.burst?.({x: innerWidth / 2, y: innerHeight * .3}, {big: true, count: 22, size: 11}), 450);
+    };
+    show();
+  });
+}
+
+// The chapter book, opened from the banner over the town: turn back through the chapters, see every goal and its count, and
+// tap a stop to play it.
+export function openBook() {
+  if (document.querySelector(".sb")) return; const state = roadState(), pages = state.chapters.slice(0, state.chapters.indexOf(state.current) + 1); let at = pages.length - 1;
+  const {el, close} = layer("sb-book", "The story so far");
+  const show = turn => {
+    const ch = pages[at], s = STORIES[ch.n], man = ch.scene === "snow" && ch.done ? [SNOW + "snowman-" + ch.done + ".webp"] : [];
+    el.innerHTML = `<div class="sb-card">${stage(ch.n, [PUP + "mack-explain.webp", ...man, PUP + "pooch-explain.webp"])}<button class="sb-x" type="button" aria-label="Close the book">✕</button><div class="sb-body"><div class="sb-nav"><button type="button" id="sb-prev" aria-label="Chapter before"${at ? "" : " disabled"}>‹</button><div><p class="sb-kick">Chapter ${ch.n} · ${ch.done} of ${ch.stops.length} stops</p><h2>${ch.title}</h2></div><button type="button" id="sb-fwd" aria-label="Next chapter"${at < pages.length - 1 ? "" : " disabled"}>›</button></div><p class="sb-text">${s.tale}</p>
+<ul class="sb-list">${ch.stops.map(st => { const who = NEIGHBORS[st.game], said = st.done && SAYS[ch.n]?.[st.game]; return `<li class="${st.done ? "done" : ""}"><a href="${stopHref(st)}" aria-label="${GAME_NAMES[st.game]}: ${st.text}. ${st.done ? "Done" : st.need > 1 ? `${st.count} of ${st.need}` : "Not done yet"}"><img src="${who.img}" alt=""><span>${st.text}<small>${said ? `“${said}”` : who.name}</small></span><em>${st.done ? "✓" : `${st.count}/${st.need}`}</em></a></li>`; }).join("")}</ul>
+<p class="sb-prize">${ch.complete ? `Won: ${ch.prize}.` : `Each stop pays ${STOP_TREATS} biscuits. Finish all ${ch.stops.length} for ${CHAPTER_TREATS} more and a prize: ${ch.prize.charAt(0).toLowerCase() + ch.prize.slice(1)}.`}</p>${ch.complete && ch.n === CHAPTERS.length ? `<p class="sb-prize"><b>Next, chapter ${NEXT.n}: ${NEXT.title}.</b> ${NEXT.text}</p>` : ""}</div></div>`;
+    if (turn) { el.querySelector(".sb-card").style.animation = "none"; window.NTJuice?.play?.("flip"); }
+    el.querySelector(".sb-x").onclick = close; el.querySelector("#sb-prev").onclick = () => { at--; show(true); el.querySelector(at ? "#sb-prev" : "#sb-fwd").focus(); }; el.querySelector("#sb-fwd").onclick = () => { at++; show(true); el.querySelector(at < pages.length - 1 ? "#sb-fwd" : "#sb-prev").focus(); };
+    if (!turn) el.querySelector(".sb-x").focus({preventScroll: true});
+  };
+  el.addEventListener("click", e => { if (e.target === el) close(); }); show(false);
+}

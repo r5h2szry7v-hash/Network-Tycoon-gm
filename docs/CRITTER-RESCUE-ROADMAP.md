@@ -63,7 +63,7 @@ On a successful rescue, reveal any remaining animal tiles, then give every critt
 
 ### Phase 6: Trail map and new worlds (Dec 22 2026)
 
-- **Numbered trails:** 12 in each world (48 on the site), from 6x6 to 10x10, on a map per world. Four cleared trails open the next world. The board is dealt fresh on every try and always solvable by logic. A win with no hint or scan earns a gold paw; clearing all 12 pays 30 biscuits once.
+- **Numbered trails:** 12 in each of eight worlds (96), from 6x6 to 10x10, on a map per world. Four cleared trails open the next world. The board is dealt fresh on every try and always solvable by logic. A win with no hint or scan earns a gold paw; clearing all 12 pays 30 biscuits once.
 - **Free trails:** the old random trails, any world and size, from the map.
 - **Old saves:** each world's old win count marks that many first trails cleared, and worlds that were open stay open.
-- **New worlds, built but waiting for painted art** (`/rescue/?worlds=new`): Snowbell Pass (snow hides numbers until a friend is found), Crystal Caverns (crystals count along their row and column), Twin Dunes (dangers grow in side-by-side pairs) and Stardust Harbor (clues that show two numbers, then mixes of the other three). Art list: `design/art/toon-repaint-batch18-rescue-worlds.md`.
+- **New worlds**: Snowbell Pass (snow hides numbers until a friend is found), Crystal Caverns (crystals count along their row and column), Twin Dunes (dangers grow in side-by-side pairs) and Stardust Harbor (clues that show two numbers, then mixes of the other three). Painted in art batch 18: `design/art/toon-repaint-batch18-rescue-worlds.md`.

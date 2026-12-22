@@ -1,7 +1,6 @@
 # New look repaint, batch 18: Critter Rescue's four new worlds (28 pictures)
 
-Four new worlds are built and playable with borrowed pictures at `/rescue/?worlds=new`. Each goes live when its seven
-pictures are in, so you can do **one world at a time**: 7 pictures each. Snowbell Pass first, while it's winter.
+The four worlds added on Dec 22 2026. All 28 pictures are painted and live (`public/images/rescue/`). The brief is kept below.
 
 ## How to work
 - **Paste the style block** at the start of every prompt, and attach `critter-fox.webp` as the style reference
