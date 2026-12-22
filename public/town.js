@@ -5,7 +5,7 @@
 // Progress is read on this device only (nt-visits-<game> from analytics.js, cleared levels from nt-treats).
 
 import {NEIGHBORS} from "./story-lines.js";
-import {gameWins, readRoad, roadState, writeRoad} from "./road.js";
+import {gameWins, readRoad, roadState, storyDone, writeRoad} from "./road.js";
 const GAMES = {
   tycoon2: {name: "Network Tycoon 2", short: "Tycoon 2", href: "/tycoon2/", art: "/images/key-art/tycoon2.webp", wall: ["#c9744f", "#9a4f35"], roof: ["#4b5d7a", "#2f3c55"], w: 150, h: 230, d: 60, kind: "tower", save: "networkTycoon2"},
   flow: {name: "Great Flow", short: "Flow", href: "/flow/", art: "/flow/assets/toon/menu-hero.webp", wall: ["#e9dcc2", "#bfae8c"], roof: ["#3f8f8a", "#22615e"], w: 170, h: 130, d: 56, kind: "tank", save: "greatFlowExpedition"},
@@ -545,9 +545,11 @@ export function mountTown(root) {
   };
   // Once the festival is complete Mack and Pooch leave the trail for the stage.
   const onStage = v => !walk && !plan && v.ch.scene === "festival" && v.ch.complete;
+  // Today's favor, fetched only once the story is done: its neighbor looks out over their house, asking.
+  let favor = null; if (storyDone()) import("./favors.js").then(m => { favor = m.favorToday(); layoutKey = ""; schedule(); }).catch(() => {});
   // Builds the links for the current layout, sized in percent so they track the canvas.
   const links = (L, tiers, {VW, VH, ox, oy}) => {
-    stage.querySelectorAll(".town-door").forEach(a => a.remove());
+    stage.querySelectorAll(".town-door").forEach(a => a.remove()); const asking = view?.ch.complete && favor && !favor.done ? favor : null;
     for (const [id, x, y, sc] of L.spots) {
       const g = GAMES[id], w = g.w * sc + g.d * sc * OX, h = g.h * sc + 70 * sc, below = 30 * sc, a = document.createElement("a");
       a.className = "town-door" + (tiers[id] ? "" : " is-new"); a.href = g.href; a.dataset.game = id;
@@ -555,6 +557,7 @@ export function mountTown(root) {
       Object.assign(a.style, {left: ((x + ox) / VW * 100) + "%", top: ((y - h + oy) / VH * 100) + "%", width: (w / VW * 100) + "%", height: (Math.min(h + below, L.H - y + h) / VH * 100) + "%"});
       a.innerHTML = `<span class="town-stop" aria-hidden="true"></span><span class="town-name">${g.short}<i class="town-pips" aria-hidden="true">${[1, 2, 3].map(n => `<b class="${tiers[id] >= n ? "on" : ""}"></b>`).join("")}</i></span>`;
       const i = view ? view.ch.stops.findIndex(s => s.game === id) : -1; if (i >= 0) setStop(a, view, i); else a.querySelector(".town-stop").remove();
+      if (asking?.game === id) { a.classList.add("is-asking"); a.insertAdjacentHTML("beforeend", `<span class="town-ask" aria-hidden="true"><img src="${NEIGHBORS[id].img}" alt=""></span>`); a.setAttribute("aria-label", `${a.dataset.name}. ${NEIGHBORS[id].name} asks for a favor: ${asking.text}.`); } // today's favor (public/favors.js)
       a.addEventListener("click", e => tapDoor(e, a, id));
       stage.append(a);
     }

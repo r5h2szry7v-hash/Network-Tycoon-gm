@@ -33,7 +33,13 @@ the town's paintings (`tools/town-art/snow.py`, `snowman.mjs`, `garden.mjs`), an
 Gary's painted float (`parade.mjs`). The festival has no backdrop of its own: it uses spring by day and the parade's sky by night, with
 Gary's painted bandstand, Pip, train, medal and collars (`festival.mjs`). From chapter 7 on, Pip and Bruno ride the float.
 
-## After the festival (proposed, Gary has not picked yet)
+## After the festival
+
+**Daily favors** (`public/favors.js`): once chapter 7 is paid on the map, one neighbor a day (midnight Eastern, the same for everyone) asks
+for one small feat in their own game, worth 25 biscuits. Three favors a neighbor, so none repeats for 24 days; a missed day costs
+nothing. `recordFeat()` counts it, `settleRoad()` pays it (`goal_reached` `favor`), and the map shows the neighbor over their house.
+
+Ideas for later:
 
 1. **New places.** The train from chapter 7 goes to the harbor Pip came from: a second map with its own neighbors, art and seven
    chapters. Then a snowy mountain, then a city in the stars. The finished home town stays lit and open to visit.

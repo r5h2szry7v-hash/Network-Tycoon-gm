@@ -3,7 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {townProgress} from "../public/town.js";
-import {CHAPTERS, readRoad, recordFeat, roadState, settleRoad, writeRoad} from "../public/road.js";
+import {FAVOR_TREATS, CHAPTERS, readRoad, recordFeat, roadState, settleRoad, writeRoad} from "../public/road.js";
+import {favorOn, favorToday, recordFavor} from "../public/favors.js";
 import {NEIGHBORS, SAYS} from "../public/story-lines.js";
 
 const store = data => ({getItem: key => key in data ? data[key] : null});
@@ -151,6 +152,23 @@ test("chapter 7 stops count only the full feat, and its pack stop only a finishe
   const r = recordFeat(win("starlight", {kind: "complete"}, "daily_pack"), s); assert.deepEqual([r.id, r.done], ["7-tangle", true]);
   assert.equal(recordFeat(win("starlight", {kind: "complete"}, "daily_pack"), s), null, "once");
   assert.equal(roadState(s).current.complete, true);
+});
+
+// Daily favors: open only after the last chapter is paid, one a day, one win of the right kind, paid once on the map.
+test("a daily favor opens after the festival, counts the right win once and pays once on the map", () => {
+  const s = finished3(), road = readRoad(s), day = "2027-01-05"; assert.equal(favorToday(s, day), null);
+  for (const n of [4, 5, 6, 7]) { for (const x of CHAPTERS[n - 1].stops) { road.feats[n + "-" + x.game] = x.need; road.paid[n + "-" + x.game] = 1; } road.paid[n] = 1; } writeRoad(road, s);
+  const f = favorToday(s, day), good = {how: f.game === "starlight" || f.game === "rescue" ? "clean" : "solo", moves: 0, hearts: 3, stars: 3, seconds: 30, run: 9, attempts: 1, paws: 3, kind: "par"}, win = (g, params) => recordFavor({event: "level_complete", game: g, params}, s, day);
+  assert.equal(win(GAMES_ON_ROAD.find(g => g !== f.game), good), null, "another neighbor's game");
+  for (let i = 1; i <= f.need; i++) assert.deepEqual([win(f.game, good).count, favorToday(s, day).done], [i, i === f.need]);
+  assert.equal(win(f.game, good), null, "once a day"); assert.equal(favorToday(s, "2027-01-06").done, false, "a new one tomorrow"); assert.equal(favorToday(s, "2027-01-06").total, 1);
+  globalThis.window ??= {dispatchEvent() {}}; globalThis.CustomEvent ??= class {}; const had = globalThis.localStorage; globalThis.localStorage = s;
+  try { assert.equal(settleRoad(s).treats, FAVOR_TREATS); assert.equal(settleRoad(s).treats, 0); } finally { globalThis.localStorage = had; }
+});
+test("over 24 days every neighbor asks 3 times, never two days running, each time something new", () => {
+  const days = Array.from({length: 24}, (_, i) => favorOn(new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10)));
+  assert.equal(new Set(days.map(f => f.text)).size, 24); for (const g of GAMES_ON_ROAD) assert.equal(days.filter(f => f.game === g).length, 3);
+  for (const [i, f] of days.entries()) { assert.ok(f.ask && f.thanks); assert.ok(!f.feat({}) || f.need === 2, f.text); if (i) assert.notEqual(f.game, days[i - 1].game); }
 });
 
 test("every neighbor has a name, a portrait and something to say when their stop is cleared, from chapter 4 on", () => {
