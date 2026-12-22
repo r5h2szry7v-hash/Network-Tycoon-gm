@@ -5,7 +5,7 @@
 // already took in from the others is remembered in LINK_KEY, so merging again, or twice after a dropped connection, changes nothing.
 import {CHAPTERS, ROAD_KEY, readRoad} from "./road.js";
 import {TREATS_KEY, normalizeWallet} from "./treats.js";
-import {CLOSET_KEY, PUPS, normalizeCloset} from "./closet.js";
+import {CLOSET_KEY, SLOTS, normalizeCloset} from "./closet.js";
 
 export const STORY_ID = "homeStory", STORY_KEYS = [ROAD_KEY, TREATS_KEY, CLOSET_KEY], LINK_KEY = "nt-story-link";
 
@@ -39,7 +39,7 @@ export function mergeStory(device, account, link, keep = true) {
   const wallet = {v: 1, total, spent, cleared: {...acc.wallet.cleared, ...mine.cleared}, day, imported: {...acc.wallet.imported, ...mine.imported}};
   // The outfit: this device's when it changed since the last merge, or when the account has none; otherwise the account's.
   const dressed = keep ? parse(device[CLOSET_KEY]) : null, c = normalizeCloset(dressed), changed = p => dressed && link.wear && (c.wear[p] || "") !== (link.wear[p] || "");
-  const wear = Object.fromEntries(Object.keys(PUPS).map(p => [p, !acc.worn || changed(p) ? c.wear[p] : acc.closet.wear[p]])), closet = normalizeCloset({owned: {...acc.closet.owned, ...c.owned}, wear});
+  const wear = Object.fromEntries(SLOTS.map(p => [p, !acc.worn || changed(p) ? c.wear[p] : acc.closet.wear[p]])), closet = normalizeCloset({owned: {...acc.closet.owned, ...c.owned}, wear});
   const way = mergeRoad(road(keep ? device[ROAD_KEY] : null), acc.road), order = o => Object.fromEntries(Object.entries(o).sort(([x], [y]) => x < y ? -1 : 1));
   way.paid = order(way.paid); way.feats = order(way.feats); way.seen = order(way.seen); wallet.cleared = order(wallet.cleared); wallet.imported = order(wallet.imported); closet.owned = order(closet.owned); // one order everywhere, so equal progress is equal text
   return {account: JSON.stringify({v: 1, road: way, wallet, closet, by: order(by)}), local: {[ROAD_KEY]: JSON.stringify(way), [TREATS_KEY]: JSON.stringify(wallet), [CLOSET_KEY]: JSON.stringify(closet)}, link: JSON.stringify({device: link.device, total: total - (by[link.device]?.[0] || 0), spent: Math.max(0, spent - (by[link.device]?.[1] || 0)), wear: closet.wear})};

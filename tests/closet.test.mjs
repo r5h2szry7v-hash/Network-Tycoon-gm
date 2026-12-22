@@ -1,7 +1,7 @@
 // Mack and Pooch's closet rules (public/closet.js): buying with Treats, wearing, and repairing bad saves.
 import test from "node:test";
 import assert from "node:assert/strict";
-import {ITEMS, ANCHORS, normalizeCloset, buy, wear, placement, gift, priceOf, shelf} from "../public/closet.js";
+import {ITEMS, ANCHORS, normalizeCloset, buy, wear, placement, gift, priceOf, shelf, slotOf} from "../public/closet.js";
 import {balance, spend, normalizeWallet} from "../public/treats.js";
 import {existsSync} from "node:fs";
 
@@ -79,7 +79,16 @@ test("a story prize can't be bought at any price, only given", () => {
   for (const item of ITEMS.filter(i => i.prize)) {
     const r = buy(null, {total: 9999}, item.id, "mack");
     assert.equal(r.ok, false); assert.equal(r.reason, "prize"); assert.deepEqual(r.closet.owned, {});
-    assert.equal(wear(gift(null, item.id), item.pup, item.id).wear[item.pup], item.id);
+    assert.equal(wear(gift(null, item.id), item.pup, item.id).wear[slotOf(item.pup, item)], item.id);
   }
-  assert.equal(ITEMS.filter(i => i.prize).length, 2);
+  assert.equal(ITEMS.filter(i => i.prize).length, 4);
+});
+
+test("a hat and a neck piece are worn together, and each comes off alone", () => {
+  let c = gift(gift(null, "hat-captain"), "bandana-starry"); c = wear(wear(c, "mack", "hat-captain"), "mack", "bandana-starry");
+  assert.deepEqual(c.wear, {mack: "bandana-starry", pooch: "", "mack-hat": "hat-captain"});
+  assert.deepEqual(wear(c, "mack", "bandana-starry").wear, {mack: "", pooch: "", "mack-hat": "hat-captain"});
+  assert.deepEqual(wear(c, "mack", "hat-captain").wear, {mack: "bandana-starry", pooch: ""});
+  assert.deepEqual(normalizeCloset({v: 1, owned: c.owned, wear: {mack: "hat-captain", "mack-hat": "bandana-starry"}}).wear, {mack: "", pooch: ""}, "a hat stays off the neck, a bandana off the head");
+  for (const pose of Object.keys(ANCHORS)) assert.ok(placement(pose, true), pose);
 });

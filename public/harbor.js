@@ -1,9 +1,10 @@
-// Pip's harbor on the map (home story chapters 8 to 11, design/harbor-story.md): what moves in the second town. Fetched by public/town.js
+// Pip's harbor on the map (home story chapters 8 to 14, design/harbor-story.md): what moves in the second town. Fetched by public/town.js
 // only when the story is there. The view and houses are painted; the light on the water, the fog, the boats' bobbing, the lighthouse beam, the swinging bell, the waving flags and the gulls are drawn here.
 //   paintHarbor(c, s)   under the trail: glints on the sea, the fog bank far out, the boats, then the houses in front of them again
 //   paintFog(c, s)      over the houses: the fog of chapter 8, open round every house whose stop is done
 //   paintGulls(c, s)    the chapter 8 prize
 //   paintBeam(c, s)     the chapter 10 prize
+// Each chapter adds its own piece: fog 8, boats 9, lighthouse 10, market 11, coral, glowing sea and whale 12, ship 13, regatta 14.
 // s: {L, tall, box, t (seconds, 0 when still), now, night, k, done (ids of finished stops), ch, won, next (id), spots, image(name), cover}
 const hash = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }, clamp = v => Math.max(0, Math.min(1, v)), ease = v => 1 - (1 - clamp(v)) ** 3;
 const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
@@ -37,10 +38,11 @@ const LAMPS = {fishing: [.035, .33], row: [.21, .22], tug: [.36, .32], sail: [.4
 const home = {n: -1, t0: 0};
 function boats(c, s, sea, count) {
   if (home.n < 0 || count < home.n || !s.t) home.n = count; else if (count > home.n) { home.n = count; home.t0 = s.now; }
-  const order = sea.berths.slice(0, count).map((b, i) => [...b.slice(0, 4), b[4] || 0, i]).sort((a, b) => a[2] - b[2]);
+  const race = finished(s, 14) && s.t, order = sea.berths.slice(0, count).map((b, i) => [...b.slice(0, 4), b[4] || 0, i]).sort((a, b) => a[2] - b[2]);
   for (const [name, x0, y0, w, flip, i] of order) {
     const im = boatPic(s, name, s.night, flip); if (!im) continue; const q = i === count - 1 && home.t0 ? ease((s.now - home.t0) / 2600) : 1, inBasin = sea.basin && y0 > sea.bottom + 20, from = inBasin ? 0 : (flip ? -1 : 1) * 120 * s.k;
-    const x = x0 + from * (1 - q), bob = s.t ? Math.sin(s.t * 1.15 + i * 1.7) * w * .014 : 0, tilt = s.t ? Math.sin(s.t * .9 + i * 2.3) * .022 : 0, h = w * im.height / im.width, sink = h * .085;
+    // On regatta night the boats in the bay sail laps: the near lane one way, the far lane the other.
+    const lap = race && !inBasin, span = s.box.VW + 160, x = lap ? ((x0 + s.box.ox + 80 + (flip ? 1 : -1) * s.t * (9 + (i % 4) * 1.6) * s.k) % span + span) % span - s.box.ox - 80 : x0 + from * (1 - q), bob = s.t ? Math.sin(s.t * 1.15 + i * 1.7) * w * .014 : 0, tilt = s.t ? Math.sin(s.t * .9 + i * 2.3) * .022 : 0, h = w * im.height / im.width, sink = h * .085;
     c.save(); c.globalAlpha = q;
     c.save(); c.beginPath(); if (inBasin) c.ellipse(sea.basin[0], sea.basin[1], sea.basin[2], sea.basin[3], 0, 0, 7); else c.rect(-s.box.ox, sea.top, s.box.VW, sea.bottom - sea.top + 3); c.clip(); // the reflection stays on the water
     c.translate(x, y0); const g = c.createRadialGradient(0, 0, 0, 0, 0, w * .56); g.addColorStop(0, s.night ? "rgba(4,10,44,.6)" : "rgba(0,60,90,.5)"); g.addColorStop(1, "rgba(0,50,80,0)"); c.save(); c.scale(1, .16); c.fillStyle = g; c.fillRect(-w, -w, w * 2, w * 2); c.restore();
@@ -48,6 +50,7 @@ function boats(c, s, sea, count) {
     c.translate(x, y0 + bob); c.rotate(tilt); c.beginPath(); c.rect(-w, -h * 1.3, w * 2, h * 1.3 - .5); c.clip(); c.drawImage(im, -w / 2, -h + sink, w, h); c.restore();
     c.save(); c.globalAlpha = q; c.strokeStyle = s.night ? "rgba(190,215,255,.5)" : "rgba(255,255,255,.85)"; c.lineCap = "round"; c.lineWidth = Math.max(1, w * .018); c.beginPath(); for (let j = 0; j <= 10; j++) { const u = j / 10, px = x - w * .4 + u * w * .8, py = y0 + Math.sin(u * 9 + s.t * 2.4 + i) * w * .008; if (j) c.lineTo(px, py); else c.moveTo(px, py); } c.stroke();
     if (s.night) { const [lx, ly] = LAMPS[name], gx = x + (flip ? .5 - lx : lx - .5) * w, gy = y0 + bob - h + sink + ly * h, r = w * .5; c.globalCompositeOperation = "lighter"; const l = c.createRadialGradient(gx, gy, 0, gx, gy, r); l.addColorStop(0, "rgba(255,226,140,.85)"); l.addColorStop(.25, "rgba(255,180,70,.36)"); l.addColorStop(1, "rgba(255,150,40,0)"); c.fillStyle = l; c.fillRect(gx - r, gy - r, r * 2, r * 2); }
+    if (finished(s, 14)) { const col = ["#ff5a4a", "#ffc93a", "#3f9bff", "#ff6ab8"][i % 4], lx = x + (flip ? -1 : 1) * w * .18, ly = y0 + bob - h * .62; c.globalCompositeOperation = "source-over"; const r = Math.max(3.2, w * .06), g = c.createRadialGradient(lx - r * .3, ly - r * .4, 0, lx, ly, r * 1.1); g.addColorStop(0, "#fff"); g.addColorStop(.35, col); g.addColorStop(1, col); c.fillStyle = g; c.beginPath(); c.ellipse(lx, ly, r, r * 1.08, 0, 0, 7); c.fill(); c.strokeStyle = "#3a2030aa"; c.lineWidth = 1; c.stroke(); if (s.night) { c.globalCompositeOperation = "lighter"; glow(c, lx, ly, r * 5, "255,190,120", .7); } }
     c.restore();
   }
 }
@@ -99,7 +102,9 @@ function stand(c, s, name, x, y, h, q = 1, shade = .4) {
 const glow = (c, x, y, r, col, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,248,214,${a})`); g.addColorStop(.25, `rgba(${col},${a * .5})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); };
 // The lighthouse on its rock in the bay: [x, waterline y, height]. LAMP is where its lamp sits, measured up from the rock.
 const TOWER = {wide: [742, 247, 178], tall: [180, 201, 196]}, LAMP = .757;
-const litUp = s => s.won >= 10 || s.ch.n === 10 && s.done.length >= s.ch.stops.length;
+// Whether a chapter is over, so its prize shows.
+const finished = (s, n) => s.won >= n || s.ch.n === n && s.done.length >= s.ch.stops.length;
+const litUp = s => finished(s, 10);
 // It grows by one painted step a stop. Before the first, its rock is only a shape in the last of the fog.
 function lighthouse(c, s) {
   if (s.ch.n < 10) return; const [x, y, h] = TOWER[s.tall ? "tall" : "wide"], n = s.done.length, lit = litUp(s), step = lit ? "lit" : Math.max(1, n), q = lit || n ? pop("tower" + step, s) : 1, w = h * .58;
@@ -120,25 +125,72 @@ export function paintBeam(c, s) {
 }
 // Market day: a stall for each stop on the pier and the square, [x, ground y] by game, the bell among them, and the flags once all are open: [left, top, width, how deep they hang], over the bay or over the square.
 const MARKET = {
-  wide: {size: 70, bell: [599, 388, 104], flags: [390, 158, 424, .9], at: {starlight: [246, 408], paws: [322, 408], flow: [554, 414], match: [642, 414], tinker: [882, 410], rescue: [874, 574], tangle: [568, 574], tycoon2: [262, 574]}},
-  tall: {size: 65, bell: [278, 486, 88], flags: [104, 372, 356, .72], at: {starlight: [196, 484], paws: [360, 484], flow: [190, 552], match: [278, 556], tinker: [366, 552], rescue: [196, 620], tangle: [278, 624], tycoon2: [360, 620]}}
+  wide: {size: 70, bell: [599, 388, 104], late: [599, 398, 96], yard: [599, 400, 250, 226], flags: [390, 158, 424, .9], at: {starlight: [246, 408], paws: [322, 408], flow: [554, 414], match: [642, 414], tinker: [882, 410], rescue: [874, 574], tangle: [568, 574], tycoon2: [262, 574]}},
+  tall: {size: 65, bell: [278, 486, 88], late: [278, 596, 100], yard: [278, 604, 232, 222], flags: [104, 372, 356, .72], at: {starlight: [196, 484], paws: [360, 484], flow: [190, 552], match: [278, 556], tinker: [366, 552], rescue: [196, 620], tangle: [278, 624], tycoon2: [360, 620]}}
 };
 const BELL = [.67, .657]; // the hook's height in the bell's frame, and how tall the bell and its rope are
 function market(c, s) {
-  if (s.ch.n < 11) return; const m = MARKET[s.tall ? "tall" : "wide"], all = s.won >= 11 || s.done.length >= s.ch.stops.length, [bx, by, bh] = m.bell;
+  if (s.ch.n < 11) return; const m = MARKET[s.tall ? "tall" : "wide"], all = finished(s, 11), busy = s.ch.n > 12, [bx, by, bh] = busy ? m.late : m.bell; // from chapter 13 the ship, then the arch, stands where the market was
   // The bell hangs in its frame and swings, hard for a moment after a stall opens.
-  const rung = Math.max(...Object.keys(born).filter(k => k.startsWith("stall")).map(k => born[k]), -1e9), hard = s.t ? Math.exp(-Math.max(0, s.now - rung) / 1600) : 0, sway = s.t ? Math.sin(s.t * (2.2 + hard * 4)) * (.035 + hard * .3) : 0, items = [[by, () => { stand(c, s, "bell-frame", bx, by, bh); const b = boatPic(s, "bell-ring", s.night, 0); if (b) { const h = bh * BELL[1]; c.save(); c.translate(bx, by - bh * BELL[0]); c.rotate(sway); c.drawImage(b, -h * b.width / b.height / 2, -h * .015, h * b.width / b.height, h); c.restore(); } }]];
-  for (const [game, [x, y]] of Object.entries(m.at)) if (all || s.done.includes(game)) items.push([y, () => { stand(c, s, "stalls/" + game, x, y, m.size, pop("stall" + game, s)); if (s.night) { c.save(); c.globalCompositeOperation = "lighter"; glow(c, x, y - m.size * .5, m.size * .6, "255,186,90", .55); c.restore(); } }]);
+  const rung = Math.max(...Object.keys(born).filter(k => k.startsWith("stall")).map(k => born[k]), -1e9), hard = s.t ? Math.exp(-Math.max(0, s.now - rung) / 1600) : 0, sway = s.t ? Math.sin(s.t * (2.2 + hard * 4)) * (.035 + hard * .3) : 0, items = s.ch.n === 13 ? [] : [[by, () => { stand(c, s, "bell-frame", bx, by, bh); const b = boatPic(s, "bell-ring", s.night, 0); if (b) { const h = bh * BELL[1]; c.save(); c.translate(bx, by - bh * BELL[0]); c.rotate(sway); c.drawImage(b, -h * b.width / b.height / 2, -h * .015, h * b.width / b.height, h); c.restore(); } }]];
+  for (const [game, [x, y]] of Object.entries(m.at)) if (!(busy && s.tall) && (all || s.done.includes(game))) items.push([y, () => { stand(c, s, "stalls/" + game, x, y, m.size, pop("stall" + game, s)); if (s.night) { c.save(); c.globalCompositeOperation = "lighter"; glow(c, x, y - m.size * .5, m.size * .6, "255,186,90", .55); c.restore(); } }]);
+  if (busy) items.push([m.yard[1], () => yard(c, s, m.yard)]);
   items.sort((a, b) => a[0] - b[0]).forEach(i => i[1]());
 }
 // The market's flags, cut in upright strips so the breeze can run along them.
 function flags(c, s) {
-  if (!(s.won >= 11 || s.ch.n === 11 && s.done.length >= s.ch.stops.length)) return; const im = boatPic(s, "flags", s.night, 0); if (!im) return;
+  if (!finished(s, 11) || s.tall && s.ch.n > 12) return; const im = boatPic(s, "flags", s.night, 0); if (!im) return;
   { const [x, y, w, f] = MARKET[s.tall ? "tall" : "wide"].flags, h = w * im.height / im.width * f, n = 48, sw = im.width / n; for (let i = 0; i < n; i++) { const u = i / n, pin = Math.sin(u * Math.PI), dy = s.t ? Math.sin(s.t * 2.1 - u * 9) * pin * w * .009 : 0, st = s.t ? 1 + Math.sin(s.t * 2.6 - u * 12) * pin * .05 : 1; c.drawImage(im, i * sw, 0, sw, im.height, x + u * w, y + dy, w / n + .6, h * st); } }
+}
+// The square from chapter 13 on: the ship on its stand, then the finish-line arch, each a painted step a stop. A new part drops in over the last.
+function yard(c, s, [x, y, shipW, archW]) {
+  const arch = s.ch.n > 13, n = Math.min(8, finished(s, s.ch.n) ? 8 : s.done.length), dir = arch ? "arch/" : "ship/", w = arch ? archW : shipW; if (!n) return;
+  const q = pop(dir + n, s), size = im => w * im.height / im.width, now = boatPic(s, dir + n, s.night, 0), was = n > 1 && q < 1 ? boatPic(s, dir + (n - 1), s.night, 0) : null; if (was) stand(c, s, dir + (n - 1), x, y, size(was));
+  if (now) { c.save(); c.globalAlpha = clamp(q * 1.6); c.translate(0, -(1 - Math.min(1, q)) * 30); stand(c, s, dir + n, x, y, size(now), n === 1 ? q : 1, was ? 0 : .4); c.restore(); }
+  if (arch && n > 6 && s.night) { c.save(); c.globalCompositeOperation = "lighter"; for (const [i, u] of [-.2, -.065, .075, .21].entries()) glow(c, x + u * w, y - w * .57, w * .13, ["255,110,90", "255,210,90", "90,170,255", "255,130,210"][i], .8 + .15 * Math.sin(s.t * 2 + i)); c.restore(); }
+}
+// The coral garden: tide pools round the basin on the tall map, along the pier on the wide one. [x, y, height] in the order they grow.
+const CORAL = {
+  wide: [[424, 291, 44], [760, 291, 46], [500, 293, 38], [700, 294, 38], [222, 291, 40], [976, 291, 46], [560, 294, 36], [640, 294, 38]],
+  tall: [[180, 398, 50], [436, 352, 48], [168, 350, 44], [404, 330, 42], [204, 322, 44], [472, 334, 46], [150, 324, 38], [252, 318, 36]]
+}, SHINE = ["255,90,150", "200,90,255", "70,240,220", "255,160,70", "170,255,80", "70,170,255", "255,200,70", "230,150,255"];
+function coral(c, s) {
+  if (s.ch.n < 12) return; const all = finished(s, 12), n = all ? 8 : s.done.length;
+  CORAL[s.tall ? "tall" : "wide"].slice(0, n).map((p, i) => [...p, i]).sort((a, b) => a[1] - b[1]).forEach(([x, y, h, i]) => { const beat = .8 + .2 * Math.sin(s.t * 1.3 + i * 1.9), q = pop("coral" + i, s); stand(c, s, "coral/coral-" + (i + 1), x, y, h, q, .3); c.save(); c.globalCompositeOperation = "lighter"; glow(c, x, y - h * .55, h * (s.night ? 1.15 : .7), SHINE[i], (s.night ? .8 : .22) * beat * clamp(q)); c.restore(); });
+}
+// The glowing tide: blue light in the water that brightens with every coral. At night it runs in slow bands and rings; by day it is only a shimmer.
+function tide(c, s, sea) {
+  if (s.ch.n < 12) return; const a = (finished(s, 12) ? 1 : s.done.length / 8 * .8) * (s.night ? 1 : .3); if (!a) return; c.save(); c.globalCompositeOperation = "lighter";
+  const x0 = -s.box.ox, W = s.box.VW, g = c.createLinearGradient(0, sea.top, 0, sea.bottom); g.addColorStop(0, `rgba(0,120,255,${.1 * a})`); g.addColorStop(1, `rgba(0,220,255,${.42 * a})`); c.fillStyle = g; c.fillRect(x0, sea.top, W, sea.bottom - sea.top + 2);
+  for (let i = 0; i < 26; i++) { const v = hash(i * 5 + 2), y = sea.top + 4 + v * (sea.bottom - sea.top - 6), w = (26 + hash(i) * 60) * s.k * (.5 + v), x = x0 + ((hash(i * 9) * W + s.t * (4 + hash(i + 4) * 7)) % (W + w * 2)) - w, al = a * (.3 + .3 * Math.sin(s.t * .9 + i * 2.1)); if (al <= 0) continue; const h = c.createRadialGradient(0, 0, 0, 0, 0, w); h.addColorStop(0, `rgba(120,250,255,${al})`); h.addColorStop(1, "rgba(30,160,255,0)"); c.save(); c.translate(x, y); c.scale(1, .07); c.fillStyle = h; c.fillRect(-w, -w, w * 2, w * 2); c.restore(); }
+  if (sea.basin) { const [bx, by, rx, ry] = sea.basin; c.save(); c.translate(bx, by); c.scale(1, ry / rx); const b = c.createRadialGradient(0, 0, 0, 0, 0, rx); b.addColorStop(0, `rgba(60,230,255,${.5 * a})`); b.addColorStop(.8, `rgba(0,170,255,${.34 * a})`); b.addColorStop(1, "rgba(0,150,255,0)"); c.fillStyle = b; c.fillRect(-rx, -rx, rx * 2, rx * 2); if (s.t) for (const o of [0, .5]) { const u = (s.t * .16 + o) % 1; c.strokeStyle = `rgba(170,250,255,${a * .5 * (1 - u)})`; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, rx * .9 * u, 0, 7); c.stroke(); } c.restore(); }
+  c.restore();
+}
+// Melody the whale (chapter 12's prize): she comes up in the bay, puffs, hums a while and goes down with a wave of her tail.
+const WHALE = {wide: [506, 251, 132], tall: [378, 190, 82]};
+function whale(c, s, sea) {
+  if (!finished(s, 12)) return; const [x, y, w] = WHALE[s.tall ? "tall" : "wide"], cyc = s.t ? s.t % 17 : 3, tail = cyc > 8.6, u = tail ? (cyc - 8.6) / 3 : cyc / 8.2; if (u >= 1) return;
+  const im = boatPic(s, tail ? "whale-tail" : "whale-side", s.night, 0); if (!im) return; const wide = tail ? w * .5 : w, h = wide * im.height / im.width, up = ease(Math.min(1, u * (tail ? 3 : 5))) * ease(Math.min(1, (1 - u) * (tail ? 3 : 5))), px = tail ? x + w * .28 : x - (s.t ? u * w * .12 : 0), bob = s.t ? Math.sin(s.t * 1.4) * h * .02 : 0;
+  c.save(); c.beginPath(); c.rect(px - wide, y - h * 1.2, wide * 2, h * 1.2); c.clip(); c.translate(px, y + h * (1 - up) + bob); if (tail) c.rotate(Math.sin(u * 9) * .12); c.drawImage(im, -wide / 2, -h * .97, wide, h); c.restore();
+  if (!tail && s.t && u > .16 && u < .52) for (let i = 0; i < 16; i++) { const v = (s.t * .9 + hash(i)) % 1, side = (hash(i * 3) - .5) * 2, dx = px - w * .1 + side * v * w * .15, dy = y - h * .98 - Math.sin(v * Math.PI) * h * (.4 + hash(i * 7) * .3), r = (1.4 + hash(i * 5) * 2.4) * s.k, g = c.createRadialGradient(dx - r * .3, dy - r * .3, 0, dx, dy, r); g.addColorStop(0, "#fff"); g.addColorStop(1, `rgba(150,225,255,${.8 * (1 - v * .6)})`); c.fillStyle = g; c.beginPath(); c.arc(dx, dy, r, 0, 7); c.fill(); }
+  c.strokeStyle = s.night ? "rgba(160,245,255,.7)" : "rgba(255,255,255,.9)"; c.lineCap = "round"; for (const [k, l] of [[.5, 2], [.64, 1.2]]) { c.lineWidth = l * s.k; c.beginPath(); c.ellipse(px, y, wide * k * up, wide * k * .07 * up, 0, 0, 7); c.stroke(); }
+}
+// The Golden Biscuit under sail (chapter 13's prize), crossing the bay one way and then back.
+function sailing(c, s, sea) {
+  if (!finished(s, 13)) return; const w = s.tall ? 118 : 138, y = s.tall ? 195 : 262, span = s.box.VW + w * 2, u = s.t ? (s.t * 15 * s.k / span + .55) % 2 : .55, right = u > 1, x = right ? -s.box.ox - w + (u - 1) * span : -s.box.ox + s.box.VW + w - u * span, im = boatPic(s, "ship/sailing", s.night, right); if (!im) return; const h = w * im.height / im.width;
+  c.save(); c.translate(x, y); c.scale(1, .13); const g = c.createRadialGradient(0, 0, 0, 0, 0, w * .55); g.addColorStop(0, s.night ? "rgba(4,10,44,.65)" : "rgba(0,60,90,.55)"); g.addColorStop(1, "rgba(0,50,80,0)"); c.fillStyle = g; c.fillRect(-w, -w, w * 2, w * 2); c.restore();
+  c.save(); c.translate(x, y + (s.t ? Math.sin(s.t * 1.1) * h * .012 : 0)); c.rotate(s.t ? Math.sin(s.t * .8) * .02 : 0); c.beginPath(); c.rect(-w, -h * 1.2, w * 2, h * 1.2); c.clip(); c.drawImage(im, -w / 2, -h * .93, w, h); c.restore();
+  c.strokeStyle = s.night ? "rgba(170,240,255,.6)" : "rgba(255,255,255,.9)"; c.lineWidth = 1.6 * s.k; c.lineCap = "round"; c.beginPath(); for (let j = 0; j <= 12; j++) { const v = j / 12, px = x - w * .34 + v * w * .66, py = y + Math.sin(v * 10 + s.t * 2.6) * 1.1; if (j) c.lineTo(px, py); else c.moveTo(px, py); } c.stroke();
+  if (s.night) { c.save(); c.globalCompositeOperation = "lighter"; glow(c, x + (right ? -1 : 1) * w * .4, y - h * .43, w * .24, "255,190,90", .9); glow(c, x, y - h * .16, w * .3, "255,190,90", .4); c.restore(); }
+}
+// The snowy mountain far off, from chapter 14 on. When the regatta is over, somebody up there blinks a lamp: once, then twice.
+function mountain(c, s, sea) {
+  if (s.ch.n < 14) return; const [x, w] = s.tall ? [384, 150] : [604, 250], im = boatPic(s, "mountain", s.night, 0); if (!im) return; const h = w * im.height / im.width, y = sea.top + h * .06; c.save(); c.beginPath(); c.rect(x - w, y - h * 1.2, w * 2, sea.top - y + h * 1.2); c.clip(); c.globalAlpha = s.night ? .8 : .72; c.drawImage(im, x - w / 2, y - h, w, h); c.restore();
+  if (!finished(s, 14)) return; const u = s.t % 5, on = !s.t || u < .35 || u > 1 && u < 1.25 || u > 1.5 && u < 1.75; if (on) { c.save(); c.globalCompositeOperation = "lighter"; glow(c, x + w * .15, y - h * .7, w * .15, "255,200,90", 1); c.restore(); }
 }
 export function paintHarbor(c, s) {
   const sea = SEA[s.tall ? "tall" : "wide"], count = s.ch.n > 9 || s.won >= 9 ? 8 : s.ch.n === 9 ? s.done.length : 0; if (s.t) glints(c, s, sea);
   // Chapter 9: one last bank lies along the horizon, a little thinner with every boat that finds its way in.
   if (s.ch.n === 9) { const im = fogSprite(s.night ? 1 : 0), a = .85 - count * .06; c.save(); for (let i = 0; i < 12; i++) { const w = (190 + hash(i) * 90) * s.k, span = s.box.VW + 260, x = (hash(i * 7) * span + s.t * (3 + hash(i) * 3)) % span - s.box.ox - 130; c.globalAlpha = a * (.6 + .3 * Math.sin(s.t * .25 + i)); c.drawImage(im, x - w / 2, sea.top - w * .17, w, w * .3); } c.restore(); }
-  lighthouse(c, s); if (!s.tall) flags(c, s); boats(c, s, sea, count); market(c, s); if (s.cover) c.drawImage(s.cover, -s.box.ox, -s.box.oy, s.box.VW, s.box.VH); if (s.tall) flags(c, s); looked = 1;
+  mountain(c, s, sea); tide(c, s, sea); lighthouse(c, s); if (!s.tall) flags(c, s); whale(c, s, sea); sailing(c, s, sea); boats(c, s, sea, count); coral(c, s); market(c, s); if (s.cover) c.drawImage(s.cover, -s.box.ox, -s.box.oy, s.box.VW, s.box.VH); if (s.tall) flags(c, s); looked = 1;
 }

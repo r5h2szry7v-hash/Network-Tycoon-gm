@@ -1,7 +1,7 @@
 // The closet dialog (public/closet.js holds the rules and saves): pick Mack or Pooch, see them dressed in their
 // waving pose, buy pieces with Treats and put them on or take them off. Opened from the Treats pill on game pages
 // and from the "Dress up" button by the home page town. Loaded only when opened, so pages stay light.
-import {ITEMS, MONTHS, PUPS, buyNow, dressUp, freeNow, itemSrc, readCloset, saveCloset, shelf, wear} from "./closet.js";
+import {ITEMS, MONTHS, PUPS, buyNow, dressUp, freeNow, itemSrc, readCloset, saveCloset, shelf, slotOf, wear} from "./closet.js";
 import {treatsTotal} from "./treats.js";
 
 let dialog = null, pup = "mack", opener = null;
@@ -49,7 +49,7 @@ function choose(id) {
   } else {
     const next = wear(closet, pup, id);
     saveCloset(next);
-    say(next.wear[pup] ? `${name} put on the ${item.name.toLowerCase()}.` : `${name} took off the ${item.name.toLowerCase()}.`);
+    say(next.wear[slotOf(pup, item)] ? `${name} put on the ${item.name.toLowerCase()}.` : `${name} took off the ${item.name.toLowerCase()}.`);
   }
   render();
   dialog.querySelector(`button[data-id="${id}"]`)?.focus();
@@ -66,11 +66,11 @@ function render() {
   pose.setAttribute("src", `/images/companions/${pup}-wave.webp`); pose.alt = `${name} waving`; delete pose.dataset.alt;
   dressUp(pose);
   dialog.querySelector(".ntc-grid").innerHTML = shelf().map(item => {
-    const owned = closet.owned[item.id], on = closet.wear[pup] === item.id, free = !owned && freeNow(item), prize = !owned && item.prize, short = !owned && !free && (prize || have < item.price);
+    const owned = closet.owned[item.id], on = closet.wear[slotOf(pup, item)] === item.id, free = !owned && freeNow(item), prize = !owned && item.prize, short = !owned && !free && (prize || have < item.price);
     const when = item.month && !owned && !free ? `<span class="ntc-when">Free in ${MONTHS[item.month - 1]}</span>` : "";
     const label = on ? "Wearing · take off" : owned ? "Put on" : free ? "🎁 Free this month" : prize ? "🏅 Story prize" : `🦴 ${item.price}`;
     const aria = on ? `${item.name}, ${name} is wearing it. Take it off` : owned ? `${item.name}. Put it on ${name}` : prize ? `${item.name}, a prize for finishing chapter ${prize} of the home story` : free ? `${item.name}, free this month. Get it for ${name}` : `${item.name}, ${item.price} biscuits${item.month ? ", free in " + MONTHS[item.month - 1] : ""}.${short ? " Not enough biscuits yet." : " Buy it for " + name}`;
-    return `<li><button type="button" class="ntc-item${on ? " on" : ""}${owned ? " owned" : ""}${free ? " free" : ""}${short ? " short" : ""}" data-id="${item.id}" aria-label="${aria}"${short ? ' aria-disabled="true"' : ""}><img src="${itemSrc(item.id)}" alt="" width="600" height="360"><span class="ntc-name">${item.name}</span><span class="ntc-price">${label}</span>${when}</button></li>`;
+    return `<li><button type="button" class="ntc-item${on ? " on" : ""}${owned ? " owned" : ""}${free ? " free" : ""}${short ? " short" : ""}" data-id="${item.id}" aria-label="${aria}"${short ? ' aria-disabled="true"' : ""}><img src="${itemSrc(item.id)}" alt="" width="600" height="${item.hat ? 450 : 360}"><span class="ntc-name">${item.name}</span><span class="ntc-price">${label}</span>${when}</button></li>`;
   }).join("");
 }
 

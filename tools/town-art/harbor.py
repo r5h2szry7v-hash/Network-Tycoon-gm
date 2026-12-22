@@ -2,7 +2,7 @@
 """Pip's harbor (home story chapters 8 to 11), from Gary's painted batches 20 and 21: the second town's pictures, made ready for the map.
 
 The houses and views go through fit.py, so the harbor has the home town's skyline. Neighbors, boats, thumbnails and the train button are
-trimmed and scaled here.
+trimmed and scaled here. Chapters 12 to 14 are in harbor-finale.py.
 
   python3 tools/town-art/harbor.py <folder with toon-harbor/*.webp> [public/images/harbor]
 """

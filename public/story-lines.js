@@ -87,4 +87,31 @@ export const SAYS = {4: {
   rescue: "A cactus only needs water once a month. Finally, a plant that keeps my hours.",
   tangle: "Four ribbons, eight arms. It took no time at all to get stuck. Could somebody hold the blue end?",
   tycoon2: "I’ve inspected the cakes. All of them. Harbor rules. I’ll need to inspect them again at four."
+}, 12: {
+  starlight: "Stars above, stars below. I’ve had to turn my chart upside down, and it still works.",
+  paws: "She waved at me. The whale. I waved back. It’s possible that we’re best friends now.",
+  flow: "I checked every pipe. It isn’t a leak. The sea is just doing that. I’ve decided to allow it.",
+  match: "Pink, purple, turquoise, orange! I’ve sorted the coral by color. The coral was very patient.",
+  tinker: "I built her a harmonica. It’s the size of a door. She says it tickles.",
+  rescue: "I knew a whale once, when I was young. Same bow. I wonder, dear. I do wonder.",
+  tangle: "The seaweed glows, so now I can see exactly how tangled I am. Thank you. I think.",
+  tycoon2: "I’ve looked it up. There’s no mooring fee for whales. She can stay as long as she likes."
+}, 13: {
+  starlight: "Every ship needs a star to steer by. I’ve picked you a good one. It hardly ever moves.",
+  paws: "I’m the lookout. I sit at the very top and look out. So far I’ve seen the chip stall.",
+  flow: "Tap the hull. Hear that? Not one drop. I haven’t been this proud since the water wheel.",
+  match: "Forty brass buttons and every one of them shiny. Ships don’t need buttons? This one does.",
+  tinker: "I’ve fixed a hundred boats, but I never made one before. I may need a small sit-down.",
+  rescue: "She’s big, she’s slow, and she’ll get there in the end. My kind of ship.",
+  tangle: "They asked me to do the rigging. ALL the ropes. It’s the best day of my life.",
+  tycoon2: "Thirty years she waited in that shed. I kept saying next spring. I’m glad you two came first."
+}, 14: {
+  starlight: "One lap of the bay, and every lantern lit. From up here you can’t tell the boats from the stars.",
+  paws: "I didn’t win. I stopped to share my chips. I’d like it known that I’d do it again.",
+  flow: "I ordered a gentle tide and a breeze from behind. You’re welcome, everybody.",
+  match: "Red lantern, gold lantern, blue lantern, pink. I matched them all, and then I cried a bit.",
+  tinker: "Nothing fell off! Not one thing! I brought three spare rudders and I’m taking them all home.",
+  rescue: "I came last, dear, and I saw everything. That’s the best place to be in a race.",
+  tangle: "I held a lantern in every arm. Eight lanterns, no knots. Somebody please take a picture.",
+  tycoon2: "I’ve been harbor master for thirty years. Tonight I finally had a harbor to be master of."
 }};

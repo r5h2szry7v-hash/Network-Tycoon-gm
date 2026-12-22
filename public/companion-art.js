@@ -24,7 +24,7 @@
  }
  // Mack and Pooch wear their closet piece wherever an <img> shows them. closet.js does the dressing and loads only once
  // a piece is worn. A spot with its own dress-up (Twinkle Tangle's wardrobe) opts out with data-no-dress.
- const worn=()=>{try{const w=JSON.parse(localStorage.getItem('nt-closet')||'null')?.wear;return !!(w&&(w.mack||w.pooch));}catch{return false;}};
+ const worn=()=>{try{const w=JSON.parse(localStorage.getItem('nt-closet')||'null')?.wear;return !!w&&Object.values(w).some(Boolean);}catch{return false;}};
  let closet=null;
  function dress(el){
   if(el.tagName.toLowerCase()!=='img'||el.classList.contains('nt-dress-piece')||el.closest('[data-no-dress]'))return;

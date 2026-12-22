@@ -59,3 +59,10 @@ test("damaged copies are read as empty, and an empty device has nothing to save"
   assert.equal(hasStory({}), false); assert.equal(hasStory({"nt-treats": wallet(1)}), true);
   assert.equal(sameMap('{"v":2,"paid":{"1":1}}', '{"v":2,"paid":{"1":1},"seen":{"1a":1}}'), true); assert.equal(sameMap('{"v":2,"paid":{"1":1}}', "{}"), false);
 });
+
+test("a captain's hat put on or taken off on one device follows to the other", () => {
+  const hat = on => JSON.stringify({v: 1, owned: {"hat-captain": 1}, wear: {mack: "", pooch: "", ...(on ? {"mack-hat": "hat-captain"} : {})}}), worn = d => JSON.parse(d.data["nt-closet"]).wear["mack-hat"];
+  const cloud = {text: ""}, a = device("daaaa", {"nt-treats": wallet(1), "nt-closet": hat(true)}), b = device("dbbbb", {"nt-treats": wallet(1)});
+  a.sync(cloud); b.sync(cloud); assert.equal(worn(b), "hat-captain");
+  b.data["nt-closet"] = hat(false); b.sync(cloud); a.sync(cloud); assert.ok(!worn(a)); assert.ok(!worn(b));
+});
