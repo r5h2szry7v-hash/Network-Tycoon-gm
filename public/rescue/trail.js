@@ -10,7 +10,11 @@
     moon: {faces: ["#7c4dea"], bit: "firefly"},
     reef: {faces: ["#0d8fd0"], bit: "bubble"},
     autumn: {faces: ["#e2570f"], bit: "leaf"},
-    cloud: {faces: ["#f2557f", "#f58a1f", "#2fae66", "#2f8fe8", "#8a5cf0"], bit: "star"}
+    cloud: {faces: ["#f2557f", "#f58a1f", "#2fae66", "#2f8fe8", "#8a5cf0"], bit: "star"},
+    snow: {faces: ["#2f86e0"], bit: "bubble"},
+    cave: {faces: ["#a03ae0", "#e0409a"], bit: "star"},
+    dune: {faces: ["#d9790f"], bit: "firefly"},
+    star: {faces: ["#4b5bf0", "#c04be0"], bit: "star"}
   };
   let now = null; // the trail on screen, or null
 

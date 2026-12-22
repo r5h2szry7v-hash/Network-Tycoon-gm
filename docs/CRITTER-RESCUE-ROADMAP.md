@@ -60,3 +60,10 @@ The certification currently uses direct clue deductions and pairwise subset dedu
 ### Phase 5 — Board-wide rescue celebration ✅
 
 On a successful rescue, reveal any remaining animal tiles, then give every critter a staggered growing and wiggling celebration. Restore the board before opening the rescue card and launching Match Garden-style confetti. The sequence respects reduced-motion preferences. The current win condition is the connected trail with all critters and home marker, so players can leave unrelated safe tiles covered.
+
+### Phase 6: Trail map and new worlds (Dec 22 2026)
+
+- **Numbered trails:** 12 in each of eight worlds (96), from 6x6 to 10x10, on a map per world. Four cleared trails open the next world. The board is dealt fresh on every try and always solvable by logic. A win with no hint or scan earns a gold paw; clearing all 12 pays 30 biscuits once.
+- **Free trails:** the old random trails, any world and size, from the map.
+- **Old saves:** each world's old win count marks that many first trails cleared, and worlds that were open stay open.
+- **New worlds**: Snowbell Pass (snow hides numbers until a friend is found), Crystal Caverns (crystals count along their row and column), Twin Dunes (dangers grow in side-by-side pairs) and Stardust Harbor (clues that show two numbers, then mixes of the other three). Painted in art batch 18: `design/art/toon-repaint-batch18-rescue-worlds.md`.

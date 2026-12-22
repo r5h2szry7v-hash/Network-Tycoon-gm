@@ -142,3 +142,63 @@ test("the Daily random repeats for the same day and differs between days", () =>
   const make = () => R.generateBoard({n: 8, hazards: 10, firstIndex: 27, random: R.dailyRandom("same")});
   assert.deepEqual(make(), make());
 });
+
+const L = createRequire(import.meta.url)("../public/rescue/levels.js");
+
+test("every numbered trail deals a fair board from any first step: right size, dangers and special clues", () => {
+  for (const world of L.WORLDS) for (let t = 1; t <= L.COUNT; t++) for (let deal = 0; deal < 6; deal++) {
+    const {n, hazards, marks} = L.trail(world, t), random = R.dailyRandom(`${world}/${t}/${deal}`), where = `${world} ${t} deal ${deal}`;
+    const firstIndex = deal < 2 ? [0, n * n - 1][deal] : Math.floor(random() * n * n), board = R.generateBoard({n, hazards, firstIndex, twist: world, marks, random});
+    assert.ok(board, `no board for ${where}`);
+    const {cells, animals} = board, twins = !!marks?.twins;
+    assert.equal(cells.filter(c => c.hazard).length, hazards, where);
+    assert.ok(R.solveWithDeductions(cells, firstIndex, n, null, null, twins).solved, `solvable: ${where}`);
+    for (const kind of ["snow", "crystal", "twinkle"]) if (marks?.[kind]) assert.ok(cells.filter(c => c[kind]).length >= marks[kind] / 2, `${kind}: ${where}`);
+    // The first step shows each special clue, and doesn't melt the snow it shows.
+    const opening = new Set([firstIndex]), queue = [firstIndex];
+    for (const i of queue) if (cells[i].count === 0) for (const j of R.neighborsFor(i, n)) if (!opening.has(j)) { opening.add(j); queue.push(j); }
+    for (const kind of ["snow", "crystal", "twinkle"]) if (marks?.[kind]) assert.ok(cells.some((c, i) => c[kind] && opening.has(i) && (kind !== "snow" || !opening.has(animals[c.thaw]))), `${kind} shows at once: ${where}`);
+    cells.forEach((c, i) => {
+      if (twins && c.hazard) assert.equal(R.sidesFor(i, n).filter(j => cells[j].hazard).length, 1, `one twin each: ${where}`);
+      if (c.twinkle) assert.ok(c.count === c.twinkle || c.count === c.twinkle + 1, where);
+      if (c.crystal) assert.equal(c.line, cells.filter((x, j) => x.hazard && j !== i && (Math.floor(j / n) === Math.floor(i / n) || j % n === i % n)).length, where);
+      if (c.snow) assert.ok(c.thaw >= 0 && c.thaw < animals.length, where);
+    });
+  }
+});
+
+test("free trails in the new worlds deal at every free size", () => {
+  for (const world of L.WORLDS) for (const [n, level] of Object.entries(R.levels)) for (let wins = 0; wins < 12; wins++) {
+    const marks = L.freeMarks(world, Number(n)), all = R.trailHazards(level, wins), hazards = marks?.twins ? all - all % 2 : all;
+    assert.ok(R.generateBoard({n: Number(n), hazards, firstIndex: 14, twist: world, marks, random: R.dailyRandom(`${world}${n}${wins}`)}), `${world} ${n} ${hazards}`);
+  }
+});
+
+test("twins: a danger with one place left for its twin gives it away, and a found pair has safe sides", () => {
+  // The bottom row is open: 1 2 1 over a hidden danger at 4 whose only hidden side is 1.
+  const cells = cellsOf(3, [1, 4]), opened = [0, 0, 0, 1, 0, 1, 1, 1, 1].map(Boolean), known = cells.map((_, i) => i === 4);
+  assert.ok(R.solveWithDeductions(cells, null, 3, opened, known, true).solved);
+});
+
+test("trail saves: old win counts carry over, worlds open after four trails, and next goes on to what is left", () => {
+  const old = L.readTrails(null, {moon: 2, reef: 2, autumn: 1});
+  assert.deepEqual(L.WORLDS.map(w => L.cleared(old, w)), [2, 2, 1, 0, 0, 0, 0, 0]);
+  assert.deepEqual(L.WORLDS.map(w => L.worldOpen(old, w)), [true, true, true, false, false, false, false, false]);
+  assert.deepEqual(L.nextTrail(old, "moon", 2), {world: "moon", trail: 3});
+  assert.deepEqual(L.readTrails(JSON.parse(JSON.stringify(old)), {moon: 2, reef: 2, autumn: 1}), old, "reading it again changes nothing");
+  const fresh = L.readTrails(null, {});
+  assert.deepEqual([L.worldOpen(fresh, "reef"), L.trailOpen(fresh, "moon", 1), L.trailOpen(fresh, "moon", 2)], [false, true, false]);
+  for (let t = 1; t <= 4; t++) fresh.done.moon[t] = {best: 9, gold: 0};
+  assert.ok(L.worldOpen(fresh, "reef"));
+  for (let t = 5; t <= 12; t++) fresh.done.moon[t] = {best: 9, gold: 0};
+  assert.deepEqual(L.nextTrail(fresh, "moon", 12), {world: "reef", trail: 1});
+  for (const w of L.WORLDS) for (let t = 1; t <= 12; t++) fresh.done[w][t] = {best: 9, gold: 0};
+  assert.equal(L.nextTrail(fresh, "star", 12), null);
+  assert.deepEqual(L.cleared(L.readTrails("junk", {moon: "x", reef: 99}), "reef"), 12);
+});
+
+test("trail numbers: the first eight keep their old numbers and no two trails share one", () => {
+  assert.deepEqual(["moon", "reef", "autumn", "cloud"].flatMap(w => [L.levelNumber(w, 1), L.levelNumber(w, 2)]), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.equal(L.levelNumber("moon", 3), 103);
+  assert.equal(new Set(L.WORLDS.flatMap(w => Array.from({length: 12}, (_, i) => L.levelNumber(w, i + 1)))).size, 96);
+});
