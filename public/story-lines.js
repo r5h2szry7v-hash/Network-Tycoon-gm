@@ -69,4 +69,22 @@ export const SAYS = {4: {
   rescue: "No rush, I told them. Slow and steady finds the harbor. And here they are.",
   tangle: "Lanterns all along the pier, and only two of them are on me. The boats saw every one.",
   tycoon2: "Eight boats out, eight boats in. I’ve waited a long time to write that in the book."
+}, 10: {
+  starlight: "I found the point on my oldest chart. Somebody had drawn a little sun there. It was the lamp.",
+  paws: "I carried a brick up. One brick. It was a very heavy brick and I’d like that written down.",
+  flow: "Every drop of rain runs off that tower now. Good pipes. You can’t see them. That’s how you know.",
+  match: "Red, white, red, white. I sorted every last stone, and I only pinched two of them.",
+  tinker: "The new lamp turns, it hums, and it hardly wobbles at all. I’m going to miss the wobble.",
+  rescue: "I sat with Wick a while. We didn’t say much. Sometimes that’s the whole job, dear.",
+  tangle: "I wired the lamp room! Then I wired myself to the lamp room. But then I wired the lamp room!",
+  tycoon2: "I should have knocked on that door years ago. I’ve knocked now, and I’ve brought soup."
+}, 11: {
+  starlight: "Oranges! I haven’t seen an orange since the fog. I’m going to look at this one a bit longer.",
+  paws: "A whole stall of chips. And they’ve asked ME to guard it. I’d like everyone to stay calm.",
+  flow: "Pink lemonade, straight from the tap. I plumbed it myself. No, the sea is still regular.",
+  match: "My own stall! The big pink one isn’t for sale. None of them are, really. But do look.",
+  tinker: "The boat floats, the top spins, and the robot walks into the sea. We’re working on the robot.",
+  rescue: "A cactus only needs water once a month. Finally, a plant that keeps my hours.",
+  tangle: "Four ribbons, eight arms. It took no time at all to get stuck. Could somebody hold the blue end?",
+  tycoon2: "I’ve inspected the cakes. All of them. Harbor rules. I’ll need to inspect them again at four."
 }};

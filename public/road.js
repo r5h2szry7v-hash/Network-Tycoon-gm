@@ -102,6 +102,26 @@ export const CHAPTERS = [
     {game: "rescue", need: 3, text: "Win 3 Critter Rescue trails in under 2 minutes", feat: p => p.seconds < 120},
     {game: "tangle", need: 3, text: "Earn 3 paws on 3 Twinkle Tangle strings", feat: p => p.paws >= 3},
     {game: "tycoon2", need: 3, text: "Clear 3 Network Tycoon 2 levels in par without a hint", feat: p => p.kind === "par" && p.how === "solo"}
+  ]},
+  {n: 10, title: "The old lighthouse", prize: "The lighthouse beam, sweeping over the town every night", place: "harbor", scene: "lighthouse", stops: [
+    {game: "starlight", need: 3, text: "Solve 3 Starlight puzzles without a hint", feat: p => p.how === "clean"},
+    {game: "paws", need: 2, text: "Finish 2 Pawprint Pursuit mazes with all 3 hearts", feat: p => p.hearts >= 3},
+    {game: "flow", need: 3, text: "Clear 3 Great Flow levels in under a minute", feat: p => p.seconds < 60},
+    {game: "match", need: 1, text: "Solve Match Garden in the Daily Pack", daily: true, href: "/daily/?from=road", go: "today’s Daily Pack"},
+    {game: "tinker", need: 2, text: "Solve 2 Tinker Factory puzzles on the first try", feat: p => p.attempts === 1},
+    {game: "rescue", need: 3, text: "Win 3 gold paws in Critter Rescue", feat: p => p.how === "clean"},
+    {game: "tangle", need: 3, text: "Earn 3 paws on 3 Twinkle Tangle strings without a hint", feat: p => p.paws >= 3 && p.how === "solo"},
+    {game: "tycoon2", need: 4, text: "Clear 4 Network Tycoon 2 levels in par", feat: p => p.kind === "par"}
+  ]},
+  {n: 11, title: "Market day", prize: "The market on the pier, with its flags flying", place: "harbor", scene: "market", stops: [
+    {game: "starlight", need: 3, text: "Solve 3 Starlight puzzles with no hint and no undo", feat: p => p.how === "clean" && p.moves === 0},
+    {game: "paws", need: 3, text: "Earn 3 stars in 3 Pawprint Pursuit mazes", feat: p => p.stars >= 3},
+    {game: "flow", need: 3, text: "Clear 3 Great Flow levels in under a minute with all 3 hearts", feat: p => p.seconds < 60 && p.hearts >= 3},
+    {game: "match", need: 3, text: "Match 4 pairs in a row in 3 Match Garden rounds", feat: p => p.run >= 4},
+    {game: "tinker", need: 3, text: "Solve 3 Tinker Factory puzzles on the first try", feat: p => p.attempts === 1},
+    {game: "rescue", need: 1, text: "Solve Critter Rescue in the Daily Pack", daily: true, href: "/daily/?from=road", go: "today’s Daily Pack"},
+    {game: "tangle", need: 4, text: "Light 4 Twinkle Tangle strings without a hint", feat: p => p.how === "solo"},
+    {game: "tycoon2", need: 4, text: "Clear 4 Network Tycoon 2 levels in par without a hint", feat: p => p.kind === "par" && p.how === "solo"}
   ]}
 ];
 // The last chapter of story one, the home town's.

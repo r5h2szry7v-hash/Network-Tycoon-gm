@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pip's harbor (home story chapters 8 and 9), from Gary's painted batch 20: the second town's pictures, made ready for the map.
+"""Pip's harbor (home story chapters 8 to 11), from Gary's painted batches 20 and 21: the second town's pictures, made ready for the map.
 
 The houses and views go through fit.py, so the harbor has the home town's skyline. Neighbors, boats, thumbnails and the train button are
 trimmed and scaled here.
@@ -29,3 +29,17 @@ save(pic("penguin-family").convert("RGBA").resize((420, 420), Image.LANCZOS), "p
 for n in ("fishing", "sail", "tug", "row"):
     im = pic("boat-" + n).convert("RGBA"); im = im.crop(im.getchannel("A").getbbox()); k = 360 / im.width
     save(im.resize((360, round(im.height * k)), Image.LANCZOS), "boats/" + n, 86); print(n, 360, round(im.height * k))
+
+# Batch 21: the lighthouse (every step cut to the same width and rock, so they swap on the spot), the market and two new faces.
+for d in ("lighthouse", "stalls"): os.makedirs(os.path.join(OUT, d), exist_ok=True)
+for n in ("bat", "badger"): save(pic(n).convert("RGBA").resize((256, 256), Image.LANCZOS), "pals/" + n)
+for n in ("1", "2", "3", "4", "5", "6", "7", "8", "lit"):
+    im = pic("lighthouse-" + n).convert("RGBA"); im = im.crop((66, im.getchannel("A").getbbox()[1], 952, 1528)); k = 480 / 1500; save(im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS), "lighthouse/" + n, 86)
+STALLS = dict(starlight="fruit", paws="chips", flow="water", match="shells", tinker="toys", rescue="plants", tangle="ribbons", tycoon2="cakes")  # by the game whose stop opens it
+for game, n in STALLS.items(): im = pic("stall-" + n).convert("RGBA").crop((28, 61, 996, 963)); im.thumbnail((250, 250), Image.LANCZOS); save(im, "stalls/" + game, 86)
+# The bell is cut free of its frame, so it can swing; the hook stays on both.
+bell = pic("market-bell").convert("RGBA"); half = lambda im: im.resize((round(im.width * .22), round(im.height * .22)), Image.LANCZOS)
+whole = bell.crop((57, 35, 967, 1503)); save(whole.resize((round(910 * .3), round(1468 * .3)), Image.LANCZOS), "bell", 86)
+ring = bell.crop((271, 505, 753, 1470)); save(half(ring), "bell-ring", 88)
+bell.paste((0, 0, 0, 0), (271, 560, 753, 1470)); save(half(bell.crop((57, 35, 967, 1503))), "bell-frame", 88)
+save(pic("market-flags").convert("RGBA").crop((0, 30, 2048, 482)).resize((900, 199), Image.LANCZOS), "flags", 86)

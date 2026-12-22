@@ -2820,19 +2820,20 @@ test("Road: the Grand Festival ends with the marshal collars and a train ride to
   } finally { await context.close(); }
 });
 
-// Pip's harbor (Dec 22 2026): the last stop of chapter 8 clears the fog and opens chapter 9; the last boat home ends it, and the book says
-// more is coming. The harbor's own neighbors live in its houses.
-test("Road: the harbor's fog lifts, its boats come home, and its book page names its own neighbors", {timeout: 90000}, async () => {
+// Pip's harbor (Dec 22 2026): the last stop of each chapter plays its ending and opens the next; after the last one the book says more is coming. The harbor's own neighbors live in its houses.
+test("Road: the harbor's fog lifts, its lighthouse shines, its market opens, and its book page names its own neighbors", {timeout: 150000}, async () => {
   const {CHAPTERS} = await import("../public/road.js"), base = onRoad([5, 6, 7], "7-8", ["5a", "5b", "6a", "6b", "7a", "7b", "8a"]);
-  const harbor = (n, seen) => { const road = JSON.parse(base["nt-road"]); for (const c of CHAPTERS.filter(c => c.n > 7 && c.n <= n)) for (const [i, s] of c.stops.entries()) { road.feats[c.n + "-" + s.game] = s.need; if (c.n < n || i < 7) road.paid[c.n + "-" + s.game] = 1; } if (n === 9) road.paid[8] = 1; road.at = n + "-7"; for (const k of seen) road.seen[k] = 1; return {...base, "nt-road": JSON.stringify(road)}; };
-  for (const [n, seen, titles] of [[8, [], ["There’s the sea!", "An empty bay", "Put a light on", "Lanterns on the pier", "Everybody helps", "Eight boats to bring home"]], [9, ["8b", "9a"], ["All eight home", "What the captain saw", "Nobody says anything"]]]) {
+  const harbor = (n, seen) => { const road = JSON.parse(base["nt-road"]); for (const c of CHAPTERS.filter(c => c.n > 7 && c.n <= n)) for (const [i, s] of c.stops.entries()) { road.feats[c.n + "-" + s.game] = s.need; if (c.n < n || i < 7) road.paid[c.n + "-" + s.game] = 1; } for (let c = 8; c < n; c++) road.paid[c] = 1; road.at = n + "-7"; for (const k of seen) road.seen[k] = 1; return {...base, "nt-road": JSON.stringify(road)}; };
+  for (const [n, seen, titles] of [[8, [], ["There’s the sea!", "An empty bay", "Put a light on", "Lanterns on the pier", "Everybody helps", "Eight boats to bring home"]], [9, ["8b", "9a"], ["All eight home", "What the captain saw", "Nobody says anything", "Behind the last fog", "Somebody’s home", "The night it went out", "Nobody’s cross"]],
+    [10, ["8b", "9a", "9b", "10a"], ["Ready when you are", "Click", "Somebody saw it", "Open for business", "And chips?", "Eight stalls to open"]], [11, ["8b", "9a", "9b", "10a", "10b", "11a"], ["Ring it!", "The last of the chips", "Under the pier"]]]) {
+    const last = n === CHAPTERS.length;
     const {context, page, errors} = await saved(harbor(n, seen));
     try {
       await page.goto(new URL("/?story", page.url()).href);
       for (const title of titles) { await page.waitForFunction(t => document.querySelector(".sb:not(.is-out) h2")?.textContent === t, title, {timeout: 25000}); await page.click(".sb:not(.is-out) #sb-next"); }
       await page.waitForSelector(".sb", {state: "detached"}); assert.equal(await page.getAttribute("#town", "data-place"), "harbor"); assert.equal(await page.evaluate(n => JSON.parse(localStorage.getItem("nt-road")).paid[n], n), 1);
-      assert.match(await page.textContent("#road-kicker"), n === 8 ? /Chapter 9/ : /Chapter 9 · complete/); assert.match(await page.textContent("#road-status"), n === 8 ? /^0 of 8 stops done/ : /back in the home town: “/);
-      await page.click("#road-book"); await page.waitForSelector(".sb-book"); const book = await page.textContent(".sb-book"); assert.match(book, n === 8 ? /Nell the seal/ : /To be continued/); assert.equal(await page.locator('.sb-book img[src*="/harbor/pals/"]').count(), 8);
+      assert.match(await page.textContent("#road-kicker"), last ? /Chapter 11 · complete/ : new RegExp("Chapter " + (n + 1) + "$")); assert.match(await page.textContent("#road-status"), last ? /back in the home town: “/ : /^0 of 8 stops done/);
+      await page.click("#road-book"); await page.waitForSelector(".sb-book"); const book = await page.textContent(".sb-book"); assert.match(book, last ? /To be continued/ : /Nell the seal/); assert.equal(await page.locator('.sb-book img[src*="/harbor/pals/"]').count(), 8);
       assert.ok(await page.evaluate(() => performance.getEntriesByType("resource").some(r => r.name.includes("/harbor/backdrop-tall"))), "the harbor is drawn"); assert.deepEqual(errors, []);
     } finally { await context.close(); }
   }
@@ -2842,7 +2843,7 @@ test("Road: the harbor's fog lifts, its boats come home, and its book page names
 // brings a thank you there, and the map pays 25 biscuits once.
 test("Road: a daily favor is asked on the map, thanked in the game and paid once", {timeout: 60000}, async () => {
   // The harbor is finished here too, so each win can only move the favor.
-  const {CHAPTERS} = await import("../public/road.js"), save = onRoad([5, 6, 7], "9-8", ["5a", "5b", "6a", "6b", "7a", "7b", "8a", "8b", "9a", "9b"]), road = JSON.parse(save["nt-road"]);
+  const {CHAPTERS} = await import("../public/road.js"), save = onRoad([5, 6, 7], "11-8", ["5a", "5b", "6a", "6b", "7a", "7b", ...[8, 9, 10, 11].flatMap(n => [n + "a", n + "b"])]), road = JSON.parse(save["nt-road"]);
   for (const c of CHAPTERS.slice(7)) { for (const x of c.stops) { road.feats[c.n + "-" + x.game] = x.need; road.paid[c.n + "-" + x.game] = 1; } road.paid[c.n] = 1; }
   const {context, page, errors} = await saved({...save, "nt-road": JSON.stringify(road)});
   try {
