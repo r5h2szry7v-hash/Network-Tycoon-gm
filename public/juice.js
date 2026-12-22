@@ -175,9 +175,9 @@
   // The home story's feats (public/road.js recordFeat, from chapter 4): once chapter 3 is paid, every win is also offered to the
   // open chapter. road.js is fetched ahead of the first win, so a page that leaves right after one still counts it. A win
   // that moves a stop on brings the same celebration, or a small count. Here for the same reason: no import loop with treats.js.
-  // Once the story is done, wins go to the daily favor instead (public/favors.js).
+  // Once the home town's story is done, wins count for the daily favor too (public/favors.js); a win that moves both shows a finished stop first, else the favor.
   let road = null, favors = null; const story = () => { try { return !!JSON.parse(localStorage.getItem("nt-road") || "null")?.paid?.["3"]; } catch { return false; } };
-  const fetchRoad = () => import("/road.js").then(async m => { if (m.storyDone()) favors = await import("/favors.js"); return (road = m); }), feat = (m, d) => { const s = m.recordFeat(d) || favors?.recordFavor(d); if (s && !window.NTDaily && !window.NTPortal) setTimeout(() => import("/stop-cleared.js").then(m => s.favor ? m.favor(s) : m.check(d.game) || m.tally(s.id)).catch(() => {}), 1500); };
+  const fetchRoad = () => import("/road.js").then(async m => { if (m.storyDone()) favors = await import("/favors.js"); return (road = m); }), feat = (m, d) => { const f = favors?.recordFavor(d), r = m.recordFeat(d), s = r?.done ? r : f || r; if (s && !window.NTDaily && !window.NTPortal) setTimeout(() => import("/stop-cleared.js").then(m => s.favor ? m.favor(s) : m.check(d.game) || m.tally(s.id)).catch(() => {}), 1500); };
   if (location.pathname !== "/" && story()) fetchRoad().catch(() => {});
   window.addEventListener("nt:progress", e => { const d = e.detail || {}; if (!["level_complete", "daily_pack"].includes(d.event) || !story()) return; if (road) feat(road, d); else fetchRoad().then(m => feat(m, d)).catch(() => {}); });
 

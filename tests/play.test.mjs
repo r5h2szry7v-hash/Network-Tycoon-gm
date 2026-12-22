@@ -1004,7 +1004,7 @@ test("Home: named top buttons, a centred Play button, and the intro for returnin
   try {
     await page.goto(base + "/", {waitUntil: "load"});
     await page.locator("#road-go").waitFor({timeout: 8000});
-    assert.deepEqual(await page.locator(".hud-left .hud-label").allTextContents(), ["Games", "Daily"]);
+    assert.deepEqual(await page.locator(".hud-left .hud-btn:not([hidden]) .hud-label").allTextContents(), ["Games", "Daily"]);
     assert.equal(await page.isVisible(".hud-left .hud-label >> nth=0"), true, "the names show on a phone");
     assert.equal(await page.getAttribute("#hud-cal", "data-d"), String(new Date().getDate()));
     assert.equal(await page.locator("#welcome-back").count(), 0);
@@ -2791,42 +2791,68 @@ test("Road: the Starry parade opens with Bruno's drawing and ends with the float
   } finally { await end.context.close(); }
 });
 
-// The home story's chapter 7, the Grand Festival (Dec 22 2026), the finale: the ending plays, the marshal collars are given once and
-// worn, the medal is in the book, and dressed pups keep their size on the story pages.
-test("Road: the Grand Festival ends with the medal, the marshal collars and the harbor train", {timeout: 60000}, async () => {
-  const {context, page, errors} = await open("/?story", onRoad([5, 6, 7], "7-8", ["5a", "5b", "6a", "6b", "7a"]));
+// The home story's chapter 7, the Grand Festival (Dec 22 2026), the town's finale: the ending plays, the marshal collars are given once and
+// worn, dressed pups keep their size on the story pages, and the harbor train takes the player on to chapter 8. The train button goes back.
+const saved = async save => { const o = await open("/"); await o.page.evaluate(save => { for (const [k, v] of Object.entries(save)) localStorage.setItem(k, v); }, save); return o; }; // saved by hand: open() would put the save back on every page
+test("Road: the Grand Festival ends with the marshal collars and a train ride to the harbor, and the train goes back", {timeout: 90000}, async () => {
+  const {context, page, errors} = await saved(onRoad([5, 6, 7], "7-7", ["5a", "5b", "6a", "6b", "7a"])), place = p => page.waitForFunction(p => document.getElementById("town")?.dataset.place === p, p, {timeout: 20000});
   try {
-    await page.waitForSelector(".sb-scene", {timeout: 30000});
+    await page.goto(new URL("/?story", page.url()).href); await page.waitForSelector(".sb-scene", {timeout: 30000});
     assert.equal(await page.textContent(".sb-scene h2"), "The Grand Festival");
     const closet = await page.evaluate(() => JSON.parse(localStorage.getItem("nt-closet")));
     assert.deepEqual(closet.wear, {mack: "collar-marshal", pooch: "collar-marshal-ruby"});
     await page.waitForSelector(".sb-cast .nt-dress-piece"); await page.waitForTimeout(900);
     for (const b of await page.locator(".sb-cast .nt-dress").all()) { const r = await b.boundingBox(); assert.ok(r.width > 120 && r.height > 120, "a dressed pup keeps its size"); }
     for (const title of ["Town Hero", "Marshals of the festival", "A whistle in the night", "Two empty seats"]) { await page.click("#sb-next"); assert.equal(await page.textContent(".sb-scene h2"), title); }
-    await page.click("#sb-next"); await page.waitForSelector(".sb", {state: "detached"});
-    assert.match(await page.textContent("#road-kicker"), /Chapter 7 · complete/); // From now on a neighbor asks for a favor a day.
+    await page.click("#sb-next"); await page.waitForSelector(".nt-ride"); await place("harbor");
+    for (const title of ["Next stop, the harbor", "Home, somewhere", "The harbor master", "One house at a time"]) { await page.waitForFunction(t => document.querySelector(".sb-scene h2")?.textContent === t, title, {timeout: 15000}); await page.click("#sb-next"); }
+    await page.waitForSelector(".sb", {state: "detached"}); assert.match(await page.textContent("#road-status"), /^0 of 8 stops done/); assert.equal(await page.textContent("#road-title"), "Fog on the water");
+    // Back to the home town: its festival, the medal's page in the book, and the neighbor who asks for today's favor.
+    await page.click("#town-train"); await page.waitForURL(/visit=town/); await place("town");
+    assert.match(await page.textContent("#road-kicker"), /Chapter 7 · complete/);
     assert.equal(await page.locator(".town-door.is-asking .town-ask img").count(), 1); assert.match(await page.textContent("#road-status"), /^\w+ the \w+: “.+” /); assert.equal(await page.isVisible("#road-go"), true);
-    await page.click("#road-book"); await page.waitForSelector(".sb-book .sb-medal"); await page.keyboard.press("Escape");
-    // Taken off, a collar stays off on the next visit: the prize is given once.
+    await page.click("#road-book"); await page.waitForSelector(".sb-book"); await page.click("#sb-prev"); await page.waitForSelector(".sb-book .sb-medal"); await page.keyboard.press("Escape");
+    // Taken off, a collar stays off on the next visit: the prize is given once. The train goes on to the harbor again.
     await page.evaluate(() => { const c = JSON.parse(localStorage.getItem("nt-closet")); c.wear.mack = ""; localStorage.setItem("nt-closet", JSON.stringify(c)); });
-    await page.reload(); await page.waitForTimeout(3500);
+    await page.waitForSelector(".sb", {state: "detached"}); await page.click("#town-train"); await page.waitForURL(u => !u.search); await place("harbor"); await page.waitForTimeout(1500);
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-closet")).wear.mack), "");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
 
+// Pip's harbor (Dec 22 2026): the last stop of chapter 8 clears the fog and opens chapter 9; the last boat home ends it, and the book says
+// more is coming. The harbor's own neighbors live in its houses.
+test("Road: the harbor's fog lifts, its boats come home, and its book page names its own neighbors", {timeout: 90000}, async () => {
+  const {CHAPTERS} = await import("../public/road.js"), base = onRoad([5, 6, 7], "7-8", ["5a", "5b", "6a", "6b", "7a", "7b", "8a"]);
+  const harbor = (n, seen) => { const road = JSON.parse(base["nt-road"]); for (const c of CHAPTERS.filter(c => c.n > 7 && c.n <= n)) for (const [i, s] of c.stops.entries()) { road.feats[c.n + "-" + s.game] = s.need; if (c.n < n || i < 7) road.paid[c.n + "-" + s.game] = 1; } if (n === 9) road.paid[8] = 1; road.at = n + "-7"; for (const k of seen) road.seen[k] = 1; return {...base, "nt-road": JSON.stringify(road)}; };
+  for (const [n, seen, titles] of [[8, [], ["There’s the sea!", "An empty bay", "Put a light on", "Lanterns on the pier", "Everybody helps", "Eight boats to bring home"]], [9, ["8b", "9a"], ["All eight home", "What the captain saw", "Nobody says anything"]]]) {
+    const {context, page, errors} = await saved(harbor(n, seen));
+    try {
+      await page.goto(new URL("/?story", page.url()).href);
+      for (const title of titles) { await page.waitForFunction(t => document.querySelector(".sb:not(.is-out) h2")?.textContent === t, title, {timeout: 25000}); await page.click(".sb:not(.is-out) #sb-next"); }
+      await page.waitForSelector(".sb", {state: "detached"}); assert.equal(await page.getAttribute("#town", "data-place"), "harbor"); assert.equal(await page.evaluate(n => JSON.parse(localStorage.getItem("nt-road")).paid[n], n), 1);
+      assert.match(await page.textContent("#road-kicker"), n === 8 ? /Chapter 9/ : /Chapter 9 · complete/); assert.match(await page.textContent("#road-status"), n === 8 ? /^0 of 8 stops done/ : /back in the home town: “/);
+      await page.click("#road-book"); await page.waitForSelector(".sb-book"); const book = await page.textContent(".sb-book"); assert.match(book, n === 8 ? /Nell the seal/ : /To be continued/); assert.equal(await page.locator('.sb-book img[src*="/harbor/pals/"]').count(), 8);
+      assert.ok(await page.evaluate(() => performance.getEntriesByType("resource").some(r => r.name.includes("/harbor/backdrop-tall"))), "the harbor is drawn"); assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
+});
+
 // Daily favors (Dec 2026): with the story done, one neighbor a day looks out over their house and asks; one good win in their game
 // brings a thank you there, and the map pays 25 biscuits once.
 test("Road: a daily favor is asked on the map, thanked in the game and paid once", {timeout: 60000}, async () => {
-  const {context, page, errors} = await open("/"); // saved by hand: open() would put the save back on every page
+  // The harbor is finished here too, so each win can only move the favor.
+  const {CHAPTERS} = await import("../public/road.js"), save = onRoad([5, 6, 7], "9-8", ["5a", "5b", "6a", "6b", "7a", "7b", "8a", "8b", "9a", "9b"]), road = JSON.parse(save["nt-road"]);
+  for (const c of CHAPTERS.slice(7)) { for (const x of c.stops) { road.feats[c.n + "-" + x.game] = x.need; road.paid[c.n + "-" + x.game] = 1; } road.paid[c.n] = 1; }
+  const {context, page, errors} = await saved({...save, "nt-road": JSON.stringify(road)});
   try {
-    await page.evaluate(save => { for (const [k, v] of Object.entries(save)) localStorage.setItem(k, v); }, onRoad([5, 6, 7], "7-8", ["5a", "5b", "6a", "6b", "7a", "7b"])); await page.reload();
+    await page.goto(new URL("/?visit=town", page.url()).href);
     await page.waitForSelector(".town-door.is-asking", {timeout: 20000}); const game = await page.getAttribute(".town-door.is-asking", "data-game"), href = await page.getAttribute("#road-go", "href");
     assert.equal(href, "/" + (game === "tinker" ? "tinker2" : game) + "/");
     await page.goto(new URL(href + "?road", page.url()).href); await page.waitForTimeout(1500);
     await page.evaluate(clean => { for (let i = 0; i < 2; i++) window.ntTrack("level_complete", {level: 1, how: clean ? "clean" : "solo", moves: 0, hearts: 3, stars: 3, seconds: 20, run: 9, attempts: 1, paws: 3, kind: "par"}); }, ["starlight", "rescue"].includes(game));
     await page.waitForSelector(".nt-tally img.who", {timeout: 8000}); const before = await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).total);
-    await page.goto(new URL("/", page.url()).href); await page.waitForFunction(() => /^Favor done, Town Hero! That makes 1\./.test(document.querySelector("#road-status").textContent), null, {timeout: 10000});
+    await page.goto(new URL("/?visit=town", page.url()).href); await page.waitForFunction(() => /^Favor done, Town Hero! That makes 1\./.test(document.querySelector("#road-status").textContent), null, {timeout: 10000});
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).total), before + 25);
     await page.reload(); await page.waitForTimeout(1500); assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).total), before + 25, "paid once");
     assert.equal(await page.locator(".town-door.is-asking").count(), 0); assert.deepEqual(errors, []);

@@ -3,7 +3,7 @@
 // stop was cleared (or that the whole chapter is done), the chapter's stop dots fill with the new one popping in, and
 // stars, confetti and a chime go off. Then two choices: "Back to the map" (home, where the Treats are paid and Mack
 // and Pooch walk on) or "Keep playing". Each stop cheers once (localStorage nt-road-cheered). Never in the Daily Pack.
-import {NEIGHBORS, SAYS} from "./story-lines.js";
+import {NEIGHBORS, SAYS, neighbors} from "./story-lines.js";
 import {FAVOR_TREATS, roadState, readRoad, GAME_NAMES, STOP_TREATS, CHAPTER_TREATS} from "./road.js";
 
 const KEY = "nt-road-cheered";
@@ -48,8 +48,8 @@ export function check(game) {
 // A feat that counted but hasn't cleared the stop yet (chapter 4 on): a small note at the top with the count so far.
 export function tally(id) {
   if (document.querySelector(".nt-stop,.nt-tally") || (navigator.webdriver && !new URLSearchParams(location.search).has("road"))) return;
-  const s = roadState().chapters.flatMap(c => c.stops).find(s => s.id === id); if (!s || s.done) return;
-  note(`<img src="/images/town/thumb/${s.game}-on.webp" alt=""><span><b>${s.count} of ${s.need}</b>${s.text}</span>`); window.NTJuice?.play?.("star", s.count);
+  const ch = roadState().chapters.find(c => c.stops.some(s => s.id === id)), s = ch?.stops.find(s => s.id === id); if (!s || s.done) return;
+  note(`<img src="/images/${ch.place || "town"}/thumb/${s.game}-on.webp" alt=""><span><b>${s.count} of ${s.need}</b>${s.text}</span>`); window.NTJuice?.play?.("star", s.count);
 }
 // Today's favor (public/favors.js), moved on or done by this win: the neighbor says thank you and the biscuits wait on the map.
 export function favor(f) {
@@ -67,10 +67,10 @@ function note(html, ms = 3800) {
 // Plays the celebration for `stop` of chapter `ch`.
 function show(ch, stop) {
   const J = window.NTJuice, style = document.createElement("style"); style.textContent = CSS; document.head.append(style);
-  const says = SAYS[ch.n]?.[stop.game], who = NEIGHBORS[stop.game], next = ch.stops.find(s => !s.done), whole = ch.complete;
+  const says = SAYS[ch.n]?.[stop.game], who = neighbors(ch)[stop.game], next = ch.stops.find(s => !s.done), whole = ch.complete;
   const wrap = document.createElement("div"); wrap.className = "nt-stop" + (whole ? " is-chapter" : "");
   wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-labelledby", "nt-stop-title");
-  wrap.innerHTML = `<div class="nt-stop-rays" aria-hidden="true"></div><div class="nt-stop-card"><img class="nt-stop-house" src="/images/town/thumb/${stop.game}-on.webp" alt="" width="120" height="170">
+  wrap.innerHTML = `<div class="nt-stop-rays" aria-hidden="true"></div><div class="nt-stop-card"><img class="nt-stop-house" src="/images/${ch.place || "town"}/thumb/${stop.game}-on.webp" alt="" width="120" height="170">
 <h2 class="nt-stop-ribbon" id="nt-stop-title">${whole ? `Chapter ${ch.n} complete!` : `Stop ${stop.n} cleared!`}</h2>
 <p class="nt-stop-goal">${stop.text}</p><div class="nt-stop-dots" aria-label="${ch.done} of ${ch.stops.length} stops in chapter ${ch.n}">${ch.stops.map(s => `<i class="${s.done ? "on" : ""}${s.id === stop.id ? " new" : ""}"></i>`).join("")}</div>${says ? `<p class="nt-stop-say"><img src="${who.img}" alt=""><span><b>${who.name}</b>${says}</span></p>` : ""}
 <p class="nt-stop-note" role="status"><b>+${STOP_TREATS + (whole ? CHAPTER_TREATS : 0)} biscuits</b> waiting on the map.${whole ? ` ${ch.prize}!` : next ? ` Next stop: ${GAME_NAMES[next.game]}.` : ""}</p>

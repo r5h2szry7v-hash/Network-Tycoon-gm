@@ -81,8 +81,31 @@ export const CHAPTERS = [
     {game: "rescue", need: 3, text: "Win 3 gold paws in Critter Rescue in under 2 minutes each", feat: p => p.how === "clean" && p.seconds < 120},
     {game: "tangle", need: 1, text: "Solve every puzzle in one day’s Daily Pack", pack: true, href: "/daily/?from=road", go: "today’s Daily Pack"},
     {game: "tycoon2", need: 5, text: "Clear 5 Network Tycoon 2 levels in par without a hint", feat: p => p.kind === "par" && p.how === "solo"}
+  ]},
+  // Story two, Pip's harbor (design/harbor-story.md): a second town, and goals that start gently again.
+  {n: 8, title: "Fog on the water", prize: "Clear skies over the harbor, and gulls over the bay", place: "harbor", scene: "fog", stops: [
+    {game: "starlight", need: 3, text: "Solve any 3 Starlight puzzles", feat: () => true},
+    {game: "paws", need: 2, text: "Finish 2 Pawprint Pursuit mazes with at least 2 hearts", feat: p => p.hearts >= 2},
+    {game: "flow", need: 1, text: "Solve Great Flow in the Daily Pack", daily: true, href: "/daily/?from=road", go: "today’s Daily Pack"},
+    {game: "match", need: 3, text: "Match 3 pairs in a row in 3 Match Garden rounds", feat: p => p.run >= 3},
+    {game: "tinker", need: 2, text: "Solve any 2 Tinker Factory puzzles", feat: () => true},
+    {game: "rescue", need: 2, text: "Win 2 gold paws in Critter Rescue", feat: p => p.how === "clean"},
+    {game: "tangle", need: 3, text: "Light 3 Twinkle Tangle strings without a hint", feat: p => p.how === "solo"},
+    {game: "tycoon2", need: 3, text: "Clear 3 Network Tycoon 2 levels in par", feat: p => p.kind === "par"}
+  ]},
+  {n: 9, title: "The boats come home", prize: "Eight little boats at anchor, with their lamps lit at night", place: "harbor", scene: "boats", stops: [
+    {game: "starlight", need: 1, text: "Solve Starlight Tracer in the Daily Pack", daily: true, href: "/daily/?from=road", go: "today’s Daily Pack"},
+    {game: "paws", need: 2, text: "Earn 3 stars in 2 Pawprint Pursuit mazes", feat: p => p.stars >= 3},
+    {game: "flow", need: 3, text: "Clear 3 Great Flow levels with all 3 hearts", feat: p => p.hearts >= 3},
+    {game: "match", need: 2, text: "Match 4 pairs in a row in 2 Match Garden rounds", feat: p => p.run >= 4},
+    {game: "tinker", need: 3, text: "Solve 3 Tinker Factory puzzles without a hint", feat: p => p.how === "solo"},
+    {game: "rescue", need: 3, text: "Win 3 Critter Rescue trails in under 2 minutes", feat: p => p.seconds < 120},
+    {game: "tangle", need: 3, text: "Earn 3 paws on 3 Twinkle Tangle strings", feat: p => p.paws >= 3},
+    {game: "tycoon2", need: 3, text: "Clear 3 Network Tycoon 2 levels in par without a hint", feat: p => p.kind === "par" && p.how === "solo"}
   ]}
 ];
+// The last chapter of story one, the home town's.
+export const TOWN_LAST = 7;
 // Where a stop's Play button goes.
 export const stopHref = s => s.href || "/" + (s.game === "tinker" ? "tinker2" : s.game) + "/";
 export const GAME_NAMES = {match: "Match Garden", flow: "Great Flow", paws: "Pawprint Pursuit", rescue: "Critter Rescue", tangle: "Twinkle Tangle", starlight: "Starlight Tracer", tinker: "Tinker Factory", tycoon2: "Network Tycoon 2"};
@@ -149,8 +172,10 @@ export function creditPack(won, all, store = localStorage) {
   }
 }
 
-// Whether the whole story is done and paid, so the daily favors (public/favors.js, fetched only then) have begun.
-export const storyDone = (store = localStorage) => !!readRoad(store).paid[CHAPTERS.length];
+// Whether the home town's story is done and paid, so its daily favors (public/favors.js, fetched only then) have begun and the harbor train runs.
+export const storyDone = (store = localStorage) => !!readRoad(store).paid[TOWN_LAST];
+// Back in the home town for a visit while the story is at the harbor (the train button, /?visit=town).
+export const visiting = () => storyDone() && new URLSearchParams(location.search).get("visit") === "town";
 
 // Pays for stops, chapters and daily favors cleared since the last visit: Treats into the shared wallet, the stops marked paid, and
 // one goal_reached each for analytics. Returns what was new so the page can celebrate it.

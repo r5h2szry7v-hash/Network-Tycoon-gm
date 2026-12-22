@@ -232,7 +232,7 @@ html.dark-mode .story-foot .theme-switch{border-color:#ffffff59!important;backgr
 .hud .hud-btn>span[aria-hidden]{font-size:1.85rem}
 .hud .hud-label,.hud .portfolio-account:has(button.nt-sync)::after{display:block!important;position:absolute!important;left:50%;bottom:-11px;width:auto!important;height:auto!important;overflow:visible!important;clip:auto!important;z-index:2;padding:2px 8px 3px;border:2px solid #fff;border-radius:10px;background:linear-gradient(180deg,var(--t1,#ffb347),var(--t2,#f07a1a));color:#fff;font:400 .74rem/1 'Lilita One',Outfit,system-ui,sans-serif;letter-spacing:.03em;text-shadow:0 1px 0 #0005;white-space:nowrap;transform:translateX(-50%);box-shadow:0 2px 4px #2a1a0a40;pointer-events:none}
 .hud .portfolio-account:has(button.nt-sync){position:relative;display:flex;height:var(--hb)}.hud .portfolio-account:has(button.nt-sync)::after{content:"Save";--t1:#4fd6bd;--t2:#1f9c86}
-#daily-open{--t1:#ff7d7d;--t2:#e0443e}#town-closet{--t1:#ff8fc8;--t2:#e0509a}
+#daily-open{--t1:#ff7d7d;--t2:#e0443e}#town-train{--t1:#5fb8ff;--t2:#2a72d8}#town-train[hidden]{display:none}#town-closet{--t1:#ff8fc8;--t2:#e0509a}
 .hud-cal{display:flex;flex-direction:column;width:34px;height:36px;overflow:hidden;border-radius:7px;background:#fff;box-shadow:0 2px 0 #d9c4a4,0 3px 5px #2a1a0a40;transform:rotate(-4deg)}
 .hud-cal::before{content:attr(data-m);display:block;padding:2px 0 1px;background:linear-gradient(180deg,#ff6b6b,#d9363e);color:#fff;font:400 .56rem/1 'Lilita One',Outfit,system-ui,sans-serif;letter-spacing:.06em;font-style:normal;text-align:center}
 .hud-cal::after{content:attr(data-d);flex:1;display:grid;place-items:center;color:#4a2c0c;font:400 1.15rem/1 'Lilita One',Outfit,system-ui,sans-serif}
@@ -347,7 +347,7 @@ html[data-portfolio-motion=reduce] .gl-row{transition:none}
 <a class="gl-row rescue" href="/rescue/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/rescue.webp')"></span><span class="gl-text"><b class="gl-name">Critter Rescue</b><span class="gl-label">Logic · Explore · Rescue</span></span></a>
 <a class="gl-row starlight" href="/starlight/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/starlight.webp')"></span><span class="gl-text"><b class="gl-name">Starlight Tracer</b><span class="gl-label">Space · Puzzle · One line</span></span></a>
 <a class="gl-row tangle" href="/tangle/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/tangle.webp')"></span><span class="gl-text"><b class="gl-name">Twinkle Tangle</b><span class="gl-label">Puzzle · Untangle · Glow</span></span></a>
-</div></details><a class="hud-btn" id="daily-open" href="/daily/?from=hud" title="Daily Puzzle Pack"><span class="hud-cal" id="hud-cal" aria-hidden="true" data-m="DAY" data-d="1"></span><span class="hud-label">Daily</span><b class="hud-badge" id="daily-home-status" hidden></b></a></nav>
+</div></details><a class="hud-btn" id="daily-open" href="/daily/?from=hud" title="Daily Puzzle Pack"><span class="hud-cal" id="hud-cal" aria-hidden="true" data-m="DAY" data-d="1"></span><span class="hud-label">Daily</span><b class="hud-badge" id="daily-home-status" hidden></b></a><a class="hud-btn" id="town-train" href="/?visit=town" hidden><img class="hud-ico" src="/images/icons/icon-train.webp" alt="" width="64" height="64"><span class="hud-label">Town</span></a></nav>
   <div class="hud hud-right"><div class="portfolio-account" data-cloud-slot></div><button type="button" class="hud-btn" id="town-closet" aria-label="Closet: dress up Mack and Pooch" title="Dress up Mack and Pooch" hidden><img class="hud-ico" src="/images/icons/icon-closet.webp" alt="" width="64" height="64"><span class="hud-label">Closet</span></button></div>
   <div class="story-foot"><div class="story-status"><button type="button" class="hud-btn" id="town-sound" aria-pressed="true" aria-label="Sound effects" title="Sound on or off"><img class="hud-ico" src="/images/icons/icon-sound.webp" alt="" width="64" height="64"></button><p class="road-status" id="road-status" role="status" aria-live="polite"></p><div class="day-card" id="day-card" hidden><span class="day-head"><b class="day-title">Today’s Daily Pack</b><span class="day-streak" id="day-streak" hidden></span></span><span class="day-houses" id="day-houses" aria-hidden="true"></span><span class="day-sub" id="day-sub"></span></div><div class="theme-control"><span class="theme-label">Dark mode</span><button class="theme-switch" id="theme-switch" type="button" role="switch" aria-label="Dark mode" aria-checked="false"><span aria-hidden="true"></span></button><span class="theme-state" id="theme-state">Off</span></div></div><div class="story-row" id="day-foot" hidden><a class="road-go nt-candy green" id="day-go" href="/daily/?from=home"><span id="day-go-text">Play today’s puzzles</span></a></div><div class="story-row" id="road-foot" hidden><a class="road-go nt-candy green" id="road-go" href="/"><span id="road-go-text">Play</span></a></div></div>
 </section>
@@ -375,7 +375,7 @@ if ("serviceWorker" in navigator) {
 import {dayKey, offsetDay} from "/daily/puzzles.mjs";
 import {SAVE_KEY, dayTotals, gamesOn, packStreak, readProgress} from "/daily/progress.mjs";
 import {closetLive} from "/treats.js";
-import {creditPack, storyDone, GAME_NAMES, STOP_TREATS, gameWins, settleRoad, stopHref} from "/road.js";
+import {TOWN_LAST, creditPack, storyDone, visiting, GAME_NAMES, STOP_TREATS, gameWins, settleRoad, stopHref} from "/road.js";
   import {NEIGHBORS} from "/story-lines.js";
 const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
 // The Daily button's calendar shows today's date.
@@ -415,24 +415,31 @@ if (closetLive()) {
   // Today's Daily Pack puzzles count toward the story however early they were solved.
   const packCounts = () => { const day = dayKey(), res = readProgress(read(SAVE_KEY)).days[day] || {}, list = gamesOn(day); return creditPack(Object.fromEntries(list.map(g => [g.id, !!res[g.id]?.won])), list.every(g => res[g.id]?.won)); };
   packCounts();
-  const result = settleRoad(), ch = result.state.current, el = id => document.getElementById(id), J = window.NTJuice;
+  const result = settleRoad(), visit = visiting(), ch = visit ? result.state.chapters[TOWN_LAST - 1] : result.state.current, el = id => document.getElementById(id), J = window.NTJuice;
   if (J) J.auto = false; // the home page stages its own cheers
   el("road-kicker").textContent = "Chapter " + ch.n + (ch.complete ? " · complete" : "");
   el("road-title").textContent = ch.title;
   const later = result.treats && J && !J.reduced(); el("road-treats-n").textContent = String(later ? result.total - result.treats : result.total);
   if (later) { window.__ntRoadPay = {from: result.total - result.treats, to: result.total}; setTimeout(() => { if (window.__ntRoadPay) { window.__ntRoadPay = null; el("road-treats-n").textContent = String(result.total); } }, 20000); }
-  const next = ch.open[0], go = el("road-go"), favor = storyDone() ? await import("/favors.js").then(m => m.favorToday()).catch(() => null) : null, asker = favor && NEIGHBORS[favor.game].name; // after the last chapter: one neighbor a day asks for a favor
-  el("road-status").textContent = favor ? favor.done ? `Favor done, Town Hero! That makes ${favor.total}. Another neighbor will ask tomorrow.` : `${asker}: “${favor.ask}” ${favor.text}${favor.need > 1 ? ` (${favor.count} of ${favor.need})` : ""}.` : ch.complete ? `${ch.title} is complete! You’re the Town Hero. Every house is lit, so play any game you like.` : result.state.fresh ? `Mack and Pooch are ready to set off. First stop: ${next.text}. Every stop pays ${STOP_TREATS} biscuits.` : `${ch.done} of ${ch.stops.length} stops done. Next: ${next.text}${next.need > 1 ? ` (${next.count} of ${next.need})` : ""}.`;
+  const next = ch.open[0], go = el("road-go"), favor = storyDone() && (visit || ch.complete) ? await import("/favors.js").then(m => m.favorToday()).catch(() => null) : null, asker = favor && NEIGHBORS[favor.game].name; // in the home town once its story is over, or anywhere once the last chapter is done: one neighbor a day asks for a favor
+  el("road-status").textContent = favor ? favor.done ? `Favor done, Town Hero! That makes ${favor.total}. Another neighbor will ask tomorrow.` : `${asker}${visit ? "" : ", back in the home town"}: “${favor.ask}” ${favor.text}${favor.need > 1 ? ` (${favor.count} of ${favor.need})` : ""}.` : ch.complete ? `${ch.title} is complete! Every light is on, so play any game you like.` : result.state.fresh ? `Mack and Pooch are ready to set off. First stop: ${next.text}. Every stop pays ${STOP_TREATS} biscuits.` : `${ch.done} of ${ch.stops.length} stops done. Next: ${next.text}${next.need > 1 ? ` (${next.count} of ${next.need})` : ""}.`;
   if (next) { go.href = stopHref(next); el("road-go-text").textContent = "Play " + (next.go || GAME_NAMES[next.game]); } else if (favor && !favor.done) { go.href = stopHref(favor); el("road-go-text").textContent = "Play " + GAME_NAMES[favor.game]; } else go.hidden = true;
   el("road").hidden = false; el("road-foot").hidden = false;
   // The story (public/story.js): the banner opens the chapter book, and once Mack and Pooch have finished walking
   // ("nt:road-ready" from town.js) a chapter's opening or ending scene plays, after the site intro.
   el("road-book").addEventListener("click", () => import("/story.js").then(m => m.openBook()).catch(() => {}));
   const tell = async () => {
-    if (ch.n < 4 && !result.state.chapters[3]?.complete) return; // chapters 1 to 3 have no scenes
-    try { const m = await import("/story.js"), splash = el("portfolio-splash"); for (let id = m.sceneDue(); id; id = m.sceneDue()) { while (splash && !splash.hidden || document.hidden) await new Promise(r => setTimeout(r, 300)); if (!await m.playScene(id)) break; } } catch {}
+    if (visit || ch.n < 4 && !result.state.chapters[3]?.complete) return; // chapters 1 to 3 have no scenes
+    try { const m = await import("/story.js"), splash = el("portfolio-splash"); for (let id = m.sceneDue(); id; id = m.sceneDue()) {
+      // The next chapter is in the harbor and the home town is still on screen: take the train there first.
+      if (result.state.chapters[parseInt(id, 10) - 1]?.place === "harbor" && el("town").dataset.place === "town" && !sessionStorage.getItem("nt-rode")) { sessionStorage.setItem("nt-rode", "1"); (await import("/train.js")).ride(/[?&]story/.test(location.search) ? "/?story" : "/", "All aboard!"); break; }
+      while (splash && !splash.hidden || document.hidden) await new Promise(r => setTimeout(r, 300)); if (!await m.playScene(id)) break; } } catch {}
   };
   if (window.__ntRoadReady) tell(); else addEventListener("nt:road-ready", tell, {once: true});
+  // The harbor train: once the story has moved to the harbor, a button goes back to the home town and its favors, and on to the harbor again.
+  const train = el("town-train"), there = () => { train.hidden = !(visit || el("town").dataset.place === "harbor"); }; train.href = visit ? "/" : "/?visit=town"; train.querySelector(".hud-label").textContent = visit ? "Harbor" : "Town"; train.setAttribute("aria-label", train.title = visit ? "Take the train to the harbor" : "Take the train to the home town");
+  train.addEventListener("click", e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); import("/train.js").then(m => m.ride(train.href, visit ? "To the harbor!" : "Back to town!")).catch(() => location.assign(train.href)); });
+  there(); new MutationObserver(there).observe(el("town"), {attributes: true, attributeFilter: ["data-place"]});
   // The account brought progress from another device (public/cloud-save.js): draw the town afresh, unless a story page is open. At most once a minute.
   const redraw = () => { try { const k = "nt-story-reload"; if (document.querySelector(".sb,dialog[open],.cloud-overlay") || Date.now() - (+sessionStorage.getItem(k) || 0) < 6e4) return; sessionStorage.setItem(k, String(Date.now())); location.reload(); } catch {} };
   addEventListener("story:cloud-restore", redraw); addEventListener("daily:cloud-restore", () => { if (packCounts()) redraw(); });
