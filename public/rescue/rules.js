@@ -226,8 +226,13 @@
   }
   // Special clues: turns up to `marks[kind]` numbered tiles into that kind, one at a time, keeping each only while the
   // board can still be cleared by logic. Snow is judged as if it never melts, so melting it is only ever a help. Each
-  // snowy tile belongs to its nearest friend, who melts it when found. False if fewer than half of them fit.
+  // snowy tile belongs to its nearest friend not found by the first step, who melts it when found. A third of each kind
+  // goes in the first clearing, so the player meets it at once. False if none fits there, or fewer than half fit in all.
   function placeMarks(cells, start, n, marks, animals, twins, random) {
+    const opening = new Set([start]), queue = [start];
+    for (const i of queue) if (cells[i].count === 0) for (const j of neighborsFor(i, n)) if (!opening.has(j)) { opening.add(j); queue.push(j); }
+    const hidden = animals.map((_, k) => k).filter(k => !opening.has(animals[k]));
+    if (marks.snow && !hidden.length) return false;
     for (const kind of ["crystal", "twinkle", "snow"]) {
       const want = marks[kind] || 0;
       if (!want) continue;
@@ -237,17 +242,18 @@
         if (!c.hazard && !c.gate && !c.firefly && !c.snow && !c.crystal && !c.twinkle && i !== start && c.count > 0) spots.push(i);
       }
       for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; }
+      const near = spots.filter(i => opening.has(i)).slice(0, Math.ceil(want / 3)), order = [...near, ...spots.filter(i => !near.includes(i))];
       let placed = 0;
-      for (const i of spots.slice(0, want * 3)) {
+      for (const i of order.slice(0, want * 3)) {
         if (placed >= want) break;
         cells[i][kind] = kind === "twinkle" ? (cells[i].count > 1 && random() < .5 ? cells[i].count - 1 : cells[i].count) : true;
         if (solveWithDeductions(cells, start, n, null, null, twins).solved) placed++;
         else delete cells[i][kind];
       }
-      if (placed < want / 2) return false;
+      if (placed < want / 2 || !cells.some((c, i) => c[kind] && opening.has(i))) return false;
     }
     const far = (a, b) => Math.hypot(Math.floor(a / n) - Math.floor(b / n), a % n - b % n);
-    cells.forEach((c, i) => { if (c.snow) c.thaw = animals.reduce((best, a, k) => (far(a, i) < far(animals[best], i) ? k : best), 0); });
+    cells.forEach((c, i) => { if (c.snow) c.thaw = hidden.reduce((best, k) => (far(animals[k], i) < far(animals[best], i) ? k : best), hidden[0]); });
     return true;
   }
   const blankCell = () => ({hazard: false, open: false, marked: false, count: 0, animal: null, gate: false});

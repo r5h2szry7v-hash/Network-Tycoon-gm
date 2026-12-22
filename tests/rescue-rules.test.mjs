@@ -154,6 +154,10 @@ test("every numbered trail deals a fair board from any first step: right size, d
     assert.equal(cells.filter(c => c.hazard).length, hazards, where);
     assert.ok(R.solveWithDeductions(cells, firstIndex, n, null, null, twins).solved, `solvable: ${where}`);
     for (const kind of ["snow", "crystal", "twinkle"]) if (marks?.[kind]) assert.ok(cells.filter(c => c[kind]).length >= marks[kind] / 2, `${kind}: ${where}`);
+    // The first step shows each special clue, and doesn't melt the snow it shows.
+    const opening = new Set([firstIndex]), queue = [firstIndex];
+    for (const i of queue) if (cells[i].count === 0) for (const j of R.neighborsFor(i, n)) if (!opening.has(j)) { opening.add(j); queue.push(j); }
+    for (const kind of ["snow", "crystal", "twinkle"]) if (marks?.[kind]) assert.ok(cells.some((c, i) => c[kind] && opening.has(i) && (kind !== "snow" || !opening.has(animals[c.thaw]))), `${kind} shows at once: ${where}`);
     cells.forEach((c, i) => {
       if (twins && c.hazard) assert.equal(R.sidesFor(i, n).filter(j => cells[j].hazard).length, 1, `one twin each: ${where}`);
       if (c.twinkle) assert.ok(c.count === c.twinkle || c.count === c.twinkle + 1, where);
