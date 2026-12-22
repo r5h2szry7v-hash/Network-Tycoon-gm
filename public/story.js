@@ -6,7 +6,7 @@
 import {NEIGHBORS, SAYS} from "./story-lines.js";
 import {CHAPTERS, GAME_NAMES, STOP_TREATS, CHAPTER_TREATS, readRoad, roadState, stopHref, writeRoad} from "./road.js";
 
-const PUP = "/images/companions/", PAL = "/match/art/cheer/", SNOW = "/images/town/snow/", BED = "/images/town/spring/";
+const PUP = "/images/companions/", PAL = "/match/art/cheer/", SNOW = "/images/town/snow/", BED = "/images/town/spring/", FLOAT = "/images/town/parade/";
 // Each chapter: a line for the book, its scenes (pages of text and who is on stage; bg is the picture behind them). What each neighbor says when
 // their stop is cleared is in story-lines.js.
 const STORIES = {
@@ -34,11 +34,22 @@ const STORIES = {
       {title: "The garden party", text: "The last flower opens, and everyone comes out with a plate. Garlands go up from roof to roof, and petals drift down into the lemonade.", on: [PUP + "mack-cheer.webp", BED + "bed-8.webp", PUP + "pooch-cheer.webp"]},
       {title: "Under the roses", text: "Pooch digs one last hole and finds a long roll of paper. It’s a drawing of a parade float, with wheels, a stage and a great golden star.", on: [PUP + "pooch-explain.webp", BED + "bed-8.webp", PAL + "butterfly.webp"]},
       {title: "Who drew this?", text: "“I did,” says Bruno, going pink. “A long time ago. We never got to build it.” Mack looks at Pooch. Pooch is already fetching a hammer.", on: [NEIGHBORS.tycoon2.img, PUP + "mack-cheer.webp", PUP + "pooch-cheer.webp"]}
+    ]},
+  6: {tale: "Bruno drew a parade float long ago and never had the chance to build it. Now the whole street picks up a hammer, and every stop adds a piece.",
+    open: [
+      {title: "Bruno’s float", text: "Bruno unrolls the old drawing and smooths out the corners. “It was going to have everything,” he says. “Even a star.” So far, it has a box.", on: [NEIGHBORS.tycoon2.img, FLOAT + "float-1.webp"]},
+      {title: "Every paw helps", text: "Finn has lights, only slightly tangled. Olive has a map of the whole sky. Westley will be in charge of lying down.", on: [NEIGHBORS.tangle.img, NEIGHBORS.starlight.img, NEIGHBORS.paws.img]},
+      {title: "Eight stops to a parade", text: "Each stop you clear adds a piece to the float and hangs stars on that neighbor’s house. These goals are trickier. You’re ready.", on: [PUP + "mack-explain.webp", FLOAT + "float-4.webp", PUP + "pooch-explain.webp"]}
+    ],
+    end: [
+      {title: "It rolls!", text: "The star goes on top, the lanterns glow, and the float rolls out of the square. The whole town walks along behind it, waving at itself.", on: [PUP + "mack-cheer.webp", FLOAT + "float-8.webp", PUP + "pooch-cheer.webp"]},
+      {title: "As far as the harbor", text: "Pip waves until both flippers are tired. “They can see our star from the harbor,” says Pip. “I bet they’re packing already.”", on: ["/images/town/parade/pip-cheer.webp", FLOAT + "float-8.webp"]},
+      {title: "The last page", text: "Bruno turns the drawing over. On the back there is a stage, a band and a crowd too big to count. Across the top it says: The Grand Festival.", on: [NEIGHBORS.tycoon2.img, PUP + "mack-explain.webp", PUP + "pooch-cheer.webp"]}
     ]}
 };
 // What each scene looks like behind the cast, and the piece of the square that grows with each stop.
-const LOOKS = {snow: {dir: "snow/", grow: n => SNOW + "snowman-" + n + ".webp", bit: "sb-flake"}, spring: {dir: "spring/", grow: n => BED + "bed-" + n + ".webp", bit: "sb-flake sb-petal"}}, lookOf = n => LOOKS[CHAPTERS[n - 1]?.scene];
-const NEXT = {n: 6, title: "Starry parade", text: "Bruno’s float needs wheels, lights and a great golden star. This chapter is still being written."};
+const LOOKS = {snow: {dir: "snow/", grow: n => SNOW + "snowman-" + n + ".webp", bit: "sb-flake"}, spring: {dir: "spring/", grow: n => BED + "bed-" + n + ".webp", bit: "sb-flake sb-petal"}, parade: {dir: "parade/", grow: n => FLOAT + "float-" + n + ".webp", bit: "sb-flake sb-spark"}}, lookOf = n => LOOKS[CHAPTERS[n - 1]?.scene];
+const NEXT = {n: 7, title: "The Grand Festival", text: "A stage, a band and the whole town dancing. This chapter is still being written."};
 
 // The scene the map owes the player: the open chapter's opening, or a finished chapter's ending. Automated browsers skip
 // scenes unless the page has ?story, so tests of the map stay undisturbed.
@@ -57,7 +68,7 @@ html.dark-mode .sb-card{border-color:#ffffff59;background:linear-gradient(180deg
 .sb-cast{position:absolute;inset:auto 0 0;display:flex;align-items:flex-end;justify-content:center;padding:0 10px 12px}
 .sb-cast img{position:relative;width:auto;height:min(30vh,176px);max-width:40%;margin:0 -8px;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 8px 7px #1c264d66);animation:sb-hop .55s cubic-bezier(.3,1.6,.5,1) both}.sb-cast img:nth-child(2){animation-delay:.12s;z-index:1}.sb-cast img:nth-child(3){animation-delay:.24s}.sb-cast img[src*=snowman]{height:min(37vh,226px);z-index:0}
 .sb-flake{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.9;filter:blur(.4px);animation:sb-fall linear infinite}
-.sb-petal.sb-petal{border-radius:80% 10% 80% 40%;background:linear-gradient(135deg,#fff,#ff9cc4);filter:none}.sb-cast img[src*="/bed-"]{height:min(34vh,206px);max-width:46%;margin:0 -14px}.sb-book .sb-cast img[src*="/bed-"]{height:min(19vh,130px)}
+.sb-spark.sb-spark{background:radial-gradient(circle,#fffdf0 20%,#ffd257 45%,#ffd25700 70%);filter:none}.sb-petal.sb-petal{border-radius:80% 10% 80% 40%;background:linear-gradient(135deg,#fff,#ff9cc4);filter:none}.sb-cast img:is([src*="/bed-"],[src*="/float-"]){height:min(34vh,206px);max-width:46%;margin:0 -14px}.sb-book .sb-cast img:is([src*="/bed-"],[src*="/float-"]){height:min(19vh,130px)}
 .sb-body{padding:16px 20px 22px;text-align:center;overflow:auto}
 .sb-kick{margin:0;font:800 .74rem/1.2 'DM Sans',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#b0501e}html.dark-mode .sb-kick{color:#ffb978}
 .sb h2{margin:3px 0 8px;font:400 clamp(1.6rem,7vw,2.1rem)/1.05 'Lilita One',Outfit,system-ui,sans-serif}

@@ -114,6 +114,23 @@ test("chapter 5 stops count only the feat they ask for, and only after Snow day 
   }
   assert.equal(recordFeat(win("match", {run: 9}), s), null, "Match Garden's stop is a Daily Pack win");
   assert.equal(recordFeat(win("match", {kind: "solve"}, "daily_pack"), s).done, true);
+  assert.equal(roadState(s).chapters[4].complete, true);
+});
+
+// The Starry parade (chapter 6): several of its feats ask for two things at once, so half of one must not count.
+test("chapter 6 stops count only when every part of the feat is met", () => {
+  const win = (game, params, event = "level_complete") => ({event, game, params}), s = finished3(), road = readRoad(s);
+  for (const n of [4, 5]) { for (const x of CHAPTERS[n - 1].stops) road.feats[n + "-" + x.game] = x.need; road.paid[n] = 1; }
+  writeRoad(road, s); assert.equal(roadState(s).current.n, 6); assert.equal(roadState(s).current.done, 0);
+  const hit = {starlight: [{how: "clean", moves: 0}, {how: "clean", moves: 1}, {how: "hint", moves: 0}], flow: [{seconds: 40, hearts: 3}, {seconds: 40, hearts: 2}, {seconds: 70, hearts: 3}], match: [{run: 4}, {run: 3}], tinker2: [{attempts: 1, how: "solo"}, {attempts: 1, how: "hint"}, {attempts: 2, how: "solo"}],
+    rescue: [{how: "clean"}, {how: "hint"}, {how: "free"}], tangle: [{paws: 3, how: "solo"}, {paws: 3, how: "hint"}, {paws: 2, how: "solo"}], tycoon2: [{kind: "par", how: "solo"}, {kind: "over", how: "solo"}]};
+  for (const [game, [yes, ...no]] of Object.entries(hit)) {
+    for (const p of [...no, {}]) assert.equal(recordFeat(win(game, p), s), null, game + " " + JSON.stringify(p));
+    const stop = roadState(s).current.stops.find(x => x.game === game.replace("tinker2", "tinker"));
+    for (let i = 1; i <= stop.need; i++) assert.equal(recordFeat(win(game, yes), s).done, i === stop.need, game);
+  }
+  assert.equal(recordFeat(win("paws", {stars: 3, hearts: 3}), s), null);
+  assert.equal(recordFeat(win("paws", {kind: "solve"}, "daily_pack"), s).done, true);
   assert.equal(roadState(s).current.complete, true);
 });
 

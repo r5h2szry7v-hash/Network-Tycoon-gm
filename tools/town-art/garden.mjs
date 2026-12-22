@@ -6,6 +6,7 @@
 //   node tools/town-art/garden.mjs             writes public/images/town/spring/
 //   node tools/town-art/garden.mjs --sheet f   also saves every rendered flower on one sheet, to look at
 import {createRequire} from "node:module";
+import {STEPS, SWAG} from "./ledges.mjs";
 import {mkdirSync, readFileSync, writeFileSync} from "node:fs";
 const require = createRequire(import.meta.url), {chromium} = require("playwright");
 const TOWN = new URL("../../public/images/town/", import.meta.url).pathname, OUT = TOWN + "spring/", SHEET = process.argv.indexOf("--sheet") + 1;
@@ -88,7 +89,7 @@ void main(){vec4 s=vec4(0);for(int i=0;i<3;i++)for(int j=0;j<3;j++){vec4 q=shoot
 const file = f => "data:image/webp;base64," + readFileSync(TOWN + f).toString("base64"), GAMES = ["starlight", "paws", "flow", "match", "tinker", "rescue", "tangle", "tycoon2"];
 const shots = Object.fromEntries([...["tall-day", "tall-night", "wide-day", "wide-night"].map(n => "backdrop-" + n), ...GAMES.map(g => g + "-on")].map(n => [n, file(n + ".webp")]));
 const browser = await chromium.launch({args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]}), page = await browser.newPage();
-const pics = await page.evaluate(async ([frag, shots, GAMES]) => {
+const pics = await page.evaluate(async ([frag, shots, GAMES, STEPS, SWAG]) => {
   let seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, canvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
   const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
   // ---- The flowers, each rendered once with a soft dark outline like the paintings'. ----
@@ -135,11 +136,6 @@ const pics = await page.evaluate(async ([frag, shots, GAMES]) => {
   };
   for (let n = 1; n <= 8; n++) { const c = canvas(640, 640); c.getContext("2d").drawImage(bed(n), 27, 0, 585, 640); save("bed-" + n, c, .85); }
   // ---- Each house in bloom: beds either side of its steps and a flower garland along its ledges (its 1024 x 1536 picture). ----
-  const STEPS = {starlight: [250, 557], paws: [319, 590], flow: [330, 543], match: [461, 674], tinker: [287, 614], rescue: [285, 547], tangle: [262, 590], tycoon2: [360, 590]};
-  const SWAG = {
-    starlight: [[[246, 905], [369, 936], [522, 944], [686, 930], [801, 892]]], paws: [[[262, 946], [350, 806], [450, 652]], [[450, 652], [510, 770], [578, 950]]], flow: [[[242, 860], [420, 886], [600, 886], [786, 852]]],
-    match: [[[168, 1034], [287, 1000], [420, 1034], [590, 1034], [740, 1000], [868, 1034]]], tinker: [[[240, 1030], [350, 885], [462, 760]], [[462, 760], [540, 880], [650, 1052]]], rescue: [[[212, 1014], [300, 860], [396, 700]], [[396, 700], [500, 860], [626, 1040]]],
-    tangle: [[[300, 1010], [390, 1048], [440, 1050], [530, 1048], [630, 1010]]], tycoon2: [[[203, 445], [330, 482], [455, 445]], [[455, 445], [580, 482], [707, 445]], [[203, 1140], [270, 1160], [330, 1140]], [[620, 1140], [670, 1160], [715, 1140]]]};
   const SETS = {starlight: ["lilac", "white", "bloom"], paws: ["coral", "lemon", "white"], flow: ["white", "lilac", "lemon"], match: ["bloom", "coral", "white"], tinker: ["lemon", "coral", "white"], rescue: ["white", "bloom", "lemon"], tangle: ["lemon", "bloom", "white"], tycoon2: ["white", "lemon", "bloom"]};
   for (const id of GAMES) {
     const im = await load(shots[id + "-on"]), c = canvas(1024, 1536), x = c.getContext("2d", {willReadFrequently: true}); x.drawImage(im, 0, 0, 1024, 1536); const a = x.getImageData(0, 0, 1024, 1536).data; x.clearRect(0, 0, 1024, 1536); seed = 40 + id.length * 7 + id.charCodeAt(0);
@@ -179,7 +175,7 @@ const pics = await page.evaluate(async ([frag, shots, GAMES]) => {
   save("bits", bits, .9);
   const names = Object.keys(F), sh = canvas(240 * 7, 330 * 3), sx = sh.getContext("2d"); sx.fillStyle = "#8fc46a"; sx.fillRect(0, 0, sh.width, sh.height); names.forEach((n, i) => { const f = F[n], k = Math.min(240 / f.width, 320 / f.height); sx.drawImage(f, i % 7 * 240, Math.floor(i / 7) * 330, f.width * k, f.height * k); }); out._sheet = sh.toDataURL("image/webp", .9);
   return out;
-}, [FRAG, shots, GAMES]);
+}, [FRAG, shots, GAMES, STEPS, SWAG]);
 mkdirSync(OUT, {recursive: true});
 for (const [n, d] of Object.entries(pics)) { const b = Buffer.from(d.split(",")[1], "base64"); if (n !== "_sheet") writeFileSync(OUT + n + ".webp", b); else if (SHEET) writeFileSync(process.argv[SHEET], b); }
 await browser.close();

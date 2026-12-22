@@ -2698,3 +2698,36 @@ test("Critter Rescue: the new worlds' clues and paintings show, and hints solve 
     } finally { await context.close(); }
   }
 });
+
+// The home story's chapter 6, the Starry parade (Dec 22 2026): it opens after the Garden party, and once it is finished the ending
+// plays and the float rolls out of the square and along the trail.
+const onRoad = (done, at, seen) => {
+  const road = JSON.parse(FINISHED_4["nt-road"]), need = {5: {starlight: 3, paws: 2, flow: 3, match: 1, tinker: 2, rescue: 3, tangle: 3, tycoon2: 3}, 6: {starlight: 3, paws: 1, flow: 3, match: 2, tinker: 3, rescue: 3, tangle: 3, tycoon2: 4}};
+  for (const n of done) { for (const [g, k] of Object.entries(need[n])) { road.paid[n + "-" + g] = 1; road.feats[n + "-" + g] = k; } road.paid[n] = 1; }
+  return {...FINISHED_4, "nt-road": JSON.stringify({...road, at, seen: Object.fromEntries(["4a", "4b", ...seen].map(k => [k, 1]))})};
+};
+test("Road: the Starry parade opens with Bruno's drawing and ends with the float rolling along the trail", {timeout: 90000}, async () => {
+  const loaded = page => page.evaluate(() => performance.getEntriesByType("resource").map(r => r.name).filter(n => n.includes("/images/town/parade/")).map(n => n.split("/").pop().replace(/\?.*/, "")));
+  const start = await open("/?story", onRoad([5], "5-8", ["5a", "5b"]));
+  try {
+    const {page} = start; await page.waitForSelector(".sb-scene", {timeout: 30000});
+    assert.equal(await page.textContent(".sb-scene h2"), "Bruno’s float");
+    for (let i = 0; i < 3; i++) await page.click("#sb-next");
+    await page.waitForSelector(".sb", {state: "detached"});
+    assert.equal(await page.textContent("#road-title"), "Starry parade");
+    assert.match(await page.textContent("#road-status"), /^0 of 8 stops done\. Next: Solve 3 Starlight puzzles with no hint and no undo \(0 of 3\)\./);
+    assert.ok((await loaded(page)).some(n => n.startsWith("backdrop-tall")), "the starry town loads");
+    assert.deepEqual(start.errors, []);
+  } finally { await start.context.close(); }
+  const end = await open("/?story", onRoad([5, 6], "6-8", ["5a", "5b", "6a"]));
+  try {
+    const {page} = end; await page.waitForSelector(".sb-scene", {timeout: 30000});
+    assert.equal(await page.textContent(".sb-scene h2"), "It rolls!");
+    for (let i = 0; i < 3; i++) await page.click("#sb-next");
+    await page.waitForSelector(".sb", {state: "detached"});
+    assert.match(await page.textContent("#road-kicker"), /Chapter 6 · complete/);
+    // The float is on the move: the picture of the square keeps changing where it passes, and the garden is back in its place.
+    await page.waitForFunction(() => performance.getEntriesByType("resource").some(r => r.name.includes("/images/town/spring/bed-8")), null, {timeout: 15000});
+    assert.deepEqual(end.errors, []);
+  } finally { await end.context.close(); }
+});

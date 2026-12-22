@@ -24,12 +24,13 @@ banner over the town opens the chapter book, with every goal and its count.
 | 3 | Fireworks night | The old festival poster turns up | 6 to 12 of each in all | | Fireworks | Live |
 | 4 | Snow day | First snow; Pip the penguin arrives from the harbor | Feats: no hints, all hearts, 3 pairs in a row, in par; Critter Rescue in the Daily Pack | A snowman, a piece a stop | Northern lights over the snowy town | Live |
 | 5 | Garden party | The snow melts, the trees blossom and the neighbors plant the festival garden; Pooch digs up Bruno's old float drawing | Feats: no undo, 3 stars, under a minute, first try, under 2 minutes, no hint, in par with no hint; Match Garden in the Daily Pack | A flower bed, a planting a stop; each house bursts into flower when its stop is done | Flower garlands and drifting petals | Live |
-| 6 | Starry parade | Everyone builds the parade float | New feats; a Wild Sky night in Starlight | The float, a part a stop | The float rolls along the trail | Next (art: `design/art/toon-repaint-batch19-parade-festival.md`) |
-| 7 | The Grand Festival | The festival, and a train whistle at the end | The hardest feats, and a whole Daily Pack | The festival stage | Town all connected, finale outfit, Town Hero badge | Planned |
+| 6 | Starry parade | Everyone builds the parade float Bruno drew long ago; the town is at sunset, or under the Milky Way in dark mode | Feats: perfect skies, under a minute with all hearts, 4 pairs in a row, first try with no hints, gold paws, 3 paws and par without a hint; Paws in the Daily Pack | The float, a part a stop; each house trades its flowers for stars, bulbs and lamps when its stop is done | The float rolls round the trail with Mack and Pooch on board | Live |
+| 7 | The Grand Festival | The festival, and a train whistle at the end | The hardest feats, and a whole Daily Pack | The festival stage | Town all connected, finale outfit, Town Hero badge | Next (art is in: `toon-festival/` on the art branch) |
 
-Each chapter's look is its `scene` in `road.js` (`snow`, `spring`): `town.js` swaps the backdrop, dresses the houses and grows the
+Each chapter's look is its `scene` in `road.js` (`snow`, `spring`, `parade`): `town.js` swaps the backdrop, dresses the houses and grows the
 piece in the square; `LOOKS` in `story.js` does the same for the story pages. The snow and spring pictures are made by code from
-the town's paintings (`tools/town-art/snow.py`, `snowman.mjs`, `garden.mjs`).
+the town's paintings (`tools/town-art/snow.py`, `snowman.mjs`, `garden.mjs`), and the parade's from
+Gary's painted float (`parade.mjs`).
 
 ## After the festival (proposed, Gary has not picked yet)
 

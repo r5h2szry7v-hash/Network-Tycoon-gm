@@ -18,9 +18,9 @@ const GAMES = {
 // Two layouts in virtual units: [game, x of the front-left ground corner, ground y, scale]. Back rows first.
 // Each lists the storybook trail too: a start point, waypoints ([x, y]) and stops (game ids, at each door) in road order.
 const LAYOUTS = {
-  wide: {W: 1200, H: 640, horizon: 250, snowman: [600, 318, 124], bed: [600, 338, 150], pups: [600, 305, 150], walker: 118, lamps: [], frontLamps: [[304, 582], [603, 582], [901, 582]], spots: [["tycoon2", 40, 300, .9], ["tangle", 250, 300, .9], ["rescue", 790, 300, .9], ["tinker", 1000, 300, .9], ["starlight", 26, 576, 1.12], ["paws", 322, 576, 1.12], ["flow", 624, 576, 1.12], ["match", 920, 576, 1.12]],
+  wide: {W: 1200, H: 640, horizon: 250, snowman: [600, 318, 124], bed: [600, 338, 150], float: [600, 344, 172], pups: [600, 305, 150], walker: 118, lamps: [], frontLamps: [[304, 582], [603, 582], [901, 582]], spots: [["tycoon2", 40, 300, .9], ["tangle", 250, 300, .9], ["rescue", 790, 300, .9], ["tinker", 1000, 300, .9], ["starlight", 26, 576, 1.12], ["paws", 322, 576, 1.12], ["flow", 624, 576, 1.12], ["match", 920, 576, 1.12]],
     trail: [[18, 612], "starlight", "paws", "flow", "match", [1128, 606], [1184, 500], [1176, 372], "tinker", "rescue", [600, 336], "tangle", "tycoon2"]},
-  tall: {W: 600, H: 820, horizon: 175, snowman: [300, 492, 168], bed: [300, 490, 170], pups: [300, 470, 132], walker: 126, lamps: [[222, 585], [380, 585]], spots: [["rescue", 18, 260, .68], ["tangle", 222, 260, .68], ["tycoon2", 420, 260, .68], ["tinker", 14, 520, .78], ["match", 400, 520, .78], ["starlight", 8, 790, .86], ["paws", 205, 790, .86], ["flow", 404, 790, .86]],
+  tall: {W: 600, H: 820, horizon: 175, snowman: [300, 492, 168], bed: [300, 490, 170], float: [300, 496, 186], pups: [300, 470, 132], walker: 126, lamps: [[222, 585], [380, 585]], spots: [["rescue", 18, 260, .68], ["tangle", 222, 260, .68], ["tycoon2", 420, 260, .68], ["tinker", 14, 520, .78], ["match", 400, 520, .78], ["starlight", 8, 790, .86], ["paws", 205, 790, .86], ["flow", 404, 790, .86]],
     trail: [[18, 814], "starlight", "paws", "flow", [566, 808], [592, 690], [584, 570], "match", [270, 548], "tinker", [22, 500], [12, 362], [26, 292], "rescue", "tangle", "tycoon2"]}
 };
 const OX = .62, OY = -.4; // oblique depth: up and to the right, like Network Tycoon's map
@@ -218,7 +218,7 @@ function drawPaintedBuilding(c, id, x, y, sc, tier, night, imgs, glows, scene) {
   if (tier === 0) c.filter = "saturate(.6) brightness(.85)";
   c.drawImage(off, x0, y0, w, h); c.filter = "none";
   if (tier) { c.globalAlpha = tier === 1 ? .45 : 1; c.drawImage(on, x0, y0, w, h); c.globalAlpha = 1; }
-  const wear = scene && scene.on(id) && imgs[scene.id + "-" + id]; if (ready(wear)) { if (night) c.filter = scene.id === "snow" ? "brightness(.8) saturate(1.5)" : "brightness(.8)"; c.drawImage(wear, x0, y0, w, h); c.filter = "none"; } // snow on the roof and at the walls, or flowers
+  const wear = scene && imgs[scene.wear(id) + "-" + id]; if (ready(wear)) { if (night) c.filter = scene.id === "snow" ? "brightness(.8) saturate(1.5)" : scene.wear(id) === "parade" ? "none" : "brightness(.8)"; c.drawImage(wear, x0, y0, w, h); c.filter = "none"; } // snow on the roof and at the walls, or flowers
   if (tier >= 2) glows.push([x + fw / 2, y - g0.h * sc * .5, fw * .6, "#ffc35a", night ? .35 : .18, x]);
 }
 // The painted backdrop: one per layout (wide 2400 x 1280, tall 1200 x 1640, both at 2x the layout), drawn edge to edge.
@@ -230,7 +230,7 @@ function renderStatic(L, tiers, night, scale, imgs, done, box, scene) {
   const cv = document.createElement("canvas"); cv.width = Math.round(box.VW * scale); cv.height = Math.round(box.VH * scale);
   const c = cv.getContext("2d"); c.scale(scale, scale);
   const plain = "backdrop-" + (L === LAYOUTS.tall ? "tall" : "wide") + "-" + (night ? "night" : "day"), dressed = scene && imgs[scene.id + "-" + plain], bd = ready(dressed) ? dressed : imgs[plain];
-  const sky = extend(c, L, box, ready(bd) ? bd : null, night); c.translate(box.ox, box.oy);
+  const sky = extend(c, L, box, ready(bd) ? bd : null, night, ready(dressed) && scene.id === "parade"); c.translate(box.ox, box.oy);
   const glows = [], T = {grain: c.createPattern(grainTile(), "repeat"), plaster: c.createPattern(grainTile(160, 22), "repeat"), brick: c.createPattern(surfaceTile("brick"), "repeat"), plank: c.createPattern(surfaceTile("plank"), "repeat"), shingle: c.createPattern(surfaceTile("shingle"), "repeat"), cobble: c.createPattern(cobbleTile(night), "repeat")};
   const backdrop = bd;
   if (ready(backdrop)) drawPaintedBackdrop(c, L, backdrop); else drawBackdrop(c, L, night, T);
@@ -249,10 +249,10 @@ function renderStatic(L, tiers, night, scale, imgs, done, box, scene) {
 }
 // The map fills the whole home screen: the town keeps its layout in the middle, and the space around it continues the
 // painted scene: the sky's own colour fades up above it, the ground is mirrored below it, the sides are mirrored.
-function extend(c, L, {VW, VH, ox, oy}, img, night) {
+function extend(c, L, {VW, VH, ox, oy}, img, night, dusk) {
   let sky = night ? "#1a2350" : "#7fb8ec";
   if (img) { try { const t = document.createElement("canvas"); t.width = t.height = 1; const x = t.getContext("2d", {willReadFrequently: true}); x.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight * .03, 0, 0, 1, 1); const d = x.getImageData(0, 0, 1, 1).data; sky = `rgb(${d[0]},${d[1]},${d[2]})`; } catch {} }
-  const g = c.createLinearGradient(0, 0, 0, oy + 4); g.addColorStop(0, night ? "#0b1030" : "#5f9fe0"); g.addColorStop(1, sky); c.fillStyle = g; c.fillRect(0, 0, VW, oy + 4);
+  const g = c.createLinearGradient(0, 0, 0, oy + 4); g.addColorStop(0, night ? "#0b1030" : dusk ? "#1b1250" : "#5f9fe0"); g.addColorStop(1, sky); c.fillStyle = g; c.fillRect(0, 0, VW, oy + 4);
   c.fillStyle = night ? "#262636" : "#c9a27a"; c.fillRect(0, oy + L.H - 4, VW, VH - oy - L.H + 4);
   if (!img) return sky; const iw = img.naturalWidth, ih = img.naturalHeight, e = VH - oy - L.H, s = ox;
   if (e > 0) { c.save(); c.translate(ox, oy + L.H); c.scale(1, -1); const h = Math.min(e, L.H * .45); c.drawImage(img, 0, ih * (1 - h / L.H), iw, ih * h / L.H, 0, -h, L.W, h); c.restore(); }
@@ -437,6 +437,24 @@ function drawSmoke(c, L, id, t, night) {
   for (let i = 0; i < 5; i++) { const ph = (t * .16 + i / 5 + hash(at[0])) % 1, r = (14 + ph * 52) * k * 1.5, px = x + (Math.sin(ph * 5 + i) * 14 + ph * 46) * k, py = y - ph * 230 * k, gr = c.createRadialGradient(px - r * .25, py - r * .3, 0, px, py, r); gr.addColorStop(0, night ? "#d5def8" : "#ffffff"); gr.addColorStop(1, night ? "#8a98cc00" : "#dfe8f800"); c.globalAlpha = Math.min(1, ph * 6) * (1 - ph) * .85; c.fillStyle = gr; c.fillRect(px - r, py - r, r * 2, r * 2); }
   c.globalAlpha = 1;
 }
+// The finished float `s` seconds into its ride: out of the square to the nearest point of the trail, then round and round it, Mack and
+// Pooch cheering on the stage, golden sparks behind the wheels. At the end of the trail it slips out of sight and comes round again.
+function drawFloat(c, L, imgs, night, s, k) {
+  const T = trailOf(L), [sx, sy, S0] = L.float; if (!T.gate) { let best = 1e9; for (let d = 0; d < T.len; d += 6) { const [x, y] = along(T, d), q = Math.hypot(x - sx, y - sy); if (q < best) { best = q; T.gate = d; } } }
+  const out = Math.min(1, s / 2.2), e = out * out * (3 - 2 * out), lap = T.len + 160 * k, raw = (T.gate + Math.max(0, s - 2.2) * 46 * k) % lap, d = Math.min(raw, T.len), [tx, ty, a] = along(T, d), S = S0 + (L.walker * 1.12 - S0) * e, x = sx + (tx - sx) * e, y = sy + (ty + 6 * k - sy) * e, flip = Math.cos(a) > .15;
+  const fade = Math.min(1, raw / (60 * k), Math.max(0, (T.len - raw) / (60 * k))), bob = Math.sin(s * 7) * .7 * k; if (fade <= 0) return;
+  c.save(); c.globalAlpha = fade; c.translate(x, y); const g = c.createRadialGradient(0, 0, 0, 0, 0, S * .5); g.addColorStop(0, "#1c103c90"); g.addColorStop(1, "#1c103c00"); c.save(); c.scale(1, .2); c.fillStyle = g; c.fillRect(-S / 2, -S / 2, S, S); c.restore();
+  if (flip) c.scale(-1, 1); c.rotate(Math.sin(s * 3.1) * .012); c.filter = night ? "brightness(.95)" : "none"; c.drawImage(imgs["float-8"], -S / 2, -S * .985 + bob, S, S);
+  for (const [n, px, ph] of [["mack", -.115, 0], ["pooch", .125, 1.6]]) { const im = imgs[n + "-cheer"], z = S * .33, hop = Math.abs(Math.sin(s * 4 + ph)) * 5 * k; if (!ready(im)) continue; c.drawImage(im, px * S - z / 2 + S * .02, -S * .985 + S * .56 - z - hop + bob, z, z); if (dressing && imgs["wear-" + n]) dressing.drawWorn(c, n + "-cheer", px * S - z / 2 + S * .02, -S * .985 + S * .56 - z - hop + bob, z, imgs["wear-" + n]); }
+  c.filter = "none"; c.globalCompositeOperation = "lighter"; const h = c.createRadialGradient(0, -S * .9, 0, 0, -S * .9, S * .3); h.addColorStop(0, "#ffe08a88"); h.addColorStop(1, "#ffe08a00"); c.fillStyle = h; c.fillRect(-S * .3, -S * 1.2, S * .6, S * .6);
+  for (let i = 0; i < 7; i++) { const u = (s * .7 + i / 7) % 1; twinkle(c, S * (.42 + u * .45), -S * (.06 + hash(i) * .3 + u * .12), 6 * k * Math.sin(u * Math.PI), Math.sin(u * Math.PI)); } c.restore();
+}
+// Shooting stars over the parade: one every couple of seconds, streaking down across the sky.
+function drawShootingStars(c, L, box, t, k) {
+  c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = "round";
+  for (const lag of [0, .55]) { const cyc = t / 3.1 + lag, n = Math.floor(cyc), u = (cyc - n) * 3.4; if (u > 1) continue; const x = -box.ox + box.VW * (.25 + .75 * hash(n * 3 + lag)), y = -box.oy + (L.horizon * .5 + box.oy) * hash(n * 7 + lag), q = u * 190 * k, hx = x - q, hy = y + q * .42, l = 70 * k * Math.sin(u * Math.PI), g = c.createLinearGradient(hx, hy, hx + l, hy - l * .42); g.addColorStop(0, `rgba(255,250,225,${Math.sin(u * Math.PI)})`); g.addColorStop(1, "rgba(255,214,140,0)"); c.strokeStyle = g; c.lineWidth = 2.6 * k; c.beginPath(); c.moveTo(hx, hy); c.lineTo(hx + l, hy - l * .42); c.stroke(); twinkle(c, hx, hy, 8 * k * Math.sin(u * Math.PI), Math.sin(u * Math.PI)); }
+  c.restore();
+}
 // Mack and Pooch on the trail, `w.d` along it: a soft shadow, a hop in each step while they walk (facing the way they
 // go), a little bounce now and then while they wait at the next stop, and cheering poses when they arrive.
 function drawWalker(c, L, imgs, night, w, t) {
@@ -473,23 +491,30 @@ export function mountTown(root) {
   const approach = (L, v, i) => { const T = trailOf(L); return i >= v.ch.stops.length ? T.len : T.stop[v.ch.stops[i].game] - 46 * T.k; };
   // The stop badge on a house (its mark drawn by CSS from data-n, so the link's text stays its name): a gold check once done, a glowing number up next or open, a quiet number later.
   const setStop = (a, v, i) => { const s = v.ch.stops[i], st = stateOf(v, i); a.dataset.stop = st; a.querySelector(".town-stop").dataset.n = st === "done" ? "✓" : String(s.n); a.setAttribute("aria-label", a.dataset.name + ". Trail stop " + s.n + ": " + s.text + (s.need > 1 && st !== "done" ? ` (${Math.min(s.count, s.need)} of ${s.need})` : "") + ". " + STATE_TEXT[st] + "."); };
-  // The season (a chapter's scene, public/road.js): the town wears snow for all of Snow day (chapter 4) and spring for the Garden
-  // party (chapter 5), and until a later chapter opens. Its pictures are fetched only then: the backdrop in use and a layer for
-  // each house. Snow lies on every house; flowers cover a house once its stop is done.
+  // The season (a chapter's scene, public/road.js): the town wears snow for all of Snow day (chapter 4), spring for the Garden party
+  // (chapter 5) and a starry evening for the parade (chapter 6), and until a later chapter opens. Its pictures are fetched only then: the backdrop
+  // in use and a layer for each house. Snow lies on every house; flowers cover a house once its stop is done; stars and lamps replace the flowers.
   const want = (key, src) => { if (!imgs[key]) load(key, "/images/town/" + src + ".webp"); };
   const wrap = (L, night) => {
-    const id = view?.ch.scene; if (!id) return null; const b = "backdrop-" + (L === LAYOUTS.tall ? "tall" : "wide") + "-" + (night ? "night" : "day"), all = [b, ...Object.keys(GAMES)]; for (const n of all) want(id + "-" + n, id + "/" + n);
-    if (!all.every(n => ready(imgs[id + "-" + n]))) return null; const out = view.ch.stops.filter((s, i) => id === "snow" || stateOf(view, i) === "done").map(s => s.game); return {id, key: id + out.join(), on: g => out.includes(g)};
+    const id = view?.ch.scene; if (!id) return null; const b = "backdrop-" + (L === LAYOUTS.tall ? "tall" : "wide") + "-" + (night ? "night" : "day"), done = view.ch.stops.filter((s, i) => stateOf(view, i) === "done").map(s => s.game);
+    const wear = g => id === "snow" || done.includes(g) ? id : id === "parade" ? "spring" : "", all = [[id, b], ...Object.keys(GAMES).flatMap(g => id === "parade" ? [[id, g], ["spring", g]] : [[id, g]])]; for (const [d, n] of all) want(d + "-" + n, d + "/" + n);
+    return all.every(([d, n]) => ready(imgs[d + "-" + n])) ? {id, key: id + Object.keys(GAMES).map(wear).join(), wear} : null;
   };
-  // What grows in the square, a piece for each stop done: the snowman, or the festival flower bed. A new piece arrives with a springy squash.
+  // What grows in the square, a piece for each stop done: the snowman, the festival flower bed or the parade float. A new piece arrives with a springy squash.
   const drawGrowing = (L, now, night, moving) => {
-    const bed = view.ch.scene === "spring", place = bed ? L.bed : L.snowman, pic = n => (bed ? "bed-" : "man-") + n;
+    const [file, spot] = {snow: ["snow/snowman-", "snowman"], spring: ["spring/bed-", "bed"], parade: ["parade/float-", "float"]}[view.ch.scene], bed = spot !== "snowman", place = L[spot], pic = n => spot + "-" + n;
     const n = view.ch.stops.filter((s, i) => stateOf(view, i) === "done").length; if (!n) return void (man = {n, t0: 0});
     if (n !== man.n) { if (man.n >= 0 && n > man.n && moving) { man = {n, t0: now, was: man.n}; const j = J(); if (j) { const [x, y, h] = place, p = client(L, [x, y - h * .5]); setTimeout(() => { j.burst(p, {count: 12, size: 8}); j.play("pop"); }, 380); } } else man = {n, t0: 0}; }
-    want(pic(n), bed ? "spring/bed-" + n : "snow/snowman-" + n); const a = man.t0 ? (now - man.t0) / 1000 : 9; let im = imgs[pic(n)]; if (!ready(im) || a < .38) im = imgs[pic(man.was ?? n)]; if (!ready(im)) return;
-    const [x, y, h] = place, w = bed ? h : h * .75, b = a > .38 && a < 1.5 ? Math.exp(-(a - .38) * 4.5) * Math.cos((a - .38) * 15) * .16 : 0, lean = moving ? Math.sin(now / 1400) * (bed ? .012 : .008) : 0;
-    c.save(); c.translate(x, y); c.transform(1 + b, 0, lean, 1 - b, 0, 0); c.filter = night ? "brightness(.84) saturate(1.15)" : "brightness(1.07)"; c.drawImage(im, -w / 2, -h, w, h); c.restore();
+    want(pic(n), file + n); const a = man.t0 ? (now - man.t0) / 1000 : 9; let im = imgs[pic(n)]; if (!ready(im) || a < .38) im = imgs[pic(man.was ?? n)]; if (!ready(im)) return;
+    const [x, y, h] = place, w = bed ? h : h * .75, b = a > .38 && a < 1.5 ? Math.exp(-(a - .38) * 4.5) * Math.cos((a - .38) * 15) * .16 : 0, lean = moving ? Math.sin(now / 1400) * (spot === "bed" ? .012 : spot === "float" ? 0 : .008) : 0;
+    c.save(); c.translate(x, y); c.transform(1 + b, 0, lean, 1 - b, 0, 0); c.filter = night ? spot === "float" ? "brightness(.93)" : "brightness(.84) saturate(1.15)" : "brightness(1.07)"; if (spot === "float") { const g = c.createRadialGradient(0, 0, 0, 0, 0, w * .5); g.addColorStop(0, "#1c103c88"); g.addColorStop(1, "#1c103c00"); c.save(); c.translate(0, -h * .05); c.scale(1, .22); c.fillStyle = g; c.fillRect(-w / 2, -w / 2, w, w); c.restore(); } c.drawImage(im, -w / 2, -h, w, h); c.restore();
     if (moving && view.ch.complete) for (let i = 0; i < 3; i++) { const ph = (now / 2600 + i / 3) % 1; c.globalCompositeOperation = "lighter"; twinkle(c, x + (hash(i + 4) - .5) * w * .9, y - h * (.35 + .6 * hash(i * 3)), 7 * Math.sin(ph * Math.PI), Math.sin(ph * Math.PI)); c.globalCompositeOperation = "source-over"; }
+  };
+  // The parade (chapter 6's prize): once the float is finished and the pups have arrived, it rolls out of the square and round the trail
+  // with Mack and Pooch on board. Still pictures keep it in the square.
+  let roll = null; const rolling = (v, now, moving) => {
+    if (!moving || walk || plan || v.ch.scene !== "parade" || !v.ch.complete) { roll = null; return false; }
+    want("float-8", "parade/float-8"); roll ||= {t0: Math.max(now, man.t0 ? man.t0 + 2600 : 0)}; return now >= roll.t0 && ready(imgs["float-8"]);
   };
   // Builds the links for the current layout, sized in percent so they track the canvas.
   const links = (L, tiers, {VW, VH, ox, oy}) => {
@@ -540,7 +565,7 @@ export function mountTown(root) {
     if (!view) view = roadView();
     canvas.width = Math.round(VW * scale); canvas.height = Math.round(VH * scale);
     const done = view ? approach(L, view, view.pos) : 0, scene = wrap(L, night), was = built;
-    built = {...renderStatic(L, tiers, night, scale, imgs, done, box, scene), L, scale, night, tiers, done, box, scene, snow: scene?.id === "snow", spring: scene?.id === "spring"};
+    built = {...renderStatic(L, tiers, night, scale, imgs, done, box, scene), L, scale, night, tiers, done, box, scene, snow: scene?.id === "snow", spring: scene?.id === "spring", parade: scene?.id === "parade"};
     if (was && was.scene?.key !== scene?.key && was.L === L && was.night === night && motionOK()) fade = {cv: was.cv, t0: performance.now()}; // the season settles over the town, and each house bursts into flower
     if (fade && (fade.cv.width !== built.cv.width || fade.cv.height !== built.cv.height)) fade = null;
     const key = Math.round(VW) + "x" + Math.round(VH) + (L === LAYOUTS.tall) + JSON.stringify(tiers) + (view ? view.ch.n + "-" + view.pos + "-" + view.target : ""); if (key !== layoutKey) { layoutKey = key; links(L, tiers, box); }
@@ -587,9 +612,10 @@ export function mountTown(root) {
     if (v && v.won >= 4 && (night || built.snow)) drawAurora(c, L, built.box, t, night);
     if (v && v.won >= 5) want("bits", "spring/bits"); if (v) drawPrizes(c, L, v.won, t, night, imgs.bits);
     if (v && built.snow) { if (moving) v.ch.stops.forEach((s, i) => { if (stateOf(v, i) === "done") drawSmoke(c, L, s.game, t, night); }); drawGrowing(L, now, night, moving); }
+    if (v && built.parade) { if (moving) drawShootingStars(c, L, built.box, t, k); if (!rolling(v, now, moving)) drawGrowing(L, now, night, moving); else { want("bed-8", "spring/bed-8"); if (ready(imgs["bed-8"])) { const [x, y, h] = L.bed; c.filter = night ? "brightness(.84)" : "none"; c.drawImage(imgs["bed-8"], x - h / 2, y - h, h, h); c.filter = "none"; } } }
     if (v && built.spring) { want("bits", "spring/bits"); if (!imgs.butterfly) load("butterfly", "/match/art/cheer/butterfly.webp"); drawGrowing(L, now, night, moving); if (moving) v.ch.stops.forEach((s, i) => { if (stateOf(v, i) === "done") drawButterfly(c, L, s.game, imgs.butterfly, t, i, night); }); }
     drawWires(c, L, v ? (v.won ? Object.keys(GAMES).filter(g => g !== "tycoon2") : v.ch.stops.filter((s, i) => s.game !== "tycoon2" && stateOf(v, i) === "done").map(s => s.game)) : [], moving ? now : 0, night);
-    if (v) { if (walk) step(now, L); drawWalker(c, L, imgs, night, {d: walk ? walk.d : wd, moving: !!walk && walk.d < walk.d1 && now > walk.t0, cheer: walk?.cheer || (!walk && v.pos >= v.ch.stops.length)}, t); }
+    if (v) { if (walk) step(now, L); if (rolling(v, now, moving)) drawFloat(c, L, imgs, night, (now - roll.t0) / 1000, k); else drawWalker(c, L, imgs, night, {d: walk ? walk.d : wd, moving: !!walk && walk.d < walk.d1 && now > walk.t0, cheer: walk?.cheer || (!walk && v.pos >= v.ch.stops.length)}, t); }
     if (pop) drawPop(now, L, night);
     if (built.snow) drawSnowfall(c, built.box, t, k); else if (moving && v && (built.spring || v.won >= 5)) drawPetals(c, built.box, t, k, imgs.bits, v.won >= 5 ? 34 : 12, night);
     if ((moving || pop || walk) && visible) raf = requestAnimationFrame(frame);

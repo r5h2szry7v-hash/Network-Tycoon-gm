@@ -24,4 +24,13 @@ export const SAYS = {4: {
   rescue: "All the ducklings are across the garden, and not one petal squashed. They want to go again.",
   tangle: "The vines were in a terrible knot. Now they climb the arch like they always meant to.",
   tycoon2: "Lanterns by every flower bed, so the party can go on past bedtime. I baked honey cakes."
+}, 6: {
+  starlight: "I charted every star for the backdrop. Yours were perfect, so I painted those.",
+  paws: "I tested the stage for naps. Four stars. With a cushion it would be five.",
+  flow: "I washed the wagon and greased the wheels, and there was still sand in the timer.",
+  match: "Red bulb, red bulb. Blue bulb, blue bulb. Every light on the string has a friend.",
+  tinker: "The wheels turn! On the first try! I did a small dance. Nobody saw. You saw?",
+  rescue: "The little ones are riding up front. I counted them twice. All here, all buckled in.",
+  tangle: "Not one knot in the parade lights. I would like that written down somewhere.",
+  tycoon2: "Light for the whole route, and my star shines brightest of all. Thank you. Truly."
 }};
