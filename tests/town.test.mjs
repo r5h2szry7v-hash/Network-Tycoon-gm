@@ -131,6 +131,25 @@ test("chapter 6 stops count only when every part of the feat is met", () => {
   }
   assert.equal(recordFeat(win("paws", {stars: 3, hearts: 3}), s), null);
   assert.equal(recordFeat(win("paws", {kind: "solve"}, "daily_pack"), s).done, true);
+  assert.equal(roadState(s).chapters[5].complete, true);
+});
+
+// The Grand Festival (chapter 7): the hardest feats, and one stop that only a whole Daily Pack clears, whichever game finished it.
+test("chapter 7 stops count only the full feat, and its pack stop only a finished Daily Pack", () => {
+  const win = (game, params, event = "level_complete") => ({event, game, params}), s = finished3(), road = readRoad(s);
+  for (const n of [4, 5, 6]) { for (const x of CHAPTERS[n - 1].stops) road.feats[n + "-" + x.game] = x.need; road.paid[n] = 1; }
+  writeRoad(road, s); assert.equal(roadState(s).current.n, 7); assert.equal(roadState(s).current.done, 0);
+  const hit = {starlight: [{how: "clean", moves: 0}, {how: "clean", moves: 1}], paws: [{stars: 3, hearts: 3}, {stars: 3, hearts: 2}, {stars: 2, hearts: 3}], flow: [{seconds: 44, hearts: 3}, {seconds: 45, hearts: 3}, {seconds: 30, hearts: 2}], match: [{run: 5}, {run: 4}],
+    tinker2: [{attempts: 1, how: "solo"}, {attempts: 2, how: "solo"}], rescue: [{how: "clean", seconds: 100}, {how: "clean", seconds: 120}, {how: "hint", seconds: 60}], tycoon2: [{kind: "par", how: "solo"}, {kind: "par", how: "hint"}]};
+  for (const [game, [yes, ...no]] of Object.entries(hit)) {
+    for (const p of [...no, {}]) assert.equal(recordFeat(win(game, p), s), null, game + " " + JSON.stringify(p));
+    const stop = roadState(s).current.stops.find(x => x.game === game.replace("tinker2", "tinker"));
+    for (let i = 1; i <= stop.need; i++) assert.equal(recordFeat(win(game, yes), s).done, i === stop.need, game);
+  }
+  assert.equal(recordFeat(win("tangle", {paws: 3, how: "solo"}), s), null, "an ordinary win");
+  assert.equal(recordFeat(win("tangle", {kind: "solve"}, "daily_pack"), s), null, "one puzzle of the pack");
+  const r = recordFeat(win("starlight", {kind: "complete"}, "daily_pack"), s); assert.deepEqual([r.id, r.done], ["7-tangle", true]);
+  assert.equal(recordFeat(win("starlight", {kind: "complete"}, "daily_pack"), s), null, "once");
   assert.equal(roadState(s).current.complete, true);
 });
 

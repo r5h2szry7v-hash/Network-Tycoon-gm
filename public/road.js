@@ -8,7 +8,7 @@ import {readWallet, writeWallet, balance} from "./treats.js";
 export const ROAD_KEY = "nt-road", STOP_TREATS = 15, CHAPTER_TREATS = 100, OPEN_STOPS = 3;
 // Chapters 1 to 3 count levels cleared in all. From chapter 4 a stop asks for a small feat instead (feat: how a win must have
 // gone): feats count from the moment the chapter opens on the map, on any level, replays too, so every stop is something new
-// to do and no game can run out of levels. daily: the win must come from the Daily Pack. scene: what the town wears that lap.
+// to do and no game can run out of levels. daily: the win must come from the Daily Pack. pack: a whole day's Daily Pack must be solved. scene: what the town wears that lap.
 // Each chapter is one more lap of the storybook trail around town (the same order every lap, ending at the Network
 // Tycoon 2 tower, where every line meets). Needs count levels cleared in all since Treats began, so later chapters ask for a few more of each game.
 export const CHAPTERS = [
@@ -71,6 +71,16 @@ export const CHAPTERS = [
     {game: "rescue", need: 3, text: "Win 3 gold paws in Critter Rescue", feat: p => p.how === "clean"},
     {game: "tangle", need: 3, text: "Earn 3 paws on 3 Twinkle Tangle strings without a hint", feat: p => p.paws >= 3 && p.how === "solo"},
     {game: "tycoon2", need: 4, text: "Clear 4 Network Tycoon 2 levels in par without a hint", feat: p => p.kind === "par" && p.how === "solo"}
+  ]},
+  {n: 7, title: "The Grand Festival", prize: "Balloons over the town by day, sky lanterns by night, and the Town Hero medal", scene: "festival", stops: [
+    {game: "starlight", need: 5, text: "Solve 5 Starlight puzzles with no hint and no undo", feat: p => p.how === "clean" && p.moves === 0},
+    {game: "paws", need: 3, text: "Earn 3 stars in 3 Pawprint Pursuit mazes with all 3 hearts", feat: p => p.stars >= 3 && p.hearts >= 3},
+    {game: "flow", need: 3, text: "Clear 3 Great Flow levels in under 45 seconds with all 3 hearts", feat: p => p.seconds < 45 && p.hearts >= 3},
+    {game: "match", need: 2, text: "Match 5 pairs in a row in 2 Match Garden rounds", feat: p => p.run >= 5},
+    {game: "tinker", need: 4, text: "Solve 4 Tinker Factory puzzles on the first try, no hints", feat: p => p.attempts === 1 && p.how === "solo"},
+    {game: "rescue", need: 3, text: "Win 3 gold paws in Critter Rescue in under 2 minutes each", feat: p => p.how === "clean" && p.seconds < 120},
+    {game: "tangle", need: 1, text: "Solve every puzzle in one day’s Daily Pack", pack: true, href: "/daily/?from=road", go: "today’s Daily Pack"},
+    {game: "tycoon2", need: 5, text: "Clear 5 Network Tycoon 2 levels in par without a hint", feat: p => p.kind === "par" && p.how === "solo"}
   ]}
 ];
 // Where a stop's Play button goes.
@@ -109,7 +119,7 @@ export function gameWins(store = localStorage) {
 export function roadState(store = localStorage) {
   const counts = gameWins(store), feats = readRoad(store).feats;
   const chapters = CHAPTERS.map(ch => {
-    const stops = ch.stops.map((s, i) => { const count = (s.feat || s.daily ? feats[ch.n + "-" + s.game] : counts[s.game]) || 0; return {...s, id: ch.n + "-" + s.game, n: i + 1, count, done: count >= s.need}; });
+    const stops = ch.stops.map((s, i) => { const count = (s.feat || s.daily || s.pack ? feats[ch.n + "-" + s.game] : counts[s.game]) || 0; return {...s, id: ch.n + "-" + s.game, n: i + 1, count, done: count >= s.need}; });
     const done = stops.filter(s => s.done).length;
     return {...ch, stops, done, complete: done === stops.length, open: stops.filter(s => !s.done).slice(0, OPEN_STOPS)};
   });
@@ -122,8 +132,8 @@ export function roadState(store = localStorage) {
 export function recordFeat({event, game, params = {}}, store = localStorage) {
   const g = game === "tinker2" ? "tinker" : game, road = readRoad(store), ch = roadState(store).current;
   if (ch.n > 1 && !road.paid[ch.n - 1]) return null;
-  const s = ch.stops.find(s => s.game === g); if (!s || s.done) return null;
-  if (!(s.daily ? event === "daily_pack" && params.kind === "solve" : s.feat && event === "level_complete" && s.feat(params))) return null;
+  const whole = event === "daily_pack" && params.kind === "complete", s = ch.stops.find(s => whole ? s.pack : s.game === g && !s.pack); if (!s || s.done) return null; // the last puzzle of a pack can be any game's
+  if (!whole && !(s.daily ? event === "daily_pack" && params.kind === "solve" : s.feat && event === "level_complete" && s.feat(params))) return null;
   road.feats[s.id] = s.count + 1; writeRoad(road, store);
   return {...s, count: s.count + 1, done: s.count + 1 >= s.need};
 }

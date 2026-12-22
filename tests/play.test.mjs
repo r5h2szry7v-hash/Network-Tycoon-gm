@@ -2702,7 +2702,7 @@ test("Critter Rescue: the new worlds' clues and paintings show, and hints solve 
 // The home story's chapter 6, the Starry parade (Dec 22 2026): it opens after the Garden party, and once it is finished the ending
 // plays and the float rolls out of the square and along the trail.
 const onRoad = (done, at, seen) => {
-  const road = JSON.parse(FINISHED_4["nt-road"]), need = {5: {starlight: 3, paws: 2, flow: 3, match: 1, tinker: 2, rescue: 3, tangle: 3, tycoon2: 3}, 6: {starlight: 3, paws: 1, flow: 3, match: 2, tinker: 3, rescue: 3, tangle: 3, tycoon2: 4}};
+  const road = JSON.parse(FINISHED_4["nt-road"]), need = {5: {starlight: 3, paws: 2, flow: 3, match: 1, tinker: 2, rescue: 3, tangle: 3, tycoon2: 3}, 6: {starlight: 3, paws: 1, flow: 3, match: 2, tinker: 3, rescue: 3, tangle: 3, tycoon2: 4}, 7: {starlight: 5, paws: 3, flow: 3, match: 2, tinker: 4, rescue: 3, tangle: 1, tycoon2: 5}};
   for (const n of done) { for (const [g, k] of Object.entries(need[n])) { road.paid[n + "-" + g] = 1; road.feats[n + "-" + g] = k; } road.paid[n] = 1; }
   return {...FINISHED_4, "nt-road": JSON.stringify({...road, at, seen: Object.fromEntries(["4a", "4b", ...seen].map(k => [k, 1]))})};
 };
@@ -2724,10 +2724,33 @@ test("Road: the Starry parade opens with Bruno's drawing and ends with the float
     const {page} = end; await page.waitForSelector(".sb-scene", {timeout: 30000});
     assert.equal(await page.textContent(".sb-scene h2"), "It rolls!");
     for (let i = 0; i < 3; i++) await page.click("#sb-next");
-    await page.waitForSelector(".sb", {state: "detached"});
-    assert.match(await page.textContent("#road-kicker"), /Chapter 6 · complete/);
-    // The float is on the move: the picture of the square keeps changing where it passes, and the garden is back in its place.
-    await page.waitForFunction(() => performance.getEntriesByType("resource").some(r => r.name.includes("/images/town/spring/bed-8")), null, {timeout: 15000});
+    // The Grand Festival opens straight after, and the float is on the move with Pip on board.
+    await page.waitForFunction(() => document.querySelector(".sb-scene h2")?.textContent === "Today’s the day", null, {timeout: 15000});
+    assert.match(await page.textContent("#road-kicker"), /Chapter 7/);
+    await page.waitForFunction(() => ["/parade/float-8", "/festival/pip-cheer"].every(f => performance.getEntriesByType("resource").some(r => r.name.includes(f))), null, {timeout: 15000});
     assert.deepEqual(end.errors, []);
   } finally { await end.context.close(); }
+});
+
+// The home story's chapter 7, the Grand Festival (Dec 22 2026), the finale: the ending plays, the marshal collars are given once and
+// worn, the medal is in the book, and dressed pups keep their size on the story pages.
+test("Road: the Grand Festival ends with the medal, the marshal collars and the harbor train", {timeout: 60000}, async () => {
+  const {context, page, errors} = await open("/?story", onRoad([5, 6, 7], "7-8", ["5a", "5b", "6a", "6b", "7a"]));
+  try {
+    await page.waitForSelector(".sb-scene", {timeout: 30000});
+    assert.equal(await page.textContent(".sb-scene h2"), "The Grand Festival");
+    const closet = await page.evaluate(() => JSON.parse(localStorage.getItem("nt-closet")));
+    assert.deepEqual(closet.wear, {mack: "collar-marshal", pooch: "collar-marshal-ruby"});
+    await page.waitForSelector(".sb-cast .nt-dress-piece"); await page.waitForTimeout(900);
+    for (const b of await page.locator(".sb-cast .nt-dress").all()) { const r = await b.boundingBox(); assert.ok(r.width > 120 && r.height > 120, "a dressed pup keeps its size"); }
+    for (const title of ["Town Hero", "Marshals of the festival", "A whistle in the night", "Two empty seats"]) { await page.click("#sb-next"); assert.equal(await page.textContent(".sb-scene h2"), title); }
+    await page.click("#sb-next"); await page.waitForSelector(".sb", {state: "detached"});
+    assert.match(await page.textContent("#road-kicker"), /Chapter 7 · complete/); assert.match(await page.textContent("#road-status"), /Town Hero/);
+    await page.click("#road-book"); await page.waitForSelector(".sb-book .sb-medal"); await page.keyboard.press("Escape");
+    // Taken off, a collar stays off on the next visit: the prize is given once.
+    await page.evaluate(() => { const c = JSON.parse(localStorage.getItem("nt-closet")); c.wear.mack = ""; localStorage.setItem("nt-closet", JSON.stringify(c)); });
+    await page.reload(); await page.waitForTimeout(3500);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-closet")).wear.mack), "");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
 });

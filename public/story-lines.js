@@ -33,4 +33,13 @@ export const SAYS = {4: {
   rescue: "The little ones are riding up front. I counted them twice. All here, all buckled in.",
   tangle: "Not one knot in the parade lights. I would like that written down somewhere.",
   tycoon2: "Light for the whole route, and my star shines brightest of all. Thank you. Truly."
+}, 7: {
+  starlight: "Every star is in its place for tonight. I checked twice. I may have hooted.",
+  paws: "I found the best seat at the festival. It’s warm, it’s in front, and it’s mine. You may stand nearby.",
+  flow: "The fountains dance in time with the drum now! I practiced in the bath all week.",
+  match: "Everyone has a dancing partner, two by two. I saved you the first dance.",
+  tinker: "The curtain goes up, the curtain comes down, and nothing fell on anybody. A triumph!",
+  rescue: "The little ones have a song ready. It’s mostly squeaking. Please clap a lot.",
+  tangle: "A whole Daily Pack in one day! I hung every last bulb on the stage while you did it.",
+  tycoon2: "Every house, every lamp, every star, all shining at once. I never thought I’d see it."
 }};

@@ -74,3 +74,12 @@ test("a holiday piece is free in its month, kept after it, and costs its price o
   assert.equal(shelf(jun).length, ITEMS.length);
   assert.equal(new Set(ITEMS.filter(i => i.month).map(i => i.month)).size, ITEMS.filter(i => i.month).length, "one holiday piece per month");
 });
+
+test("a story prize can't be bought at any price, only given", () => {
+  for (const item of ITEMS.filter(i => i.prize)) {
+    const r = buy(null, {total: 9999}, item.id, "mack");
+    assert.equal(r.ok, false); assert.equal(r.reason, "prize"); assert.deepEqual(r.closet.owned, {});
+    assert.equal(wear(gift(null, item.id), item.pup, item.id).wear[item.pup], item.id);
+  }
+  assert.equal(ITEMS.filter(i => i.prize).length, 2);
+});
