@@ -1735,29 +1735,43 @@ test("Home: the soundtrack starts after the first tap, stops with the Sound butt
   } finally { await context.close(); }
 });
 
-// The cleared trail (rescue/trail.js): a painted road pours from camp to home under the critters, stays for the win, then goes.
-test("Critter Rescue: joining camp to home lays a painted road along the trail, still at once with Reduce motion, and clears it away after", async () => {
+// The cleared trail (rescue/trail.js): paw prints walk from camp to home, the three critters walk it on a win, and both clear away.
+test("Critter Rescue: paw prints walk the cleared trail and the critters walk home on a win; Reduce motion shows the prints still", async () => {
   for (const calm of [false, true]) {
     const {context, page, errors} = await open("/rescue/", {"critterRescue.boardSize": "6", ...(calm ? REDUCE : {})});
     try {
       await page.evaluate(() => {
         const play = window.RescueTrail.play, runs = window.__runs = [], board = document.getElementById("board");
-        window.RescueTrail.play = o => { const run = {route: o.route, moves: o.lead + o.run, steps: 0, home: 0}; runs.push(run); play({...o, onStep: (...a) => { run.steps++; o.onStep(...a); }, onHome: () => { run.home++; const c = board.querySelector(".trail-road"), b = c.getBoundingClientRect(), k = c.width / b.width; setTimeout(() => { run.painted = o.route.slice(1, -1).map(i => { const r = board.children[i].getBoundingClientRect(), d = c.getContext("2d").getImageData(Math.round((r.left + r.width / 2 - b.left) * k) - 4, Math.round((r.top + r.height / 2 - b.top) * k) - 4, 9, 9).data; return Math.max(...d.filter((_, n) => n % 4 === 3)); }); run.marked = o.route.every(i => board.children[i].classList.contains("on-route")); run.onTop = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2) === c; }, 60); o.onHome(); }}); };
+        window.RescueTrail.play = o => {
+          const run = {route: o.route, time: o.plan.home, walkers: o.walkers.length, steps: 0, prints: 0, arrived: 0, home: 0}; runs.push(run);
+          const count = (key, fn) => (...a) => { run[key]++; fn?.(...a); };
+          // As it lands: something solid is painted on every tile between camp and home, and taps pass through it.
+          const look = () => {
+            const c = board.querySelector(".trail-walk"), b = c.getBoundingClientRect(), k = c.width / b.width;
+            run.painted = o.route.slice(1, -1).map(i => { const t = board.children[i].getBoundingClientRect(), d = c.getContext("2d").getImageData((t.left - b.left) * k, (t.top - b.top) * k, t.width * k, t.height * k).data; let n = 0; for (let j = 3; j < d.length; j += 4) if (d[j] > 240) n++; return n / (d.length / 4); });
+            run.gone = [...board.querySelectorAll(".animal-emoji")].filter(e => getComputedStyle(e).visibility === "hidden").length;
+            run.onTop = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2) === c;
+          };
+          play({...o, onPrint: count("prints", o.onPrint), onStep: count("steps", o.onStep), onArrive: count("arrived", o.onArrive), onHome: () => { run.home++; setTimeout(look, 60); o.onHome(); }});
+        };
       });
       const {won} = await solveRescue(page);
       await page.waitForTimeout(900);
-      const got = await page.evaluate(() => ({runs: window.__runs, left: document.querySelectorAll(".trail-road,.on-route").length, tiles: document.getElementById("board").children.length}));
+      const got = await page.evaluate(() => ({runs: window.__runs, left: document.querySelectorAll(".trail-walk,.on-route").length, tiles: document.getElementById("board").children.length}));
       assert.equal(won, true);
-      assert.ok(got.runs.length >= 1, "the road played");
-      for (const run of got.runs) {
+      assert.ok(got.runs.length >= 1, "the trail played");
+      got.runs.forEach((run, i) => {
+        const walkers = !calm && i === got.runs.length - 1 ? 3 : 0;
         assert.equal(run.home, 1, "it lands once");
-        assert.equal(run.steps, calm ? 0 : run.route.length, "each tile reacts as the road reaches it");
-        assert.equal(run.moves > 0, !calm, "Reduce motion shows it still, at once");
-        assert.ok(run.painted.every(a => a > 240), `the road covers the trail (${run.painted})`);
-        assert.equal(run.marked, true, "critters and camp stand on the road");
-        assert.equal(run.onTop, false, "taps pass through it");
-      }
+        assert.deepEqual([run.walkers, run.arrived, run.gone], [walkers, walkers, walkers], "all three critters walk home on the win, and leave their tiles");
+        assert.equal(run.steps, calm ? 0 : run.route.length, "each tile reacts as the prints reach it");
+        assert.ok(calm ? run.time === 0 && run.prints === 0 : run.prints >= run.route.length - 1, `prints land one by one, or stand still with Reduce motion (${run.prints})`);
+        assert.ok(run.painted.every(a => a > .03), `prints on every tile of the trail (${run.painted})`);
+        assert.equal(run.onTop, false, "taps pass through");
+      });
       assert.deepEqual({left: got.left, tiles: got.tiles}, {left: 0, tiles: 36}, "nothing is left behind");
+      await page.evaluate(() => document.getElementById("winNext").click());
+      assert.equal(await page.evaluate(() => document.getElementById("board").classList.contains("critters-home")), false, "the next trail shows its critters again");
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
   }

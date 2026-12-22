@@ -1,17 +1,18 @@
-// The cleared trail: when camp and home join up, a glossy painted road pours along the route from camp to home behind a
-// ball of light. Paw prints stamp down on it, sparks in the world's own style fly off (fireflies, bubbles, leaves or
-// stars), and once it lands the whole road swells and light runs along it until fade(). It is one canvas laid inside the
-// board, over the tiles but under the critters, the camp and the home tile. Plain script: window.RescueTrail.
+// The cleared trail: when camp and home join up, paw prints walk the route from camp to home, left and right, each one
+// pressed down with a puff in the world's own style (fireflies, bubbles, leaves or stars). On a win the three critters
+// hop back to camp first, then waddle home in single file, leaving the prints, and slip in at the home tile. It is one
+// canvas laid inside the board, over the tiles but under the camp and the home tile. Plain script: window.RescueTrail.
 (root => {
   const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), rnd = (a, b) => a + Math.random() * (b - a);
-  // Each world's road: dark rim, side, face and lit middle, the paw prints, the glow (r,g,b), and what flies off it.
+  const STRIDE = .52, GATHER = 620; // tiles between prints; ms for the critters to hop back to camp
+  // Each world's print colors (taken in turn), and what puffs up as a print lands.
   const WORLDS = {
-    moon: {rim: "#35186f", side: "#d97a00", face: "#ffbe1a", core: "#fff0a3", paw: "#8d4a00", glow: "255,190,50", bit: "firefly"},
-    reef: {rim: "#062f57", side: "#0a7fc4", face: "#22c3ee", core: "#c6fbff", paw: "#075a8c", glow: "70,220,255", bit: "bubble"},
-    autumn: {rim: "#541c06", side: "#cf3f0c", face: "#ff8420", core: "#ffdf85", paw: "#7c2a06", glow: "255,140,40", bit: "leaf"},
-    cloud: {rim: "#3b2790", bands: ["#ff5f7e", "#ffa53a", "#ffe14d", "#5fdc86", "#4db8ff"], paw: "#3b2790", glow: "255,170,235", bit: "star"}
+    moon: {faces: ["#7c4dea"], bit: "firefly"},
+    reef: {faces: ["#0d8fd0"], bit: "bubble"},
+    autumn: {faces: ["#e2570f"], bit: "leaf"},
+    cloud: {faces: ["#f2557f", "#f58a1f", "#2fae66", "#2f8fe8", "#8a5cf0"], bit: "star"}
   };
-  let now = null; // the road on screen, or null
+  let now = null; // the trail on screen, or null
 
   // Turns tile centres into an evenly sampled line with rounded corners: points with x, y, direction a and distance s.
   function trace(pts, tile) {
@@ -24,22 +25,8 @@
     if (pts.length > 1) line(pts[pts.length - 1]);
     let s = 0; return raw.map((p, i) => { const q = raw[i - 1] || p, r = raw[i + 1] || p; s += Math.hypot(p.x - q.x, p.y - q.y); return {x: p.x, y: p.y, s, a: Math.atan2(r.y - q.y, r.x - q.x)}; });
   }
-  // The point at distance s along the road.
-  function at(road, s) { const L = road.line; let i = L.findIndex(p => p.s >= s); if (i < 0) i = L.length - 1; const b = L[i], a = L[i - 1] || b, k = b.s > a.s ? clamp((s - a.s) / (b.s - a.s)) : 1; return {x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, a: b.a, s}; }
-  // Traces the stretch from s0 to s1, shifted sideways by `off`, ready to stroke.
-  function stretch(c, road, s0, s1, off = 0) { c.beginPath(); for (const p of [at(road, s0), ...road.line.filter(p => p.s > s0 && p.s < s1), at(road, s1)]) c.lineTo(p.x - Math.sin(p.a) * off, p.y + Math.cos(p.a) * off); }
-
-  // The road surface up to distance s: shadow and glow on the ground, dark rim, rounded glossy body, highlight.
-  function surface(c, road, s, w) {
-    const k = road.look, lay = (color, width, dx = 0, dy = 0) => { c.save(); c.translate(dx, dy); c.strokeStyle = color; c.lineWidth = width; c.stroke(); c.restore(); };
-    stretch(c, road, 0, s);
-    lay(`rgba(${k.glow},.2)`, w * 1.95); lay(`rgba(${k.glow},.32)`, w * 1.6); lay("rgba(8,4,28,.5)", w * 1.2, 0, w * .17); lay(k.rim, w * 1.22);
-    if (k.bands) { const n = k.bands.length, b = w / n; k.bands.forEach((color, i) => { stretch(c, road, 0, s, (i - (n - 1) / 2) * b); lay(color, b + 1); }); stretch(c, road, 0, s); lay("rgba(255,255,255,.22)", w * .34, -w * .08, -w * .1); }
-    else { lay(k.side, w); lay(k.face, w * .84, 0, -w * .05); lay(k.core, w * .4, -w * .03, -w * .09); }
-    lay("rgba(255,255,255,.8)", w * .075, -w * .24, -w * .25);
-  }
-  // One paw print, pads pointing the way home.
-  function paw(c, x, y, a, r, color) { c.save(); c.translate(x, y); c.rotate(a + Math.PI / 2); c.scale(r, r); c.fillStyle = color; c.beginPath(); c.ellipse(0, .38, .62, .5, 0, 0, TAU); for (const [px, py, t] of [[-.78, -.22, -.4], [-.29, -.68, -.12], [.29, -.68, .12], [.78, -.22, .4]]) { c.moveTo(px + .25, py); c.ellipse(px, py, .25, .34, t, 0, TAU); } c.fill(); c.restore(); }
+  // The point at distance s along the trail.
+  function at(trail, s) { const L = trail.line; let i = L.findIndex(p => p.s >= s); if (i < 0) i = L.length - 1; const b = L[i], a = L[i - 1] || b, k = b.s > a.s ? clamp((s - a.s) / (b.s - a.s)) : 1; return {x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, a: b.a, s}; }
   // One flying bit in the world's style.
   function bit(c, p, look) {
     const a = clamp(p.life / (p.ttl * .5)), r = p.r; c.save(); c.globalAlpha = a; c.translate(p.x, p.y); c.rotate(p.rot);
@@ -49,50 +36,73 @@
     else { const g = c.createRadialGradient(0, 0, 0, 0, 0, r * 2.2); g.addColorStop(0, "#fffef0"); g.addColorStop(.28, "#ffe873"); g.addColorStop(.5, "rgba(255,190,40,.45)"); g.addColorStop(1, "rgba(255,170,20,0)"); c.fillStyle = g; c.fillRect(-r * 2.2, -r * 2.2, r * 4.4, r * 4.4); }
     c.restore();
   }
-  // Throws n bits off the road at p.
-  function shed(road, p, n, power = 1) { const T = road.tile, tints = road.look.bands || ["#ff9b2e", "#e8501a", "#ffc941", "#c93a14"]; for (let i = 0; i < n && road.bits.length < 130; i++) { const a = rnd(0, TAU), v = T * rnd(.5, 2.1) * power, ttl = rnd(.55, 1.1); road.bits.push({x: p.x, y: p.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - T * .5, r: T * rnd(.055, .12), rot: a, spin: rnd(-6, 6), ttl, life: ttl, tint: tints[Math.random() * tints.length | 0]}); } }
+  // Throws n bits off the trail at p.
+  function shed(trail, p, n, power = 1) { const T = trail.tile, tints = trail.look.bit === "star" ? trail.look.faces : ["#ff9b2e", "#e8501a", "#ffc941", "#c93a14"]; for (let i = 0; i < n && trail.bits.length < 130; i++) { const a = rnd(0, TAU), v = T * rnd(.5, 2.1) * power, ttl = rnd(.55, 1.1); trail.bits.push({x: p.x, y: p.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - T * .5, r: T * rnd(.055, .12), rot: a, spin: rnd(-6, 6), ttl, life: ttl, tint: tints[Math.random() * tints.length | 0]}); } }
 
-  // Draws one frame: road, paw prints, running light, the ball of light, then the flying bits.
-  function draw(road, t, dt) {
-    const {c, tile: T, look, len, calm} = road, run = calm ? 1 : clamp((t - road.lead) / road.run), s = len * (run * .45 + (run * run * (3 - 2 * run)) * .55), since = t - road.lead - road.run;
-    c.setTransform(road.dpr, 0, 0, road.dpr, 0, 0); c.clearRect(0, 0, road.w, road.h); c.lineCap = c.lineJoin = "round";
-    if (!calm && t < road.lead) return;
-    while (road.step < road.stops.length && s >= road.stops[road.step] - .5) { const i = road.step++; if (!calm) { shed(road, at(road, road.stops[i]), 7); road.onStep?.(road.route[i], i, road.route.length); } }
-    if (run >= 1 && !road.home) { road.home = true; if (!calm) for (const d of road.stops) shed(road, at(road, d), 5, 1.2); road.onHome?.(); }
-    const swell = calm || since < 0 ? 0 : Math.sin(clamp(since / 420) * Math.PI) * .3 - Math.sin(clamp((since - 420) / 240) * Math.PI) * .07, w = T * .58 * (1 + swell);
-    surface(c, road, Math.max(s, .01), w);
-    for (let d = T * .72, side = 1; d < len - T * .5; d += T * .44, side = -side) { if (d > s) break; const age = calm ? 1 : (road.stamped[side * d] = (road.stamped[side * d] || 0) + dt) / .26, pop = age >= 1 ? 1 : .3 + 1.25 * Math.sin(age * Math.PI * .72), p = at(road, d); paw(c, p.x - Math.sin(p.a) * side * w * .19, p.y + Math.cos(p.a) * side * w * .19, p.a, T * .115 * pop, look.paw); }
-    if (!calm) {
-      const shine = (head, tail, alpha) => { for (let i = 1; i <= 4; i++) { stretch(c, road, clamp(head - tail * i / 4, 0, len), clamp(head, 0, len)); c.strokeStyle = `rgba(255,255,255,${alpha})`; c.lineWidth = w * (1.02 - i * .15); c.stroke(); } };
-      if (run < 1) shine(s, T * 1.5, .3);
-      else { if (since < 380) { stretch(c, road, 0, len); c.strokeStyle = `rgba(255,255,255,${.85 * (1 - since / 380)})`; c.lineWidth = w; c.stroke(); }
-        const lap = (since - 250) / 850; if (lap > 0) shine((lap % 1) * (len + T * 1.2), T * 1.1, .2); if (!road.fadeAt && Math.random() < dt * 26) shed(road, at(road, Math.random() * len), 1, .55); }
-      if (run < 1 || since < 160) { const p = at(road, s), k = run < 1 ? 1 : 1 - since / 160, R = T * (.95 + .1 * Math.sin(t / 45)) * k, g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, R); g.addColorStop(0, "#fff"); g.addColorStop(.26, "#fffdf0"); g.addColorStop(.45, `rgba(${look.glow},.75)`); g.addColorStop(1, `rgba(${look.glow},0)`); c.fillStyle = g; c.beginPath(); c.arc(p.x, p.y, Math.max(0, R), 0, TAU); c.fill();
-        c.save(); c.translate(p.x, p.y); c.rotate(t / 260); c.fillStyle = "#fff"; for (let i = 0; i < 4; i++) { c.rotate(TAU / 4); c.beginPath(); c.moveTo(0, -R * .95); c.lineTo(R * .1, 0); c.lineTo(-R * .1, 0); c.fill(); } c.restore(); if (run < 1 && Math.random() < dt * 60) shed(road, p, 1, .7); }
-    }
-    road.bits = road.bits.filter(p => (p.life -= dt) > 0); for (const p of road.bits) { p.vx *= 1 - 1.8 * dt; p.vy += T * (look.bit === "leaf" ? 2 : look.bit === "star" ? 2.4 : -.9) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.spin * dt; bit(c, p, look); }
+  // One paw print, painted once at size and reused: a soft shadow, a white edge so it reads on any tile, a dark rim and
+  // rounded pads (a three-lobed heel and four toes) lit from the top left.
+  function printArt(face, r) {
+    const cv = document.createElement("canvas"), size = Math.ceil(r * 3), c = cv.getContext("2d"), dark = n => `color-mix(in srgb, ${face} ${n}%, #1a0b33)`;
+    cv.width = cv.height = size; c.translate(size / 2, size / 2 - r * .06); c.scale(r, r); c.lineJoin = "round";
+    const heel = new Path2D("M0 -.08C.4 -.08 .46 .24 .62 .42C.84 .7 .58 .92 .32 .82C.14 .75 -.14 .75 -.32 .82C-.58 .92 -.84 .7 -.62 .42C-.46 .24 -.4 -.08 0 -.08Z"), pads = [{path: heel, x: 0, y: .38, w: .66, h: .5, t: 0}];
+    for (const [x, y, t] of [[-.86, -.2, -.42], [-.33, -.72, -.12], [.33, -.72, .12], [.86, -.2, .42]]) { const path = new Path2D(); path.ellipse(x, y, .23, .33, t, 0, TAU); pads.push({path, x, y, w: .23, h: .33, t}); }
+    const edge = (color, width) => { c.strokeStyle = color; c.lineWidth = width; for (const p of pads) c.stroke(p.path); };
+    c.save(); c.shadowColor = "rgba(20,8,40,.5)"; c.shadowBlur = r * .16; c.shadowOffsetY = r * .1; edge("#fff", .27); c.restore(); edge("#fff", .27); edge(dark(48), .13);
+    for (const {path, x, y, w, h, t} of pads) { const g = c.createRadialGradient(x - w * .3, y - h * .5, w * .08, x, y, Math.max(w, h) * 1.25); g.addColorStop(0, `color-mix(in srgb, ${face} 50%, #fff)`); g.addColorStop(.4, face); g.addColorStop(1, dark(68)); c.fillStyle = g; c.fill(path); c.fillStyle = "rgba(255,255,255,.7)"; c.beginPath(); c.ellipse(x - w * .26, y - h * .5, w * .28, h * .13, t - .35, 0, TAU); c.fill(); }
+    return cv;
   }
-  // Runs a frame and, while fading, dims the canvas until it is gone.
-  function tick(time) { const road = now; if (!road) return; road.t0 ??= time; const t = time - road.t0, dt = Math.min(.05, (t - (road.last ?? t)) / 1000); road.last = t; draw(road, t, dt); if (now !== road) return;
-    if (road.fadeAt) { const left = 1 - (time - road.fadeAt) / road.fadeMs; if (left <= 0) return stop(); road.canvas.style.opacity = left; }
-    road.raf = requestAnimationFrame(tick); }
 
-  // Lays the road over `route` (tile indexes, camp first). It waits `lead` ms, takes `run` ms to reach home, and stays
-  // until fade() or stop(). onStep(tile, step, count) runs as it reaches each tile, onHome() as it lands. `calm`
-  // (reduced motion) shows the finished road, still, at once.
-  function play({board, route, world, lead = 0, run = 1200, calm = false, onStep, onHome}) {
-    stop(); if (route.length < 2) { onHome?.(); return; }
-    const box = board.getBoundingClientRect(), pts = route.map(i => { const r = board.children[i].getBoundingClientRect(); return {x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top}; }), tile = board.children[route[0]].offsetWidth, canvas = document.createElement("canvas"), dpr = Math.min(2, root.devicePixelRatio || 1);
-    canvas.className = "trail-road"; canvas.setAttribute("aria-hidden", "true"); canvas.width = Math.round(box.width * dpr); canvas.height = Math.round(box.height * dpr);
-    const line = trace(pts, tile), stops = pts.map(p => line.reduce((best, q) => Math.hypot(q.x - p.x, q.y - p.y) < Math.hypot(best.x - p.x, best.y - p.y) ? q : best).s);
-    now = {board, route, canvas, c: canvas.getContext("2d"), dpr, w: box.width, h: box.height, tile, line, len: line[line.length - 1].s, stops, look: WORLDS[world] || WORLDS.moon, lead, run, calm, onStep, onHome, step: 0, home: false, bits: [], stamped: {}};
+  // Draws one critter with its feet at (x, y): a ground shadow, then its painting, squashed and tilted.
+  function critter(trail, img, x, y, {lift = 0, tilt = 0, squash = 1, size = 1, alpha = 1}) { const {c, tile: T} = trail, d = T * 1.02 * size, w = img.naturalWidth || 1, h = img.naturalHeight || 1, k = d / Math.max(w, h); if (!img.naturalWidth || alpha <= 0) return; c.save(); c.globalAlpha = alpha; c.fillStyle = `rgba(20,8,40,${.34 * (1 - clamp(lift / T) * .6)})`; c.beginPath(); c.ellipse(x, y, d * .34, d * .1, 0, 0, TAU); c.fill(); c.translate(x, y - lift); c.rotate(tilt); c.scale(2 - squash, squash); c.drawImage(img, -w * k / 2, -h * k + d * .05, w * k, h * k); c.restore(); }
+
+  // Draws one frame at t ms: the prints laid so far, the critters, then the flying bits.
+  function draw(trail, t, dt) {
+    const {c, tile: T, look, len, plan, calm} = trail, walk = t - plan.lead - plan.gather, s = calm ? len : clamp(walk / plan.run) * len, fade = trail.fadeAt ? clamp((performance.now() - trail.fadeAt) / trail.fadeMs) : 0;
+    c.setTransform(trail.dpr, 0, 0, trail.dpr, 0, trail.top * trail.dpr); c.clearRect(0, -trail.top, trail.w, trail.h + trail.top);
+    if (!calm && t >= plan.lead && !trail.begun) { trail.begun = true; trail.onGather?.(); }
+    while (walk >= 0 && trail.step < trail.stops.length && s >= trail.stops[trail.step] - .5) { const i = trail.step++; if (!calm) trail.onStep?.(trail.route[i], i, trail.route.length); }
+    // Prints: each drops in big, presses down and settles; while they wait, a ripple runs through them toward home.
+    for (const p of trail.prints) { if (walk < 0 && !calm || p.s > s) break; if (p.age === undefined) { p.age = calm ? 9 : 0; if (!calm) { shed(trail, p, 2, .55); trail.onPrint?.(); } } p.age += dt;
+      const k = clamp(p.age / .24), settle = p.age > .24 ? 1 + .1 * Math.exp(-(p.age - .24) * 14) * Math.sin((p.age - .24) * 34) : 1.95 - 1.07 * k * k + .12 * k, lap = calm || t < plan.home + 250 ? 0 : ((t - plan.home - 250) / 900 % 1.3) * len - p.s, swell = lap ? 1 + .22 * Math.exp(-((lap / T) ** 2) * 3) : 1, size = trail.art[p.look].width / trail.dpr * settle * swell;
+      c.save(); c.globalAlpha = clamp(k * 2.5) * clamp(1 - (fade * 1.7 - p.s / len * .7)); c.translate(p.x, p.y); c.rotate(p.a + Math.PI / 2); c.drawImage(trail.art[p.look], -size / 2, -size / 2, size, size); c.restore(); }
+    // Critters: an arc from each one's own tile back to camp, then a waddle along the trail, in at home.
+    if (trail.walkers.length && t >= plan.lead) { const camp = trail.line[0]; let safe = 0;
+      const seen = trail.walkers.map((w, i) => { const hop = clamp((t - plan.lead - i * 90) / 430), go = (walk - i * plan.gap) / plan.run;
+        if (go <= 0) return {w, x: w.x + (camp.x - w.x) * hop, y: w.y + (camp.y - w.y) * hop + T * .34, lift: Math.sin(hop * Math.PI) * T * .8, tilt: Math.sin(hop * Math.PI) * (camp.x < w.x ? -.25 : .25), size: 1 - hop * .3, alpha: hop >= 1 ? 0 : 1};
+        if (go >= 1) { safe++; if (i >= trail.safe) { trail.safe = i + 1; trail.onArrive?.(i, trail.walkers.length); } return null; }
+        const d = go * len, p = at(trail, d), beat = d / (T * STRIDE) * Math.PI, up = Math.abs(Math.sin(beat)), near = clamp(d / (T * .5)), left = clamp((len - d) / (T * .6)); return {w, x: p.x, y: p.y + T * .34 * (.4 + .6 * left), lift: up * T * .13, tilt: Math.sin(beat) * .15 + Math.cos(p.a) * .05, squash: .9 + up * .13, size: (.7 + .3 * near) * (.45 + .55 * left), alpha: 1}; });
+      for (const q of seen.filter(Boolean).sort((a, b) => a.y - b.y)) critter(trail, q.w.img, q.x, q.y, q);
+      if (safe === trail.walkers.length) land(trail); }
+    else if (calm || walk >= plan.run) land(trail);
+    trail.bits = trail.bits.filter(p => (p.life -= dt) > 0); for (const p of trail.bits) { p.vx *= 1 - 1.8 * dt; p.vy += T * (look.bit === "leaf" ? 2 : look.bit === "star" ? 2.4 : -.9) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.spin * dt; bit(c, p, look); }
+  }
+  // The trail has reached home (and everyone walking it is in): told once.
+  function land(trail) { if (trail.home) return; trail.home = true; trail.onHome?.(); }
+  // Runs a frame, and takes the trail away once it has faded.
+  function tick(time) { const trail = now; if (!trail) return; trail.t0 ??= time; const t = time - trail.t0, dt = Math.min(.05, (t - (trail.last ?? t)) / 1000); trail.last = t; draw(trail, t, dt); if (now !== trail) return; if (trail.fadeAt && performance.now() - trail.fadeAt >= trail.fadeMs) return stop(); trail.raf = requestAnimationFrame(tick); }
+
+  // The timing of a walk over `steps` tiles by `walkers` critters (0: prints alone): `lead` ms of waiting, `gather` for
+  // the hop back to camp, `run` from camp to home, `gap` between critters, and `home`, when it is all done.
+  function plan({steps, walkers = 0, lead = 0, calm = false}) { if (calm) return {lead: 0, gather: 0, run: 0, gap: 0, home: 0}; const run = clamp(steps * 320, 1000, 2900), gap = run / Math.max(1, steps) * 1.02, gather = walkers ? GATHER : 0; return {lead, gather, run, gap, home: lead + gather + run + Math.max(0, walkers - 1) * gap}; }
+  // Walks the trail over `route` (tile indexes, camp first) to a plan(), and leaves the prints until fade() or stop().
+  // `walkers` are the tiles whose critters walk home. onGather() as they set off for camp, onPrint() per print,
+  // onStep(tile, step, count) per tile reached, onArrive(n, count) per critter home, onHome() at the end. `calm`
+  // (reduced motion) shows the finished prints, still, at once.
+  function play({board, route, world, plan, walkers = [], calm = false, onGather, onPrint, onStep, onArrive, onHome}) {
+    stop(); if (route.length < 2) { onGather?.(); onHome?.(); return; }
+    const box = board.getBoundingClientRect(), middle = i => { const r = board.children[i].getBoundingClientRect(); return {x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top}; }, pts = route.map(middle), tile = board.children[route[0]].offsetWidth, canvas = document.createElement("canvas"), dpr = Math.min(3, root.devicePixelRatio || 1), top = Math.round(tile * .8), look = WORLDS[world] || WORLDS.moon;
+    // The canvas reaches above the board, so a critter hopping on the top row keeps its head.
+    canvas.className = "trail-walk"; canvas.setAttribute("aria-hidden", "true"); canvas.style.top = -top + "px"; canvas.style.height = box.height + top + "px"; canvas.width = Math.round(box.width * dpr); canvas.height = Math.round((box.height + top) * dpr);
+    const line = trace(pts, tile), len = line[line.length - 1].s, stops = pts.map(p => line.reduce((best, q) => Math.hypot(q.x - p.x, q.y - p.y) < Math.hypot(best.x - p.x, best.y - p.y) ? q : best).s), prints = [];
+    now = {board, route, canvas, c: canvas.getContext("2d"), dpr, top, w: box.width, h: box.height, tile, line, len, stops, look, plan, calm, prints, onGather, onPrint, onStep, onArrive, onHome, step: 0, safe: 0, home: false, begun: false, bits: [], art: look.faces.map(f => printArt(f, tile * .205 * dpr)), walkers: walkers.map(i => ({...middle(i), img: board.children[i].querySelector(".animal-emoji img")})).filter(w => w.img)};
+    for (let d = tile * .62, n = 0; d < len - tile * .62; d += tile * STRIDE, n++) { const p = at(now, d), side = (n % 2 ? 1 : -1) * tile * .2; prints.push({x: p.x - Math.sin(p.a) * side, y: p.y + Math.cos(p.a) * side, a: p.a, s: d, look: n % look.faces.length}); }
     attach(); now.raf = requestAnimationFrame(tick);
   }
-  // Puts the road back after the board redraws its tiles.
+  // Puts the trail back after the board redraws its tiles.
   function attach() { if (!now) return; now.board.append(now.canvas); for (const i of now.route) now.board.children[i]?.classList.add("on-route"); }
-  // Fades the road out over `ms`, so the clues under it can be read again.
+  // Fades the prints out over `ms`, camp end first, so the clues under them can be read again.
   function fade(ms = 500) { if (now && !now.fadeAt) { now.fadeAt = performance.now(); now.fadeMs = ms; } }
-  // Takes the road away at once.
+  // Takes the trail away at once.
   function stop() { if (!now) return; cancelAnimationFrame(now.raf); now.canvas.remove(); for (const i of now.route) now.board.children[i]?.classList.remove("on-route"); now = null; }
-  root.RescueTrail = {play, attach, fade, stop};
+  root.RescueTrail = {plan, play, attach, fade, stop};
 })(window);
