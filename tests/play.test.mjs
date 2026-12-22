@@ -112,7 +112,7 @@ async function solveRescue(page) {
 
 for (const size of ["6", "8", "10"]) {
   test(`Critter Rescue ${size}x${size}: a first trail can be won by reading the clues`, {timeout: 60000}, async () => {
-    const {context, page, errors} = await open("/rescue/", {"critterRescue.boardSize": size});
+    const {context, page, errors} = await open("/rescue/", {"critterRescue.boardSize": size, "critterRescue.play": JSON.stringify({mode: "free"})}); // a free trail: the numbered ones set their own size
     try {
       const result = await solveRescue(page);
       assert.deepEqual(result, {size: Number(size), won: true, hit: false});
@@ -2561,4 +2561,63 @@ test("Starlight in the Daily Pack: one sky for the day, its own save, a Gold med
     await page.click("#nextBtn").catch(() => {});
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
+});
+
+// Critter Rescue's trail map (Dec 2026): twelve numbered trails in each world. An old save (two wins a world) keeps its
+// open worlds and starts at trail 3; a win is saved, paid and reported once, opens the next trail, and shows on the map.
+test("Critter Rescue: an old save carries over to the trail map, and a win clears the trail and opens the next", {timeout: 60000}, async () => {
+  const {context, page, errors} = await open("/rescue/", {"critterRescue.tutorialSeen": "yes", "critterRescue.campaignWins": JSON.stringify({moon: 2, reef: 2, autumn: 2, cloud: 2}), "nt-treats": JSON.stringify({total: 0, cleared: {"rescue:1": 1, "rescue:2": 1}})});
+  try {
+    assert.equal(await page.textContent("#trailChipTrail"), "Trail 3 of 12");
+    assert.equal((await solveRescue(page)).won, true);
+    assert.match(await page.textContent("#winWorld"), /Moonlight Meadow · Trail 3/);
+    assert.match(await page.textContent("#winTime"), /gold paw/);
+    const saved = await page.evaluate(() => ({trails: JSON.parse(localStorage.getItem("critterRescue.trails")), wins: JSON.parse(localStorage.getItem("critterRescue.campaignWins")), paid: Object.keys(JSON.parse(localStorage.getItem("nt-treats")).cleared), sent: dataLayer.filter(e => e.event === "level_complete").map(e => [e.nt_level, e.nt_how])}));
+    assert.equal(saved.trails.done.moon[3].gold, 1);
+    assert.deepEqual(saved.wins, {moon: 3, reef: 2, autumn: 2, cloud: 2});
+    assert.deepEqual(saved.paid, ["rescue:1", "rescue:2", "rescue:103"]);
+    assert.deepEqual(saved.sent, [[103, "clean"]]);
+    await page.click("#winNext");
+    assert.equal(await page.textContent("#trailChipTrail"), "Trail 4 of 12");
+    await page.reload();
+    await page.waitForTimeout(600);
+    assert.equal(await page.textContent("#trailChipTrail"), "Trail 4 of 12", "the next visit starts where this one stopped");
+    await page.click("#trailButton");
+    const map = () => page.evaluate(() => ({done: document.querySelectorAll(".map-stone.done").length, gold: document.querySelectorAll(".map-stone.gold").length, open: document.querySelectorAll(".map-stone:enabled").length, all: document.querySelectorAll(".map-stone").length, side: document.querySelector("#mapDialog").scrollWidth > document.querySelector("#mapDialog").clientWidth}));
+    assert.deepEqual(await map(), {done: 3, gold: 1, open: 4, all: 12, side: false});
+    for (let i = 0; i < 3; i++) await page.click('[data-turn="1"]');
+    assert.equal(await page.textContent("#mapTitle"), "Cloudtop Grove");
+    await page.click('.map-stone[data-trail="3"]');
+    assert.equal(await page.getAttribute("#board", "data-world"), "cloud");
+    assert.equal(await page.locator("#board .cell").count(), 64);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// The four worlds waiting for their art (/rescue/?worlds=new): each shows its special clues, wins by following hints (the
+// solver's proven-safe tiles), and saves and pays nothing.
+test("Critter Rescue: the new worlds' clues show, hints solve them, and the preview saves nothing", {timeout: 120000}, async () => {
+  for (const [world, trail, kind] of [["snow", 6, ".snowy"], ["cave", 6, ".crystal"], ["dune", 6, ".open"], ["star", 12, ".twinkle"]]) {
+    const {context, page, errors} = await open("/rescue/?worlds=new", {"critterRescue.play": JSON.stringify({mode: "trail", world, trail})});
+    try {
+      const before = await page.evaluate(() => JSON.stringify(localStorage["critterRescue.trails"] || null));
+      const got = await page.evaluate(async kind => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), $ = id => document.getElementById(id), board = $("board"), n = Math.sqrt(board.children.length);
+        window.NTBiscuits = {can: () => true, spend: () => true, balance: () => 0};
+        board.children[Math.floor(n / 2) * n + Math.floor(n / 2)].click();
+        let seen = 0;
+        for (let i = 0; i < 900 && !$("winDialog").open && !$("hazardDialog").open; i++) {
+          seen = Math.max(seen, board.querySelectorAll(kind).length);
+          if (!$("hintButton").disabled) { $("hintButton").click(); board.querySelector(".hinted")?.click(); }
+          await wait(30);
+        }
+        return {seen, won: $("winDialog").open};
+      }, kind);
+      assert.ok(got.won, `${world} ${trail} is won by its clues`);
+      assert.ok(got.seen > 0, `${world} shows its special clue`);
+      assert.equal(await page.evaluate(() => JSON.stringify(localStorage["critterRescue.trails"] || null)), before);
+      assert.deepEqual(await page.evaluate(() => dataLayer.filter(e => e.event === "level_complete").length), 0);
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
 });

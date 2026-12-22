@@ -53,6 +53,9 @@ const gameStorage = {
   pawprintPursuit: ["pawprintPursuit"],
   critterRescue: [
     "critterRescue.campaignWins",
+    "critterRescue.trails",
+    "critterRescue.play",
+    "critterRescue.difficultyWinsBySize",
     "critterRescue.difficultyWins",
     "critterRescue.collection",
     "critterRescue.dailyBest",
