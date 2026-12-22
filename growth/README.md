@@ -13,7 +13,7 @@ It lives at the repo root and is **never deployed**: Firebase Hosting serves onl
 | `experiments.md` | One row per experiment: id, hypothesis, change, start date, metric, result | Planner agent adds rows; Analyst fills `result` |
 | `channels.md` | Account links per channel and the exact UTM link to post | Gary fills account URLs; Planner keeps the links |
 | `brand.md` | Voice, characters, the cookie network mark, one-line hooks | Gary approves changes; Content agent reads it before every post |
-| `data/ga4_weekly.csv` | One row per game per week | `.github/workflows/ga4-export.yml` only (Mondays 09:15 UTC, for the week that ended Sunday) |
+| `data/ga4_weekly.csv` | One row per game per week | `.github/workflows/ga4-export.yml` only (Mondays 06:15 UTC, for the week that ended Sunday) |
 | `data/ga4_sources.csv` | Sessions and users by source / medium per game per week | `.github/workflows/ga4-export.yml` only |
 | `clips/plan.json` | Which levels, themes and hooks get filmed each week | Planner agent (Content agent may edit hooks) |
 | `clips/<yyyy-ww>/manifest.json` | The week's clips: video and thumbnail links, hook, caption, landing links | `.github/workflows/clips.yml` only (Sundays 21:00 UTC) |

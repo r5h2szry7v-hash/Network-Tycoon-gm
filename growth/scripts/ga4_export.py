@@ -1,4 +1,4 @@
-"""Weekly GA4 export for the growth log (run by .github/workflows/ga4-export.yml, Mondays 09:15 UTC).
+"""Weekly GA4 export for the growth log (run by .github/workflows/ga4-export.yml, Mondays 06:15 UTC).
 
     python3 growth/scripts/ga4_export.py                       last full week (Monday to Sunday, UTC)
     python3 growth/scripts/ga4_export.py --week-start 2026-12-14
@@ -35,9 +35,9 @@ WEEKLY = DATA / "ga4_weekly.csv"
 SOURCES = DATA / "ga4_sources.csv"
 WEEKLY_FIELDS = ["week_start", "game", "users", "new_users", "sessions", "avg_engagement_sec", "first_win_rate", "returning_rate"]
 SOURCE_FIELDS = ["week_start", "game", "source", "medium", "sessions", "users"]
-# Game slug -> the page path its pages start with. "play" is the /play/ landing pages together; "home" is the picker.
+# Game slug -> the page path its pages start with. The retired /tycoon/ and /tinker/ are left out. "play" is the /play/ landing pages together; "home" is the picker.
 GAMES = {"flow": "/flow/", "match": "/match/", "paws": "/paws/", "daily": "/daily/", "rescue": "/rescue/",
-         "starlight": "/starlight/", "tangle": "/tangle/", "tinker": "/tinker/", "tycoon": "/tycoon/", "play": "/play/"}
+         "starlight": "/starlight/", "tangle": "/tangle/", "tinker2": "/tinker2/", "tycoon2": "/tycoon2/", "play": "/play/"}
 
 
 # The first and last day to read. Default: the last complete Monday-to-Sunday week before `today` (UTC), so a late or

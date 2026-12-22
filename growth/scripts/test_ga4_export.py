@@ -42,6 +42,10 @@ class Ga4ExportTest(unittest.TestCase):
         self.assertEqual(len(weekly), len(ex.GAMES))
         self.assertEqual([r["source"] for r in sources], ["(direct)", "tiktok"])
 
+    def test_current_games_only(self):
+        self.assertEqual((ex.GAMES.get("tycoon2"), ex.GAMES.get("tinker2")), ("/tycoon2/", "/tinker2/"))
+        self.assertFalse({"tycoon", "tinker"} & set(ex.GAMES))  # retired originals
+
     def test_merge_replaces_the_same_week(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "w.csv"
