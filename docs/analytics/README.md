@@ -40,10 +40,10 @@ container **GTM-TS2V39LR** (already on every page) forwards them to GA4 property
 | `journal_open` | Network Tycoon, Journey: the player opens the Journal (Phase 6) | `game`, `month`, `scenario`, `mode`, `stage` |
 | `stop_puzzle` | Network Tycoon, Journey (Phase 6): a stop puzzle ends. `kind` is `storm` (Storm Shelf) or `detour` (The Detour); `how` is `solved` (the player finished it), `cancel` (the player backed out; the stop stays) or `mack` (the stop was left waiting and Mack took the safe way) | `game`, `kind`, `how`, `month`, `scenario`, `mode`, `stage` |
 
-| `js_error` | Any page: an uncaught error or unhandled promise rejection from the site's own scripts (not other sites' or browser extensions'). At most 5 different ones per page visit. `kind` is `error` or `rejection`; `message` is cut to 100 characters with quoted text and web addresses replaced by `…` (a message can repeat what a player typed); `source` is the file without its content hash and the line (`/tycoon/js/app.js:812`), or the page path | `game`, `kind`, `message`, `source` |
+| `js_error` | Any page: an uncaught error or unhandled promise rejection from the site's own scripts (not other sites' or browser extensions'). At most 5 different ones per page visit. `kind` is `error` or `rejection`; `message` is cut to 100 characters with quoted text and web addresses replaced by `…` (a message can repeat what a player typed); `error_source` (pushed to the data layer as `nt_source`) is the file without its content hash and the line (`/tycoon/js/app.js:812`), or the page path | `game`, `kind`, `message`, `error_source` |
 | `web_vital` | Any page, once per visit, when it is first hidden: `kind` is `LCP` (Largest Contentful Paint, ms), `CLS` (Cumulative Layout Shift, in thousandths: 100 = 0.1) or `INP` (Interaction to Next Paint, ms; only after an interaction). `how` is Google's rating: `good`, `needs-improvement` or `poor` | `game`, `kind`, `metric_value`, `how` |
 
-`game` is the URL slug: `flow`, `match`, `paws`, `rescue`, `starlight`, `tangle`, `tinker`, `tycoon` (`rebuild` in older data, from the retired Explore the City page), and `daily` for the Daily Puzzle Pack page (which sends only `daily_pack`, `return_visit` and the site-health events).
+`game` is the URL slug: `flow`, `match`, `paws`, `rescue`, `starlight`, `tangle`, `tinker2`, `tycoon2` (in older data also `tinker` and `tycoon`, the retired originals, and `rebuild`, the retired Explore the City page), and `daily` for the Daily Puzzle Pack page (which sends only `daily_pack`, `return_visit` and the site-health events).
 
 Players can turn analytics off on `/privacy/`; a Global Privacy Control signal does the same.
 Both set `window['ga-disable-G-7KFBVB9P6D']` before Tag Manager loads.
@@ -92,6 +92,13 @@ new parameters (`utm_source`, `utm_medium`, `utm_campaign`): re-import with **Me
 three as custom dimensions (event scope). The weekly export (`growth/scripts/ga4_export.py`) reads `first_win` and
 `return_visit` by `game`, so `game` must stay registered.
 
+Since 2026-12-22 the tag sends `js_error`'s file and line as `error_source` instead of `source`. GA4 reads an event
+parameter named `source` as where the visit came from, so error locations such as `/tangle/` and `/town.js:409` showed
+up as session sources in `growth/data/ga4_sources.csv`. The data layer key is still `nt_source`, and no other parameter
+in the tag uses a GA4 traffic-source name (`source`, `medium`, `campaign`, `campaign_id`, `term`, `content`, `gclid`,
+`dclid`, `srsltid`); don't add one. Re-import with **Merge → Overwrite**, publish, and add `error_source` as a custom
+dimension (event scope) in place of `source`. Sessions recorded before the publish keep their wrong source.
+
 ## 2. Test before publishing
 
 1. In Tag Manager click **Preview** and enter the branch preview URL (or the live site).
@@ -104,7 +111,7 @@ three as custom dimensions (event scope). The weekly export (`growth/scripts/ga4
 - **Admin → Data collection and modification → Data collection**: Google signals **off**; ads personalization **off** for all regions.
 - **Admin → Data collection and modification → Data retention**: event data **14 months** (the privacy policy says this).
 - **Admin → Data display → Custom definitions**:
-  - Custom dimensions (event scope): `game`, `level`, `method`, `days_since_first`, `days_since_last`, `goal`, `scenario`, `mode`, `stage`, `month`, `year`, `plan`, `kind`, `how`, `message`, `source`, `lane`, `choice`, `utm_source`, `utm_medium`, `utm_campaign`
+  - Custom dimensions (event scope): `game`, `level`, `method`, `days_since_first`, `days_since_last`, `goal`, `scenario`, `mode`, `stage`, `month`, `year`, `plan`, `kind`, `how`, `message`, `error_source`, `lane`, `choice`, `utm_source`, `utm_medium`, `utm_campaign`
   - Custom metrics (event scope): `session_seconds` (unit: seconds), `seconds` (seconds), `moves` (standard), `changes` (standard), `metric_value` (standard), `paws` (standard), `par` (standard), `streak` (standard), `attempts` (standard)
 
 Custom definitions only apply to data collected after they are created, so add them before the soft launch.
@@ -126,7 +133,7 @@ Custom definitions only apply to data collected after they are created, so add t
 
 ## Reading site health (js_error, web_vital)
 
-- **What breaks for players?** Explore → Free form: event `js_error`, dimensions `source` and `message`, metric *Event count*, broken down by `game`. A new `source` right after a release points at the change.
+- **What breaks for players?** Explore → Free form: event `js_error`, dimensions `error_source` and `message`, metric *Event count*, broken down by `game`. A new `error_source` right after a release points at the change.
 - **How fast does each game feel?** Event `web_vital`, dimensions `game` and `kind`, metric average `metric_value`; or count by `how` for the share rated `good`. Google's thresholds: LCP good up to 2500 ms, poor over 4000; CLS good up to 100 (0.1), poor over 250; INP good up to 200 ms, poor over 500. Averages hide the slow tail, so also look at the `poor` share.
 
 ## Reading Twinkle Tangle

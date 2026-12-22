@@ -1,6 +1,6 @@
-"""Weekly GA4 export for the growth log (run by .github/workflows/ga4-export.yml, Sundays 23:15 UTC).
+"""Weekly GA4 export for the growth log (run by .github/workflows/ga4-export.yml, Mondays 06:15 UTC).
 
-    python3 growth/scripts/ga4_export.py                       this week (Monday to today, UTC)
+    python3 growth/scripts/ga4_export.py                       last full week (Monday to Sunday, UTC)
     python3 growth/scripts/ga4_export.py --week-start 2026-12-14
     python3 growth/scripts/ga4_export.py --dry-run             print the rows instead of writing them
 
@@ -35,15 +35,16 @@ WEEKLY = DATA / "ga4_weekly.csv"
 SOURCES = DATA / "ga4_sources.csv"
 WEEKLY_FIELDS = ["week_start", "game", "users", "new_users", "sessions", "avg_engagement_sec", "first_win_rate", "returning_rate"]
 SOURCE_FIELDS = ["week_start", "game", "source", "medium", "sessions", "users"]
-# Game slug -> the page path its pages start with. "play" is the /play/ landing pages together; "home" is the picker.
+# Game slug -> the page path its pages start with. The retired /tycoon/ and /tinker/ are left out. "play" is the /play/ landing pages together; "home" is the picker.
 GAMES = {"flow": "/flow/", "match": "/match/", "paws": "/paws/", "daily": "/daily/", "rescue": "/rescue/",
-         "starlight": "/starlight/", "tangle": "/tangle/", "tinker": "/tinker/", "tycoon": "/tycoon/", "play": "/play/"}
+         "starlight": "/starlight/", "tangle": "/tangle/", "tinker2": "/tinker2/", "tycoon2": "/tycoon2/", "play": "/play/"}
 
 
-# The Monday that starts the week holding `today` (UTC), and the last day to read (today, or that week's Sunday).
+# The first and last day to read. Default: the last complete Monday-to-Sunday week before `today` (UTC), so a late or
+# re-run job never picks a week still in progress. An explicit week_start stops at `today` if that week isn't over.
 def week_range(week_start=None, today=None):
     today = today or dt.datetime.now(dt.timezone.utc).date()
-    start = dt.date.fromisoformat(week_start) if week_start else today - dt.timedelta(days=today.weekday())
+    start = dt.date.fromisoformat(week_start) if week_start else today - dt.timedelta(days=today.weekday() + 7)
     return start, min(start + dt.timedelta(days=6), max(today, start))
 
 
@@ -114,7 +115,7 @@ def merge(path, fields, rows, week):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--week-start", help="Monday of the week to export, YYYY-MM-DD (default: this week)")
+    parser.add_argument("--week-start", help="Monday of the week to export, YYYY-MM-DD (default: last full week)")
     parser.add_argument("--dry-run", action="store_true", help="print the rows instead of writing the CSV files")
     args = parser.parse_args(argv)
     key, prop = os.environ.get("GA4_SA_KEY", "").strip(), os.environ.get("GA4_PROPERTY_ID", "").strip()
