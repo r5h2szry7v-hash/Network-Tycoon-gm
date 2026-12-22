@@ -15,4 +15,13 @@ export const SAYS = {4: {
   rescue: "All the little ones are in from the cold. They’re asleep in a pile by the fire.",
   tangle: "Lights in every window, not a knot in sight. Now it looks like a snow day!",
   tycoon2: "The whole street is warm, and we didn’t waste a wire. Come in, your paws are freezing."
+}, 5: {
+  starlight: "Moonflowers only open for a steady paw. Yours never slipped once. Look at them glow.",
+  paws: "The bees are back in their hive, and nobody was stung. I supervised from a sunny spot.",
+  flow: "Every hose is running, and I only got wet on purpose. The tulips say thank you.",
+  match: "Each seed found its twin, two by two. I planted the carrots myself. For the guests, of course.",
+  tinker: "My watering machine works! It waters the roses, the path and me.",
+  rescue: "All the ducklings are across the garden, and not one petal squashed. They want to go again.",
+  tangle: "The vines were in a terrible knot. Now they climb the arch like they always meant to.",
+  tycoon2: "Lanterns by every flower bed, so the party can go on past bedtime. I baked honey cakes."
 }};

@@ -23,9 +23,13 @@ banner over the town opens the chapter book, with every goal and its count.
 | 2 | Flags over the rooftops | A box of old flags | 3 to 6 of each in all | | Bunting flags | Live |
 | 3 | Fireworks night | The old festival poster turns up | 6 to 12 of each in all | | Fireworks | Live |
 | 4 | Snow day | First snow; Pip the penguin arrives from the harbor | Feats: no hints, all hearts, 3 pairs in a row, in par; Critter Rescue in the Daily Pack | A snowman, a piece a stop | Northern lights over the snowy town | Live |
-| 5 | Garden party | The snow melts and the neighbors plant the festival garden | New feats; Match Garden in the Daily Pack | A flower bed that blooms | Garlands and drifting petals | Next |
-| 6 | Starry parade | Everyone builds the parade float | New feats; a Wild Sky night in Starlight | The float, a part a stop | The float rolls along the trail | Planned |
+| 5 | Garden party | The snow melts, the trees blossom and the neighbors plant the festival garden; Pooch digs up Bruno's old float drawing | Feats: no undo, 3 stars, under a minute, first try, under 2 minutes, no hint, in par with no hint; Match Garden in the Daily Pack | A flower bed, a planting a stop; each house bursts into flower when its stop is done | Flower garlands and drifting petals | Live |
+| 6 | Starry parade | Everyone builds the parade float | New feats; a Wild Sky night in Starlight | The float, a part a stop | The float rolls along the trail | Next (art: `design/art/toon-repaint-batch19-parade-festival.md`) |
 | 7 | The Grand Festival | The festival, and a train whistle at the end | The hardest feats, and a whole Daily Pack | The festival stage | Town all connected, finale outfit, Town Hero badge | Planned |
+
+Each chapter's look is its `scene` in `road.js` (`snow`, `spring`): `town.js` swaps the backdrop, dresses the houses and grows the
+piece in the square; `LOOKS` in `story.js` does the same for the story pages. The snow and spring pictures are made by code from
+the town's paintings (`tools/town-art/snow.py`, `snowman.mjs`, `garden.mjs`).
 
 ## After the festival (proposed, Gary has not picked yet)
 

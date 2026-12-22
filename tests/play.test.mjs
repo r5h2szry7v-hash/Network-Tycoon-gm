@@ -163,6 +163,7 @@ test("Twinkle Tangle: one drag untangles level 1, lights it up and earns three p
       .map(e => [e.event, e.nt_game, e.nt_level, e.nt_moves, e.nt_paws, e.nt_par]));
     assert.deepEqual(events, [["game_start", "tangle", 1, undefined, undefined, undefined], ["level_start", "tangle", 1, undefined, undefined, 1],
       ["level_complete", "tangle", 1, 1, 3, 1]]);
+    assert.equal(await page.evaluate(() => dataLayer.find(e => e.event === "level_complete").nt_how), "solo", "a win without a hint says so (the Garden party counts them)");
     await page.click("#nextBtn");
     assert.equal((await page.evaluate(() => TwinkleTangle.state())).level, 2);
     assert.deepEqual(errors, []);
@@ -2099,6 +2100,7 @@ test("Tinker Factory (new): drag, turn, a broken run explains itself, then the m
     await page.waitForFunction(() => Tinker2.state().phase === "win", null, {timeout: 10000});
     await page.waitForSelector("#sheet:not([hidden]) #w-next", {timeout: 5000});
     assert.equal(await page.locator(".tk-stars svg.got").count(), 3);
+    assert.equal(await page.evaluate(() => dataLayer.find(e => e.event === "level_complete").nt_attempts), 2, "the win says how many tries it took");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
@@ -2610,6 +2612,31 @@ test("Road: a Snow day feat counts in the game, then clears its stop with a word
     await page.waitForSelector(".nt-stop", {timeout: 6000});
     assert.equal(await page.textContent("#nt-stop-title"), "Stop 4 cleared!");
     assert.match(await page.textContent(".nt-stop-say"), /Bea the bunny/); assert.equal(await count(), 2);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// The home story's chapter 5, the Garden party (Dec 22 2026): Snow day's ending is followed by the new opening, the town turns
+// to spring, and Tinker and Tangle report the tries and hints their stops ask about.
+const FINISHED_4 = (() => {
+  const road = JSON.parse(FINISHED_3["nt-road"]), need = {starlight: 3, paws: 2, flow: 3, match: 2, tinker: 2, rescue: 1, tangle: 2, tycoon2: 3};
+  for (const [g, n] of Object.entries(need)) { road.paid["4-" + g] = 1; (road.feats ??= {})["4-" + g] = n; }
+  return {...FINISHED_3, "nt-road": JSON.stringify({...road, paid: {...road.paid, 4: 1}, at: "4-8", seen: {"4a": 1, "4b": 1}})};
+})();
+test("Road: the Garden party opens with its story, turns the town to spring and lists fresh goals", {timeout: 60000}, async () => {
+  const {context, page, errors} = await open("/?story", FINISHED_4);
+  try {
+    await page.waitForSelector(".sb-scene", {timeout: 30000});
+    assert.equal(await page.textContent(".sb-scene h2"), "Something green");
+    for (let i = 0; i < 3; i++) await page.click("#sb-next");
+    await page.waitForSelector(".sb", {state: "detached"});
+    assert.equal(await page.textContent("#road-title"), "Garden party");
+    assert.match(await page.textContent("#road-status"), /^0 of 8 stops done\. Next: Solve 3 Starlight puzzles without an undo \(0 of 3\)\./);
+    assert.ok(await page.evaluate(() => performance.getEntriesByType("resource").some(r => r.name.includes("/images/town/spring/backdrop-tall"))), "spring pictures load");
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).total), 500, "nothing is paid twice");
+    await page.click("#road-book"); await page.waitForSelector(".sb-book");
+    assert.equal(await page.getAttribute(".sb-list li:nth-child(4) a", "href"), "/daily/?from=road");
+    await page.click("#sb-prev"); assert.equal(await page.textContent(".sb-book h2"), "Snow day");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

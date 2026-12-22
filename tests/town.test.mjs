@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {townProgress} from "../public/town.js";
-import {CHAPTERS, readRoad, recordFeat, roadState, settleRoad} from "../public/road.js";
+import {CHAPTERS, readRoad, recordFeat, roadState, settleRoad, writeRoad} from "../public/road.js";
 import {NEIGHBORS, SAYS} from "../public/story-lines.js";
 
 const store = data => ({getItem: key => key in data ? data[key] : null});
@@ -87,7 +87,7 @@ test("chapter 4 stops count only the feat they ask for, on any level, and only o
   assert.equal(recordFeat(win("rescue", {level: 3}), s), null);
   assert.equal(recordFeat(win("match", {kind: "solve"}, "daily_pack"), s), null);
   assert.equal(recordFeat(win("rescue", {kind: "solve"}, "daily_pack"), s).done, true);
-  assert.equal(roadState(s).current.complete, true);
+  assert.equal(roadState(s).chapters[3].complete, true);
 });
 
 // The tower's stop ids end in a digit ("1-tycoon2"), which the saved-road reader used to drop, so it paid on every visit.
@@ -99,6 +99,24 @@ test("the road pays every stop once, the tower's included, and a broken save kee
   assert.deepEqual(r, {v: 2, paid: {"1-tycoon2": 1}, at: "", feats: {"4-tycoon2": 2}, seen: {"4a": 1}});
 });
 
-test("every neighbor has a name, a portrait and something to say when their Snow day stop is cleared", () => {
-  for (const g of GAMES_ON_ROAD) { assert.ok(NEIGHBORS[g].name && SAYS[4][g], g); assert.ok(readFileSync(new URL("../public" + NEIGHBORS[g].img, import.meta.url)).length, g); }
+// The Garden party (chapter 5): opens fresh once Snow day is paid on the map, with feats of its own.
+test("chapter 5 stops count only the feat they ask for, and only after Snow day is paid", () => {
+  const win = (game, params, event = "level_complete") => ({event, game, params}), s = finished3(), road = readRoad(s);
+  for (const x of CHAPTERS[3].stops) road.feats["4-" + x.game] = x.need;
+  writeRoad(road, s); assert.equal(roadState(s).current.n, 5);
+  assert.equal(recordFeat(win("paws", {stars: 3}), s), null, "Snow day not yet paid on the map");
+  road.paid[4] = 1; writeRoad(road, s); assert.equal(roadState(s).current.done, 0);
+  const hit = {starlight: [{moves: 0}, {moves: 1}], paws: [{stars: 3}, {stars: 2}], flow: [{seconds: 59}, {seconds: 60}], tinker2: [{attempts: 1}, {attempts: 2}], rescue: [{seconds: 119}, {seconds: 120}], tangle: [{how: "solo"}, {how: "hint"}], tycoon2: [{kind: "par", how: "solo"}, {kind: "par", how: "hint"}]};
+  for (const [game, [yes, no]] of Object.entries(hit)) {
+    assert.equal(recordFeat(win(game, no), s), null, game + " near miss"); assert.equal(recordFeat(win(game, {}), s), null, game + " with nothing reported");
+    const stop = roadState(s).current.stops.find(x => x.game === game.replace("tinker2", "tinker"));
+    for (let i = 1; i <= stop.need; i++) assert.equal(recordFeat(win(game, yes), s).done, i === stop.need, game);
+  }
+  assert.equal(recordFeat(win("match", {run: 9}), s), null, "Match Garden's stop is a Daily Pack win");
+  assert.equal(recordFeat(win("match", {kind: "solve"}, "daily_pack"), s).done, true);
+  assert.equal(roadState(s).current.complete, true);
+});
+
+test("every neighbor has a name, a portrait and something to say when their stop is cleared, from chapter 4 on", () => {
+  for (const g of GAMES_ON_ROAD) { assert.ok(NEIGHBORS[g].name && CHAPTERS.slice(3).every(c => SAYS[c.n][g]), g); assert.ok(readFileSync(new URL("../public" + NEIGHBORS[g].img, import.meta.url)).length, g); }
 });

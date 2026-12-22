@@ -6,7 +6,7 @@
 import {NEIGHBORS, SAYS} from "./story-lines.js";
 import {CHAPTERS, GAME_NAMES, STOP_TREATS, CHAPTER_TREATS, readRoad, roadState, stopHref, writeRoad} from "./road.js";
 
-const PUP = "/images/companions/", PAL = "/match/art/cheer/", SNOW = "/images/town/snow/";
+const PUP = "/images/companions/", PAL = "/match/art/cheer/", SNOW = "/images/town/snow/", BED = "/images/town/spring/";
 // Each chapter: a line for the book, its scenes (pages of text and who is on stage; bg is the picture behind them). What each neighbor says when
 // their stop is cleared is in story-lines.js.
 const STORIES = {
@@ -23,9 +23,22 @@ const STORIES = {
       {title: "One very fine hat", text: "The last piece goes on, and the whole town cheers. High above the rooftops, the sky begins to glow green and pink.", on: [PUP + "mack-cheer.webp", SNOW + "snowman-8.webp", PUP + "pooch-cheer.webp"]},
       {title: "A small visitor", text: "Someone waddles up to shake the snowman’s mitten. “I’m Pip! I followed your lights all the way from the harbor. Is this the Grand Festival?”", on: [PAL + "penguin.webp", SNOW + "snowman-8.webp"]},
       {title: "Not yet, Pip", text: "“But soon,” says Mack. Pooch finds Pip a scarf and a warm spot by the window. There’s a garden to plant first.", on: [PUP + "mack-explain.webp", PAL + "penguin.webp", PUP + "pooch-explain.webp"]}
+    ]},
+  5: {tale: "The snow melts, and the trees burst into blossom. The neighbors plant a festival garden in the square, and every stop makes it bloom a little more.",
+    open: [
+      {title: "Something green", text: "Pip wakes up and the snow is gone. In the square, where the snowman stood, the ground is soft and full of tiny green sprouts.", on: [PAL + "penguin.webp", BED + "bed-1.webp"]},
+      {title: "A garden for everyone", text: "“A festival needs flowers,” says Bea. She has seeds. Rocky has a watering machine. Otto has already turned it on.", on: [NEIGHBORS.match.img, NEIGHBORS.tinker.img, NEIGHBORS.flow.img]},
+      {title: "Watch it bloom", text: "Every stop you clear plants something new in the square, and that neighbor’s house bursts into flower. Eight stops, one garden party.", on: [PUP + "mack-explain.webp", BED + "bed-5.webp", PUP + "pooch-explain.webp"]}
+    ],
+    end: [
+      {title: "The garden party", text: "The last flower opens, and everyone comes out with a plate. Garlands go up from roof to roof, and petals drift down into the lemonade.", on: [PUP + "mack-cheer.webp", BED + "bed-8.webp", PUP + "pooch-cheer.webp"]},
+      {title: "Under the roses", text: "Pooch digs one last hole and finds a long roll of paper. It’s a drawing of a parade float, with wheels, a stage and a great golden star.", on: [PUP + "pooch-explain.webp", BED + "bed-8.webp", PAL + "butterfly.webp"]},
+      {title: "Who drew this?", text: "“I did,” says Bruno, going pink. “A long time ago. We never got to build it.” Mack looks at Pooch. Pooch is already fetching a hammer.", on: [NEIGHBORS.tycoon2.img, PUP + "mack-cheer.webp", PUP + "pooch-cheer.webp"]}
     ]}
 };
-const NEXT = {n: 5, title: "Garden party", text: "The snow melts, and something is growing under it. This chapter is still being written."};
+// What each scene looks like behind the cast, and the piece of the square that grows with each stop.
+const LOOKS = {snow: {dir: "snow/", grow: n => SNOW + "snowman-" + n + ".webp", bit: "sb-flake"}, spring: {dir: "spring/", grow: n => BED + "bed-" + n + ".webp", bit: "sb-flake sb-petal"}}, lookOf = n => LOOKS[CHAPTERS[n - 1]?.scene];
+const NEXT = {n: 6, title: "Starry parade", text: "Bruno’s float needs wheels, lights and a great golden star. This chapter is still being written."};
 
 // The scene the map owes the player: the open chapter's opening, or a finished chapter's ending. Automated browsers skip
 // scenes unless the page has ?story, so tests of the map stay undisturbed.
@@ -44,6 +57,7 @@ html.dark-mode .sb-card{border-color:#ffffff59;background:linear-gradient(180deg
 .sb-cast{position:absolute;inset:auto 0 0;display:flex;align-items:flex-end;justify-content:center;padding:0 10px 12px}
 .sb-cast img{position:relative;width:auto;height:min(30vh,176px);max-width:40%;margin:0 -8px;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 8px 7px #1c264d66);animation:sb-hop .55s cubic-bezier(.3,1.6,.5,1) both}.sb-cast img:nth-child(2){animation-delay:.12s;z-index:1}.sb-cast img:nth-child(3){animation-delay:.24s}.sb-cast img[src*=snowman]{height:min(37vh,226px);z-index:0}
 .sb-flake{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.9;filter:blur(.4px);animation:sb-fall linear infinite}
+.sb-petal.sb-petal{border-radius:80% 10% 80% 40%;background:linear-gradient(135deg,#fff,#ff9cc4);filter:none}.sb-cast img[src*="/bed-"]{height:min(34vh,206px);max-width:46%;margin:0 -14px}.sb-book .sb-cast img[src*="/bed-"]{height:min(19vh,130px)}
 .sb-body{padding:16px 20px 22px;text-align:center;overflow:auto}
 .sb-kick{margin:0;font:800 .74rem/1.2 'DM Sans',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#b0501e}html.dark-mode .sb-kick{color:#ffb978}
 .sb h2{margin:3px 0 8px;font:400 clamp(1.6rem,7vw,2.1rem)/1.05 'Lilita One',Outfit,system-ui,sans-serif}
@@ -62,8 +76,8 @@ html.dark-mode .sb-card{border-color:#ffffff59;background:linear-gradient(180deg
 html[data-portfolio-motion=reduce] .sb,html[data-portfolio-motion=reduce] .sb *{animation:none!important}html[data-portfolio-motion=reduce] .sb-flake{display:none}`;
 
 const dark = () => document.documentElement.classList.contains("dark-mode");
-// The picture at the top of a page: the town's backdrop (snowy from chapter 4) with the cast standing in it.
-const stage = (n, cast) => `<div class="sb-stage" style="background-image:url('/images/town/${n >= 4 ? "snow/" : ""}backdrop-wide-${dark() ? "night" : "day"}.webp')" aria-hidden="true">${n >= 4 ? Array.from({length: 26}, (_, i) => { const r = k => (Math.sin(i * 91.7 + k * 37.3) * 43758.5 % 1 + 1) % 1, s = 3 + r(1) * 6; return `<i class="sb-flake" style="left:${(r(2) * 100).toFixed(1)}%;width:${s.toFixed(1)}px;height:${s.toFixed(1)}px;animation-duration:${(4 + r(3) * 5).toFixed(1)}s;animation-delay:-${(r(4) * 9).toFixed(1)}s"></i>`; }).join("") : ""}<div class="sb-cast">${cast.map(src => `<img src="${src}" alt="">`).join("")}</div></div>`;
+// The picture at the top of a page: the town's backdrop (in that chapter's season from chapter 4) with the cast standing in it.
+const stage = (n, cast) => `<div class="sb-stage" style="background-image:url('/images/town/${lookOf(n)?.dir || ""}backdrop-wide-${dark() ? "night" : "day"}.webp')" aria-hidden="true">${lookOf(n) ? Array.from({length: lookOf(n).dir === "snow/" ? 26 : 12}, (_, i) => { const r = k => (Math.sin(i * 91.7 + k * 37.3) * 43758.5 % 1 + 1) % 1, s = (lookOf(n).dir === "snow/" ? 3 : 7) + r(1) * 6; return `<i class="${lookOf(n).bit}" style="left:${(r(2) * 100).toFixed(1)}%;width:${s.toFixed(1)}px;height:${s.toFixed(1)}px;animation-duration:${(4 + r(3) * 5).toFixed(1)}s;animation-delay:-${(r(4) * 9).toFixed(1)}s"></i>`; }).join("") : ""}<div class="sb-cast">${cast.map(src => `<img src="${src}" alt="">`).join("")}</div></div>`;
 
 // Opens a full-screen layer that keeps keyboard focus inside and gives it back when closed. Returns {el, close}.
 function layer(cls, label, onClose) {
@@ -96,8 +110,8 @@ export function openBook() {
   if (document.querySelector(".sb")) return; const state = roadState(), pages = state.chapters.slice(0, state.chapters.indexOf(state.current) + 1); let at = pages.length - 1;
   const {el, close} = layer("sb-book", "The story so far");
   const show = turn => {
-    const ch = pages[at], s = STORIES[ch.n], man = ch.scene === "snow" && ch.done ? [SNOW + "snowman-" + ch.done + ".webp"] : [];
-    el.innerHTML = `<div class="sb-card">${stage(ch.n, [PUP + "mack-explain.webp", ...man, PUP + "pooch-explain.webp"])}<button class="sb-x" type="button" aria-label="Close the book">✕</button><div class="sb-body"><div class="sb-nav"><button type="button" id="sb-prev" aria-label="Chapter before"${at ? "" : " disabled"}>‹</button><div><p class="sb-kick">Chapter ${ch.n} · ${ch.done} of ${ch.stops.length} stops</p><h2>${ch.title}</h2></div><button type="button" id="sb-fwd" aria-label="Next chapter"${at < pages.length - 1 ? "" : " disabled"}>›</button></div><p class="sb-text">${s.tale}</p>
+    const ch = pages[at], s = STORIES[ch.n], grown = lookOf(ch.n) && ch.done ? [lookOf(ch.n).grow(ch.done)] : [];
+    el.innerHTML = `<div class="sb-card">${stage(ch.n, [PUP + "mack-explain.webp", ...grown, PUP + "pooch-explain.webp"])}<button class="sb-x" type="button" aria-label="Close the book">✕</button><div class="sb-body"><div class="sb-nav"><button type="button" id="sb-prev" aria-label="Chapter before"${at ? "" : " disabled"}>‹</button><div><p class="sb-kick">Chapter ${ch.n} · ${ch.done} of ${ch.stops.length} stops</p><h2>${ch.title}</h2></div><button type="button" id="sb-fwd" aria-label="Next chapter"${at < pages.length - 1 ? "" : " disabled"}>›</button></div><p class="sb-text">${s.tale}</p>
 <ul class="sb-list">${ch.stops.map(st => { const who = NEIGHBORS[st.game], said = st.done && SAYS[ch.n]?.[st.game]; return `<li class="${st.done ? "done" : ""}"><a href="${stopHref(st)}" aria-label="${GAME_NAMES[st.game]}: ${st.text}. ${st.done ? "Done" : st.need > 1 ? `${st.count} of ${st.need}` : "Not done yet"}"><img src="${who.img}" alt=""><span>${st.text}<small>${said ? `“${said}”` : who.name}</small></span><em>${st.done ? "✓" : `${st.count}/${st.need}`}</em></a></li>`; }).join("")}</ul>
 <p class="sb-prize">${ch.complete ? `Won: ${ch.prize}.` : `Each stop pays ${STOP_TREATS} biscuits. Finish all ${ch.stops.length} for ${CHAPTER_TREATS} more and a prize: ${ch.prize.charAt(0).toLowerCase() + ch.prize.slice(1)}.`}</p>${ch.complete && ch.n === CHAPTERS.length ? `<p class="sb-prize"><b>Next, chapter ${NEXT.n}: ${NEXT.title}.</b> ${NEXT.text}</p>` : ""}</div></div>`;
     if (turn) { el.querySelector(".sb-card").style.animation = "none"; window.NTJuice?.play?.("flip"); }

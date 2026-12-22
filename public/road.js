@@ -51,6 +51,16 @@ export const CHAPTERS = [
     {game: "rescue", need: 1, text: "Solve Critter Rescue in the Daily Pack", daily: true, href: "/daily/?from=road", go: "today’s Daily Pack"},
     {game: "tangle", need: 2, text: "Earn 3 paws on 2 Twinkle Tangle strings", feat: p => p.paws >= 3},
     {game: "tycoon2", need: 3, text: "Clear 3 Network Tycoon 2 levels in par", feat: p => p.kind === "par"}
+  ]},
+  {n: 5, title: "Garden party", prize: "Flower garlands over the streets and petals on the breeze", scene: "spring", stops: [
+    {game: "starlight", need: 3, text: "Solve 3 Starlight puzzles without an undo", feat: p => p.moves === 0},
+    {game: "paws", need: 2, text: "Earn 3 stars in 2 Pawprint Pursuit mazes", feat: p => p.stars >= 3},
+    {game: "flow", need: 3, text: "Clear 3 Great Flow levels in under a minute", feat: p => p.seconds < 60},
+    {game: "match", need: 1, text: "Win Match Garden in the Daily Pack", daily: true, href: "/daily/?from=road", go: "today’s Daily Pack"},
+    {game: "tinker", need: 2, text: "Solve 2 Tinker Factory puzzles on the first try", feat: p => p.attempts === 1},
+    {game: "rescue", need: 3, text: "Win 3 Critter Rescue trails in under 2 minutes", feat: p => p.seconds < 120},
+    {game: "tangle", need: 3, text: "Light 3 Twinkle Tangle strings without a hint", feat: p => p.how === "solo"},
+    {game: "tycoon2", need: 3, text: "Clear 3 Network Tycoon 2 levels in par without a hint", feat: p => p.kind === "par" && p.how === "solo"}
   ]}
 ];
 // Where a stop's Play button goes.
