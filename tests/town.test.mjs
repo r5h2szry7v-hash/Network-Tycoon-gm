@@ -1,9 +1,9 @@
 // Mack and Pooch's town (public/town.js): how lit each building is, from this device's visits and cleared levels.
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
-import {townProgress} from "../public/town.js";
-import {FAVOR_TREATS, CHAPTERS, readRoad, recordFeat, roadState, settleRoad, writeRoad} from "../public/road.js";
+import {existsSync, readFileSync} from "node:fs";
+import {PLACES, townProgress} from "../public/town.js";
+import {FAVOR_TREATS, CHAPTERS, creditPack, readRoad, recordFeat, roadState, settleRoad, writeRoad} from "../public/road.js";
 import {favorOn, favorToday, recordFavor} from "../public/favors.js";
 import {NEIGHBORS, SAYS} from "../public/story-lines.js";
 
@@ -173,4 +173,23 @@ test("over 24 days every neighbor asks 3 times, never two days running, each tim
 
 test("every neighbor has a name, a portrait and something to say when their stop is cleared, from chapter 4 on", () => {
   for (const g of GAMES_ON_ROAD) { assert.ok(NEIGHBORS[g].name && CHAPTERS.slice(3).every(c => SAYS[c.n][g]), g); assert.ok(readFileSync(new URL("../public" + NEIGHBORS[g].img, import.meta.url)).length, g); }
+});
+
+test("every chapter is in a town the map knows, with its own folder of pictures", () => {
+  for (const ch of CHAPTERS) assert.ok(PLACES[ch.place || "town"], ch.title);
+  const dirs = Object.values(PLACES).map(p => p.dir); assert.equal(new Set(dirs).size, dirs.length);
+  for (const d of dirs) for (const f of ["backdrop-tall-day", "backdrop-wide-night", "flow-off", "tycoon2-on"]) assert.ok(existsSync(new URL("../public" + d + f + ".webp", import.meta.url)), d + f);
+});
+
+test("a Daily Pack stop counts a puzzle solved before its chapter opened, in every chapter that has one", () => {
+  const live = data => ({getItem: k => data[k] ?? null, setItem: (k, v) => { data[k] = v; }});
+  const all = Object.fromEntries(CHAPTERS[0].stops.map(s => [s.game, true])), won = Object.fromEntries(CHAPTERS[0].stops.flatMap(s => [...Array(30).keys()].map(i => [s.game + ":" + (i + 1), 1])));
+  const at = (n, skip) => { const feats = {}; for (const c of CHAPTERS) if (c.n >= 4 && c.n <= n) for (const s of c.stops) if (c.n < n || !(s.daily || s.pack) && !skip) feats[c.n + "-" + s.game] = s.need; return live({"nt-treats": JSON.stringify({total: 0, cleared: won}), "nt-road": JSON.stringify({v: 2, paid: {}, at: "", feats})}); };
+  const stop = n => CHAPTERS[n - 1].stops.find(s => s.daily || s.pack), count = (st, n) => readRoad(st).feats[n + "-" + stop(n).game] || 0;
+  for (const n of [4, 5, 6, 7]) {
+    let st = at(n, true); assert.equal(creditPack({}, false, st), false); assert.equal(count(st, n), 0);
+    assert.equal(creditPack(all, true, st), true); assert.equal(count(st, n), 1); assert.equal(creditPack(all, true, st), false, "once");
+    if (n < 7) { assert.equal(count(st, n + 1), 0, "a chapter not open yet waits"); st = at(n); creditPack(all, true, st); assert.equal(count(st, n), 1); assert.equal(count(st, n + 1), 1, "the stop that ends a chapter opens the next one, on the same pack"); }
+  }
+  const st = at(7, true); creditPack(all, false, st); assert.equal(count(st, 7), 0, "the whole pack means every puzzle");
 });

@@ -2321,10 +2321,30 @@ test("Home: first visit welcome guide, Daily Pack first on return visits, trail 
     const {page, errors} = done;
     assert.equal(await page.getAttribute("#town", "data-lead"), "done");
     assert.equal(await page.isVisible("#day-card"), false);
-    assert.match(await page.textContent("#day-done"), /Daily Pack done! New puzzles in \d/);
+    assert.match(await page.textContent("#daily-open .hud-label"), /^In \d+[hm]$/, "the Daily button counts down");
+    assert.match(await page.getAttribute("#daily-open", "aria-label"), /All 7 solved today!.*New puzzles in \d/);
     assert.equal(await page.textContent("#road-go-text"), "Play Starlight Tracer");
     assert.deepEqual(errors, []);
   } finally { await done.context.close(); }
+});
+
+// Gary, Dec 22: chapter 4 asked for Critter Rescue in the Daily Pack after today's pack was already solved, and nothing could move it.
+test("Home story: a Daily Pack puzzle solved earlier today counts when its chapter asks for it", async () => {
+  const today = new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York"}).format(new Date()), ids = ["match", "tinker", "paws", "flow", "rescue", "tangle", "starlight"];
+  const cleared = Object.fromEntries(["starlight", "paws", "flow", "match", "tinker", "rescue", "tangle", "tycoon2"].flatMap(g => Array.from({length: 20}, (_, i) => [g + ":" + (i + 1), 1])));
+  const paid = Object.fromEntries([1, 2, 3].flatMap(n => [[n, 1], ...["starlight", "paws", "flow", "match", "tinker", "rescue", "tangle", "tycoon2"].map(g => [n + "-" + g, 1])]).concat(["starlight", "paws", "flow", "match", "tinker"].map(g => ["4-" + g, 1])));
+  const save = won => ({"nt-visits-flow": JSON.stringify({first: 1, last: 2}), "nt-treats": JSON.stringify({v: 1, total: 100, spent: 0, cleared}), "nt-daily-puzzle-pack-v1": JSON.stringify({avatar: "mack", days: {[today]: Object.fromEntries(ids.map(g => [g, {won: g !== "rescue" || won, score: 900, attempts: 1}]))}}),
+    "nt-road": JSON.stringify({v: 2, paid, at: "4-5", seen: {"4a": 1}, feats: {"4-starlight": 3, "4-paws": 2, "4-flow": 3, "4-match": 2, "4-tinker": 2}})});
+  for (const won of [true, false]) {
+    const {context, page, errors} = await open("/", save(won));
+    try {
+      await page.waitForFunction(() => document.getElementById("road-status").textContent);
+      assert.match(await page.textContent("#road-status"), won ? /^6 of 8 stops done\. Next: Earn 3 paws/ : /^5 of 8 stops done\. Next: Solve Critter Rescue in the Daily Pack/);
+      assert.match(await page.textContent("#road-go-text"), won ? /^Play Twinkle Tangle$/ : /today’s Daily Pack$/);
+      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-road")).paid["4-rescue"] || 0), won ? 1 : 0);
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
 });
 
 // Starlight Tracer (one-line star puzzles since Dec 19 2026): play it by touch the way a player does.

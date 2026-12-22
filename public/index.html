@@ -279,9 +279,9 @@ html.dark-mode .town-name{background:#1f2433eb;color:#f3ead8}html.dark-mode .tow
 html[data-portfolio-motion=reduce] .town-name{transition:none}
 /* Who the top of home is for (Dec 19): a first visit leads with the trail, a return visit leads with today's Daily Pack
    (a card with a lit house for each puzzle solved, the streak, a big Play button) and the trail's next stop just below
-   it as a smaller "continue your road" button. Once today's pack is done the trail leads again, with a small chip that
-   counts down to tomorrow's puzzles. #town[data-lead] is road, daily or done. */
-.day-card{flex:0 1 300px;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 12px 7px;border:2.5px solid #fff;border-radius:20px;background:linear-gradient(180deg,#fff9ec,#ffe6b8);box-shadow:inset 0 -4px 0 #e9b46a,0 4px 12px #2a1a0a55;cursor:pointer;-webkit-tap-highlight-color:transparent}.day-card[hidden],.day-done[hidden],.story-row[hidden]{display:none}
+   it as a smaller "continue your road" button. Once today's pack is done the trail leads again, and the Daily
+   button counts down to tomorrow's puzzles. #town[data-lead] is road, daily or done. */
+.day-card{flex:0 1 300px;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 12px 7px;border:2.5px solid #fff;border-radius:20px;background:linear-gradient(180deg,#fff9ec,#ffe6b8);box-shadow:inset 0 -4px 0 #e9b46a,0 4px 12px #2a1a0a55;cursor:pointer;-webkit-tap-highlight-color:transparent}.day-card[hidden],.story-row[hidden]{display:none}
 .day-head{display:flex;align-items:center;gap:8px}.day-title{font:400 1.02rem/1.1 'Lilita One',Outfit,system-ui,sans-serif;color:#3a2410;letter-spacing:.01em;white-space:nowrap}
 .day-streak{padding:2px 8px 3px;border-radius:999px;background:linear-gradient(180deg,#ffb347,#f07a1a);color:#fff;font:400 .8rem/1 'Lilita One',system-ui,sans-serif;text-shadow:0 1px 0 #0005;white-space:nowrap}.day-streak[hidden]{display:none}
 .day-houses{display:flex;align-items:flex-end;gap:5px;height:34px}.day-houses img{width:20px;height:34px;object-fit:contain;filter:saturate(.45) brightness(.92);opacity:.75}.day-houses img.is-won{filter:drop-shadow(0 0 5px #ffd76a);opacity:1}
@@ -289,8 +289,6 @@ html[data-portfolio-motion=reduce] .town-name{transition:none}
 html.dark-mode .day-card{border-color:#ffffff40;background:linear-gradient(180deg,#3a3352,#2a243c);box-shadow:inset 0 -4px 0 #15111f,0 4px 12px #0009}html.dark-mode .day-title{color:#fff1da}html.dark-mode .day-sub{color:#e9dcc6}
 #town[data-lead=daily] .road-status{display:none}#town[data-lead=daily] #road-foot .road-go{flex:0 1 auto;width:auto;min-height:40px!important;padding:.35em 1em .45em;font-size:.95rem!important;border-radius:14px}
 #town[data-lead=daily] #road-foot{margin-top:-2px}
-.day-done{display:inline-flex;align-items:center;gap:6px;padding:5px 12px 6px;border:2px solid #fff;border-radius:999px;background:linear-gradient(180deg,#8ef06a,#2fbf4a);color:#fff;font:400 .86rem/1.1 'Lilita One',Outfit,system-ui,sans-serif;letter-spacing:.01em;white-space:nowrap;text-decoration:none;text-shadow:0 1px 0 #0d5a1f;box-shadow:inset 0 -3px 0 #16802c,0 3px 10px #2a1a0a55}.day-done b{font-size:1rem}
-html.dark-mode .day-done{border-color:#ffffff59}
 </style>
 <style id="game-list-style">
 /* The compact game list under the town (replaces the big game cards, Dec 2026): a painted thumbnail, the name and a short line. */
@@ -351,7 +349,7 @@ html[data-portfolio-motion=reduce] .gl-row{transition:none}
 <a class="gl-row tangle" href="/tangle/"><span class="gl-thumb" aria-hidden="true" style="--scene:url('/images/key-art/tangle.webp')"></span><span class="gl-text"><b class="gl-name">Twinkle Tangle</b><span class="gl-label">Puzzle · Untangle · Glow</span></span></a>
 </div></details><a class="hud-btn" id="daily-open" href="/daily/?from=hud" title="Daily Puzzle Pack"><span class="hud-cal" id="hud-cal" aria-hidden="true" data-m="DAY" data-d="1"></span><span class="hud-label">Daily</span><b class="hud-badge" id="daily-home-status" hidden></b></a></nav>
   <div class="hud hud-right"><div class="portfolio-account" data-cloud-slot></div><button type="button" class="hud-btn" id="town-closet" aria-label="Closet: dress up Mack and Pooch" title="Dress up Mack and Pooch" hidden><img class="hud-ico" src="/images/icons/icon-closet.webp" alt="" width="64" height="64"><span class="hud-label">Closet</span></button></div>
-  <div class="story-foot"><a class="day-done" id="day-done" href="/daily/?from=home" hidden><b aria-hidden="true">✓</b> <span id="day-done-text">Today’s Daily Pack is done!</span></a><div class="story-status"><button type="button" class="hud-btn" id="town-sound" aria-pressed="true" aria-label="Sound effects" title="Sound on or off"><img class="hud-ico" src="/images/icons/icon-sound.webp" alt="" width="64" height="64"></button><p class="road-status" id="road-status" role="status" aria-live="polite"></p><div class="day-card" id="day-card" hidden><span class="day-head"><b class="day-title">Today’s Daily Pack</b><span class="day-streak" id="day-streak" hidden></span></span><span class="day-houses" id="day-houses" aria-hidden="true"></span><span class="day-sub" id="day-sub"></span></div><div class="theme-control"><span class="theme-label">Dark mode</span><button class="theme-switch" id="theme-switch" type="button" role="switch" aria-label="Dark mode" aria-checked="false"><span aria-hidden="true"></span></button><span class="theme-state" id="theme-state">Off</span></div></div><div class="story-row" id="day-foot" hidden><a class="road-go nt-candy green" id="day-go" href="/daily/?from=home"><span id="day-go-text">Play today’s puzzles</span></a></div><div class="story-row" id="road-foot" hidden><a class="road-go nt-candy green" id="road-go" href="/"><span id="road-go-text">Play</span></a></div></div>
+  <div class="story-foot"><div class="story-status"><button type="button" class="hud-btn" id="town-sound" aria-pressed="true" aria-label="Sound effects" title="Sound on or off"><img class="hud-ico" src="/images/icons/icon-sound.webp" alt="" width="64" height="64"></button><p class="road-status" id="road-status" role="status" aria-live="polite"></p><div class="day-card" id="day-card" hidden><span class="day-head"><b class="day-title">Today’s Daily Pack</b><span class="day-streak" id="day-streak" hidden></span></span><span class="day-houses" id="day-houses" aria-hidden="true"></span><span class="day-sub" id="day-sub"></span></div><div class="theme-control"><span class="theme-label">Dark mode</span><button class="theme-switch" id="theme-switch" type="button" role="switch" aria-label="Dark mode" aria-checked="false"><span aria-hidden="true"></span></button><span class="theme-state" id="theme-state">Off</span></div></div><div class="story-row" id="day-foot" hidden><a class="road-go nt-candy green" id="day-go" href="/daily/?from=home"><span id="day-go-text">Play today’s puzzles</span></a></div><div class="story-row" id="road-foot" hidden><a class="road-go nt-candy green" id="road-go" href="/"><span id="road-go-text">Play</span></a></div></div>
 </section>
 <script>
 /* Loads the rendered town (public/town.js) once its section is near the screen, so the first view stays light. */
@@ -377,7 +375,7 @@ if ("serviceWorker" in navigator) {
 import {dayKey, offsetDay} from "/daily/puzzles.mjs";
 import {SAVE_KEY, dayTotals, gamesOn, packStreak, readProgress} from "/daily/progress.mjs";
 import {closetLive} from "/treats.js";
-import {storyDone, GAME_NAMES, STOP_TREATS, gameWins, settleRoad, stopHref} from "/road.js";
+import {creditPack, storyDone, GAME_NAMES, STOP_TREATS, gameWins, settleRoad, stopHref} from "/road.js";
   import {NEIGHBORS} from "/story-lines.js";
 const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
 // The Daily button's calendar shows today's date.
@@ -414,6 +412,9 @@ if (closetLive()) {
 // cleared since the last visit pay Treats now; the town (public/town.js) walks Mack and Pooch to each cleared house and
 // rolls the Treats counter up when they arrive (window.__ntRoadPay), or the counter just shows the total.
 {
+  // Today's Daily Pack puzzles count toward the story however early they were solved.
+  const packCounts = () => { const day = dayKey(), res = readProgress(read(SAVE_KEY)).days[day] || {}, list = gamesOn(day); return creditPack(Object.fromEntries(list.map(g => [g.id, !!res[g.id]?.won])), list.every(g => res[g.id]?.won)); };
+  packCounts();
   const result = settleRoad(), ch = result.state.current, el = id => document.getElementById(id), J = window.NTJuice;
   if (J) J.auto = false; // the home page stages its own cheers
   el("road-kicker").textContent = "Chapter " + ch.n + (ch.complete ? " · complete" : "");
@@ -433,19 +434,21 @@ if (closetLive()) {
   };
   if (window.__ntRoadReady) tell(); else addEventListener("nt:road-ready", tell, {once: true});
   // The account brought progress from another device (public/cloud-save.js): draw the town afresh, unless a story page is open. At most once a minute.
-  addEventListener("story:cloud-restore", () => { try { const k = "nt-story-reload"; if (document.querySelector(".sb,dialog[open],.cloud-overlay") || Date.now() - (+sessionStorage.getItem(k) || 0) < 6e4) return; sessionStorage.setItem(k, String(Date.now())); location.reload(); } catch {} });
+  const redraw = () => { try { const k = "nt-story-reload"; if (document.querySelector(".sb,dialog[open],.cloud-overlay") || Date.now() - (+sessionStorage.getItem(k) || 0) < 6e4) return; sessionStorage.setItem(k, String(Date.now())); location.reload(); } catch {} };
+  addEventListener("story:cloud-restore", redraw); addEventListener("daily:cloud-restore", () => { if (packCounts()) redraw(); });
   // The browser's Back button can bring this page back exactly as it was left: load it afresh when wins came in meanwhile.
-  const wins = JSON.stringify(gameWins()); addEventListener("pageshow", e => { if (e.persisted && JSON.stringify(gameWins()) !== wins) location.reload(); });
+  const wins = JSON.stringify(gameWins()); addEventListener("pageshow", e => { if (e.persisted && (packCounts() || JSON.stringify(gameWins()) !== wins)) location.reload(); });
 }
 const progress = readProgress(read(SAVE_KEY)), today = dayKey(), games = gamesOn(today), won = dayTotals(progress.days[today]).won;
 const done = won >= games.length, days = done ? packStreak(progress, today) : packStreak(progress, offsetDay(today, -1), {restStart: true});
 const parts = [];
 if (won) parts.push(done ? `All ${games.length} solved today!` : `${won} of ${games.length} solved today`);
 if (days) parts.push(`🔥 ${days}-day streak${done ? "" : " · keep it going"}`);
+{ const badge = document.getElementById("daily-home-status"), btn = document.getElementById("daily-open"); if (won) { badge.textContent = done ? "✓" : `${won}/${games.length}`; badge.hidden = false; } btn.setAttribute("aria-label", ["Daily Puzzle Pack", ...parts].join(". ")); btn.title = btn.getAttribute("aria-label"); }
 // Who home leads with (Dec 19, for repeat visits): a first visit leads with the trail; a player first seen on an earlier
 // day (the games' own nt-visits-* first days, or nt-home-first for home) gets today's Daily Pack first, with the trail's
-// next stop as a smaller button under it; once today's pack is done, the trail leads again beside a countdown chip to
-// tomorrow's puzzles. Re-checked each minute, so a new pack day brings the pack back to the top.
+// next stop as a smaller button under it; once today's pack is done, the trail leads again and the Daily button
+// counts down to tomorrow's puzzles. Re-checked each minute, so a new pack day brings the pack back to the top.
 {
   const el = id => document.getElementById(id), town = el("town"), localDay = d => Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5), now = localDay(new Date());
   let first = +read("nt-home-first") || now; try { if (!read("nt-home-first")) localStorage.setItem("nt-home-first", String(now)); for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith("nt-visits-")) { const f = JSON.parse(localStorage.getItem(k))?.first; if (Number.isInteger(f) && f < first) first = f; } } } catch {}
@@ -455,7 +458,7 @@ if (days) parts.push(`🔥 ${days}-day streak${done ? "" : " · keep it going"}`
   const show = () => {
     const pr = readProgress(read(SAVE_KEY)), day = dayKey(), list = gamesOn(day), res = pr.days[day] || {}, n = dayTotals(res).won, all = n >= list.length;
     const streak = all ? packStreak(pr, day) : packStreak(pr, offsetDay(day, -1), {restStart: true}), lead = !returning ? "road" : all ? "done" : "daily", roadGo = el("road-go");
-    town.dataset.lead = lead; el("day-card").hidden = el("day-foot").hidden = lead !== "daily"; el("day-done").hidden = lead !== "done";
+    town.dataset.lead = lead; el("day-card").hidden = el("day-foot").hidden = lead !== "daily";
     roadGo.classList.toggle("green", lead !== "daily"); roadGo.classList.toggle("blue", lead === "daily");
     el("road-go-text").textContent = (lead === "daily" ? "Continue your road: " : "Play ") + (el("road-go").dataset.game || "");
     if (lead === "daily") {
@@ -465,7 +468,8 @@ if (days) parts.push(`🔥 ${days}-day streak${done ? "" : " · keep it going"}`
       el("day-go-text").textContent = n ? `Keep going: ${list.length - n} left` : `Play today’s ${list.length} puzzles`;
       el("day-card").setAttribute("aria-label", `Today’s Daily Pack. ${el("day-sub").textContent}${streak ? ` ${streak}-day streak.` : ""}`);
     }
-    if (lead === "done") el("day-done-text").textContent = `Daily Pack done! New puzzles in ${wait()}`;
+    // Pack done: the Daily button itself counts down to the next one, so nothing covers the houses.
+    const daily = el("daily-open"), said = daily.dataset.said ||= daily.getAttribute("aria-label"), w = wait(); daily.querySelector(".hud-label").textContent = all ? "In " + (w.startsWith("under") ? "1m" : w.replace(/ h .*/, "h").replace(" min", "m")) : "Daily"; daily.title = all ? `${said}. New puzzles in ${w}.` : said; daily.setAttribute("aria-label", daily.title);
   };
   { const go = el("road-go"), name = go.hidden ? "" : el("road-go-text").textContent.replace(/^Play /, ""); go.dataset.game = name; if (go.hidden) el("road-foot").hidden = true; }
   el("day-card").addEventListener("click", () => el("day-go").click());
@@ -485,7 +489,6 @@ if (days) parts.push(`🔥 ${days}-day streak${done ? "" : " · keep it going"}`
   })();
 }
 // The Daily button's badge: today's count (a check once all are solved) and the streak in its label.
-{ const badge = document.getElementById("daily-home-status"), btn = document.getElementById("daily-open"); if (won) { badge.textContent = done ? "✓" : `${won}/${games.length}`; badge.hidden = false; } btn.setAttribute("aria-label", ["Daily Puzzle Pack", ...parts].join(". ")); btn.title = btn.getAttribute("aria-label"); }
 </script>
 
 <div class="nt-loader" id="nt-loader" role="status" aria-live="polite" hidden><div class="nt-loader-cookie"><img class="nt-cookie" src="/images/brand/biscuit-bitten-256.webp" alt="" width="96" height="96" draggable="false"></div><p class="nt-loader-text" id="nt-loader-text">Loading…</p></div><script>(()=>{const loader=document.getElementById('nt-loader');const text=document.getElementById('nt-loader-text');if(!loader)return;let timer=0;const hide=()=>{clearTimeout(timer);loader.hidden=true};document.querySelectorAll('a.game').forEach(card=>card.addEventListener('click',event=>{if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;const title=card.querySelector('.title');text.textContent=title?'Opening '+title.textContent.trim()+'…':'Loading…';clearTimeout(timer);timer=setTimeout(()=>{loader.hidden=false;try{sessionStorage.setItem('nt-loading',String(Date.now()));sessionStorage.setItem('nt-loading-label',text.textContent)}catch(_){}},250)}));window.addEventListener('pageshow',hide);window.addEventListener('pagehide',()=>clearTimeout(timer))})();</script><script>
