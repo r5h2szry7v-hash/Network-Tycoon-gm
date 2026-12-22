@@ -432,6 +432,8 @@ if (closetLive()) {
     try { const m = await import("/story.js"), splash = el("portfolio-splash"); for (let id = m.sceneDue(); id; id = m.sceneDue()) { while (splash && !splash.hidden || document.hidden) await new Promise(r => setTimeout(r, 300)); if (!await m.playScene(id)) break; } } catch {}
   };
   if (window.__ntRoadReady) tell(); else addEventListener("nt:road-ready", tell, {once: true});
+  // The account brought progress from another device (public/cloud-save.js): draw the town afresh, unless a story page is open. At most once a minute.
+  addEventListener("story:cloud-restore", () => { try { const k = "nt-story-reload"; if (document.querySelector(".sb,dialog[open],.cloud-overlay") || Date.now() - (+sessionStorage.getItem(k) || 0) < 6e4) return; sessionStorage.setItem(k, String(Date.now())); location.reload(); } catch {} });
   // The browser's Back button can bring this page back exactly as it was left: load it afresh when wins came in meanwhile.
   const wins = JSON.stringify(gameWins()); addEventListener("pageshow", e => { if (e.persisted && JSON.stringify(gameWins()) !== wins) location.reload(); });
 }

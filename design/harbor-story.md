@@ -37,5 +37,5 @@ dark. By the end the light is back, the boats are home and somebody far up a sno
 - Art comes in three batches: 20 (the town, chapters 8 and 9), 21 (the lighthouse and the market), 22 (the reef, the ship and the finale).
 
 ## Before it opens
-1. Story progress and biscuits saved to the player's account (today they are on the device only).
+1. Story progress, biscuits and the closet saved to the player's account (done, `public/story-save.js`).
 2. `town.js` reads its place (pictures, houses, names) from data, so a second town is a second entry.

@@ -42,7 +42,7 @@ nothing. `recordFeat()` counts it, `settleRoad()` pays it (`goal_reached` `favor
 **Next: story two, the harbor.** Plan in `design/harbor-story.md`, first art brief in `design/art/toon-repaint-batch20-harbor.md`.
 
 Before story two:
-- The story is saved only on the player's device (`nt-road` and `nt-treats` are not in cloud save). A longer story needs both added
-  to `cloud-save.js` and `firestore.rules`.
+- The story, the biscuits and the closet follow a signed-in player's account (Dec 22 2026, `public/story-save.js`): devices merge, and
+  nothing counts twice.
 - `town.js` draws one town. A second place needs its layout, art and trail moved into a data file per place.
 - Critter Rescue's level expansion (its own thread, Dec 2026) matters most: it has the fewest numbered levels.
