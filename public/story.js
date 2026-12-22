@@ -6,7 +6,7 @@
 import {NEIGHBORS, SAYS} from "./story-lines.js";
 import {CHAPTERS, GAME_NAMES, STOP_TREATS, CHAPTER_TREATS, readRoad, roadState, stopHref, writeRoad} from "./road.js";
 
-const PUP = "/images/companions/", PAL = "/match/art/cheer/", SNOW = "/images/town/snow/";
+const PUP = "/images/companions/", PAL = "/match/art/cheer/", SNOW = "/images/town/snow/", BED = "/images/town/spring/", FLOAT = "/images/town/parade/", FEST = "/images/town/festival/";
 // Each chapter: a line for the book, its scenes (pages of text and who is on stage; bg is the picture behind them). What each neighbor says when
 // their stop is cleared is in story-lines.js.
 const STORIES = {
@@ -23,9 +23,47 @@ const STORIES = {
       {title: "One very fine hat", text: "The last piece goes on, and the whole town cheers. High above the rooftops, the sky begins to glow green and pink.", on: [PUP + "mack-cheer.webp", SNOW + "snowman-8.webp", PUP + "pooch-cheer.webp"]},
       {title: "A small visitor", text: "Someone waddles up to shake the snowman’s mitten. “I’m Pip! I followed your lights all the way from the harbor. Is this the Grand Festival?”", on: [PAL + "penguin.webp", SNOW + "snowman-8.webp"]},
       {title: "Not yet, Pip", text: "“But soon,” says Mack. Pooch finds Pip a scarf and a warm spot by the window. There’s a garden to plant first.", on: [PUP + "mack-explain.webp", PAL + "penguin.webp", PUP + "pooch-explain.webp"]}
+    ]},
+  5: {tale: "The snow melts, and the trees burst into blossom. The neighbors plant a festival garden in the square, and every stop makes it bloom a little more.",
+    open: [
+      {title: "Something green", text: "Pip wakes up and the snow is gone. In the square, where the snowman stood, the ground is soft and full of tiny green sprouts.", on: [PAL + "penguin.webp", BED + "bed-1.webp"]},
+      {title: "A garden for everyone", text: "“A festival needs flowers,” says Bea. She has seeds. Rocky has a watering machine. Otto has already turned it on.", on: [NEIGHBORS.match.img, NEIGHBORS.tinker.img, NEIGHBORS.flow.img]},
+      {title: "Watch it bloom", text: "Every stop you clear plants something new in the square, and that neighbor’s house bursts into flower. Eight stops, one garden party.", on: [PUP + "mack-explain.webp", BED + "bed-5.webp", PUP + "pooch-explain.webp"]}
+    ],
+    end: [
+      {title: "The garden party", text: "The last flower opens, and everyone comes out with a plate. Garlands go up from roof to roof, and petals drift down into the lemonade.", on: [PUP + "mack-cheer.webp", BED + "bed-8.webp", PUP + "pooch-cheer.webp"]},
+      {title: "Under the roses", text: "Pooch digs one last hole and finds a long roll of paper. It’s a drawing of a parade float, with wheels, a stage and a great golden star.", on: [PUP + "pooch-explain.webp", BED + "bed-8.webp", PAL + "butterfly.webp"]},
+      {title: "Who drew this?", text: "“I did,” says Bruno, going pink. “A long time ago. We never got to build it.” Mack looks at Pooch. Pooch is already fetching a hammer.", on: [NEIGHBORS.tycoon2.img, PUP + "mack-cheer.webp", PUP + "pooch-cheer.webp"]}
+    ]},
+  6: {tale: "Bruno drew a parade float long ago and never had the chance to build it. Now the whole street picks up a hammer, and every stop adds a piece.",
+    open: [
+      {title: "Bruno’s float", text: "Bruno unrolls the old drawing and smooths out the corners. “It was going to have everything,” he says. “Even a star.” So far, it has a box.", on: [NEIGHBORS.tycoon2.img, FLOAT + "float-1.webp"]},
+      {title: "Every paw helps", text: "Finn has lights, only slightly tangled. Olive has a map of the whole sky. Westley will be in charge of lying down.", on: [NEIGHBORS.tangle.img, NEIGHBORS.starlight.img, NEIGHBORS.paws.img]},
+      {title: "Eight stops to a parade", text: "Each stop you clear adds a piece to the float and hangs stars on that neighbor’s house. These goals are trickier. You’re ready.", on: [PUP + "mack-explain.webp", FLOAT + "float-4.webp", PUP + "pooch-explain.webp"]}
+    ],
+    end: [
+      {title: "It rolls!", text: "The star goes on top, the lanterns glow, and the float rolls out of the square. The whole town walks along behind it, waving at itself.", on: [PUP + "mack-cheer.webp", FLOAT + "float-8.webp", PUP + "pooch-cheer.webp"]},
+      {title: "As far as the harbor", text: "Pip waves until both flippers are tired. “They can see our star from the harbor,” says Pip. “I bet they’re packing already.”", on: [FEST + "pip-cheer.webp", FLOAT + "float-8.webp"]},
+      {title: "The last page", text: "Bruno turns the drawing over. On the back there is a stage, a band and a crowd too big to count. Across the top it says: The Grand Festival.", on: [NEIGHBORS.tycoon2.img, PUP + "mack-explain.webp", PUP + "pooch-cheer.webp"]}
+    ]},
+  7: {tale: "The day on the poster is finally here. Every stop builds the festival stage, and every neighbor you help comes out to the square to dance.",
+    open: [
+      {title: "Today’s the day", text: "The old poster still hangs by the tower: The Grand Festival, whole town welcome. This morning, somebody wrote “TODAY” across it in big wobbly letters.", on: [FEST + "pip-wave.webp", FEST + "stage-1.webp"]},
+      {title: "One small problem", text: "There’s a parade, a garden and a very good float. There’s no stage. “I knew I forgot something,” says Bruno. Rocky is already holding a hammer.", on: [NEIGHBORS.tycoon2.img, NEIGHBORS.tinker.img, NEIGHBORS.match.img]},
+      {title: "Eight last stops", text: "Each stop adds a piece to the stage and brings that neighbor out to dance. These are the hardest goals of all, so take your time. The band will wait.", on: [PUP + "mack-explain.webp", FEST + "stage-5.webp", PUP + "pooch-explain.webp"]}
+    ],
+    end: [
+      {title: "The Grand Festival", text: "The band strikes up, and the whole town dances. Otto splashes. Olive hoots along. Westley dances lying down, which still counts.", on: [PUP + "mack-cheer.webp", FEST + "stage-8.webp", PUP + "pooch-cheer.webp"]},
+      {title: "Town Hero", text: "Bruno taps the microphone. “When this began, every window was dark. Somebody lit them all.” He holds up a medal with every house on it. It’s for you.", on: [NEIGHBORS.tycoon2.img, FEST + "medal.webp"]},
+      {title: "Marshals of the festival", text: "Mack and Pooch get something too: two golden marshal collars, made to match. They’re in the closet to keep, and they already refuse to take them off.", on: ["/images/closet/collar-marshal.webp", "/images/closet/collar-marshal-ruby.webp"]},
+      {title: "A whistle in the night", text: "The music stops. Far down the line, a whistle blows. “They came!” shouts Pip. “They saw our star, and everybody came!”", on: [FEST + "train.webp", FEST + "pip-cheer.webp"]},
+      {title: "Two empty seats", text: "The harbor train goes home in the morning, and there are two seats left by the window. Mack looks at Pooch. Pooch has already packed the biscuits.", on: [PUP + "mack-explain.webp", FEST + "train.webp", PUP + "pooch-cheer.webp"]}
     ]}
 };
-const NEXT = {n: 5, title: "Garden party", text: "The snow melts, and something is growing under it. This chapter is still being written."};
+// What each scene looks like behind the cast, and the piece of the square that grows with each stop.
+const LOOKS = {snow: {dir: "snow/", grow: n => SNOW + "snowman-" + n + ".webp", bit: "sb-flake"}, spring: {dir: "spring/", grow: n => BED + "bed-" + n + ".webp", bit: "sb-flake sb-petal"}, parade: {dir: "parade/", grow: n => FLOAT + "float-" + n + ".webp", bit: "sb-flake sb-spark"}, festival: {dir: "spring/", night: "parade/", grow: n => FEST + "stage-" + n + ".webp", bit: "sb-flake sb-confetti"}}, lookOf = n => LOOKS[CHAPTERS[n - 1]?.scene];
+// The last page of the book, once every chapter is done.
+const NEXT = {title: "The end of story one", text: "The harbor train leaves in the morning. Where it goes is a story still being written."};
 
 // The scene the map owes the player: the open chapter's opening, or a finished chapter's ending. Automated browsers skip
 // scenes unless the page has ?story, so tests of the map stay undisturbed.
@@ -41,9 +79,10 @@ const CSS = `.sb{position:fixed;inset:0;z-index:2147482500;display:grid;place-it
 html.dark-mode .sb-card{border-color:#ffffff59;background:linear-gradient(180deg,#3d3656,#29233a);box-shadow:inset 0 -6px 0 #15111f,0 18px 44px #000c;color:#fff1da}
 .sb-stage{position:relative;height:min(46vh,280px);flex:none;overflow:hidden;background:#bcd6f5 50% 50%/auto 178% no-repeat;border-radius:26px 26px 0 0}
 .sb-stage::after{content:"";position:absolute;inset:0;box-shadow:inset 0 -26px 30px -16px #1d2c6640;pointer-events:none}
-.sb-cast{position:absolute;inset:auto 0 0;display:flex;align-items:flex-end;justify-content:center;padding:0 10px 12px}
+.sb-cast{position:absolute;isolation:isolate;inset:auto 0 0;display:flex;align-items:flex-end;justify-content:center;padding:0 10px 12px}
 .sb-cast img{position:relative;width:auto;height:min(30vh,176px);max-width:40%;margin:0 -8px;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 8px 7px #1c264d66);animation:sb-hop .55s cubic-bezier(.3,1.6,.5,1) both}.sb-cast img:nth-child(2){animation-delay:.12s;z-index:1}.sb-cast img:nth-child(3){animation-delay:.24s}.sb-cast img[src*=snowman]{height:min(37vh,226px);z-index:0}
 .sb-flake{position:absolute;top:-12px;border-radius:50%;background:#fff;opacity:.9;filter:blur(.4px);animation:sb-fall linear infinite}
+.sb-spark.sb-spark{background:radial-gradient(circle,#fffdf0 20%,#ffd257 45%,#ffd25700 70%);filter:none}.sb-petal.sb-petal{border-radius:80% 10% 80% 40%;background:linear-gradient(135deg,#fff,#ff9cc4);filter:none}.sb-cast img:is([src*="/bed-"],[src*="/float-"],[src*="/stage-"]){height:min(34vh,206px);max-width:46%;margin:0 -14px}.sb-book .sb-cast img:is([src*="/bed-"],[src*="/float-"],[src*="/stage-"]){height:min(19vh,130px)}.sb-confetti.sb-confetti{border-radius:2px;background:#ff5a7a;filter:none}.sb-confetti:nth-child(3n){background:#ffd23a}.sb-confetti:nth-child(3n+1){background:#4ac8ff}.sb-cast img[src*="/medal"]{height:min(36vh,220px);max-width:62%;margin:0 0 6px}.sb-cast img[src*="/closet/"]{height:auto;width:46%;max-width:none;margin:0 4px 40px}.sb-cast img[src*="/train"]{height:min(32vh,196px);max-width:64%;margin:0 -22px;z-index:-1;animation:sb-train 1.7s cubic-bezier(.2,.75,.3,1) both}.sb-cast .nt-dress.nt-dress{width:min(30vh,176px,36vw)!important;height:min(30vh,176px,36vw)!important;flex:none;margin:0 -8px}.sb-book .sb-cast .nt-dress.nt-dress{width:min(17vh,112px)!important;height:min(17vh,112px)!important}.sb-cast .nt-dress>img{max-width:none!important;margin:0!important;object-position:50% 50%!important;animation:none!important;filter:none!important}.sb-medal{display:block;width:132px;height:132px;margin:12px auto 0;object-fit:contain;filter:drop-shadow(0 6px 8px #2a1a0a4d)}
 .sb-body{padding:16px 20px 22px;text-align:center;overflow:auto}
 .sb-kick{margin:0;font:800 .74rem/1.2 'DM Sans',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#b0501e}html.dark-mode .sb-kick{color:#ffb978}
 .sb h2{margin:3px 0 8px;font:400 clamp(1.6rem,7vw,2.1rem)/1.05 'Lilita One',Outfit,system-ui,sans-serif}
@@ -58,12 +97,12 @@ html.dark-mode .sb-card{border-color:#ffffff59;background:linear-gradient(180deg
 .sb-list img{width:48px;height:48px;object-fit:contain;flex:none}.sb-list span{flex:1;min-width:0;font:700 .93rem/1.3 'DM Sans',system-ui,sans-serif}.sb-list small{display:block;font:600 .8rem/1.35 'DM Sans',system-ui,sans-serif;color:#7d5426}html.dark-mode .sb-list small{color:#dccbb6}
 .sb-list em{flex:none;min-width:40px;padding:6px 8px;border-radius:999px;background:#ffe3a6;color:#5a3a06;font:400 .95rem/1 'Lilita One',system-ui,sans-serif;text-align:center}.sb-list .done em{background:linear-gradient(180deg,#8ef06a,#2fbf4a);color:#0b3d17}
 .sb-prize{margin:10px 0 0;font:700 .9rem/1.4 'DM Sans',system-ui,sans-serif;color:#7d4a16}html.dark-mode .sb-prize{color:#ffcf9a}
-@keyframes sb-in{from{opacity:0}}@keyframes sb-pop{0%{transform:scale(.6) translateY(40px);opacity:0}100%{transform:none;opacity:1}}@keyframes sb-hop{0%{transform:translateY(120%)}70%{transform:translateY(-10px)}100%{transform:none}}@keyframes sb-fall{to{transform:translate(26px,330px)}}
+@keyframes sb-in{from{opacity:0}}@keyframes sb-pop{0%{transform:scale(.6) translateY(40px);opacity:0}100%{transform:none;opacity:1}}@keyframes sb-hop{0%{transform:translateY(120%)}70%{transform:translateY(-10px)}100%{transform:none}}@keyframes sb-train{from{transform:translateX(130%)}}@keyframes sb-fall{to{transform:translate(26px,330px)}}
 html[data-portfolio-motion=reduce] .sb,html[data-portfolio-motion=reduce] .sb *{animation:none!important}html[data-portfolio-motion=reduce] .sb-flake{display:none}`;
 
 const dark = () => document.documentElement.classList.contains("dark-mode");
-// The picture at the top of a page: the town's backdrop (snowy from chapter 4) with the cast standing in it.
-const stage = (n, cast) => `<div class="sb-stage" style="background-image:url('/images/town/${n >= 4 ? "snow/" : ""}backdrop-wide-${dark() ? "night" : "day"}.webp')" aria-hidden="true">${n >= 4 ? Array.from({length: 26}, (_, i) => { const r = k => (Math.sin(i * 91.7 + k * 37.3) * 43758.5 % 1 + 1) % 1, s = 3 + r(1) * 6; return `<i class="sb-flake" style="left:${(r(2) * 100).toFixed(1)}%;width:${s.toFixed(1)}px;height:${s.toFixed(1)}px;animation-duration:${(4 + r(3) * 5).toFixed(1)}s;animation-delay:-${(r(4) * 9).toFixed(1)}s"></i>`; }).join("") : ""}<div class="sb-cast">${cast.map(src => `<img src="${src}" alt="">`).join("")}</div></div>`;
+// The picture at the top of a page: the town's backdrop (in that chapter's season from chapter 4) with the cast standing in it.
+const stage = (n, cast) => `<div class="sb-stage" style="background-image:url('/images/town/${(dark() && lookOf(n)?.night) || lookOf(n)?.dir || ""}backdrop-wide-${dark() ? "night" : "day"}.webp')" aria-hidden="true">${lookOf(n) ? Array.from({length: lookOf(n).dir === "snow/" ? 26 : 12}, (_, i) => { const r = k => (Math.sin(i * 91.7 + k * 37.3) * 43758.5 % 1 + 1) % 1, s = (lookOf(n).dir === "snow/" ? 3 : 7) + r(1) * 6; return `<i class="${lookOf(n).bit}" style="left:${(r(2) * 100).toFixed(1)}%;width:${s.toFixed(1)}px;height:${s.toFixed(1)}px;animation-duration:${(4 + r(3) * 5).toFixed(1)}s;animation-delay:-${(r(4) * 9).toFixed(1)}s"></i>`; }).join("") : ""}<div class="sb-cast">${cast.map(src => `<img src="${src}" alt="">`).join("")}</div></div>`;
 
 // Opens a full-screen layer that keeps keyboard focus inside and gives it back when closed. Returns {el, close}.
 function layer(cls, label, onClose) {
@@ -76,7 +115,7 @@ function layer(cls, label, onClose) {
 
 // Plays a scene and marks it shown (when it ends or is closed). Resolves once the town is back in view.
 export function playScene(id) {
-  const n = parseInt(id, 10), end = id.endsWith("b"), pages = STORIES[n]?.[end ? "end" : "open"], ch = CHAPTERS.find(c => c.n === n), J = window.NTJuice; if (!pages || document.querySelector(".sb")) return Promise.resolve(false);
+  const n = parseInt(id, 10), end = id.endsWith("b"), pages = STORIES[n]?.[end ? "end" : "open"], ch = CHAPTERS.find(c => c.n === n), J = window.NTJuice; if (!pages || document.querySelector(".sb:not(.is-out)")) return Promise.resolve(false);
   return new Promise(done => {
     let i = 0; const {el, close} = layer("sb-scene", `Chapter ${n}: ${ch.title}`, () => { const r = readRoad(); r.seen[id] = 1; writeRoad(r); done(true); });
     const show = () => {
@@ -96,10 +135,10 @@ export function openBook() {
   if (document.querySelector(".sb")) return; const state = roadState(), pages = state.chapters.slice(0, state.chapters.indexOf(state.current) + 1); let at = pages.length - 1;
   const {el, close} = layer("sb-book", "The story so far");
   const show = turn => {
-    const ch = pages[at], s = STORIES[ch.n], man = ch.scene === "snow" && ch.done ? [SNOW + "snowman-" + ch.done + ".webp"] : [];
-    el.innerHTML = `<div class="sb-card">${stage(ch.n, [PUP + "mack-explain.webp", ...man, PUP + "pooch-explain.webp"])}<button class="sb-x" type="button" aria-label="Close the book">✕</button><div class="sb-body"><div class="sb-nav"><button type="button" id="sb-prev" aria-label="Chapter before"${at ? "" : " disabled"}>‹</button><div><p class="sb-kick">Chapter ${ch.n} · ${ch.done} of ${ch.stops.length} stops</p><h2>${ch.title}</h2></div><button type="button" id="sb-fwd" aria-label="Next chapter"${at < pages.length - 1 ? "" : " disabled"}>›</button></div><p class="sb-text">${s.tale}</p>
+    const ch = pages[at], s = STORIES[ch.n], grown = lookOf(ch.n) && ch.done ? [lookOf(ch.n).grow(ch.done)] : [];
+    el.innerHTML = `<div class="sb-card">${stage(ch.n, [PUP + "mack-explain.webp", ...grown, PUP + "pooch-explain.webp"])}<button class="sb-x" type="button" aria-label="Close the book">✕</button><div class="sb-body"><div class="sb-nav"><button type="button" id="sb-prev" aria-label="Chapter before"${at ? "" : " disabled"}>‹</button><div><p class="sb-kick">Chapter ${ch.n} · ${ch.done} of ${ch.stops.length} stops</p><h2>${ch.title}</h2></div><button type="button" id="sb-fwd" aria-label="Next chapter"${at < pages.length - 1 ? "" : " disabled"}>›</button></div><p class="sb-text">${s.tale}</p>
 <ul class="sb-list">${ch.stops.map(st => { const who = NEIGHBORS[st.game], said = st.done && SAYS[ch.n]?.[st.game]; return `<li class="${st.done ? "done" : ""}"><a href="${stopHref(st)}" aria-label="${GAME_NAMES[st.game]}: ${st.text}. ${st.done ? "Done" : st.need > 1 ? `${st.count} of ${st.need}` : "Not done yet"}"><img src="${who.img}" alt=""><span>${st.text}<small>${said ? `“${said}”` : who.name}</small></span><em>${st.done ? "✓" : `${st.count}/${st.need}`}</em></a></li>`; }).join("")}</ul>
-<p class="sb-prize">${ch.complete ? `Won: ${ch.prize}.` : `Each stop pays ${STOP_TREATS} biscuits. Finish all ${ch.stops.length} for ${CHAPTER_TREATS} more and a prize: ${ch.prize.charAt(0).toLowerCase() + ch.prize.slice(1)}.`}</p>${ch.complete && ch.n === CHAPTERS.length ? `<p class="sb-prize"><b>Next, chapter ${NEXT.n}: ${NEXT.title}.</b> ${NEXT.text}</p>` : ""}</div></div>`;
+<p class="sb-prize">${ch.complete ? `Won: ${ch.prize}.` : `Each stop pays ${STOP_TREATS} biscuits. Finish all ${ch.stops.length} for ${CHAPTER_TREATS} more and a prize: ${ch.prize.charAt(0).toLowerCase() + ch.prize.slice(1)}.`}</p>${ch.complete && ch.n === CHAPTERS.length ? `<img class="sb-medal" src="${FEST}medal.webp" alt="Your Town Hero medal"><p class="sb-prize"><b>${NEXT.title}.</b> ${NEXT.text}</p>` : ""}</div></div>`;
     if (turn) { el.querySelector(".sb-card").style.animation = "none"; window.NTJuice?.play?.("flip"); }
     el.querySelector(".sb-x").onclick = close; el.querySelector("#sb-prev").onclick = () => { at--; show(true); el.querySelector(at ? "#sb-prev" : "#sb-fwd").focus(); }; el.querySelector("#sb-fwd").onclick = () => { at++; show(true); el.querySelector(at < pages.length - 1 ? "#sb-fwd" : "#sb-prev").focus(); };
     if (!turn) el.querySelector(".sb-x").focus({preventScroll: true});

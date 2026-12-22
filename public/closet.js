@@ -32,7 +32,10 @@ export const ITEMS = [
   {id: "bandana-fireworks", name: "Fireworks bandana", price: 110, month: 7},
   {id: "collar-pumpkin", name: "Pumpkin patch collar", price: 120, month: 10},
   {id: "scarf-harvest", name: "Harvest scarf", price: 120, month: 11},
-  {id: "collar-jingle", name: "Jingle bell collar", price: 130, month: 12}
+  {id: "collar-jingle", name: "Jingle bell collar", price: 130, month: 12},
+  // Prize pieces: never sold. prize is the home story chapter that gives them (public/road.js), pup who wears each one first.
+  {id: "collar-marshal", name: "Blue marshal collar", price: 0, prize: 7, pup: "mack"},
+  {id: "collar-marshal-ruby", name: "Ruby marshal collar", price: 0, prize: 7, pup: "pooch"}
 ];
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 // A holiday piece is free while its month is on (the player's own clock); everything else costs its price.
@@ -60,7 +63,7 @@ export function normalizeCloset(value) {const v=value&&typeof value==="object"?v
 // Buying a piece: takes its price from the wallet, adds it to the closet and puts it on `pup`. Pure.
 // Returns ok false with reason "owned", "unknown" or "short" (and the biscuits still needed) when it can't.
 // A holiday piece in its month costs nothing (free:true in the result).
-export function buy(closet, wallet, id, pup, date = new Date()) {const c=normalizeCloset(closet),item=BY_ID[id];if(!item)return {ok:false,reason:"unknown",closet:c,wallet};if(c.owned[id])return {ok:false,reason:"owned",closet:c,wallet};const cost=priceOf(item,date);const r=cost?spend(wallet,cost):{ok:true,wallet:normalizeWallet(wallet)};if(!r.ok)return {ok:false,reason:"short",need:cost-(r.wallet.total-r.wallet.spent),closet:c,wallet:r.wallet};c.owned[id]=1;if(PUPS[pup])c.wear[pup]=id;return {ok:true,free:!cost,closet:c,wallet:r.wallet};}
+export function buy(closet, wallet, id, pup, date = new Date()) {const c=normalizeCloset(closet),item=BY_ID[id];if(!item)return {ok:false,reason:"unknown",closet:c,wallet};if(c.owned[id])return {ok:false,reason:"owned",closet:c,wallet};if(item.prize)return {ok:false,reason:"prize",closet:c,wallet};const cost=priceOf(item,date);const r=cost?spend(wallet,cost):{ok:true,wallet:normalizeWallet(wallet)};if(!r.ok)return {ok:false,reason:"short",need:cost-(r.wallet.total-r.wallet.spent),closet:c,wallet:r.wallet};c.owned[id]=1;if(PUPS[pup])c.wear[pup]=id;return {ok:true,free:!cost,closet:c,wallet:r.wallet};}
 
 // Puts an owned piece on a pup, or takes it off when `id` is empty or already worn. Pure.
 // A piece given as a prize (Starlight's Sky Atlas): owned for free, worn by nobody until chosen. Pure.
@@ -76,6 +79,8 @@ export function saveCloset(c) { try { store.setItem(CLOSET_KEY, JSON.stringify(c
 export function buyNow(id, pup) { const r = buy(readCloset(), readWallet(), id, pup); if (r.ok) { writeWallet(r.wallet); saveCloset(r.closet); } return r; }
 // What a pup has on right now (an ITEMS entry), or null.
 // Gives a prize piece and saves the closet.
+// Gives the pieces a finished home story chapter earns, each put on its pup the moment it arrives. Returns how many were new.
+export function givePrizes(chapters) { let c = readCloset(), n = 0; for (const i of ITEMS) if (i.prize && chapters.includes(i.prize) && !c.owned[i.id]) { c = gift(c, i.id); c.wear[i.pup] = i.id; n++; } if (n) saveCloset(c); return n; }
 export function giftNow(id) { const c = gift(readCloset(), id); saveCloset(c); return c; }
 export function wornBy(pup) { if (!closetLive()) return null; return BY_ID[readCloset().wear[pup]] || null; }
 

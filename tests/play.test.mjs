@@ -163,6 +163,7 @@ test("Twinkle Tangle: one drag untangles level 1, lights it up and earns three p
       .map(e => [e.event, e.nt_game, e.nt_level, e.nt_moves, e.nt_paws, e.nt_par]));
     assert.deepEqual(events, [["game_start", "tangle", 1, undefined, undefined, undefined], ["level_start", "tangle", 1, undefined, undefined, 1],
       ["level_complete", "tangle", 1, 1, 3, 1]]);
+    assert.equal(await page.evaluate(() => dataLayer.find(e => e.event === "level_complete").nt_how), "solo", "a win without a hint says so (the Garden party counts them)");
     await page.click("#nextBtn");
     assert.equal((await page.evaluate(() => TwinkleTangle.state())).level, 2);
     assert.deepEqual(errors, []);
@@ -2099,6 +2100,7 @@ test("Tinker Factory (new): drag, turn, a broken run explains itself, then the m
     await page.waitForFunction(() => Tinker2.state().phase === "win", null, {timeout: 10000});
     await page.waitForSelector("#sheet:not([hidden]) #w-next", {timeout: 5000});
     assert.equal(await page.locator(".tk-stars svg.got").count(), 3);
+    assert.equal(await page.evaluate(() => dataLayer.find(e => e.event === "level_complete").nt_attempts), 2, "the win says how many tries it took");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
@@ -2614,6 +2616,31 @@ test("Road: a Snow day feat counts in the game, then clears its stop with a word
   } finally { await context.close(); }
 });
 
+// The home story's chapter 5, the Garden party (Dec 22 2026): Snow day's ending is followed by the new opening, the town turns
+// to spring, and Tinker and Tangle report the tries and hints their stops ask about.
+const FINISHED_4 = (() => {
+  const road = JSON.parse(FINISHED_3["nt-road"]), need = {starlight: 3, paws: 2, flow: 3, match: 2, tinker: 2, rescue: 1, tangle: 2, tycoon2: 3};
+  for (const [g, n] of Object.entries(need)) { road.paid["4-" + g] = 1; (road.feats ??= {})["4-" + g] = n; }
+  return {...FINISHED_3, "nt-road": JSON.stringify({...road, paid: {...road.paid, 4: 1}, at: "4-8", seen: {"4a": 1, "4b": 1}})};
+})();
+test("Road: the Garden party opens with its story, turns the town to spring and lists fresh goals", {timeout: 60000}, async () => {
+  const {context, page, errors} = await open("/?story", FINISHED_4);
+  try {
+    await page.waitForSelector(".sb-scene", {timeout: 30000});
+    assert.equal(await page.textContent(".sb-scene h2"), "Something green");
+    for (let i = 0; i < 3; i++) await page.click("#sb-next");
+    await page.waitForSelector(".sb", {state: "detached"});
+    assert.equal(await page.textContent("#road-title"), "Garden party");
+    assert.match(await page.textContent("#road-status"), /^0 of 8 stops done\. Next: Solve 3 Starlight puzzles without an undo \(0 of 3\)\./);
+    assert.ok(await page.evaluate(() => performance.getEntriesByType("resource").some(r => r.name.includes("/images/town/spring/backdrop-tall"))), "spring pictures load");
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).total), 500, "nothing is paid twice");
+    await page.click("#road-book"); await page.waitForSelector(".sb-book");
+    assert.equal(await page.getAttribute(".sb-list li:nth-child(4) a", "href"), "/daily/?from=road");
+    await page.click("#sb-prev"); assert.equal(await page.textContent(".sb-book h2"), "Snow day");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Critter Rescue's trail map (Dec 2026): twelve numbered trails in each world. An old save (two wins a world) keeps its
 // open worlds and starts at trail 3; a win is saved, paid and reported once, opens the next trail, and shows on the map.
 test("Critter Rescue: an old save carries over to the trail map, and a win clears the trail and opens the next", {timeout: 60000}, async () => {
@@ -2670,4 +2697,60 @@ test("Critter Rescue: the new worlds' clues and paintings show, and hints solve 
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
   }
+});
+
+// The home story's chapter 6, the Starry parade (Dec 22 2026): it opens after the Garden party, and once it is finished the ending
+// plays and the float rolls out of the square and along the trail.
+const onRoad = (done, at, seen) => {
+  const road = JSON.parse(FINISHED_4["nt-road"]), need = {5: {starlight: 3, paws: 2, flow: 3, match: 1, tinker: 2, rescue: 3, tangle: 3, tycoon2: 3}, 6: {starlight: 3, paws: 1, flow: 3, match: 2, tinker: 3, rescue: 3, tangle: 3, tycoon2: 4}, 7: {starlight: 5, paws: 3, flow: 3, match: 2, tinker: 4, rescue: 3, tangle: 1, tycoon2: 5}};
+  for (const n of done) { for (const [g, k] of Object.entries(need[n])) { road.paid[n + "-" + g] = 1; road.feats[n + "-" + g] = k; } road.paid[n] = 1; }
+  return {...FINISHED_4, "nt-road": JSON.stringify({...road, at, seen: Object.fromEntries(["4a", "4b", ...seen].map(k => [k, 1]))})};
+};
+test("Road: the Starry parade opens with Bruno's drawing and ends with the float rolling along the trail", {timeout: 90000}, async () => {
+  const loaded = page => page.evaluate(() => performance.getEntriesByType("resource").map(r => r.name).filter(n => n.includes("/images/town/parade/")).map(n => n.split("/").pop().replace(/\?.*/, "")));
+  const start = await open("/?story", onRoad([5], "5-8", ["5a", "5b"]));
+  try {
+    const {page} = start; await page.waitForSelector(".sb-scene", {timeout: 30000});
+    assert.equal(await page.textContent(".sb-scene h2"), "Bruno’s float");
+    for (let i = 0; i < 3; i++) await page.click("#sb-next");
+    await page.waitForSelector(".sb", {state: "detached"});
+    assert.equal(await page.textContent("#road-title"), "Starry parade");
+    assert.match(await page.textContent("#road-status"), /^0 of 8 stops done\. Next: Solve 3 Starlight puzzles with no hint and no undo \(0 of 3\)\./);
+    assert.ok((await loaded(page)).some(n => n.startsWith("backdrop-tall")), "the starry town loads");
+    assert.deepEqual(start.errors, []);
+  } finally { await start.context.close(); }
+  const end = await open("/?story", onRoad([5, 6], "6-8", ["5a", "5b", "6a"]));
+  try {
+    const {page} = end; await page.waitForSelector(".sb-scene", {timeout: 30000});
+    assert.equal(await page.textContent(".sb-scene h2"), "It rolls!");
+    for (let i = 0; i < 3; i++) await page.click("#sb-next");
+    // The Grand Festival opens straight after, and the float is on the move with Pip on board.
+    await page.waitForFunction(() => document.querySelector(".sb-scene h2")?.textContent === "Today’s the day", null, {timeout: 15000});
+    assert.match(await page.textContent("#road-kicker"), /Chapter 7/);
+    await page.waitForFunction(() => ["/parade/float-8", "/festival/pip-cheer"].every(f => performance.getEntriesByType("resource").some(r => r.name.includes(f))), null, {timeout: 15000});
+    assert.deepEqual(end.errors, []);
+  } finally { await end.context.close(); }
+});
+
+// The home story's chapter 7, the Grand Festival (Dec 22 2026), the finale: the ending plays, the marshal collars are given once and
+// worn, the medal is in the book, and dressed pups keep their size on the story pages.
+test("Road: the Grand Festival ends with the medal, the marshal collars and the harbor train", {timeout: 60000}, async () => {
+  const {context, page, errors} = await open("/?story", onRoad([5, 6, 7], "7-8", ["5a", "5b", "6a", "6b", "7a"]));
+  try {
+    await page.waitForSelector(".sb-scene", {timeout: 30000});
+    assert.equal(await page.textContent(".sb-scene h2"), "The Grand Festival");
+    const closet = await page.evaluate(() => JSON.parse(localStorage.getItem("nt-closet")));
+    assert.deepEqual(closet.wear, {mack: "collar-marshal", pooch: "collar-marshal-ruby"});
+    await page.waitForSelector(".sb-cast .nt-dress-piece"); await page.waitForTimeout(900);
+    for (const b of await page.locator(".sb-cast .nt-dress").all()) { const r = await b.boundingBox(); assert.ok(r.width > 120 && r.height > 120, "a dressed pup keeps its size"); }
+    for (const title of ["Town Hero", "Marshals of the festival", "A whistle in the night", "Two empty seats"]) { await page.click("#sb-next"); assert.equal(await page.textContent(".sb-scene h2"), title); }
+    await page.click("#sb-next"); await page.waitForSelector(".sb", {state: "detached"});
+    assert.match(await page.textContent("#road-kicker"), /Chapter 7 · complete/); assert.match(await page.textContent("#road-status"), /Town Hero/);
+    await page.click("#road-book"); await page.waitForSelector(".sb-book .sb-medal"); await page.keyboard.press("Escape");
+    // Taken off, a collar stays off on the next visit: the prize is given once.
+    await page.evaluate(() => { const c = JSON.parse(localStorage.getItem("nt-closet")); c.wear.mack = ""; localStorage.setItem("nt-closet", JSON.stringify(c)); });
+    await page.reload(); await page.waitForTimeout(3500);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-closet")).wear.mack), "");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
 });

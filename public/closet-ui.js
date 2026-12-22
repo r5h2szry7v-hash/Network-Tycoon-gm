@@ -45,6 +45,7 @@ function choose(id) {
     const r = buyNow(id, pup);
     if (r.ok) say(r.free ? `Free this month! ${name} is wearing the ${item.name.toLowerCase()}. It's yours to keep.` : `${name} is wearing the ${item.name.toLowerCase()}. Looking sharp!`);
     else if (r.reason === "short") say(`${r.need} more biscuits for the ${item.name.toLowerCase()}. Win a level or two!`);
+    else if (r.reason === "prize") say(`The ${item.name.toLowerCase()} is a prize. Finish chapter ${item.prize} of the home story to win it!`);
   } else {
     const next = wear(closet, pup, id);
     saveCloset(next);
@@ -65,10 +66,10 @@ function render() {
   pose.setAttribute("src", `/images/companions/${pup}-wave.webp`); pose.alt = `${name} waving`; delete pose.dataset.alt;
   dressUp(pose);
   dialog.querySelector(".ntc-grid").innerHTML = shelf().map(item => {
-    const owned = closet.owned[item.id], on = closet.wear[pup] === item.id, free = !owned && freeNow(item), short = !owned && !free && have < item.price;
+    const owned = closet.owned[item.id], on = closet.wear[pup] === item.id, free = !owned && freeNow(item), prize = !owned && item.prize, short = !owned && !free && (prize || have < item.price);
     const when = item.month && !owned && !free ? `<span class="ntc-when">Free in ${MONTHS[item.month - 1]}</span>` : "";
-    const label = on ? "Wearing · take off" : owned ? "Put on" : free ? "🎁 Free this month" : `🦴 ${item.price}`;
-    const aria = on ? `${item.name}, ${name} is wearing it. Take it off` : owned ? `${item.name}. Put it on ${name}` : free ? `${item.name}, free this month. Get it for ${name}` : `${item.name}, ${item.price} biscuits${item.month ? ", free in " + MONTHS[item.month - 1] : ""}.${short ? " Not enough biscuits yet." : " Buy it for " + name}`;
+    const label = on ? "Wearing · take off" : owned ? "Put on" : free ? "🎁 Free this month" : prize ? "🏅 Story prize" : `🦴 ${item.price}`;
+    const aria = on ? `${item.name}, ${name} is wearing it. Take it off` : owned ? `${item.name}. Put it on ${name}` : prize ? `${item.name}, a prize for finishing chapter ${prize} of the home story` : free ? `${item.name}, free this month. Get it for ${name}` : `${item.name}, ${item.price} biscuits${item.month ? ", free in " + MONTHS[item.month - 1] : ""}.${short ? " Not enough biscuits yet." : " Buy it for " + name}`;
     return `<li><button type="button" class="ntc-item${on ? " on" : ""}${owned ? " owned" : ""}${free ? " free" : ""}${short ? " short" : ""}" data-id="${item.id}" aria-label="${aria}"${short ? ' aria-disabled="true"' : ""}><img src="${itemSrc(item.id)}" alt="" width="600" height="360"><span class="ntc-name">${item.name}</span><span class="ntc-price">${label}</span>${when}</button></li>`;
   }).join("");
 }
