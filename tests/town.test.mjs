@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {townProgress} from "../public/town.js";
+import {roadState} from "../public/road.js";
 
 const store = data => ({getItem: key => key in data ? data[key] : null});
 const cleared = (game, n) => Object.fromEntries([...Array(n).keys()].map(i => [game + ":" + (i + 1), 1]));
@@ -45,4 +46,14 @@ test("retired pages redirect to Network Tycoon 2, and the original Network Tycoo
 test("Network Tycoon 2's cleared levels light the tower", () => {
   const tiers = townProgress(store({"nt-treats": JSON.stringify({total: 0, cleared: cleared("tycoon2", 3)})}));
   assert.equal(tiers.tycoon2, 2); assert.equal(tiers.tycoon, undefined);
+});
+
+// Critter Rescue has eight numbered levels but endless new trails, so its own win tally feeds the road and the lights.
+test("Critter Rescue wins in a cleared world, or from before the wallet, count on the road and light the cabin", () => {
+  const rescue = data => { const s = store(data); return [roadState(s).chapters[2].stops.find(x => x.game === "rescue").count, townProgress(s).rescue]; };
+  const worlds = JSON.stringify({moon: 2, reef: 2, autumn: 2, cloud: 2}), wallet = JSON.stringify({total: 0, cleared: cleared("rescue", 2)});
+  assert.deepEqual(rescue({"nt-treats": wallet}), [2, 1]);
+  assert.deepEqual(rescue({"nt-treats": wallet, "critterRescue.difficultyWinsBySize": JSON.stringify({6: 3, 8: 7, 10: 1})}), [11, 3]);
+  assert.deepEqual(rescue({"nt-treats": wallet, "critterRescue.campaignWins": worlds}), [8, 2]);
+  assert.deepEqual(rescue({"nt-treats": wallet, "critterRescue.campaignWins": "{oops", "critterRescue.difficultyWinsBySize": "{\"6\":\"x\"}"}), [2, 1]);
 });

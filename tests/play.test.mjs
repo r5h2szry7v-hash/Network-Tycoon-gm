@@ -1461,6 +1461,32 @@ test("Road: chapter stops on the town map pay once, walk the pups on and badge e
   } finally { await fresh.context.close(); }
 });
 
+// Critter Rescue's trails are new every time, but its four worlds only report two numbered levels each: a third win in one
+// world, or any win by a player who had cleared the worlds before the wallet existed, used to count for nothing on the road.
+test("Road: every Critter Rescue win counts toward its stop, also in a world already cleared", {timeout: 60000}, async () => {
+  const first = Object.fromEntries(["starlight:1", "paws:1", "flow:1", "flow:2", "match:1", "tinker2:1", "rescue:1", "rescue:2", "tangle:1", "tangle:2", "tycoon2:1", ...[2, 3, 4].map(n => "starlight:" + n), "paws:2", "paws:3", ...[3, 4, 5, 6].map(n => "flow:" + n), "match:2", "match:3", "tinker2:2", "tinker2:3"].map(k => [k, 1]));
+  const {context, page, errors} = await open("/rescue/?road"), saves = {"nt-treats": JSON.stringify({v: 1, total: 40, spent: 0, cleared: first}), "critterRescue.boardSize": "6", "critterRescue.campaignWins": JSON.stringify({moon: 2}), "critterRescue.difficultyWinsBySize": JSON.stringify({6: 2, 8: 0, 10: 0})};
+  try {
+    // Set once, not on every page load, so the win below is still there when home reads it.
+    await page.evaluate(s => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); }, saves);
+    await page.reload({waitUntil: "load"});
+    await page.waitForTimeout(500);
+    await page.evaluate(() => document.querySelectorAll("dialog[open]").forEach(d => d.close()));
+    const home = await context.newPage();
+    await home.goto(new URL("/", page.url()).href);
+    await home.waitForSelector("#road:not([hidden])");
+    assert.match(await home.textContent("#road-status"), /Next: Win 3 Critter Rescue levels in all \(2 of 3\)\./);
+    assert.equal((await solveRescue(page)).won, true);
+    await page.waitForSelector(".nt-stop", {timeout: 8000});
+    assert.equal(await page.textContent(".nt-stop-goal"), "Win 3 Critter Rescue levels in all");
+    // Home brought back by the Back button is the old page, kept as it was: it reloads itself when wins came in meanwhile.
+    await Promise.all([home.waitForNavigation(), home.evaluate(() => { dispatchEvent(new PageTransitionEvent("pageshow", {persisted: true})); })]);
+    await home.waitForSelector("#road:not([hidden])");
+    assert.match(await home.textContent("#road-status"), /Next: Light 5 Twinkle Tangle strings in all \(2 of 5\)\./);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Match Garden: a tapped card must turn face up. A hover lift once overrode the flip, and on phones the tapped card
 // keeps :hover, so it stayed face down and the game felt frozen.
 test("Match Garden: a tapped card turns face up on a phone", async () => {
