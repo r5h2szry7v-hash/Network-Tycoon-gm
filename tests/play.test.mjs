@@ -1420,7 +1420,7 @@ test("Juice: every game cheers a win, keeps its own sounds, and has a candy butt
       const got = await page.evaluate(sel => ({kit: !!window.NTJuice, own: window.NTJuice?.autoSound === false, candy: sel ? !!document.querySelector(sel + ".nt-candy") : true}), candy);
       if (!got.kit || got.own !== own || !got.candy) bad.push(route + " " + JSON.stringify(got));
       await page.evaluate(() => window.ntTrack("level_complete", {level: 1}));
-      if (route !== "/starlight/") await page.waitForSelector(".nt-juice-canvas", {state: "attached", timeout: 3000}).catch(() => bad.push(route + " no burst")); // Starlight stages its own win on its board canvas
+      if (!["/starlight/", "/rescue/"].includes(route)) await page.waitForSelector(".nt-juice-canvas", {state: "attached", timeout: 3000}).catch(() => bad.push(route + " no burst")); // Starlight and Rescue stage their own wins on their boards
       if (errors.length) bad.push(route + " " + errors.join("; "));
     } finally { await context.close(); }
   }
@@ -1733,6 +1733,34 @@ test("Home: the soundtrack starts after the first tap, stops with the Sound butt
     assert.ok(await page.evaluate(() => window.__notes) - after > 8, "Sound on brings it back");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
+});
+
+// The cleared trail (rescue/trail.js): a painted road pours from camp to home under the critters, stays for the win, then goes.
+test("Critter Rescue: joining camp to home lays a painted road along the trail, still at once with Reduce motion, and clears it away after", async () => {
+  for (const calm of [false, true]) {
+    const {context, page, errors} = await open("/rescue/", {"critterRescue.boardSize": "6", ...(calm ? REDUCE : {})});
+    try {
+      await page.evaluate(() => {
+        const play = window.RescueTrail.play, runs = window.__runs = [], board = document.getElementById("board");
+        window.RescueTrail.play = o => { const run = {route: o.route, moves: o.lead + o.run, steps: 0, home: 0}; runs.push(run); play({...o, onStep: (...a) => { run.steps++; o.onStep(...a); }, onHome: () => { run.home++; const c = board.querySelector(".trail-road"), b = c.getBoundingClientRect(), k = c.width / b.width; setTimeout(() => { run.painted = o.route.slice(1, -1).map(i => { const r = board.children[i].getBoundingClientRect(), d = c.getContext("2d").getImageData(Math.round((r.left + r.width / 2 - b.left) * k) - 4, Math.round((r.top + r.height / 2 - b.top) * k) - 4, 9, 9).data; return Math.max(...d.filter((_, n) => n % 4 === 3)); }); run.marked = o.route.every(i => board.children[i].classList.contains("on-route")); run.onTop = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2) === c; }, 60); o.onHome(); }}); };
+      });
+      const {won} = await solveRescue(page);
+      await page.waitForTimeout(900);
+      const got = await page.evaluate(() => ({runs: window.__runs, left: document.querySelectorAll(".trail-road,.on-route").length, tiles: document.getElementById("board").children.length}));
+      assert.equal(won, true);
+      assert.ok(got.runs.length >= 1, "the road played");
+      for (const run of got.runs) {
+        assert.equal(run.home, 1, "it lands once");
+        assert.equal(run.steps, calm ? 0 : run.route.length, "each tile reacts as the road reaches it");
+        assert.equal(run.moves > 0, !calm, "Reduce motion shows it still, at once");
+        assert.ok(run.painted.every(a => a > 240), `the road covers the trail (${run.painted})`);
+        assert.equal(run.marked, true, "critters and camp stand on the road");
+        assert.equal(run.onTop, false, "taps pass through it");
+      }
+      assert.deepEqual({left: got.left, tiles: got.tiles}, {left: 0, tiles: 36}, "nothing is left behind");
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
 });
 
 test("Critter Rescue: a flagged tile slams its paw badge down, darkens its painted tile and shows the badge big", async () => {
