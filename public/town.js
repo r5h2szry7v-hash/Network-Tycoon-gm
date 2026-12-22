@@ -4,7 +4,7 @@
 // and the painted key art on each building's sign; real links sit over each building for taps and keyboards.
 // Progress is read on this device only (nt-visits-<game> from analytics.js, cleared levels from nt-treats).
 
-import {readRoad, roadState, writeRoad} from "./road.js";
+import {gameWins, readRoad, roadState, writeRoad} from "./road.js";
 const GAMES = {
   tycoon2: {name: "Network Tycoon 2", short: "Tycoon 2", href: "/tycoon2/", art: "/images/key-art/tycoon2.webp", wall: ["#c9744f", "#9a4f35"], roof: ["#4b5d7a", "#2f3c55"], w: 150, h: 230, d: 60, kind: "tower", save: "networkTycoon2"},
   flow: {name: "Great Flow", short: "Flow", href: "/flow/", art: "/flow/assets/toon/menu-hero.webp", wall: ["#e9dcc2", "#bfae8c"], roof: ["#3f8f8a", "#22615e"], w: 170, h: 130, d: 56, kind: "tank", save: "greatFlowExpedition"},
@@ -33,10 +33,10 @@ const motionOK = () => document.documentElement.dataset.portfolioMotion !== "red
 // How lit each building is, 0 to 3, from this device's visits and cleared levels (nothing is sent).
 export function townProgress(store = localStorage) {
   const read = key => { try { return JSON.parse(store.getItem(key) || "null"); } catch { return null; } };
-  const cleared = Object.keys(read("nt-treats")?.cleared || {});
+  const wins = gameWins(store);
   const out = {};
   for (const [id, g] of Object.entries(GAMES)) {
-    const visits = read("nt-visits-" + id), clears = cleared.filter(k => k.startsWith(id + ":")).length;
+    const visits = read("nt-visits-" + id), clears = wins[id] || 0;
     const days = visits && Number.isInteger(visits.first) && Number.isInteger(visits.last) ? visits.last - visits.first : 0;
     const seen = !!visits || store.getItem(g.save) !== null;
     out[id] = !seen && !clears ? 0 : clears >= 10 || days >= 7 ? 3 : clears >= 3 || days >= 2 ? 2 : 1;

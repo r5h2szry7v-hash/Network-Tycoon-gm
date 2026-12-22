@@ -1,7 +1,7 @@
 // The road (new-look roadmap, phase 3): one path through every game on the home page. Each chapter is a row of stops,
 // one small goal per game; clearing a stop pays Treats and runs a glowing network line from that building to the
 // Network Tycoon 2 tower, and clearing a chapter pays a bigger prize. Every game stays open: the road only adds rewards on top.
-// Progress is read on this device from the shared Treats wallet (levels cleared since Treats began) and visits, so a
+// Progress is read on this device from the shared Treats wallet (levels cleared since Treats began) and Critter Rescue's own win tally, so a
 // stop counts however the player got there. Sent to analytics as goal_reached (goal road-<chapter>-<stop>), so no new event.
 import {readWallet, writeWallet, balance} from "./treats.js";
 
@@ -54,12 +54,22 @@ export function readRoad(store = localStorage) {
 }
 export function writeRoad(road, store = localStorage) { try { store.setItem(ROAD_KEY, JSON.stringify(road)); } catch {} }
 
+// Levels won per game, for the road's stops and the town's lights: the wallet's cleared levels, which count each numbered
+// level once. Critter Rescue makes a new trail every time but has only eight numbered levels (two per world), so its own
+// tally of trail wins counts instead when it is higher: a win in a world already cleared, or from before the wallet, still counts.
+export function gameWins(store = localStorage) {
+  const counts = {}, sum = key => Object.values(readJSON(store, key) || {}).reduce((n, v) => n + Math.max(0, Math.floor(Number(v) || 0)), 0);
+  // The new Tinker Factory (/tinker2/, Dec 2026) counts toward the same Tinker stops as the original.
+  for (const k of Object.keys(readJSON(store, "nt-treats")?.cleared || {})) { const g = k.split(":")[0].replace(/^tinker2$/, "tinker"); counts[g] = (counts[g] || 0) + 1; }
+  const rescue = Math.max(counts.rescue || 0, sum("critterRescue.difficultyWinsBySize"), sum("critterRescue.campaignWins"));
+  if (rescue) counts.rescue = rescue;
+  return counts;
+}
+
 // Where the player is on the road: every stop with its count and done flag, the open stops (the next few not yet
 // done, in road order), and whether each chapter is complete. Pure apart from reading `store`.
 export function roadState(store = localStorage) {
-  const counts = {};
-  // The new Tinker Factory (/tinker2/, Dec 2026) counts toward the same Tinker stops as the original.
-  for (const k of Object.keys(readJSON(store, "nt-treats")?.cleared || {})) { const g = k.split(":")[0].replace(/^tinker2$/, "tinker"); counts[g] = (counts[g] || 0) + 1; }
+  const counts = gameWins(store);
   const chapters = CHAPTERS.map(ch => {
     const stops = ch.stops.map((s, i) => { const count = counts[s.game] || 0; return {...s, id: ch.n + "-" + s.game, n: i + 1, count, done: count >= s.need}; });
     const done = stops.filter(s => s.done).length;
