@@ -1,9 +1,12 @@
 // Kettle Peak on the map (home story chapters 15 on, design/mountain-story.md): what moves in the third town. Fetched by public/town.js only
 // when the story is there. The view and the houses are painted; the falling snow, the sparkle on it, the chimney smoke and the cable cars' ride are drawn here.
 //   under(c, s)   under the trail: sparkling snow (chapter 15's prize), the frozen pond with its ice sculptures (17) and Ember under the quilt
-//                 (18), the cable car station, a painted step a stop (16), then the nearer houses in front of them again
-//   over(c, s)    over the houses: a flurry when one is dug out, chimney smoke, the cable cars (chapter 16's prize), Ember on the wing (18's) and the snowfall
+//                 (18), the beacon on the summit (20), the sled race (19's prize), the great tree (21), the cable car station, a painted step a stop
+//                 (16), then the nearer houses in front of them again
+//   over(c, s)    over the houses: a flurry when one is dug out, chimney smoke, the sleds parked at their doors (19), the cable cars (16's prize), the
+//                 summit's beam and the lighthouse answering it (20's), the golden line (21's), Ember on the wing (18's) and the snowfall
 // s: as in harbor.js, with smoke(id, night) and snow() from town.js.
+import {goldenLine} from "./golden-line.js";
 const hash = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }, clamp = v => Math.max(0, Math.min(1, v));
 const finished = (s, n) => s.won >= n || s.ch.n === n && s.done.length >= s.ch.stops.length;
 const glow = (c, x, y, r, col, a) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,248,214,${a})`); g.addColorStop(.25, `rgba(${col},${a * .5})`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); };
@@ -15,7 +18,7 @@ function pic(s, name) {
   return (SPRITES[name] = v);
 }
 // Where the station stands ([x, ground y, width]), the middle of its wheel in the picture, and where the rope goes: up to the flat-topped peak.
-const STATION = {wide: [650, 352, 148], tall: [278, 604, 168]}, WHEEL = [.5, .2], TOP = {wide: [741, 170], tall: [168, 125]};
+const STATION = {wide: [650, 352, 148], tall: [252, 604, 168]}, WHEEL = [.5, .2], TOP = {wide: [741, 170], tall: [168, 125]};
 const spotOf = s => { const [x, y, w] = STATION[s.tall ? "tall" : "wide"], h = w * 488 / 392; return {x, y, w, h, hub: [x + (WHEEL[0] - .5) * w, y - h * (1 - WHEEL[1])], top: TOP[s.tall ? "tall" : "wide"]}; };
 
 // Glints on the snow: small crossed sparks that come and go all over the ground.
@@ -105,5 +108,52 @@ function flying(c, s) {
   c.save(); c.translate(x, y + (s.t ? Math.sin(s.t * 9) * 2.5 : 0)); c.scale((right ? 1 : -1) * near, 1); c.rotate(Math.atan2(dy, Math.abs(dx)) * .45); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore();
   const puff = (t / 7) % 1; if (s.t && puff < .16) { const a = 1 - puff / .16; c.save(); c.globalCompositeOperation = "lighter"; for (let i = 0; i < 9; i++) glow(c, x + (right ? 1 : -1) * (w * .42 + (puff * 420 + i * 5) * hash(i + 2)), y - h * .06 + (hash(i * 5) - .5) * puff * 190, (5 + hash(i) * 9) * s.k, "255,140,50", a); c.restore(); }
 }
-export function under(c, s) { c.imageSmoothingQuality = "high"; sparkle(c, s); pond(c, s); station(c, s); if (s.cover && s.ch.n > 15) c.drawImage(s.cover, -s.box.ox, -s.box.oy, s.box.VW, s.box.VH); }
-export function over(c, s) { if (s.t && finished(s, 15)) for (const id of ["paws", "match", "tinker", "flow", "rescue"]) s.smoke(id, s.night); cars(c, s); flying(c, s); flurry(c, s); s.snow(); }
+// Chapter 19: each stop parks that neighbor's sled at the door, freshly waxed. When all eight are ready they race for good: down from the summit,
+// small and far away, then round the back of the village and past the pond at full tilt, throwing up snow. RUN: the far slope's bends, and the near lane's height.
+const RUN = {wide: {far: [[768, 172], [742, 204], [772, 240], [706, 266], [600, 280], [462, 293]], lane: 338, w: 86, park: 74}, tall: {far: [[176, 130], [200, 150], [162, 172], [208, 196], [150, 212]], lane: 298, w: 74, park: 62}};
+const curve = (pts, u) => { const n = pts.length - 1, f = clamp(u) * n, i = Math.min(n - 1, Math.floor(f)), t = f - i, P = j => pts[Math.max(0, Math.min(n, j))], q = k => .5 * (2 * P(i)[k] + (P(i + 1)[k] - P(i - 1)[k]) * t + (2 * P(i - 1)[k] - 5 * P(i)[k] + 4 * P(i + 1)[k] - P(i + 2)[k]) * t * t + (3 * P(i)[k] - P(i - 1)[k] - 3 * P(i + 1)[k] + P(i + 2)[k]) * t ** 3); return [q(0), q(1)]; };
+function sled(c, s, g, x, y, w, right, tilt = 0) { const im = pic(s, "sled/" + g); if (!im) return; const h = w * im.height / im.width; c.save(); c.translate(x, y); c.scale(right ? 1 : -1, 1); c.rotate(tilt); c.drawImage(im, -w / 2, -h, w, h); c.restore(); }
+function powder(c, s, x, y, r, dir, seed) { for (let i = 0; i < 7; i++) { const ph = (s.t * 2.1 + hash(seed + i * 3)) % 1, a = (1 - ph) * .85, px = x - dir * (r * .5 + ph * r * 2.1), py = y - Math.sin(ph * 2.6) * r * (.35 + hash(i + seed) * .6), q = r * (.2 + ph * .42), g = c.createRadialGradient(px, py, 0, px, py, q); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(1, `rgba(${s.night ? "170,195,250" : "214,232,255"},0)`); c.fillStyle = g; c.fillRect(px - q, py - q, q * 2, q * 2); } }
+function race(c, s) {
+  if (!finished(s, 19)) return; const R = RUN[s.tall ? "tall" : "wide"], now = s.t || 17.6, lap = 26, far = [], near = [];
+  for (const [i, g] of ORDER.entries()) {
+    const p = (now / lap + 1 - i * .021 - .012 * Math.sin(now * .23 + i * 2.4)) % 1; // the order changes as they go
+    if (p < .4) { const u = (p / .4) ** 1.25, [x, y] = curve(R.far, u), [x2, y2] = curve(R.far, u + .02), k = .2 + .26 * u; far.push([y, () => { c.save(); c.globalAlpha = Math.min(1, u * 14, (1 - u) * 10); if (s.t) powder(c, s, x, y, R.w * k * .34, Math.sign(x2 - x) || 1, i * 9); sled(c, s, g, x, y, R.w * k, x2 >= x, Math.max(-.4, Math.min(.5, Math.atan2(y2 - y, Math.abs(x2 - x) + .01) * .5))); c.restore(); }]); }
+    else if (p > .5 && p < .86) { const u = (p - .5) / .36, x = -s.box.ox - 90 + u * (s.box.VW + 180), hop = s.t ? Math.abs(Math.sin(s.t * 7 + i * 1.7)) * 3.5 : 0, y = R.lane + (i % 3 - 1) * 7; near.push([y, () => { if (s.t) powder(c, s, x - R.w * .1, y, R.w * .34, 1, i * 9); sled(c, s, g, x, y - hop, R.w, true, s.t ? Math.sin(s.t * 7 + i) * .035 : 0); }]); }
+  }
+  c.save(); for (const list of [far, near]) list.sort((a, b) => a[0] - b[0]).forEach(o => o[1]()); c.restore();
+}
+function parked(c, s) {
+  if (s.ch.n !== 19 || finished(s, 19)) return; const R = RUN[s.tall ? "tall" : "wide"];
+  for (const [id, x, y, w, h] of s.spots) if (s.done.includes(id)) { const q = pop("sled" + id, s), foot = y + h * .46 + 7; c.save(); c.translate(Math.min(x + w * .42, s.L.W - R.park * .5), foot); c.save(); c.scale(1, .16); const g = c.createRadialGradient(0, 0, 0, 0, 0, R.park * .62); g.addColorStop(0, "rgba(24,40,110,.45)"); g.addColorStop(1, "rgba(24,40,110,0)"); c.fillStyle = g; c.fillRect(-R.park, -R.park, R.park * 2, R.park * 2); c.restore(); c.translate(-(1 - q) * 60, 0); c.globalAlpha = clamp(q * 3); sled(c, s, id, 0, 0, R.park, true); c.restore(); }
+}
+// Chapter 20: the beacon on the summit, a part a stop: [x, ground y, height]. SEA: the notch between the peaks where the bay shows, far below.
+const SUMMIT = {wide: [750, 180, 104], tall: [170, 137, 88]}, SEA = {wide: [494, 266], tall: [409, 190]}, FIRE = .475;
+const fireAt = s => { const [x, y, h] = SUMMIT[s.tall ? "tall" : "wide"]; return [x, y - h * FIRE]; };
+function beacon(c, s) {
+  if (s.ch.n < 20) return; const n = finished(s, 20) ? 8 : s.done.length; if (!n) return; const [x, y, h] = SUMMIT[s.tall ? "tall" : "wide"], im = pic(s, "beacon/" + n), q = pop("beacon" + n, s), was = q < 1 && n > 1 ? pic(s, "beacon/" + (n - 1)) : null; if (!im) return; const w = h * im.width / im.height;
+  if (was) c.drawImage(was, x - w / 2, y - h, w, h); c.save(); c.globalAlpha = clamp(q * 2); c.drawImage(im, x - w / 2, y - h - (1 - q) * h * .2, w, h); c.restore(); if (!finished(s, 20)) return;
+  // The fire in its bowl: tongues of flame that lick up and lean about, brightest at the root.
+  const [fx, fy] = fireAt(s), t = s.t || 1; c.save(); c.globalCompositeOperation = "lighter"; glow(c, fx, fy - h * .04, h * (s.night ? .95 : .6), "255,176,70", (s.night ? .8 : .6) * (.92 + .08 * Math.sin(t * 7)));
+  c.globalCompositeOperation = "source-over"; for (const [m, tall, col] of [[1, .235, "#ff7a1c"], [.72, .185, "#ffb52e"], [.42, .12, "#fff3b0"]]) for (const j of [-1, 1, 0]) { const fw = h * .075 * m, fh = h * tall * (j ? .68 : 1) * (.88 + .12 * Math.sin(t * (9 + j) + j * 2)), bx = fx + j * h * .042 * m, lean = Math.sin(t * 5.2 + j * 1.9) * h * .022, by = fy + h * .045; c.fillStyle = col; c.beginPath(); c.moveTo(bx - fw * .7, by); c.bezierCurveTo(bx - fw * 1.3, by - fh * .45, bx - fw * .1 + lean, by - fh * .6, bx + lean, by - fh); c.bezierCurveTo(bx + fw * .2 + lean, by - fh * .6, bx + fw * 1.3, by - fh * .4, bx + fw * .7, by); c.closePath(); c.fill(); }
+  c.globalCompositeOperation = "lighter"; if (s.t) for (let i = 0; i < 7; i++) { const ph = (t * .7 + hash(i)) % 1; glow(c, fx + Math.sin(ph * 6 + i) * h * .08, fy - h * .1 - ph * h * .75, h * .035 * (1 - ph * .6), "255,150,50", 1 - ph); } c.restore();
+}
+// The summit's beam sweeps over the village by night. Far below, between the peaks, the harbor's lighthouse turns and blinks back: once, then twice.
+function beams(c, s) {
+  if (!finished(s, 20)) return; const [x, y] = fireAt(s), [hx, hy] = SEA[s.tall ? "tall" : "wide"], h = SUMMIT[s.tall ? "tall" : "wide"][2]; c.save(); c.globalCompositeOperation = "lighter";
+  if (s.night) for (const side of [0, Math.PI]) { const a = (s.t ? s.t * .3 : .6) + side, dx = Math.cos(a), near = Math.sin(a), len = s.box.VW * Math.abs(dx) + h * .3, ex = x + Math.sign(dx) * len, ey = y + near * h * .7, wide = h * (.2 + .3 * Math.abs(dx) + .3 * Math.max(0, near)), al = .3 + .16 * near, g = c.createLinearGradient(x, y, ex, ey); g.addColorStop(0, `rgba(255,232,170,${al})`); g.addColorStop(.35, `rgba(255,214,130,${al * .45})`); g.addColorStop(1, "rgba(255,210,120,0)"); c.fillStyle = g; for (const k of [1, .55]) { c.beginPath(); c.moveTo(x, y - 3); c.lineTo(ex, ey - wide * k); c.lineTo(ex, ey + wide * k); c.lineTo(x, y + 3); c.closePath(); c.fill(); } }
+  const u = s.t % 5, on = !s.t || s.line || u < .5 || u > 1.1 && u < 1.4 || u > 1.7 && u < 2; glow(c, hx, hy, (on ? 25 : 9) * (s.tall ? .9 : 1.1), "255,204,96", on ? 1 : .55); if (on) { const g = c.createLinearGradient(hx - 40, 0, hx + 40, 0); g.addColorStop(0, "rgba(255,226,150,0)"); g.addColorStop(.5, "rgba(255,240,190,.9)"); g.addColorStop(1, "rgba(255,226,150,0)"); c.fillStyle = g; c.fillRect(hx - 40, hy - 1.1, 80, 2.2); }
+  c.restore(); if (finished(s, 21)) goldenLine(c, [[x, y - h * .1], [hx, hy]], s.t, s.tall ? .8 : 1, {night: s.night, rise: s.tall ? .3 : .22});
+}
+// Chapter 21: the great tree, something new on it with every stop: [x, ground y, height]. Its bulbs twinkle once they are on.
+const TREE = {wide: [586, 572, 214], tall: [382, 612, 196]};
+function tree(c, s) {
+  if (s.ch.n < 21) return; const n = finished(s, 21) ? 8 : s.done.length, [x, y, h] = TREE[s.tall ? "tall" : "wide"]; if (!n) return; const q = pop("tree" + n, s), im = pic(s, "tree/" + n); if (!im) return; const w = h * im.width / im.height;
+  c.save(); c.translate(x, y - h * .02); c.scale(1, .2); const g = c.createRadialGradient(0, 0, 0, 0, 0, w * .55); g.addColorStop(0, "rgba(20,24,80,.5)"); g.addColorStop(1, "rgba(20,24,80,0)"); c.fillStyle = g; c.fillRect(-w, -w, w * 2, w * 2); c.restore();
+  if (n > 1 && s.night) { c.save(); c.globalCompositeOperation = "lighter"; glow(c, x, y - h * .45, h * .62, "255,190,96", .42); c.restore(); }
+  c.save(); c.translate(x, y); c.scale(1 + (1 - q) * .16, 1 - (1 - q) * .1); c.drawImage(im, -w / 2, -h, w, h); c.restore();
+  c.save(); c.globalCompositeOperation = "lighter"; if (n > 1) for (let i = 0; i < 22; i++) { const v = .2 + hash(i * 3) * .58, a = s.t ? Math.max(0, Math.sin(s.t * (1.2 + hash(i)) + i * 2.3)) ** 2 : .4; glow(c, x + (hash(i * 7) - .5) * w * .92 * v, y - h * (.99 - v), h * .04, ["255,196,90", "255,120,90", "120,210,255"][i % 3], a * .9); }
+  if (n > 7) { const r = h * (.17 + (s.t ? .02 * Math.sin(s.t * 2.6) : 0)); glow(c, x, y - h * .935, r, "255,206,90", .95); } c.restore();
+}
+export function under(c, s) { c.imageSmoothingQuality = "high"; sparkle(c, s); beacon(c, s); race(c, s); pond(c, s); if (s.tall) tree(c, s); station(c, s); if (s.cover && s.ch.n > 15) c.drawImage(s.cover, -s.box.ox, -s.box.oy, s.box.VW, s.box.VH); }
+export function over(c, s) { if (s.t && finished(s, 15)) for (const id of ["paws", "match", "tinker", "flow", "rescue"]) s.smoke(id, s.night); parked(c, s); if (!s.tall) tree(c, s); cars(c, s); beams(c, s); flying(c, s); flurry(c, s); s.snow(); }

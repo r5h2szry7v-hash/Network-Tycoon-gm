@@ -535,7 +535,7 @@ export function mountTown(root) {
   const stateOf = (v, i) => { const s = v.ch.stops[i]; return s.done && (i < v.pos || i >= v.target) ? "done" : i === v.pos ? "next" : i < v.target || v.ch.open.some(o => o.game === s.game) ? "open" : "later"; };
   const finished = v => v.ch.stops.filter((s, i) => stateOf(v, i) === "done").map(s => s.game);
   // What a place's own drawing file (public/harbor.js, public/mountain.js) needs to know to draw a frame.
-  const sceneView = (v, now, t, k) => ({L: built.L, tall: built.L === LAYOUTS.tall, box: built.box, t, now, night: built.night, k, ch: v.ch, won: v.won, done: finished(v), smoke: (id, night) => drawSmoke(c, built.L, id, t, night, place.chimneys, 1.7), snow: () => drawSnowfall(c, built.box, t, k), next: v.ch.stops[v.pos]?.game, cover: built.cover, spots: built.L.spots.map(([id, x, y, sc]) => { const g = GAMES[id], w = (g.w + g.d * OX) * sc, h = g.h * sc * (id === "tycoon2" ? 1.1 : 1.35); return [id, x + w / 2, y - h * .46, w, h]; }), image: name => { want(name, name); return ready(imgs[name]) ? imgs[name] : null; }});
+  const sceneView = (v, now, t, k) => ({L: built.L, tall: built.L === LAYOUTS.tall, box: built.box, t, now, night: built.night, k, ch: v.ch, won: v.won, lit: v.st.chapters[19]?.complete, line: v.st.chapters[20]?.complete, done: finished(v), smoke: (id, night) => drawSmoke(c, built.L, id, t, night, place.chimneys, 1.7), snow: () => drawSnowfall(c, built.box, t, k), next: v.ch.stops[v.pos]?.game, cover: built.cover, spots: built.L.spots.map(([id, x, y, sc]) => { const g = GAMES[id], w = (g.w + g.d * OX) * sc, h = g.h * sc * (id === "tycoon2" ? 1.1 : 1.35); return [id, x + w / 2, y - h * .46, w, h]; }), image: name => { want(name, name); return ready(imgs[name]) ? imgs[name] : null; }});
   const approach = (L, v, i) => { const T = trailOf(L); return i >= v.ch.stops.length ? T.len : T.stop[v.ch.stops[i].game] - 46 * T.k; };
   // The stop badge on a house (its mark drawn by CSS from data-n, so the link's text stays its name): a gold check once done, a glowing number up next or open, a quiet number later.
   const setStop = (a, v, i) => { const s = v.ch.stops[i], st = stateOf(v, i); a.dataset.stop = st; a.querySelector(".town-stop").dataset.n = st === "done" ? "✓" : String(s.n); a.setAttribute("aria-label", a.dataset.name + ". Trail stop " + s.n + ": " + (st === "done" ? s.how : goalText(s)) + ". " + STATE_TEXT[st] + "."); };
@@ -568,6 +568,7 @@ export function mountTown(root) {
   // Once the festival is complete Mack and Pooch leave the trail for the stage.
   const onStage = v => !walk && !plan && v.ch.scene === "festival" && v.ch.complete;
   // Today's favor, fetched only once the story is done: its neighbor looks out over their house, asking.
+  let thread = null; if (readRoad().paid[LAST.mountain]) import("./golden-line.js").then(m => { thread = m.goldenLine; schedule(); }).catch(() => {}); // the golden line reaches the home town once the whole story is over
   let favor = null; if (storyDone()) import("./favors.js").then(m => { favor = m.favorToday(); layoutKey = ""; schedule(); }).catch(() => {});
   // Builds the links for the current layout, sized in percent so they track the canvas.
   const links = (L, tiers, {VW, VH, ox, oy}) => {
@@ -677,7 +678,8 @@ export function mountTown(root) {
     }
     if (v && built.spring) { want("bits", "spring/bits"); if (!imgs.butterfly) load("butterfly", "/match/art/cheer/butterfly.webp"); drawGrowing(L, now, night, moving); if (moving) v.ch.stops.forEach((s, i) => { if (stateOf(v, i) === "done") drawButterfly(c, L, s.game, imgs.butterfly, t, i, night); }); }
     drawWires(c, L, v ? ((inTown ? v.won : v.won >= place.first) ? Object.keys(GAMES).filter(g => g !== "tycoon2") : v.ch.stops.filter((s, i) => s.game !== "tycoon2" && stateOf(v, i) === "done").map(s => s.game)) : [], moving ? now : 0, night);
-    if (bay) { extra.over(c, bay); if (night && place === PLACES.harbor && view.won >= 14) drawBursts(c, L, t, k, 7); }
+    if (thread && inTown && v) { const [x, y] = roofTop(L, "tycoon2"); thread(c, [[x, y], [built.box.VW - built.box.ox + 50, L.horizon * .42]], t, L === LAYOUTS.tall ? .8 : 1, {night, rise: L === LAYOUTS.tall ? .14 : .035}); }
+    if (bay) { extra.over(c, bay); if (night && view.won >= LAST[nameOf(place)]) drawBursts(c, L, t, k, 7); }
     if (v) { if (walk) step(now, L); if (inTown && rolling(v, now, moving)) drawFloat(c, L, imgs, night, (now - roll.t0) / 1000, k); if (!onStage(v)) drawWalker(c, L, imgs, night, {d: walk ? walk.d : wd, moving: !!walk && walk.d < walk.d1 && now > walk.t0, cheer: walk?.cheer || (!walk && v.pos >= v.ch.stops.length)}, t); }
     if (pop) drawPop(now, L, night);
     if (built.snow) drawSnowfall(c, built.box, t, k); else if (moving && v && inTown && (built.spring || v.won >= 5)) drawPetals(c, built.box, t, k, imgs.bits, v.won >= 5 ? 34 : 12, night);

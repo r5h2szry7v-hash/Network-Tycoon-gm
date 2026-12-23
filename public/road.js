@@ -195,10 +195,40 @@ export const CHAPTERS = [
     {game: "rescue", need: 5, text: "Win any 5 Critter Rescue trails", feat: () => true, steep: {need: 3, text: "Win 3 gold paws in under 2 minutes each", feat: p => p.how === "clean" && p.seconds < 120}},
     {game: "tangle", need: 6, text: "Light any 6 Twinkle Tangle strings", feat: () => true, steep: {need: 3, text: "Earn 3 paws on 3 strings without a hint", feat: p => p.paws >= 3 && p.how === "solo"}},
     {game: "tycoon2", need: 6, text: "Clear any 6 Network Tycoon 2 levels", feat: () => true, steep: {need: 4, text: "Clear 4 in par without a hint", feat: p => p.kind === "par" && p.how === "solo"}}
+  ]},
+  {n: 19, title: "Downhill all the way", prize: "The great sled race, down the mountain and right past the pond", place: "mountain", scene: "race", stops: [
+    {game: "starlight", need: 6, text: "Solve any 6 Starlight puzzles", feat: () => true, steep: {need: 4, text: "Solve 4 with no hint and no undo", feat: p => p.how === "clean" && p.moves === 0}},
+    {game: "paws", need: 5, text: "Finish any 5 Pawprint Pursuit mazes", feat: () => true, steep: {need: 3, text: "Earn 3 stars in 3 mazes with all 3 hearts", feat: p => p.stars >= 3 && p.hearts >= 3}},
+    {game: "flow", need: 7, text: "Clear any 7 Great Flow levels", feat: () => true, steep: {need: 4, text: "Clear 4 in under a minute with all 3 hearts", feat: p => p.seconds < 60 && p.hearts >= 3}},
+    {game: "match", need: 5, text: "Clear any 5 Match Garden rounds", feat: () => true, steep: {need: 3, text: "Match 5 pairs in a row in 3 rounds", feat: p => p.run >= 5}},
+    {game: "tinker", need: 5, text: "Solve any 5 Tinker Factory puzzles", feat: () => true, steep: {need: 3, text: "Solve 3 on the first try, no hints", feat: p => p.attempts === 1 && p.how === "solo"}},
+    {game: "rescue", need: 1, text: "Solve Critter Rescue in the Daily Pack", daily: true, href: "/daily/?from=road", go: "today’s Daily Pack"},
+    {game: "tangle", need: 6, text: "Light any 6 Twinkle Tangle strings", feat: () => true, steep: {need: 4, text: "Earn 3 paws on 4 strings without a hint", feat: p => p.paws >= 3 && p.how === "solo"}},
+    {game: "tycoon2", need: 6, text: "Clear any 6 Network Tycoon 2 levels", feat: () => true, steep: {need: 4, text: "Clear 4 in par without a hint", feat: p => p.kind === "par" && p.how === "solo"}}
+  ]},
+  {n: 20, title: "The longest night", prize: "The summit light, and the harbor’s lighthouse answering it", place: "mountain", scene: "summit", stops: [
+    {game: "starlight", need: 7, text: "Solve any 7 Starlight puzzles", feat: () => true, steep: {need: 4, text: "Solve 4 with no hint and no undo", feat: p => p.how === "clean" && p.moves === 0}},
+    {game: "paws", need: 6, text: "Finish any 6 Pawprint Pursuit mazes", feat: () => true, steep: {need: 4, text: "Earn 3 stars in 4 mazes with all 3 hearts", feat: p => p.stars >= 3 && p.hearts >= 3}},
+    {game: "flow", need: 8, text: "Clear any 8 Great Flow levels", feat: () => true, steep: {need: 4, text: "Clear 4 in under a minute with all 3 hearts", feat: p => p.seconds < 60 && p.hearts >= 3}},
+    {game: "match", need: 1, text: "Solve Match Garden in the Daily Pack", daily: true, href: "/daily/?from=road", go: "today’s Daily Pack"},
+    {game: "tinker", need: 6, text: "Solve any 6 Tinker Factory puzzles", feat: () => true, steep: {need: 4, text: "Solve 4 on the first try, no hints", feat: p => p.attempts === 1 && p.how === "solo"}},
+    {game: "rescue", need: 6, text: "Win any 6 Critter Rescue trails", feat: () => true, steep: {need: 3, text: "Win 3 gold paws in under 2 minutes each", feat: p => p.how === "clean" && p.seconds < 120}},
+    {game: "tangle", need: 6, text: "Light any 6 Twinkle Tangle strings", feat: () => true, steep: {need: 4, text: "Earn 3 paws on 4 strings without a hint", feat: p => p.paws >= 3 && p.how === "solo"}},
+    {game: "tycoon2", need: 7, text: "Clear any 7 Network Tycoon 2 levels", feat: () => true, steep: {need: 5, text: "Clear 5 in par without a hint", feat: p => p.kind === "par" && p.how === "solo"}}
+  ]},
+  {n: 21, title: "Three lights", prize: "A golden line joining all three places, a bobble hat for each pup, and the Mountain Hero medal", place: "mountain", scene: "lights", stops: [
+    {game: "starlight", need: 8, text: "Solve any 8 Starlight puzzles", feat: () => true, steep: {need: 5, text: "Solve 5 with no hint and no undo", feat: p => p.how === "clean" && p.moves === 0}},
+    {game: "paws", need: 1, text: "Solve every puzzle in one day’s Daily Pack", pack: true, href: "/daily/?from=road", go: "today’s Daily Pack"},
+    {game: "flow", need: 8, text: "Clear any 8 Great Flow levels", feat: () => true, steep: {need: 5, text: "Clear 5 in under a minute with all 3 hearts", feat: p => p.seconds < 60 && p.hearts >= 3}},
+    {game: "match", need: 6, text: "Clear any 6 Match Garden rounds", feat: () => true, steep: {need: 4, text: "Match 5 pairs in a row in 4 rounds", feat: p => p.run >= 5}},
+    {game: "tinker", need: 6, text: "Solve any 6 Tinker Factory puzzles", feat: () => true, steep: {need: 4, text: "Solve 4 on the first try, no hints", feat: p => p.attempts === 1 && p.how === "solo"}},
+    {game: "rescue", need: 6, text: "Win any 6 Critter Rescue trails", feat: () => true, steep: {need: 4, text: "Win 4 gold paws in under 2 minutes each", feat: p => p.how === "clean" && p.seconds < 120}},
+    {game: "tangle", need: 7, text: "Light any 7 Twinkle Tangle strings", feat: () => true, steep: {need: 5, text: "Earn 3 paws on 5 strings without a hint", feat: p => p.paws >= 3 && p.how === "solo"}},
+    {game: "tycoon2", need: 8, text: "Clear any 8 Network Tycoon 2 levels", feat: () => true, steep: {need: 5, text: "Clear 5 in par without a hint", feat: p => p.kind === "par" && p.how === "solo"}}
   ]}
 ];
 // The last chapter of story one, the home town's, and of every place whose story is over: once it is paid, the train goes back there for a visit.
-export const TOWN_LAST = 7, LAST = {town: TOWN_LAST, harbor: 14};
+export const TOWN_LAST = 7, LAST = {town: TOWN_LAST, harbor: 14, mountain: 21};
 // Where a stop's Play button goes.
 export const stopHref = s => s.href || "/" + (s.game === "tinker" ? "tinker2" : s.game) + "/";
 export const GAME_NAMES = {match: "Match Garden", flow: "Great Flow", paws: "Pawprint Pursuit", rescue: "Critter Rescue", tangle: "Twinkle Tangle", starlight: "Starlight Tracer", tinker: "Tinker Factory", tycoon2: "Network Tycoon 2"};

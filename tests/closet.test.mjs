@@ -81,7 +81,7 @@ test("a story prize can't be bought at any price, only given", () => {
     assert.equal(r.ok, false); assert.equal(r.reason, "prize"); assert.deepEqual(r.closet.owned, {});
     assert.equal(wear(gift(null, item.id), item.pup, item.id).wear[slotOf(item.pup, item)], item.id);
   }
-  assert.equal(ITEMS.filter(i => i.prize).length, 4);
+  assert.equal(ITEMS.filter(i => i.prize).length, 6);
 });
 
 test("a hat and a neck piece are worn together, and each comes off alone", () => {
@@ -91,4 +91,5 @@ test("a hat and a neck piece are worn together, and each comes off alone", () =>
   assert.deepEqual(wear(c, "mack", "hat-captain").wear, {mack: "bandana-starry", pooch: ""});
   assert.deepEqual(normalizeCloset({v: 1, owned: c.owned, wear: {mack: "hat-captain", "mack-hat": "bandana-starry"}}).wear, {mack: "", pooch: ""}, "a hat stays off the neck, a bandana off the head");
   for (const pose of Object.keys(ANCHORS)) assert.ok(placement(pose, true), pose);
+  for (const pose of Object.keys(ANCHORS)) { const cap = placement(pose, true), bobble = placement(pose, true, true); assert.ok(bobble.height > cap.height && bobble.top < cap.top, pose); assert.ok(Math.abs((bobble.top + bobble.height * bobble.originY / 100) - (cap.top + cap.height * cap.originY / 100)) < .01, pose + ": the brim rests where a cap's band does"); }
 });
