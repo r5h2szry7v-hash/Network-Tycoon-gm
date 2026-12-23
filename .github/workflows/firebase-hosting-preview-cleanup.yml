@@ -1,0 +1,52 @@
+name: Remove closed preview
+
+# When a pull request is merged or closed, its Firebase preview channel is deleted right away instead of waiting out its
+# 7 days, so the site never runs into Firebase's limit of 50 channels. Reopening the pull request makes a new preview.
+on:
+  pull_request:
+    types: [closed]
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+# The same group as the preview workflow: a preview still being deployed is stopped first, so it can't come back after this.
+concurrency:
+  group: firebase-hosting-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  cleanup:
+    # Pull requests from forks get no secrets and never had a preview.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            firebase.json
+            .firebaserc
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Delete this pull request's preview channel
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_NETWORK_TYCOON_GM }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-service-account.json"
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          (umask 077; printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS")
+          fb() { npx -y firebase-tools@15.38.1 "$@" --project network-tycoon-gm --site network-tycoon-gm --non-interactive; }
+          # Channels are named pr<number>-<branch>. The dash after the number keeps pr34 from matching pr342; "live" never matches.
+          list=$(fb hosting:channel:list --json)
+          channels=$(jq -r --arg pr "$PR" '.result.channels[].name | split("/") | last | select(startswith("pr" + $pr + "-"))' <<< "$list")
+          if [ -z "$channels" ]; then echo "No preview left for pull request #$PR." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          while read -r channel; do
+            fb hosting:channel:delete "$channel" --force < /dev/null
+            echo "Deleted preview $channel." | tee -a "$GITHUB_STEP_SUMMARY"
+          done <<< "$channels"
