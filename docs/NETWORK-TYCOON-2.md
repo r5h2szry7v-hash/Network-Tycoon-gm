@@ -42,14 +42,15 @@ No days, no truck drive, no wrenches: the earlier day-by-day version is in the b
    Every wish is granted by at least one in-par answer (the stored one, so hints lead to both), and where the level allows
    it by only a small share of them. A first grant pays 5 biscuits.
 8. **Town of the Day** (opens after level 1-4, under Towns): one extra town a day, the same for everyone, from a checked pool
-   of 26 weeks. Small on Monday, big on Sunday. Earlier days of the same week stay open. Five in a week pay 15 biscuits.
+   of 26 weeks. Easiest on Monday and a clear step harder each day to Sunday (`arrange` in `gen-daily.mjs` ranks the pool by how often a
+   relaxed player lights the whole town: about 97% on Mondays, 26% on Sundays). Earlier days of the same week stay open. Five in a week pay 15 biscuits.
    Missing a day takes nothing away. Since Phase 4 its towns use the same buildings as the levels: each day of the week brings
    one of six looks (a fireworks stand, a water wheel, towers, a park to loop, Zoomly, a workshop), and the stored town is only kept
    if par can't be reached without lighting its building.
 9. **Postcards.** Lighting a level in par keeps a postcard of the town as the player built it (`save.cards[id]`: `m` the moves,
    `w` a gold seal when the wish was granted too). Nothing is stored as an image: the moves are played again off screen and drawn at
-   dusk (`drawCard`), so a card costs a few bytes. If a level is ever rebuilt and the moves no longer light it, its frame shows
-   empty. The album is under Towns, with Save picture on each big card.
+   dusk (`drawCard`), so a card costs a few bytes. A level that is tuned later keeps its earlier versions in
+   `was` (`gen-levels.mjs`), so cards won on them still draw. The album is under Towns, with Save picture on each big card.
 10. **Town pictures.** The first time all eight levels of a town are lit, its big picture plays over the win card (`townPicture`): one home for
    each level, lit one by one up the road to the town's landmark, then fireworks and the neighbors. Shown once (`save.pics`), then
    kept in the album to watch again. A tap skips ahead; with Reduce motion it is a still.
