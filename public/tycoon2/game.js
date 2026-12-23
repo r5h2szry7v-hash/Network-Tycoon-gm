@@ -7,8 +7,9 @@
 (() => {
   "use strict";
   const R = window.NT2Rules, LEVELS = window.NT2Levels || [], J = () => window.NTJuice, doc = document.documentElement, $ = id => document.getElementById(id);
-  let COLS = 7, ROWS = 9; const SAVE_KEY = "networkTycoon2", TAU = Math.PI * 2;
-  const reduced = () => doc.classList.contains("pref-reduced-motion") || doc.dataset.portfolioMotion === "reduce";
+  // posing: a still picture is being drawn (a postcard), so nothing sways or hops.
+  let posing = false; let COLS = 7, ROWS = 9; const SAVE_KEY = "networkTycoon2", TAU = Math.PI * 2;
+  const reduced = () => posing || doc.classList.contains("pref-reduced-motion") || doc.dataset.portfolioMotion === "reduce";
   const track = (e, p) => { try { window.ntTrack?.(e, p); } catch {} };
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
   const easeOut = t => 1 - Math.pow(1 - t, 3), easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -19,10 +20,11 @@
 
   // ---------------------------------------------------------------- save
   // The save: best stars per level, wishes granted, the last level played, which tips have been shown, and days: the
-  // Town of the Day results by date ({s: stars, w: wish granted, t: lit on its own day}). (Version 1 saves were the
+  // Town of the Day results by date ({s: stars, w: wish granted, t: lit on its own day}); cards: postcards kept from levels
+  // lit in par; pics: the towns whose big picture has been shown. (Version 1 saves were the
   // older day-by-day game; they are left alone and the puzzle starts fresh.)
   function load() { try { const v = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); if (v && v.v === 2) return Object.assign(blank(), v); } catch {} return blank(); }
-  function blank() { return {v: 2, stars: {}, wishes: {}, days: {}, last: null, tips: {}}; }
+  function blank() { return {v: 2, stars: {}, wishes: {}, days: {}, cards: {}, pics: {}, last: null, tips: {}}; }
   let save = load(), s = null;
   const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {} };
 
@@ -39,7 +41,7 @@
   function sky() { const t = clamp(tod, 0, 1.3); let i = 0; while (i < SKY.length - 2 && SKY[i + 1][0] < t) i++; const a = SKY[i], b = SKY[i + 1], p = (t - a[0]) / (b[0] - a[0] || 1); return {top: mix(a[1], b[1], p), hor: mix(a[2], b[2], p), night: lerp(a[3], b[3], p)}; }
 
   // ---------------------------------------------------------------- layout and projection
-  const canvas = $("scene"), ctx = canvas.getContext("2d");
+  const canvas = $("scene"); let ctx = canvas.getContext("2d"); // (swapped while a postcard or a town picture is drawn)
   let W = 390, H = 440, dpr = 1;
   const L = {};
   // Fits the board to the stage in a flat three-quarter view: every tile the same size, rows a little shorter than
@@ -51,11 +53,14 @@
   const Q = {low: false, slow: 0, busy: 0, n: 0};
   function layout() {
     const r = canvas.getBoundingClientRect(); W = Math.max(200, r.width); H = Math.max(200, r.height); dpr = Math.min(Q.low ? 1.25 : 2, devicePixelRatio || 1);
-    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); fit();
+    cam.fx = cam.tx = W / 2; cam.fy = cam.ty = H / 2; cam.s = cam.ts = 1;
+  }
+  // Works out the tile size and where the board sits, for a stage W by H.
+  function fit() {
     const U = Math.min((W - 16) / COLS, (H - 16) / (ROWS * DEPTH + 1.2 + .42)), boardH = ROWS * DEPTH * U, front = .42 * U, spare = H - (boardH + front + U * 1.2);
     const topY = U * 1.05 + Math.max(0, spare) * .55;
     Object.assign(L, {U, V: DEPTH * U, cx: W / 2, topY, bottomY: topY + boardH, front});
-    cam.fx = cam.tx = W / 2; cam.fy = cam.ty = H / 2; cam.s = cam.ts = 1;
   }
   // World (X across from the middle, Zr rows from the far edge, Y up, all in tiles) to screen [x, y, pixels per tile].
   const P = (X, Zr, Y = 0) => [L.cx + X * L.U, L.topY + Zr * L.V - Y * L.U * RISE, L.U];
@@ -70,12 +75,12 @@
   // Sets and distances the drawing needs, rebuilt after every change to the town.
   let D = {};
   // look: the tiles as drawn, with a raised bridge as water until it has come down.
-  function refresh() {
+  function refresh() { derive(); hud(); }
+  function derive() {
     R.use(s); const net = new Set(s.net), {lit, dim} = R.light(s), mark = k => new Set(s.tiles.map((t, i) => k.includes(t) ? i : -1).filter(i => i >= 0));
     D = {net, all: new Set([s.depot, ...s.net]), rnet: mark("ZR"), owned: lit, claimed: mark("h"), towers: new Set(s.towers), boosts: new Set(s.boosts),
       look: s.tiles.map(k => k === "V" ? s.bridge ? "B" : "W" : k), street: mark(s.bridge ? "=BZV" : "=BZ"), dist: R.lineDistance(s), slow: dim, reach: s.L.reach || 0, score: lit.size, total: R.total(s), via: null, ins: new Set(), stands: new Set(), ring: new Set()};
     if (R.special(s)) { const ch = R.chain(s); Object.assign(D, {via: ch.via, ins: ch.ins, stands: ch.stands, ring: ringOf(ch.ins, D.all)}); }
-    hud();
   }
   // The line tiles that go around the tiles inside a loop.
   const ringOf = (ins, own) => new Set([...own].filter(i => [...ins].some(j => Math.max(Math.abs(R.col(i) - R.col(j)), Math.abs(R.row(i) - R.row(j))) === 1)));
@@ -682,7 +687,7 @@
   let last = now();
   function frame() {
     const t0 = now(), idle = !reduced() && phase === "pick" && !ghost && !parts.length && t0 - Q.busy > 2.5 && Math.abs(cam.kick) < .02;
-    if (idle && Q.n++ % 2) { requestAnimationFrame(frame); return; }
+    if (over || idle && Q.n++ % 2) { requestAnimationFrame(frame); return; }
     const t = t0, dt = Math.min(.05, t - last); last = t;
     if (!idle && !Q.low && s) { Q.slow = lerp(Q.slow, dt > 1 / 35 ? 1 : 0, .03); if (Q.slow > .8) { Q.low = true; cam.set = false; layout(); } }
     if (s && L.U) {
@@ -691,48 +696,52 @@
       const sc = cam.s * (1 + cam.kick * .012);
       { const g = reduced() ? 1 : 1 - Math.exp(-dt * 15), f = reduced() ? 1 : 1 - Math.exp(-dt * (gv.drag ? 38 : 16)), a = reduced() ? 1 : 1 - Math.exp(-dt * 26); gv.dx -= gv.dx * g; gv.dz -= gv.dz * g; gv.ax -= gv.ax * a; gv.az -= gv.az * a; gv.spin -= gv.spin * (reduced() ? 1 : 1 - Math.exp(-dt * 13)); gv.fx = lerp(gv.fx, gv.tfx, f); gv.fz = lerp(gv.fz, gv.tfz, f);
         gv.hop = Math.max(0, gv.hop - dt * 3.2); gv.lift = lerp(gv.lift, (gv.drag ? .26 : .12) + (reduced() ? 0 : .03 * Math.sin(t * 3) + Math.sin(gv.hop * Math.PI) * .22 * gv.hop), reduced() ? 1 : 1 - Math.exp(-dt * 14)); }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-      ctx.setTransform(dpr * sc, 0, 0, dpr * sc, dpr * (W / 2 - cam.fx * sc), dpr * (H / 2 - cam.fy * sc));
-      const sk = sky(); glows.length = 0;
-      drawSky(sk, t); drawSlab(); drawGround(t); boardLight();
-      // Objects, far rows first; in each row, outer columns first so side faces tuck behind their neighbours.
-      const order = [...Array(COLS).keys()], gc = new Set(ghost ? ghostCells() : []), done = new Set();
-      for (let r = 0; r < ROWS; r++) { for (const c of order) { const i = R.idx(c, r), k = s.tiles[i];
-          if (k === "T") drawTree(i, t); else if (k === "F") drawStand(i, t); else if (k === "M") drawMill(i, t); else if (k === "K") drawWorkshop(i, t); else if (k === "V") drawRaised(i, t); else if (k === "P") drawPark(i, t); else if (R.HOMES.has(k) || k === "h") drawHome(i, t, sk); else if (k === "D") drawDepot(i, t, sk, false); else if (k === "R") drawDepot(i, t, sk, true);
-          drawWish(i, t); if (D.ins.size) drawBloom(i, t); const mineHere = D.net.has(i) || i === s.depot, theirs = D.rnet.has(i);
-          if (D.net.has(i)) drawPole(i, t, sk, false); if (theirs && k === "Z") drawPole(i, t, sk, true);
-          for (const j of R.around(i)) { if (!done.has(j)) continue; if (mineHere && (D.net.has(j) || j === s.depot)) drawWire(j, i, t, sk, false); if (theirs && k === "Z" && D.rnet.has(j)) drawWire(j, i, t, sk, true); }
-          done.add(i); }
-      }
-      if (!Q.low) { clouds(t); motes(t, sk); }
-      if (D.ring.size) loopGlow(t);
-      plugs(t);
-      // The piece in hand, drawn see-through on top, with its wires to the network.
-      if (ghost) { const a = .97; for (const i of gc) { for (const j of R.around(i)) if (D.all.has(j) || gc.has(j)) drawWire(j, i, t, sk, false, a); drawPole(i, t, sk, false, a); }
-        // Snap: a bright spark where the piece plugs into your lines; if it touches nothing, a red edge and an
-        // unplugged mark over it.
-        let touch = 0; for (const i of gc) for (const j of R.around(i)) if (D.all.has(j) && !gc.has(j)) { touch++; const p = poleTop(i), q = poleTop(j), x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2, k = p[2], sp = .8 + .2 * Math.sin(t * 12 + i);
-          glow(x, y, k * .5 * sp, [180, 255, 240], .9); ctx.save(); ctx.translate(x, y); ctx.rotate(reduced() ? 0 : t * 2); ctx.fillStyle = "#ffffff"; ctx.beginPath(); for (let n = 0; n < 8; n++) { const ang = n * Math.PI / 4, rr = n % 2 ? k * .03 : k * .1 * sp; ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr); } ctx.fill(); ctx.restore(); }
-        drawBlocked(); if (gc.size && !touch) { const cs = [...gc], cx = cs.reduce((v, i) => v + TX(R.col(i)), 0) / cs.length, cz = cs.reduce((v, i) => v + R.row(i), 0) / cs.length + .5, [x, y, k] = P(cx + gOff()[0], cz + gOff()[1], 1.05 + gv.lift), u = k * .13;
-          ctx.fillStyle = "#fff"; ctx.strokeStyle = "#6a1414"; ctx.lineWidth = Math.max(2, k * .03); ctx.beginPath(); ctx.arc(x, y, u * 1.5, 0, TAU); ctx.fill(); ctx.stroke();
-          ctx.strokeStyle = "#e24b4a"; ctx.lineWidth = Math.max(2, k * .035); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - u * .9, y + u * .2); ctx.lineTo(x - u * .25, y + u * .2); ctx.moveTo(x - u * .25, y - u * .35); ctx.lineTo(x - u * .25, y + u * .7); ctx.moveTo(x + u * .25, y - u * .35); ctx.lineTo(x + u * .25, y + u * .7); ctx.moveTo(x + u * .25, y + u * .2); ctx.lineTo(x + u * .9, y + u * .2); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(x - u * .9, y - u * .9); ctx.lineTo(x + u * .9, y + u * .9); ctx.stroke(); }
-        if (R.PIECES[ghost.kind].tower) for (const i of gc) { const c = R.col(i), r = R.row(i) + gOff()[1]; path(gq(X0(c) - 1 + gOff()[0], r - 1, X0(c) + 2 + gOff()[0], r + 2)); ctx.strokeStyle = `rgba(34,203,182,${.6 + .3 * Math.sin(t * 5)})`; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]); }
-        if (ghost.valid) for (const h of ghost.lights) { const [x, y, k] = P(TX(R.col(h)), R.row(h) + .5, .45); glow(x, y, k * .9, TEAL, .45 + .3 * Math.sin(t * 7 + h)); } }
-      // Night: multiply the world toward deep blue, then add every glow on top.
-      if (sk.night > .01) { ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = css(mix([255, 255, 255], [38, 48, 110], sk.night)); ctx.fillRect(-W, -H, W * 3, H * 3); }
-      ctx.globalCompositeOperation = "lighter";
-      for (const [x, y, r, c, a0] of glows) { const a = party && c[0] < 100 && c[2] > 150 ? a0 * .3 : a0, g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, css(c, a)); g.addColorStop(1, css(c, 0)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
-      ctx.globalCompositeOperation = "source-over";
-      if (party) drawParty(t);
-      drawParts(dt);
-      if (ghost && ghost.valid && ghost.lights.length) { const cs = ghostCells(), mid = cs[Math.floor(cs.length / 2)], [x, y, k] = P(TX(R.col(mid)) + gOff()[0], R.row(mid) + .3 + gOff()[1], 1.15 + gv.lift + Math.sin(t * 5) * .05);
-        const txt = "+" + ghost.lights.length; ctx.font = `400 ${Math.max(14, k * .42)}px 'Lilita One',sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const tw = ctx.measureText(txt).width + k * .3;
-        ctx.fillStyle = "#14937f"; ctx.beginPath(); ctx.roundRect(x - tw / 2, y - k * .25, tw, k * .5, k * .25); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillText(txt, x, y + 1); }
-      // A soft vignette.
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const vg = ctx.createRadialGradient(W / 2, H * .55, H * .35, W / 2, H * .55, H * .85); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, `rgba(10,15,40,${.18 + sk.night * .25})`); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+      paint(t, dt, sc);
     }
     requestAnimationFrame(frame);
+  }
+  // Draws the town as it stands, at time t, onto the current canvas.
+  function paint(t, dt, sc) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    ctx.setTransform(dpr * sc, 0, 0, dpr * sc, dpr * (W / 2 - cam.fx * sc), dpr * (H / 2 - cam.fy * sc));
+    const sk = sky(); glows.length = 0;
+    drawSky(sk, t); drawSlab(); drawGround(t); boardLight();
+    // Objects, far rows first; in each row, outer columns first so side faces tuck behind their neighbours.
+    const order = [...Array(COLS).keys()], gc = new Set(ghost ? ghostCells() : []), done = new Set();
+    for (let r = 0; r < ROWS; r++) { for (const c of order) { const i = R.idx(c, r), k = s.tiles[i];
+        if (k === "T") drawTree(i, t); else if (k === "F") drawStand(i, t); else if (k === "M") drawMill(i, t); else if (k === "K") drawWorkshop(i, t); else if (k === "V") drawRaised(i, t); else if (k === "P") drawPark(i, t); else if (R.HOMES.has(k) || k === "h") drawHome(i, t, sk); else if (k === "D") drawDepot(i, t, sk, false); else if (k === "R") drawDepot(i, t, sk, true);
+        drawWish(i, t); if (D.ins.size) drawBloom(i, t); const mineHere = D.net.has(i) || i === s.depot, theirs = D.rnet.has(i);
+        if (D.net.has(i)) drawPole(i, t, sk, false); if (theirs && k === "Z") drawPole(i, t, sk, true);
+        for (const j of R.around(i)) { if (!done.has(j)) continue; if (mineHere && (D.net.has(j) || j === s.depot)) drawWire(j, i, t, sk, false); if (theirs && k === "Z" && D.rnet.has(j)) drawWire(j, i, t, sk, true); }
+        done.add(i); }
+    }
+    if (!Q.low) { clouds(t); motes(t, sk); }
+    if (D.ring.size) loopGlow(t);
+    plugs(t);
+    // The piece in hand, drawn see-through on top, with its wires to the network.
+    if (ghost) { const a = .97; for (const i of gc) { for (const j of R.around(i)) if (D.all.has(j) || gc.has(j)) drawWire(j, i, t, sk, false, a); drawPole(i, t, sk, false, a); }
+      // Snap: a bright spark where the piece plugs into your lines; if it touches nothing, a red edge and an
+      // unplugged mark over it.
+      let touch = 0; for (const i of gc) for (const j of R.around(i)) if (D.all.has(j) && !gc.has(j)) { touch++; const p = poleTop(i), q = poleTop(j), x = (p[0] + q[0]) / 2, y = (p[1] + q[1]) / 2, k = p[2], sp = .8 + .2 * Math.sin(t * 12 + i);
+        glow(x, y, k * .5 * sp, [180, 255, 240], .9); ctx.save(); ctx.translate(x, y); ctx.rotate(reduced() ? 0 : t * 2); ctx.fillStyle = "#ffffff"; ctx.beginPath(); for (let n = 0; n < 8; n++) { const ang = n * Math.PI / 4, rr = n % 2 ? k * .03 : k * .1 * sp; ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr); } ctx.fill(); ctx.restore(); }
+      drawBlocked(); if (gc.size && !touch) { const cs = [...gc], cx = cs.reduce((v, i) => v + TX(R.col(i)), 0) / cs.length, cz = cs.reduce((v, i) => v + R.row(i), 0) / cs.length + .5, [x, y, k] = P(cx + gOff()[0], cz + gOff()[1], 1.05 + gv.lift), u = k * .13;
+        ctx.fillStyle = "#fff"; ctx.strokeStyle = "#6a1414"; ctx.lineWidth = Math.max(2, k * .03); ctx.beginPath(); ctx.arc(x, y, u * 1.5, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "#e24b4a"; ctx.lineWidth = Math.max(2, k * .035); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - u * .9, y + u * .2); ctx.lineTo(x - u * .25, y + u * .2); ctx.moveTo(x - u * .25, y - u * .35); ctx.lineTo(x - u * .25, y + u * .7); ctx.moveTo(x + u * .25, y - u * .35); ctx.lineTo(x + u * .25, y + u * .7); ctx.moveTo(x + u * .25, y + u * .2); ctx.lineTo(x + u * .9, y + u * .2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x - u * .9, y - u * .9); ctx.lineTo(x + u * .9, y + u * .9); ctx.stroke(); }
+      if (R.PIECES[ghost.kind].tower) for (const i of gc) { const c = R.col(i), r = R.row(i) + gOff()[1]; path(gq(X0(c) - 1 + gOff()[0], r - 1, X0(c) + 2 + gOff()[0], r + 2)); ctx.strokeStyle = `rgba(34,203,182,${.6 + .3 * Math.sin(t * 5)})`; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]); }
+      if (ghost.valid) for (const h of ghost.lights) { const [x, y, k] = P(TX(R.col(h)), R.row(h) + .5, .45); glow(x, y, k * .9, TEAL, .45 + .3 * Math.sin(t * 7 + h)); } }
+    // Night: multiply the world toward deep blue, then add every glow on top.
+    if (sk.night > .01) { ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = css(mix([255, 255, 255], [38, 48, 110], sk.night)); ctx.fillRect(-W, -H, W * 3, H * 3); }
+    ctx.globalCompositeOperation = "lighter";
+    for (const [x, y, r, c, a0] of glows) { const a = party && c[0] < 100 && c[2] > 150 ? a0 * .3 : a0, g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, css(c, a)); g.addColorStop(1, css(c, 0)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+    ctx.globalCompositeOperation = "source-over";
+    if (party) drawParty(t);
+    if (!posing) drawParts(dt);
+    if (ghost && ghost.valid && ghost.lights.length) { const cs = ghostCells(), mid = cs[Math.floor(cs.length / 2)], [x, y, k] = P(TX(R.col(mid)) + gOff()[0], R.row(mid) + .3 + gOff()[1], 1.15 + gv.lift + Math.sin(t * 5) * .05);
+      const txt = "+" + ghost.lights.length; ctx.font = `400 ${Math.max(14, k * .42)}px 'Lilita One',sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const tw = ctx.measureText(txt).width + k * .3;
+      ctx.fillStyle = "#14937f"; ctx.beginPath(); ctx.roundRect(x - tw / 2, y - k * .25, tw, k * .5, k * .25); ctx.fill(); ctx.fillStyle = "#fff"; ctx.fillText(txt, x, y + 1); }
+    // A soft vignette.
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const vg = ctx.createRadialGradient(W / 2, H * .55, H * .35, W / 2, H * .55, H * .85); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, `rgba(10,15,40,${.18 + sk.night * .25})`); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
   }
 
   // ---------------------------------------------------------------- sound
@@ -1046,23 +1055,137 @@
   function results() {
     phase = "results"; const n = R.stars(s), L = s.L, id = L.id, granted = R.wishState(s) === "met", nextL = L.day ? null : LEVELS[LEVELS.findIndex(l => l.id === id) + 1], town = R.TOWNS.find(tn => tn.id === L.town);
     // Keep the best stars and any wish granted, now or before. A whole town lit, and five daily towns in a week, pay a bonus.
-    const wasOpen = dailyOpen(), wasFull = !L.day && townFull(L.town), weekWas = L.day ? weekCount(L.day) : 0; let news = "";
+    const wasOpen = dailyOpen(), weekWas = L.day ? weekCount(L.day) : 0; let news = "", card = "", due = 0;
     if (L.day) { const d = save.days[L.day] || {}; save.days[L.day] = {s: Math.max(d.s || 0, n), w: d.w || granted ? 1 : 0, t: d.t || (L.day === today() ? 1 : 0)}; const old = Object.keys(save.days).sort(); while (old.length > 400) delete save.days[old.shift()]; }
-    else { save.stars[id] = Math.max(save.stars[id] || 0, n); if (granted) save.wishes[id] = 1; }
+    else { save.stars[id] = Math.max(save.stars[id] || 0, n); if (granted) save.wishes[id] = 1; if (n === 3) card = keepCard(L, granted); if (townFull(L.town) && !save.pics[L.town]) due = save.pics[L.town] = L.town; }
     persist(); const week = L.day ? weekCount(L.day) : 0, had = L.day ? save.days[L.day].w : save.wishes[id];
     track("level_complete", {level: levelNo(L), moves: s.used, kind: n === 3 ? "par" : "over", how: (s.hints ?? R.HINTS) < R.HINTS ? "hint" : "solo", mode: L.day ? "daily" : "town", goal: granted ? "wish-" + L.wish.k : undefined,
       wish: granted ? 1 : 0, town: !L.day && townFull(L.town) ? L.town : 0, week: week >= WEEK_GOAL ? Math.floor(dayNo(L.day) / 7) + 1 : 0});
-    if (!L.day && !wasFull && townFull(L.town)) news = `${town.name} is all lit!`; else if (!wasOpen && dailyOpen()) news = "New: a Town of the Day, every day!";
-    else if (L.day) { const r = run(); news = weekWas < WEEK_GOAL && week >= WEEK_GOAL ? `${WEEK_GOAL} towns this week!` : L.day === today() && r > 1 ? `${r} days in a row` : `${Math.min(week, WEEK_GOAL)} of ${WEEK_GOAL} this week`; }
+    if (due) news = `${town.name} is all lit!`; else if (!wasOpen && dailyOpen()) news = "New: a Town of the Day, every day!";
+    else if (L.day) { const r = run(); news = weekWas < WEEK_GOAL && week >= WEEK_GOAL ? `${WEEK_GOAL} towns this week!` : L.day === today() && r > 1 ? `${r} days in a row` : `${Math.min(week, WEEK_GOAL)} of ${WEEK_GOAL} this week`; } news ||= card;
     const title = n === 3 ? granted ? "Par and the wish. Perfect!" : L.wish ? "Lit in par!" : "In par. Perfect!" : n === 2 ? "Lit, one over par" : "Every home is lit!";
     const line = n === 3 ? `${s.used} ${s.used === 1 ? "piece" : "pieces"}, par ${L.par}.` : `${s.used} pieces. Par is ${L.par}: try again for ${n === 2 ? "the third star" : "more stars"}.`;
     const wish = L.wish ? `<p class="t2-wishrow ${granted ? "met" : ""}">${wishIcon(L.wish)}<span>${granted ? "Wish granted!" : had ? "Wish granted before" : `Still to do: ${R.wishText(L).short}`}</span></p>` : "";
-    sheet(`<div class="t2-cheer nt-wc-art" aria-hidden="true"><img src="/images/companions/mack-cheer.webp" alt=""><img src="/images/companions/pooch-cheer.webp" alt=""></div><p class="nt-wc-kicker">${L.day ? `${L.name} · ${dayWord(L.day)}` : `${town.name} · Level ${L.n}`}</p><h2 class="nt-wc-title" id="panel-title">${title}</h2>${starRow(n, "t2-bigstars nt-wc-stars")}<p class="nt-wc-line">${line}</p>${wish}${news ? `<p class="nt-wc-extra">${news}</p>` : ""}
+    sheet(`<div class="t2-cheer nt-wc-art"><img src="/images/companions/mack-cheer.webp" alt="">${n === 3 && !L.day ? `<button type="button" class="t2-wincard" data-card="${id}" aria-label="See your postcard"><span class="t2-pc"></span></button>` : ""}<img src="/images/companions/pooch-cheer.webp" alt=""></div><p class="nt-wc-kicker">${L.day ? `${L.name} · ${dayWord(L.day)}` : `${town.name} · Level ${L.n}`}</p><h2 class="nt-wc-title" id="panel-title">${title}</h2>${starRow(n, "t2-bigstars nt-wc-stars")}<p class="nt-wc-line">${line}</p>${wish}${news ? `<p class="nt-wc-extra">${news}</p>` : ""}
       <div class="t2-row nt-wc-actions"><button class="t2-btn nt-candy cream" id="r-again">Play again</button><button class="t2-btn go nt-candy green" id="r-next">${nextL ? "Next level" : "All towns"}</button></div>`, true);
     $("r-again").onclick = () => { close(); startLevel(L, true); };
     $("r-next").onclick = () => { close(); if (nextL) startLevel(nextL); else { startLevel(firstOpen(), true); levels(); } };
-    setTimeout(() => { for (let k = 0; k < n; k++) setTimeout(() => sfx.star(k), 250 + k * 350); if (n) J()?.burst?.({x: innerWidth / 2, y: innerHeight * .35}, {big: true, count: 18, size: 12}); }, 60);
+    const cardBtn = $("panel").querySelector(".t2-wincard"); if (cardBtn) { cardBtn.onclick = () => viewCard(id); fillCards(); }
+    // A town just lit from end to end shows its picture first, over this card.
+    (due ? townPicture(due) : wait(60)).then(() => { if ($("sheet").hidden) return; for (let k = 0; k < n; k++) setTimeout(() => sfx.star(k), 250 + k * 350); if (n) J()?.burst?.({x: innerWidth / 2, y: innerHeight * .35}, {big: true, count: 18, size: 12}); });
     say(n === 3 ? "Best. Town. Ever!" : "We did it! Want to try for more stars?", n === 3 ? "pooch" : "mack"); townDot();
+  }
+
+  // ---------------------------------------------------------------- town pictures and postcards
+  // Draws onto another canvas with everything above: the stage, the town and every running animation are put aside, f draws
+  // w by h units of picture (px real pixels per unit), then the game goes back exactly as it was.
+  function onto(c, w, h, px, f) {
+    const kept = {ctx, W, H, dpr, L: {...L}, cam: {...cam}, s, D, COLS, ROWS, ghost, party, tod, posing, anim: {...anim}};
+    try { ctx = c.getContext("2d"); W = w; H = h; dpr = px; ghost = null; party = null; glows.length = 0; for (const k in anim) anim[k] = new Map(); return f(); }
+    finally { ({ctx, W, H, dpr, s, D, COLS, ROWS, ghost, party, tod, posing} = kept); Object.assign(L, kept.L); Object.assign(cam, kept.cam); Object.assign(anim, kept.anim); glows.length = 0; if (s) R.use(s); }
+  }
+  // Waits until pictures are ready to draw (up to 4 seconds, then draws with what it has). list: functions that return a
+  // picture, or null while it loads.
+  async function ready(list) { for (let n = 0; n < 80 && !list.every(f => f()); n++) await new Promise(ok => setTimeout(ok, 50)); }
+  const CHEER = ["/images/companions/mack-cheer.webp", "/images/companions/pooch-cheer.webp"], townPals = town => CRITTERS[town].map(n => `/images/rescue/critter-${n}.webp`);
+
+  // --- A town's big picture. Its whole street at dusk: one home for each of its levels, dark until the lights run up the
+  // road to its landmark, then fireworks, flags and a crowd. All of it is drawn from the time t since it opened.
+  const LANDMARK = {1: "stall", 2: "watermill", 3: "tower", 4: "garden", 5: "zoomly-depot", 6: "inventor"}, HOMES = ["house-a", "house-b", "shop", "house-c", "house-b", "house-a", "house-c", "shop"], LIT_AT = n => 1.1 + n * .34, STAR_AT = LIT_AT(8) + .25;
+  const pictureArt = town => [() => bgArt(town), ...[...new Set(HOMES)].flatMap(n => [() => art(n + "-off"), () => art(n + "-on")]), () => art("pole"), () => art("tree-a"), () => art("tree-b"), () => art("party-bunting"), () => art(LANDMARK[town]) || art(LANDMARK[town] + "-on"), ...[...CHEER, ...townPals(town)].map(u => () => pal(u))];
+  // One building at (x, y), w wide: its dark picture with the lit one fading in over it, a hop and a warm glow.
+  function sceneHouse(n, x, y, w, p, hop = 0) {
+    const off = art(n + "-off") || art(n), on = art(n + "-on") || off; if (!off) return; const {foot} = spec(n), h = w * off.naturalHeight / off.naturalWidth, up = hop * w * .12, sq = 1 + hop * .05, box = [x - w / 2 / sq, y - h * foot * sq - up, w / sq, h * sq];
+    ell(x, y - w * .02, w * .5, w * .13, "rgba(20,35,15,.3)"); if (p < 1) blit(off, box); if (p > 0) { blit(on, box, p); glow(x, y - w * .3, w * .78, [255, 206, 110], .4 * p); }
+    if (n === "watermill" && art("watermill-wheel")) { const d = w * .66; ctx.save(); ctx.translate(box[0] + box[2] * .3, box[1] + box[3] * .7); ctx.rotate(p > 0 && !reduced() ? now() * 1.2 : 0); ctx.drawImage(art("watermill-wheel"), -d / 2, -d / 2, d, d); ctx.restore(); }
+  }
+  // A firework: a ring of glowing dots that spreads, sinks and fades. u: 0 to 1 through its life.
+  function sceneBurst(x, y, r, u, c) {
+    if (u <= 0 || u >= 1) return; const e = easeOut(u), a = 1 - u * u; ctx.globalAlpha = a; if (u < .2) { const q = r * .5 * (1 - u * 4); if (q > 0) ctx.drawImage(BULBS[c], x - q, y - q, q * 2, q * 2); }
+    for (let ring = 0; ring < 3; ring++) for (let k = 0; k < 14; k++) { const g = (k + ring * .5) / 14 * TAU, d = r * e * (1 - ring * .3), z = r * .13 * (1 - u * .55); ctx.drawImage(BULBS[(c + ring) % 5], x + Math.cos(g) * d - z, y + Math.sin(g) * d + r * .3 * u * u - z, z * 2, z * 2); } ctx.globalAlpha = 1;
+  }
+  function townScene(town, t, foot) {
+    s = {L: {town, n: 8}}; const still = reduced(), wide = W > H * 1.1, hor = H * (wide ? .36 : .31), base = H - foot, U = Math.min(W * .37, (base - hor) * (wide ? .5 : .37)); if (still) t = 99;
+    tod = lerp(.72, .93, easeInOut(clamp(t / 2))); const sk = sky(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); L.U = U; L.topY = hor + U * .35; drawSky(sk, still ? 0 : t);
+    // Depth: z runs from 0 at the far end of the road to 1 at the front. The road bends gently on its way.
+    const Y = z => lerp(hor + U * .2, base, Math.pow(z, 1.35)), K = z => U * lerp(.36, 1, Math.pow(z, 1.2)), C = z => W / 2 + Math.sin(z * 3.6 + town) * U * .16 * (1 - z), rw = z => K(z) * .3, zs = [...Array(25).keys()].map(k => k / 24 * 1.25);
+    // The meadow: painted grass, with wildflowers scattered over it.
+    ctx.globalAlpha = .75; ctx.fillStyle = pat("grass"); ctx.fillRect(0, hor + U * .3, W, H); ctx.globalAlpha = 1; for (let j = 0; j < 46; j++) { const z = .1 + (j * .618) % 1 * 1.05, x = (j * .7548) % 1 * W, im = art("wish-flower-" + "abc"[j % 3]), w = K(z) * .17; if (im && Math.abs(x - C(z)) > rw(z) * 1.5) ctx.drawImage(im, x - w / 2, Y(z) - w, w, w * im.naturalHeight / im.naturalWidth); }
+    const strip = (m, col, dy = 0) => { ctx.beginPath(); zs.forEach((z, k) => ctx[k ? "lineTo" : "moveTo"](C(z) - rw(z) * m, Y(z) + dy)); [...zs].reverse().forEach(z => ctx.lineTo(C(z) + rw(z) * m, Y(z) + dy)); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); };
+    strip(1.32, "#00000022", U * .02); strip(1.22, vgrad(hor, base, "#d9cba6", "#f0e2bd")); strip(1, vgrad(hor, base, "#8a8f9f", "#a3a8b8")); ctx.save(); zs.forEach((z, k) => { if (k % 2 || k > 22) return; const a = Y(z), b = Y(z + .026), w0 = rw(z) * .07; ctx.fillStyle = "#fff6d8d0"; ctx.beginPath(); ctx.moveTo(C(z) - w0, a); ctx.lineTo(C(z) + w0, a); ctx.lineTo(C(z + .026) + w0 * 1.1, b); ctx.lineTo(C(z + .026) - w0 * 1.1, b); ctx.fill(); }); ctx.restore();
+    // Far to near: trees at the back, the landmark at the end of the road, then the homes in pairs with lamps between them.
+    const lift = at => clamp((t - at) / .3), hop = at => still ? 0 : Math.sin(clamp((t - at) / .5) * Math.PI), tree = (n, x, y, w) => { const im = townArt(n, TREE_TINT); if (!im) return; const h = w * art(n).naturalHeight / art(n).naturalWidth; ell(x, y, w * .36, w * .1, "rgba(20,35,15,.25)"); ctx.drawImage(im, x - w / 2, y - h * spec(n).foot, w, h); };
+    const reach = Math.max(1, W / (U * 2.7)), far = Math.min(W * .46, U * 2.6); for (let k = 0; k < 7; k++) { const x = C(0) + (k - 3) / 3 * far; if (Math.abs(k - 3) > .5) tree(k % 2 ? "tree-a" : "tree-b", x, Y(.05) + (k * 7 % 3) * U * .03, U * .42); }
+    const lm = LANDMARK[town], lz = .13; sceneHouse(lm, C(lz), Y(lz), U * (lm === "tower" ? .62 : .84), lift(STAR_AT), hop(STAR_AT)); if (t > STAR_AT) glow(C(lz), Y(lz) - U * .35, U * 1.2, GOLD, .16 * lift(STAR_AT));
+    const lamps = [[], []], folk = []; [.27, .47, .7, .97].forEach((z, row) => { const k = K(z), side = m => C(z) + m * k * (.36 + .53 * lerp(1, reach, .55)), y = Y(z);
+      for (const m of [-1, 1]) { const n = (3 - row) * 2 + (m > 0 ? 1 : 0), at = LIT_AT(n), x = side(m); if (reach > 1.25) { tree((row + (m > 0)) % 2 ? "tree-a" : "tree-b", x + m * k * .92, y - k * .12, k * .74); if (reach > 1.7) tree(row % 2 ? "tree-b" : "tree-a", x + m * k * 1.65, y - k * .2, k * .66); }
+        sceneHouse(HOMES[n], x, y, k * .98, lift(at), hop(at)); const pz = z + .015, px = C(pz) + m * (rw(pz) * 1.3), po = art("pole"); if (po) { const w = k * .4, h = w * po.naturalHeight / po.naturalWidth; ctx.drawImage(po, px - w / 2, Y(pz) - h * SP.pole.foot, w, h); lamps[m > 0 ? 1 : 0].push([px, Y(pz) - h * (SP.pole.foot - SP.pole.socket), k, at]); }
+        const who = pal(townPals(town)[(n + row) % 4]); if (who && t > at + .25 && row < 3) folk.push([who, x - m * k * .08, y + k * .13, k * .34 * (still ? 1 : backOut(clamp((t - at - .25) / .4))), still ? 0 : Math.abs(Math.sin(t * 4 + n)) * k * .06]); } });
+    // Dusk falls over all of it, then the light: warm windows, and coloured bulbs along the wires.
+    ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = css(mix([255, 255, 255], [54, 58, 128], sk.night * .92)); ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = "lighter";
+    for (const [x, y, r, c, a] of glows) { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, css(c, a)); g.addColorStop(1, css(c, 0)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); } glows.length = 0;
+    lamps.forEach((l, m) => l.forEach((p, k) => { const on = lift(p[3]), q = l[k - 1]; const r0 = p[2] * .16 * on; if (r0 > 0) ctx.drawImage(BULBS[1], p[0] - r0, p[1] - r0, r0 * 2, r0 * 2); if (!q) return; ctx.globalCompositeOperation = "source-over"; const sag = p[2] * .16; ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.quadraticCurveTo((p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + sag * 2, p[0], p[1]); ctx.strokeStyle = "#20264c"; ctx.lineWidth = Math.max(1, p[2] * .015); ctx.stroke(); ctx.globalCompositeOperation = "lighter";
+      for (let j = 1; j < 6 && on > 0; j++) { const u = j / 6, r = lerp(q[2], p[2], u) * .085 * on * (still ? 1 : .8 + .3 * Math.sin(t * 5 + j * 2 + k + m * 3)); ctx.drawImage(BULBS[(j + k + m) % 5], lerp(q[0], p[0], u) - r, lerp(q[1], p[1], u) + sag * 4 * u * (1 - u) - r, r * 2, r * 2); } }));
+    ctx.globalCompositeOperation = "source-over"; for (const f of folk) drawPal(...f); ctx.globalCompositeOperation = "lighter";
+    // Fireworks over the landmark, on and on.
+    if (t > STAR_AT) for (let j = 0; j < 5; j++) { const v = still ? .42 : ((t - STAR_AT) / 2.6 - j * .2), n = Math.floor(v); if (v < 0) continue; const q = j * 7 + n * 3; sceneBurst(W * (.14 + (q * .618) % 1 * .72), hor * (.28 + (q * .414) % 1 * .5), U * (.34 + q % 3 * .1), still ? .3 + j * .08 : v - n, q % 5); }
+    ctx.globalCompositeOperation = "source-over"; const a = t - STAR_AT, drop = still ? 0 : (1 - backOut(clamp((t - .2) / .7))) * -U, bn = Math.max(1, Math.round(W / 420)), fw = (W + 12) / bn; for (let j = 0; j < bn; j++) bunting(-6 + fw * j, 6 + drop, fw, t, j * 2);
+    // Mack, Pooch and the neighbors come down to the front.
+    const g = [...townPals(town).slice(0, 2), ...CHEER, ...townPals(town).slice(2)], gw = Math.min(U * .62, W / (g.length * .9)); if (a > 0) g.forEach((u, j) => { const im = pal(u), dog = u.includes("companions"), m = j - 2.5; if (!im) return; const p = still ? 1 : easeOut(clamp((a - Math.abs(m) * .08) / .8)), beat = t * 5.4 + j % 2 * Math.PI / 2, up = still ? 0 : Math.abs(Math.sin(beat)); drawPal(im, W / 2 + m * gw * .82, lerp(H + gw, base + gw * (foot ? .4 : -.06), p), gw * (dog ? 1.2 : .9), up * gw * .2, still ? 0 : Math.sin(beat) * .08); });
+    if (a > 0 && !still) for (let j = 0; j < 44; j++) { const v = (a * (.12 + j % 5 * .02) + (j * .618) % 1) % 1.1 - .05; if (a < 6 && v > a * .4) continue; ctx.save(); ctx.translate((j * .7548) % 1 * W + Math.sin(t * 1.6 + j) * 12, v * H); ctx.rotate(t * 2 + j); ctx.scale(1, Math.cos(t * 5 + j * 1.3)); ctx.fillStyle = css(PARTY[j % 5]); ctx.fillRect(-4, -2.2, 8, 4.4); ctx.restore(); }
+  }
+
+  // --- The full-screen layer for a town's picture or one big postcard. It lies over any open sheet, which waits under it.
+  let over = null;
+  function overlay(cls, label, html) { over?.close(); const el = document.createElement("div"), from = document.activeElement; el.className = "t2-over " + cls; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", label); el.innerHTML = html; $("sheet").inert = true; document.body.append(el);
+    const me = over = {el, done: null, close() { if (over !== me) return; over = null; el.remove(); $("sheet").inert = false; if (from?.isConnected) from.focus({preventScroll: true}); me.done?.(); }}; el.addEventListener("keydown", e => { if (e.key === "Tab") { const b = [...el.querySelectorAll("button")].filter(x => x.offsetParent !== null), k = b.indexOf(document.activeElement); e.preventDefault(); b[(k + (e.shiftKey ? b.length - 1 : 1)) % b.length]?.focus(); } }); return me; }
+  // Plays a town's picture. Resolves when the player goes on. A tap before the end skips ahead to all the lights on.
+  async function townPicture(town) {
+    const tn = R.TOWNS[town - 1], o = overlay("t2-scene", `${tn.name} is all lit`, `<canvas aria-hidden="true"></canvas><div class="t2-scene-foot"><h2 class="t2-scene-name">${tn.name}<small>is all lit!</small></h2><button class="t2-btn go" type="button">Continue</button></div>`), c = o.el.querySelector("canvas"), foot = o.el.querySelector(".t2-scene-foot"), go = o.el.querySelector("button");
+    const gone = new Promise(ok => { o.done = ok; }); go.onclick = () => o.close(); go.focus(); await ready(pictureArt(town)); if (over !== o) return; let t0 = now(), rung = 0, showed = false;
+    c.onclick = () => { if (now() - t0 < STAR_AT) { t0 = now() - STAR_AT; rung = 9; } }; sfx.night();
+    const step = () => { if (over !== o) return; const t = now() - t0, w = innerWidth, h = innerHeight, px = Math.min(Q.low ? 1 : 2, devicePixelRatio || 1); if (c.width !== Math.round(w * px) || c.height !== Math.round(h * px)) { c.width = Math.round(w * px); c.height = Math.round(h * px); }
+      while (rung < 8 && t > LIT_AT(rung)) { note(SCALE[[0, 2, 4, 5, 7, 8, 9, 10][rung]], {dur: .4, vol: .13}); rung++; }
+      if (!showed && (t > STAR_AT || reduced())) { showed = true; foot.classList.add("show"); J()?.play?.("win"); sfx.fanfare(); for (const d of [0, 500, 1040]) setTimeout(() => { if (over === o) note(100, {type: "triangle", dur: .25, vol: .16, glide: .5}); }, d); }
+      onto(c, w, h, px, () => townScene(town, t, Math.min(150, h * .22))); if (!reduced()) requestAnimationFrame(step); }; step(); await gone;
+  }
+
+  // --- Postcards. Lighting a level in par keeps the player's own town, saved as the moves that built it and drawn again
+  // whenever it is wanted. A granted wish adds a gold seal. save.cards: {id: {m: [[hand slot, turn, tile], ...], w: seal}}.
+  const lvl = id => LEVELS.find(l => l.id === id);
+  function keepCard(L0, granted) { const old = save.cards[L0.id]; if (old && (old.w || !granted)) return ""; save.cards[L0.id] = {m: s.history.map(h => [h.slot, h.rot, h.at]), w: granted ? 1 : 0}; delete CARDS[L0.id]; return old ? "Gold seal added!" : "New postcard!"; }
+  // The town as the player built it, or null if those moves no longer light it (its level has been rebuilt since).
+  function replay(L0, moves) { const st = R.start(L0); for (const [slot, rot, at] of moves) if (!R.place(st, slot, rot, at)) return null; return R.done(st) ? st : null; }
+  const cardArtReady = L0 => [() => bgArt(L0.town), () => art("depot"), () => art("pole-on"), () => art("tile-grass-a"), () => art("party-bunting"), () => art("party-table"), () => art("wish-biscuit"), ...["a", "b", "c"].map(n => () => art(`house-${n}-on`)), () => art("shop-on"), ...[...CHEER, ...townPals(L0.town)].map(u => () => pal(u))];
+  // Draws one postcard, w pixels wide (five high for every four wide).
+  function drawCard(L0, w) {
+    const kept = s, st = replay(L0, save.cards[L0.id].m); if (kept) R.use(kept); if (!st) return null; const c = document.createElement("canvas"), k = w / 600, inner = document.createElement("canvas"); c.width = w; c.height = Math.round(w * 1.25); inner.width = Math.round(548 * k); inner.height = Math.round(604 * k);
+    onto(inner, 392, 432, inner.width / 392, () => { posing = true; s = R.use(st); COLS = s.cols; ROWS = s.rows; tod = .82; Object.assign(cam, {fx: W / 2, fy: H / 2, s: 1, kick: 0}); fit(); derive(); startParty([...R.lit(s)]); party.t0 -= 9; paint(now(), 0, 1); });
+    const g = c.getContext("2d"); g.scale(k, k); g.fillStyle = "#fffaf0"; g.beginPath(); g.roundRect(0, 0, 600, 750, 20); g.fill(); const sh = g.createLinearGradient(0, 0, 600, 750); sh.addColorStop(0, "#ffffff"); sh.addColorStop(1, "#f3e2c3"); g.fillStyle = sh; g.beginPath(); g.roundRect(5, 5, 590, 740, 16); g.fill();
+    g.save(); g.beginPath(); g.roundRect(26, 26, 548, 604, 10); g.clip(); g.drawImage(inner, 26, 26, 548, 604); g.restore(); g.strokeStyle = "#5b3b1a40"; g.lineWidth = 3; g.beginPath(); g.roundRect(26, 26, 548, 604, 10); g.stroke();
+    g.fillStyle = "#5b3310"; g.textBaseline = "middle"; g.font = "400 46px 'Lilita One',sans-serif"; g.fillText(R.TOWNS[L0.town - 1].name, 32, 673); g.fillStyle = "#8a6236"; g.font = "700 27px 'Outfit',sans-serif"; g.fillText(`Level ${L0.n} \u00b7 ${st.used} ${st.used === 1 ? "piece" : "pieces"} \u00b7 In par`, 33, 716);
+    if (save.cards[L0.id].w) { const x = 508, y = 652, im = art("wish-biscuit"); g.save(); g.shadowColor = "#3a220a70"; g.shadowBlur = 12 * k; g.shadowOffsetY = 5 * k; g.beginPath(); for (let j = 0; j <= 48; j++) { const a = j / 48 * TAU, r = 62 + (j % 2 ? 0 : 7); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } const gd = g.createRadialGradient(x - 20, y - 26, 6, x, y, 72); gd.addColorStop(0, "#fff3b8"); gd.addColorStop(.5, "#ffcb3d"); gd.addColorStop(1, "#d98a12"); g.fillStyle = gd; g.fill(); g.restore(); g.strokeStyle = "#a86208"; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 50, 0, TAU); g.stroke(); if (im) { const iw = 74, ih = iw * im.naturalHeight / im.naturalWidth; g.drawImage(im, x - iw / 2, y - ih / 2, iw, ih); } }
+    return c;
+  }
+  // A small postcard for the album and the win card, drawn once and kept.
+  const CARDS = {}, small = async L0 => { await ready(cardArtReady(L0)); return CARDS[L0.id] ||= drawCard(L0, 300); };
+  // Fills every empty picture frame in the open sheet, one at a time so the page stays smooth.
+  async function fillCards() { for (const b of $("panel").querySelectorAll("[data-card],[data-pic]")) { if (!b.isConnected) return; const slot = b.querySelector(".t2-pc"); if (!slot || slot.firstChild) continue; const c = b.dataset.card ? await small(lvl(b.dataset.card)) : await smallPicture(+b.dataset.pic); if (!b.isConnected) return; if (c) slot.replaceChildren(c); else { b.disabled = true; b.classList.add("none"); } await new Promise(requestAnimationFrame); } }
+  const PICS = {}, smallPicture = async town => { await ready(pictureArt(town)); if (!PICS[town]) { const c = document.createElement("canvas"); c.width = 300; c.height = 375; onto(c, 400, 500, .75, () => { posing = true; townScene(town, 99, 0); }); PICS[town] = c; } return PICS[town]; };
+  // One postcard, big, with Save picture (the phone's share sheet, or a download).
+  async function viewCard(id) {
+    const L0 = lvl(id), tn = R.TOWNS[L0.town - 1], o = overlay("t2-cardview", `Postcard: ${tn.name}, level ${L0.n}`, `<div class="t2-bigcard"></div><div class="t2-row"><button class="t2-btn" type="button" data-save>Save picture</button><button class="t2-btn go" type="button" data-close>Close</button></div>`); o.el.querySelector("[data-close]").onclick = () => o.close(); o.el.onclick = e => { if (e.target === o.el) o.close(); }; o.el.querySelector("[data-close]").focus(); J()?.play?.("whoosh");
+    await ready(cardArtReady(L0)); if (over !== o) return; const c = drawCard(L0, 900), sv = o.el.querySelector("[data-save]"); if (!c) return o.close(); c.setAttribute("role", "img"); c.setAttribute("aria-label", `${tn.name}, level ${L0.n}, every home lit`); o.el.querySelector(".t2-bigcard").append(c);
+    const blob = await new Promise(ok => c.toBlob(ok, "image/png")); if (!blob || window.Capacitor?.isNativePlatform?.()) { sv.hidden = true; return; } // the app's share sheet takes links only
+    sv.onclick = async () => { const file = new File([blob], `postcard-${tn.name.toLowerCase().replace(/[^a-z]+/g, "-")}-${L0.n}.png`, {type: "image/png"}); if (matchMedia("(pointer:coarse)").matches && navigator.canShare?.({files: [file]})) { try { await navigator.share({files: [file]}); } catch {} return; } const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+  }
+  const cardCount = () => LEVELS.filter(l => save.cards[l.id]).length;
+  // The album: every town that is open, with its eight postcards and, once it is all lit, its big picture.
+  function album() {
+    const html = R.TOWNS.map(tn => { const ls = LEVELS.filter(l => l.town === tn.id); if (!isOpen(ls[0].id)) return ""; const n = ls.filter(l => save.cards[l.id]).length;
+      return `<section class="t2-al"><h3>${tn.name}<small>${n} of ${ls.length}</small></h3><div class="t2-pcs">${ls.map(l => save.cards[l.id] ? `<button type="button" data-card="${l.id}" aria-label="Level ${l.n} postcard${save.cards[l.id].w ? ", gold seal" : ""}"><span class="t2-pc"></span></button>` : `<button type="button" class="none" data-play="${l.id}" ${isOpen(l.id) ? "" : "disabled"} aria-label="Level ${l.n}, no postcard yet. Play it"><b>${l.n}</b><small>${!isOpen(l.id) ? "Not open yet" : save.stars[l.id] === 3 ? "Light it once more" : "Light it in par"}</small></button>`).join("")}${townFull(tn.id) ? `<button type="button" class="t2-pic" data-pic="${tn.id}" aria-label="${tn.name}, all lit. Watch it again"><span class="t2-pc"></span><i>All lit!</i></button>` : `<button type="button" class="none" disabled aria-label="The town picture: light every level"><b>\u2605</b><small>Light the whole town</small></button>`}</div></section>`; }).join("");
+    sheet(`<h2 id="panel-title">Postcards</h2><p>${cardCount()} of ${LEVELS.length} collected. Light a level in par to keep its postcard. Grant the wish too for a gold seal.</p>${html}<div class="t2-row"><button class="t2-btn go" id="al-back" style="grid-column:1/-1">Back to Towns</button></div>`);
+    $("al-back").onclick = levels; $("panel").querySelectorAll("[data-card]").forEach(b => b.onclick = () => viewCard(b.dataset.card)); $("panel").querySelectorAll("[data-pic]").forEach(b => b.onclick = () => townPicture(+b.dataset.pic)); $("panel").querySelectorAll("[data-play]").forEach(b => b.onclick = () => { close(); startLevel(b.dataset.play); }); fillCards();
   }
 
   // ---------------------------------------------------------------- Town of the Day
@@ -1087,7 +1210,7 @@
   // The save-across-devices control lives in the Towns sheet; every other sheet puts it back in its hidden slot first.
   // `win` dresses the sheet as the shared win card (juice.css .nt-wc).
   const parkSync = () => { const sy = $("t2-sync"), pk = $("t2-sync-park"); if (sy && pk && sy.parentElement !== pk) pk.append(sy); };
-  function sheet(html, win = false) { parkSync(); const sh = $("sheet"); $("panel").innerHTML = html; $("panel").classList.toggle("cheer", html.includes("t2-cheer")); $("panel").classList.toggle("nt-wc", win); $("panel").scrollTop = 0; sh.hidden = false; setTimeout(() => ($("panel").querySelector(".go") || $("panel").querySelector("button"))?.focus(), 50); }
+  function sheet(html, win = false) { parkSync(); const sh = $("sheet"); $("panel").innerHTML = html; $("panel").classList.toggle("cheer", html.includes("t2-cheer")); $("panel").classList.toggle("nt-wc", win); $("panel").scrollTop = 0; sh.hidden = false; setTimeout(() => ($("panel").querySelector(".go") || $("panel").querySelector("button"))?.focus({preventScroll: true}), 50); }
   function close() { $("sheet").hidden = true; parkSync(); }
   // A level is open once the one before it has a star (the first is always open).
   // On a pull request's preview site every level is open, so a new town can be tried without playing up to it.
@@ -1111,15 +1234,15 @@
       if (!isOpen(ls[0].id)) return `<section class="t2-tl shut"><div class="t2-tb" style="--lit:0"><div class="t2-tb-bg" style="${bgCss(tn.id)}"></div><h3>${tn.name}</h3><small>Light all of ${R.TOWNS[k - 1].name} to open</small></div></section>`;
       return `<section class="t2-tl" data-town="${tn.id}"><div class="t2-tb" style="--lit:${(lit / ls.length).toFixed(2)}"><div class="t2-tb-bg" style="${bgCss(tn.id)}"></div><h3>${tn.name}</h3><small>${lit === ls.length ? "All lit" : `${lit} of ${ls.length} lit`}</small><span class="t2-tally"><svg width="18" height="18" aria-hidden="true"><use href="#i-star"/></svg>${got}/${ls.length * 3}<img src="/images/tycoon2/wish-biscuit.webp" alt="wishes" width="20" height="16">${wg}/${wl.length}</span></div><p>${tn.idea}</p>${tn.id === DEMO.town ? `<button class="t2-btn t2-watch" id="t-demo">Watch how loops work</button>` : ""}<div class="t2-lv">${ls.map(l => { const st = save.stars[l.id] || 0, open = isOpen(l.id), w = save.wishes[l.id];
         return `<button data-id="${l.id}" ${open ? "" : "disabled"} class="${s && s.L.id === l.id ? "here" : ""} ${w ? "wished" : ""}" aria-label="Level ${l.n}${open ? `, ${st} stars${w ? ", wish granted" : ""}` : ", locked"}"><b>${l.n}</b><i>${[0, 1, 2].map(k => `<em class="${k < st ? "got" : ""}"></em>`).join("")}</i></button>`; }).join("")}</div></section>`; }).join("");
-    sheet(`<h2 id="panel-title">Towns</h2>${dailyCard()}<div class="t2-towns">${rows}</div><div class="t2-row"><button class="t2-btn go" id="t-keep" style="grid-column:1/-1">Keep playing</button></div>`);
+    sheet(`<h2 id="panel-title">Towns</h2>${dailyCard()}<button type="button" class="t2-btn t2-albtn" id="t-album"><span aria-hidden="true"></span>Postcards<small>${cardCount()} of ${LEVELS.length}</small></button><div class="t2-towns">${rows}</div><div class="t2-row"><button class="t2-btn go" id="t-keep" style="grid-column:1/-1">Keep playing</button></div>`);
     const sy = $("t2-sync"); if (sy) $("panel").querySelector(".t2-towns").after(sy);
     $("panel").querySelectorAll(".t2-lv button").forEach(b => b.onclick = () => { close(); startLevel(b.dataset.id); });
     $("panel").querySelectorAll("[data-day]").forEach(b => b.onclick = () => { close(); startLevel(dailyLevel(b.dataset.day)); }); if ($("d-play")) $("d-play").onclick = () => { close(); startLevel(dailyLevel(today())); };
-    $("t-keep").onclick = close; if ($("t-demo")) $("t-demo").onclick = replayDemo;
+    $("t-album").onclick = album; $("t-keep").onclick = close; if ($("t-demo")) $("t-demo").onclick = replayDemo;
   }
   function help() {
     sheet(`<h2 id="panel-title">How to play</h2><ul class="t2-help"><li><b>1</b>Pick one of your three cards. The Next chip shows the card that comes after it; tap it to see the whole deck.</li><li><b>2</b>Tap the town to put the piece down, then drag to slide it. Tap it or press Turn to turn it: it skips the ways that don't fit. Press Place when it glows teal. It has to touch your lines.</li>
-      <li><b>3</b>A home lights up when a line runs past its front door (the side facing you). A tower lights the homes in the eight tiles around it.</li><li><b>4</b>Light every home to clear the level. Use no more pieces than par for three stars.</li>
+      <li><b>3</b>A home lights up when a line runs past its front door (the side facing you). A tower lights the homes in the eight tiles around it.</li><li><b>4</b>Light every home to clear the level. Use no more pieces than par for three stars and a postcard of your town, kept under Towns.</li>
       <li><b>5</b>Undo and Restart are free. The cards always come in the same order, so every level has a best answer.</li><li><b>6</b>Most towns make a wish: dig up a biscuit, keep the flowers, and more. It's a bonus, and it can always be done in par.</li><li><b>7</b>There's a new Town of the Day every day, under Towns.</li><li><b>8</b>Some buildings do more when you light them. A fireworks stand lights its whole row, a water wheel drops the bridge, and a workshop makes you a bonus piece. Tap one to see what it does.</li></ul>${s.L.map.includes("P") && !demo ? `<button class="t2-btn t2-watch" id="h-demo">Watch how loops work</button>` : ""}<div class="t2-row"><button class="t2-btn go" id="h-ok" style="grid-column:1/-1">Let's play</button></div>`);
     $("h-ok").onclick = close; if ($("h-demo")) $("h-demo").onclick = replayDemo;
   }
@@ -1223,7 +1346,7 @@
   canvas.tabIndex = 0;
   // The tray pop-out (public/pop-out.js): a picked card's piece springs out of it.
   window.NTPopOut?.watch($("cards"), ".t2-card", ".t2-art");
-  document.addEventListener("keydown", e => { if (!$("sheet").hidden) { if (e.key === "Escape" && phase !== "results") close(); return; } if (phase !== "pick") return;
+  document.addEventListener("keydown", e => { if (over) { if (e.key === "Escape") over.close(); return; } if (!$("sheet").hidden) { if (e.key === "Escape" && phase !== "results") close(); return; } if (phase !== "pick") return;
     if (["1", "2", "3", "4"].includes(e.key)) pick(+e.key - 1); else if ((e.key === "z" || e.key === "u") && !ghost) undoNow();
     else if (ghost && e.key.startsWith("Arrow")) { e.preventDefault(); if (ghost.at < 0) { moveGhost(s.depot - COLS, true); return; } const c = R.col(ghost.at) + (e.key === "ArrowRight") - (e.key === "ArrowLeft"), r = R.row(ghost.at) + (e.key === "ArrowDown") - (e.key === "ArrowUp"); if (c >= 0 && r >= 0 && c < COLS && r < ROWS) { moveGhost(R.idx(c, r), true); } }
     else if (ghost && (e.key === "r" || e.key === "R" || e.key === " ")) { e.preventDefault(); rotate(); } else if (ghost && e.key === "Enter") placeNow(); else if (e.key === "Escape" && ghost) { ghost = null; renderTray(); } });
@@ -1239,5 +1362,5 @@
   track("game_start", {});
   startLevel(save.last && isOpen(save.last) ? save.last : firstOpen(), false);
   // Test hooks: the level and phase, put the piece in hand at a tile, and the rest of the loop.
-  window.NT2 = {anim, party: () => party, move: t => moveGhost(t), gv: () => gv, put: (at, rot = 0) => { if (!ghost) return false; ghost.rot = rot; ghost.at = at; check(); return ghost.valid; }, state: () => s, phase: () => phase, ghost: () => ghost, D: () => D, pick, rotate, place: placeNow, undo: undoNow, restart, hint: showHint, demo: () => demo, start: startLevel, levels: () => LEVELS, daily: key => loadDaily().then(() => startLevel(dailyLevel(key || today()))), run, today, setTod: v => { tod = v; }, tileAt, P: (c, r) => P(TX(c), r + .5)};
+  window.NT2 = {album, viewCard, townPicture, over: () => over, save: () => save, anim, party: () => party, move: t => moveGhost(t), gv: () => gv, put: (at, rot = 0) => { if (!ghost) return false; ghost.rot = rot; ghost.at = at; check(); return ghost.valid; }, state: () => s, phase: () => phase, ghost: () => ghost, D: () => D, pick, rotate, place: placeNow, undo: undoNow, restart, hint: showHint, demo: () => demo, start: startLevel, levels: () => LEVELS, daily: key => loadDaily().then(() => startLevel(dailyLevel(key || today()))), run, today, setTod: v => { tod = v; }, tileAt, P: (c, r) => P(TX(c), r + .5)};
 })();

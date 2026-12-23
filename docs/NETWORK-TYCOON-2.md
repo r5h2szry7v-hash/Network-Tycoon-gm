@@ -43,7 +43,16 @@ No days, no truck drive, no wrenches: the earlier day-by-day version is in the b
    it by only a small share of them. A first grant pays 5 biscuits.
 8. **Town of the Day** (opens after level 1-4, under Towns): one extra town a day, the same for everyone, from a checked pool
    of 26 weeks. Small on Monday, big on Sunday. Earlier days of the same week stay open. Five in a week pay 15 biscuits.
-   Missing a day takes nothing away.
+   Missing a day takes nothing away. Since Phase 4 its towns use the same buildings as the levels: each day of the week brings
+   one of six looks (a fireworks stand, a water wheel, towers, a park to loop, Zoomly, a workshop), and the stored town is only kept
+   if par can't be reached without lighting its building.
+9. **Postcards.** Lighting a level in par keeps a postcard of the town as the player built it (`save.cards[id]`: `m` the moves,
+   `w` a gold seal when the wish was granted too). Nothing is stored as an image: the moves are played again off screen and drawn at
+   dusk (`drawCard`), so a card costs a few bytes. If a level is ever rebuilt and the moves no longer light it, its frame shows
+   empty. The album is under Towns, with Save picture on each big card.
+10. **Town pictures.** The first time all eight levels of a town are lit, its big picture plays over the win card (`townPicture`): one home for
+   each level, lit one by one up the road to the town's landmark, then fireworks and the neighbors. Shown once (`save.pics`), then
+   kept in the album to watch again. A tap skips ahead; with Reduce motion it is a still.
 
 ## Towns
 
@@ -67,7 +76,7 @@ share of relaxed players (`casual()` in `fast.mjs`: anything that lights somethi
 at openers and 20 to 40% at the last level (it was 0% at 2-6 and 100% at 5-6 before). `gen-levels.mjs table` prints it, and a test guards it.
 
 **The rebuild of Dec 23 2026** kept level ids, so stars, wishes and opened towns carry over (levels 1-1 to 1-4 did not change). Returning
-players are told once (`tips.rebuilt`). Signal reach and boosters are gone from the levels but stay in `rules.js` for the daily towns.
+players are told once (`tips.rebuilt`). Signal reach and boosters are gone from the levels and, since Phase 4, from the daily towns; `rules.js` still knows them.
 
 ## Look
 
@@ -97,7 +106,7 @@ to a lower resolution without cloud shadows and pollen. Reduce Motion stills the
 - `public/tycoon2/daily.js`: the Town of the Day pool, generated; fetched only when needed.
 - `tools/tycoon2/fast.mjs`: a bit-board solver for the tools, about 50 times wider than the page's; it agrees with the page's rules on every level (tested).
   `wishes.mjs` picks the wishes with it (`gen-levels.mjs wishes`, `gen-daily.mjs wishes` re-pick them and keep the towns),
-  `gen-daily.mjs` builds the pool, `town-maker.mjs` lays out towns for both.
+  `gen-daily.mjs` builds the pool (`gen-daily.mjs 0 7`, `7 13` and so on side by side, then `gen-daily.mjs merge`), `town-maker.mjs` lays out towns for both.
 - `tools/tycoon2/gen-levels.mjs`: builds `levels.js` from its plan: a hand-drawn or seeded town per level, a par range, the ideas that must
   matter and the ease to aim for. Decks are dealt until the solver agrees the idea is needed and the obvious move every time misses par.
   Run one town at a time (`gen-levels.mjs 3`, side by side on several cores; `3 5` remakes one level), then `merge`.
@@ -124,10 +133,10 @@ town, never more than two in a level. Each phase ends with a preview for Gary, a
   and the demo works. The test towns were folded into the levels and `/tycoon2/?lab` is gone.
 - **Phase 2, rebuild the towns (built Dec 23 2026, Gary: "Let's move to phase 3")** as a steady climb with breathers, 48 levels in six towns.
   Why: a relaxed player finished 2-6 and 2-8 almost never but 5-1, 5-2, 5-4 and 5-6 nearly every time.
-- **Phase 3, make it beautiful (built Dec 23 2026, waiting for Gary to play):** Gary's 15 paintings (art batch 26), chimney smoke, a critter
+- **Phase 3, make it beautiful (built Dec 23 2026):** Gary's 15 paintings (art batch 26), chimney smoke, a critter
   at each lit home, fireflies at dusk and a street party for the last home.
-- **Phase 4, finishing touches:** picture finales, postcards for perfect levels, the Town of the Day rebuilt on the new rules.
-  Twin homes only if it still needs variety. Wishes stay only if they still add something.
+- **Phase 4, finishing touches (built Dec 23 2026):** a picture for each fully lit town, postcards for perfect levels, the Town of the Day
+  rebuilt with the new buildings. Wishes stay: they earn a postcard's gold seal. Twin homes were not needed.
 - **Left out on purpose:** neighbor dialogue or plot, two colors of line, a wandering cat, critters to walk home, Zoomly taking
   turns, closet keepsakes.
 

@@ -2118,6 +2118,31 @@ test("Network Tycoon 2: landmarks and loops play, and an old save keeps its star
   } finally { await context.close(); }
 });
 
+// Network Tycoon 2's rewards: lighting a town's last level shows its big picture once, over the win card; a level lit in par keeps
+// a postcard of the town as the player built it, which opens big from the win card and waits in the album under Towns.
+test("Network Tycoon 2: a whole town lit shows its picture, and a perfect level keeps a postcard", {timeout: 120000}, async () => {
+  const stars = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map(n => [`1-${n}`, 2]));
+  const {context, page, errors} = await open("/tycoon2/", {networkTycoon2: JSON.stringify({v: 2, stars, last: "1-8", tips: {guide: 1, more: 1, drag: 1, wish: 1, rebuilt: 1}})}, {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("networkTycoon2"))), drawn = sel => page.waitForFunction(q => { const c = document.querySelector(q); return c && c.width > 0 && [...c.getContext("2d").getImageData(c.width / 2, c.height / 2, 1, 1).data][3] === 255; }, sel, {timeout: 15000});
+  const solve = async () => { await page.evaluate(async () => { const sol = NT2.state().L.sol; for (const [n, [slot, rot, at]] of sol.entries()) { NT2.pick(slot); NT2.put(at, rot); const placed = NT2.place(); if (n < sol.length - 1) await placed; } }); await page.waitForFunction(() => NT2.party(), null, {timeout: 15000}); await page.locator("#scene").tap(); await page.waitForFunction(() => NT2.phase() === "results", null, {timeout: 8000}); };
+  try {
+    await page.waitForFunction(() => window.NT2?.phase() === "pick" && NT2.state().L.id === "1-8", null, {timeout: 8000}); await solve();
+    // The picture covers the win card. A tap brings all the lights on, then Continue goes to the card under it.
+    await page.waitForSelector(".t2-scene"); await drawn(".t2-scene canvas"); await page.locator(".t2-scene canvas").tap(); await page.waitForSelector(".t2-scene-foot.show", {timeout: 8000}); assert.match(await page.textContent(".t2-scene-name"), /Maple Hollow\s*is all lit!/);
+    await page.click(".t2-scene .go"); assert.equal(await page.locator(".t2-over").count(), 0); assert.equal(await page.textContent(".nt-wc-extra"), "Maple Hollow is all lit!");
+    const after = await saved(); assert.equal(after.pics["1"], 1); assert.equal(after.cards["1-8"].m.length, await page.evaluate(() => NT2.state().L.par)); assert.deepEqual(Object.keys(after.cards), ["1-8"]);
+    // The postcard on the win card opens big; the board under it is just as it was.
+    await drawn(".t2-wincard canvas"); await page.click(".t2-wincard"); await drawn(".t2-bigcard canvas"); await page.click(".t2-cardview .go"); assert.equal(await page.evaluate(() => NT2.D().owned.size === NT2.D().total && NT2.state().L.id === "1-8"), true);
+    // Lighting it again doesn't play the picture again.
+    await page.click("#r-again"); await page.waitForFunction(() => NT2.phase() === "pick", null, {timeout: 8000}); await solve(); assert.equal(await page.locator(".t2-scene").count(), 0);
+    // The album: one postcard, the town's picture to watch again, and empty frames that start their level.
+    await page.click("#r-next"); await page.waitForFunction(() => NT2.phase() === "pick", null, {timeout: 8000}); await page.click("#btn-towns"); assert.match(await page.textContent("#t-album"), /1 of 48/); await page.click("#t-album"); await drawn('[data-card="1-8"] canvas'); await drawn('[data-pic="1"] canvas');
+    await page.click('[data-pic="1"]'); await page.waitForSelector(".t2-scene"); await page.keyboard.press("Escape"); assert.equal(await page.locator(".t2-over").count(), 0); assert.ok(await page.isVisible("#al-back"), "Escape closes the picture, not the album");
+    await page.click('[data-play="1-2"]'); await page.waitForFunction(() => NT2.phase() === "pick" && NT2.state().L.id === "1-2", null, {timeout: 8000});
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Network Tycoon 2's street party: lighting the last home starts it, with a guest for each home beside Mack, Pooch and the cake. A tap
 // on the town skips to the results, and the next level starts without it.
 test("Network Tycoon 2: the last home starts a street party that a tap can skip", {timeout: 60000}, async () => {
