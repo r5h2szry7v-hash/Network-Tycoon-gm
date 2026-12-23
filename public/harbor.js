@@ -1,7 +1,8 @@
 // Pip's harbor on the map (home story chapters 8 to 14, design/harbor-story.md): what moves in the second town. Fetched by public/town.js
 // only when the story is there. The view and houses are painted; the light on the water, the fog, the boats' bobbing, the lighthouse beam, the swinging bell, the waving flags and the gulls are drawn here.
-//   paintHarbor(c, s)   under the trail: glints on the sea, the fog bank far out, the boats, then the houses in front of them again
-//   paintFog(c, s)      over the houses: the fog of chapter 8, open round every house whose stop is done
+//   under(c, s)         under the trail: glints on the sea, the fog bank far out, the boats, then the houses in front of them again
+//   over(c, s)          over the houses, all three of these:
+//   paintFog(c, s)       the fog of chapter 8, open round every house whose stop is done
 //   paintGulls(c, s)    the chapter 8 prize
 //   paintBeam(c, s)     the chapter 10 prize
 // Each chapter adds its own piece: fog 8, boats 9, lighthouse 10, market 11, coral, glowing sea and whale 12, ship 13, regatta 14.
@@ -65,7 +66,7 @@ function fogSprite(night) {
 const opened = {}; let layer = null, wasDone = null, gone = 0;
 // Fog over the harbor: slow banks sliding past each other on a small canvas, with a hole melted round each finished house (it widens when
 // a stop has just been cleared) and a thin place at the next one, so the way on can be seen. When the chapter ends it all rolls away.
-export function paintFog(c, s) {
+function paintFog(c, s) {
   const {VW, VH, ox, oy} = s.box; if (s.ch.n !== 8) { gone = 0; return; }
   if (!wasDone) { for (const id of s.done) opened[id] = -1e9; if (s.done.length >= s.ch.stops.length) gone = -1e9; } wasDone = s.done; for (const id of s.done) opened[id] ??= s.now;
   if (s.done.length >= s.ch.stops.length) gone ||= s.now + 600; const lift = gone ? s.t ? clamp((s.now - gone) / 4200) : 1 : 0; if (lift >= 1) return;
@@ -85,7 +86,7 @@ function gull(beat) {
   x.beginPath(); x.moveTo(-41, -9); x.quadraticCurveTo(-52, -7, -55, -2); x.quadraticCurveTo(-48, -1, -41, -3); x.closePath(); g = x.createLinearGradient(0, -9, 0, 0); g.addColorStop(0, "#ffc94a"); g.addColorStop(1, "#f08a1c"); x.fillStyle = g; x.fill(); x.fillStyle = "#20263a"; x.beginPath(); x.arc(-34, -8, 2.3, 0, 7); x.fill(); wing(0, 0); return (SPRITES[key] = v);
 }
 // Gulls over the bay (chapter 8's prize): they flap a few times, glide, and wheel slowly from side to side.
-export function paintGulls(c, s) {
+function paintGulls(c, s) {
   if (!(s.won >= 8 || s.ch.n === 8 && s.done.length >= s.ch.stops.length) || s.night && !s.t) return; const top = -s.box.oy, room = s.L.horizon + s.box.oy;
   for (let i = 0; i < (s.night ? 2 : 5); i++) { const u = s.t * (.05 + hash(i) * .025) + i * 1.31, x = s.L.W * (.5 + .56 * Math.sin(u)), y = top + room * (.42 + .3 * hash(i * 5 + 1)) + Math.sin(s.t * .7 + i * 2) * 9 * s.k, right = Math.cos(u) > 0, size = (24 + hash(i * 3) * 18) * s.k, ph = (s.t * .28 + hash(i + 9)) % 1, beat = ph < .5 ? Math.round(Math.sin(ph * 2 * Math.PI * 5) * 3) : 1;
     c.save(); c.translate(x, y); c.rotate(Math.sin(s.t * .7 + i * 2 + 1.2) * .1 * (right ? -1 : 1)); if (right) c.scale(-1, 1); if (s.night) c.globalAlpha = .75; c.drawImage(gull(beat), -size, -size * .87, size * 2, size * 1.6); c.restore(); }
@@ -118,7 +119,7 @@ function lighthouse(c, s) {
 }
 const boatPicRatio = (s, n) => { const im = boatPic(s, "lighthouse/" + n, s.night, 0); return im ? im.height / 480 : 1; };
 // The beam: two arms of light turning with the lamp. Each is long when it points along the picture and flares as it swings past the viewer.
-export function paintBeam(c, s) {
+function paintBeam(c, s) {
   if (s.ch.n < 10 || !litUp(s) || !s.night) return; const [x, y, h] = TOWER[s.tall ? "tall" : "wide"], ly = y - h * LAMP, turn = s.t ? s.t * .42 : .5, far = s.box.VW * 1.1; c.save(); c.globalCompositeOperation = "lighter";
   for (const side of [0, Math.PI]) { const a = turn + side, dx = Math.cos(a), near = Math.sin(a), len = far * Math.abs(dx) + h * .3, ex = x + Math.sign(dx) * len, ey = ly + near * h * .55, wide = h * (.16 + .2 * Math.abs(dx) + .3 * Math.max(0, near)), al = .34 + .2 * near, g = c.createLinearGradient(x, ly, ex, ey); g.addColorStop(0, `rgba(255,240,186,${al})`); g.addColorStop(.35, `rgba(255,226,150,${al * .45})`); g.addColorStop(1, "rgba(255,220,140,0)"); c.fillStyle = g; for (const k of [1, .55]) { c.beginPath(); c.moveTo(x, ly - 3); c.lineTo(ex, ey - wide * k); c.lineTo(ex, ey + wide * k); c.lineTo(x, ly + 3); c.closePath(); c.fill(); } if (near > .55) glow(c, x, ly, h * 1.1 * (near - .55), "255,214,120", .8); }
   c.restore();
@@ -188,9 +189,10 @@ function mountain(c, s, sea) {
   if (s.ch.n < 14) return; const [x, w] = s.tall ? [384, 150] : [604, 250], im = boatPic(s, "mountain", s.night, 0); if (!im) return; const h = w * im.height / im.width, y = sea.top + h * .06; c.save(); c.beginPath(); c.rect(x - w, y - h * 1.2, w * 2, sea.top - y + h * 1.2); c.clip(); c.globalAlpha = s.night ? .8 : .72; c.drawImage(im, x - w / 2, y - h, w, h); c.restore();
   if (!finished(s, 14)) return; const u = s.t % 5, on = !s.t || u < .35 || u > 1 && u < 1.25 || u > 1.5 && u < 1.75; if (on) { c.save(); c.globalCompositeOperation = "lighter"; glow(c, x + w * .15, y - h * .7, w * .15, "255,200,90", 1); c.restore(); }
 }
-export function paintHarbor(c, s) {
+export function under(c, s) {
   const sea = SEA[s.tall ? "tall" : "wide"], count = s.ch.n > 9 || s.won >= 9 ? 8 : s.ch.n === 9 ? s.done.length : 0; if (s.t) glints(c, s, sea);
   // Chapter 9: one last bank lies along the horizon, a little thinner with every boat that finds its way in.
   if (s.ch.n === 9) { const im = fogSprite(s.night ? 1 : 0), a = .85 - count * .06; c.save(); for (let i = 0; i < 12; i++) { const w = (190 + hash(i) * 90) * s.k, span = s.box.VW + 260, x = (hash(i * 7) * span + s.t * (3 + hash(i) * 3)) % span - s.box.ox - 130; c.globalAlpha = a * (.6 + .3 * Math.sin(s.t * .25 + i)); c.drawImage(im, x - w / 2, sea.top - w * .17, w, w * .3); } c.restore(); }
   mountain(c, s, sea); tide(c, s, sea); lighthouse(c, s); if (!s.tall) flags(c, s); whale(c, s, sea); sailing(c, s, sea); boats(c, s, sea, count); coral(c, s); market(c, s); if (s.cover) c.drawImage(s.cover, -s.box.ox, -s.box.oy, s.box.VW, s.box.VH); if (s.tall) flags(c, s); looked = 1;
 }
+export function over(c, s) { paintGulls(c, s); paintFog(c, s); paintBeam(c, s); }

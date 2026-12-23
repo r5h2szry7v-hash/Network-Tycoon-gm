@@ -2827,16 +2827,16 @@ test("Road: the harbor's fog lifts, its lighthouse shines, its market opens, its
   for (const [n, seen, titles] of [[8, [], ["There’s the sea!", "An empty bay", "Put a light on", "Lanterns on the pier", "Everybody helps", "Eight boats to bring home"]], [9, ["8b", "9a"], ["All eight home", "What the captain saw", "Nobody says anything", "Behind the last fog", "Somebody’s home", "The night it went out", "Nobody’s cross"]],
     [10, ["8b", "9a", "9b", "10a"], ["Ready when you are", "Click", "Somebody saw it", "Open for business", "And chips?", "Eight stalls to open"]], [11, ["8b", "9a", "9b", "10a", "10b", "11a"], ["Ring it!", "The last of the chips", "Under the pier", "The humming", "What Tilda knows", "Plant a garden"]],
     [12, ["8b", "9a", "9b", "10a", "10b", "11a", "11b", "12a"], ["Oh. Hello.", "Melody’s song", "It helped", "In the shed", "What’s she called?", "All paws on deck"]], [13, ["8b", "9a", "9b", "10a", "10b", "11a", "11b", "12a", "12b", "13a"], ["Nobody eat the front", "Down to the water", "One more thing", "The Lantern Regatta", "A light for every boat", "Build the finish line"]],
-    [14, ["8b", "9a", "9b", "10a", "10b", "11a", "11b", "12a", "12b", "13a", "13b", "14a"], ["And they’re off!", "Harbor Hero", "Captains", "Wait. Look up there.", "Somebody’s home"]]]) {
-    const last = n === CHAPTERS.length;
+    [14, ["8b", "9a", "9b", "10a", "10b", "11a", "11b", "12a", "12b", "13a", "13b", "14a"], ["And they’re off!", "Harbor Hero", "Captains", "Wait. Look up there.", "Somebody’s home", "End of the line", "Oh! Visitors!", "Eleven winters", "Somebody came", "Two ways up"]]]) {
+    const last = n === 14; // the harbor's last: the train goes on to the mountain
     const {context, page, errors} = await saved(harbor(n, seen));
     try {
       await page.goto(new URL("/?story", page.url()).href);
       for (const title of titles) { await page.waitForFunction(t => document.querySelector(".sb:not(.is-out) h2")?.textContent === t, title, {timeout: 25000}); await page.click(".sb:not(.is-out) #sb-next"); }
-      await page.waitForSelector(".sb", {state: "detached"}); assert.equal(await page.getAttribute("#town", "data-place"), "harbor"); assert.equal(await page.evaluate(n => JSON.parse(localStorage.getItem("nt-road")).paid[n], n), 1);
-      assert.match(await page.textContent("#road-kicker"), last ? /Chapter 14 · complete/ : new RegExp("Chapter " + (n + 1) + "$")); assert.match(await page.textContent("#road-status"), last ? /back in the home town: “/ : /^0 of 8 stops done/);
-      await page.click("#road-book"); await page.waitForSelector(".sb-book"); const book = await page.textContent(".sb-book"); assert.match(book, last ? /The end of story two/ : /Nell the seal/); if (last) assert.equal(await page.locator('.sb-book .sb-medal[alt="Your Harbor Hero medal"]').count(), 1); assert.equal(await page.locator('.sb-book img[src*="/harbor/pals/"]').count(), 8);
-      assert.ok(await page.evaluate(() => performance.getEntriesByType("resource").some(r => r.name.includes("/harbor/backdrop-tall"))), "the harbor is drawn");
+      await page.waitForSelector(".sb", {state: "detached"}); assert.equal(await page.getAttribute("#town", "data-place"), last ? "mountain" : "harbor"); assert.equal(await page.evaluate(n => JSON.parse(localStorage.getItem("nt-road")).paid[n], n), 1);
+      assert.match(await page.textContent("#road-kicker"), new RegExp("Chapter " + (n + 1) + "$")); assert.match(await page.textContent("#road-status"), /^0 of 8 stops done/);
+      await page.click("#road-book"); await page.waitForSelector(".sb-book"); if (last) await page.click("#sb-prev"); const book = await page.textContent(".sb-book"); assert.match(book, last ? /Tonight I finally had a harbor to be master of/ : /Nell the seal/); if (last) assert.equal(await page.locator('.sb-book .sb-medal[alt="Your Harbor Hero medal"]').count(), 1); assert.equal(await page.locator('.sb-book img[src*="/harbor/pals/"]').count(), 8);
+      assert.ok(await page.evaluate(d => performance.getEntriesByType("resource").some(r => r.name.includes(d + "/backdrop-tall")), last ? "/mountain" : "/harbor"), "the place is drawn");
       // The captain's hats are given once, sit on both pups in the story, and one that is taken off stays off.
       if (last) {
         const closet = await page.evaluate(() => JSON.parse(localStorage.getItem("nt-closet"))); assert.equal(closet.wear["mack-hat"], "hat-captain"); assert.equal(closet.wear["pooch-hat"], "hat-captain-ruby"); assert.equal(await page.locator(".sb-cast .nt-dress-hat").count(), 2);
@@ -2851,8 +2851,8 @@ test("Road: the harbor's fog lifts, its lighthouse shines, its market opens, its
 // Daily favors (Dec 2026): with the story done, one neighbor a day looks out over their house and asks; one good win in their game
 // brings a thank you there, and the map pays 25 biscuits once.
 test("Road: a daily favor is asked on the map, thanked in the game and paid once", {timeout: 60000}, async () => {
-  // The harbor is finished here too, so each win can only move the favor.
-  const {CHAPTERS} = await import("../public/road.js"), save = onRoad([5, 6, 7], "14-8", ["5a", "5b", "6a", "6b", "7a", "7b", ...[8, 9, 10, 11, 12, 13, 14].flatMap(n => [n + "a", n + "b"])]), road = JSON.parse(save["nt-road"]);
+  // The harbor and the mountain are finished here too, so each win can only move the favor.
+  const {CHAPTERS} = await import("../public/road.js"), save = onRoad([5, 6, 7], CHAPTERS.length + "-8", ["5a", "5b", "6a", "6b", "7a", "7b", ...CHAPTERS.slice(7).map(c => c.n).flatMap(n => [n + "a", n + "b"])]), road = JSON.parse(save["nt-road"]);
   for (const c of CHAPTERS.slice(7)) { for (const x of c.stops) { road.feats[c.n + "-" + x.game] = x.need; road.paid[c.n + "-" + x.game] = 1; } road.paid[c.n] = 1; }
   const {context, page, errors} = await saved({...save, "nt-road": JSON.stringify(road)});
   try {
@@ -2867,4 +2867,40 @@ test("Road: a daily favor is asked on the map, thanked in the game and paid once
     await page.reload(); await page.waitForTimeout(1500); assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).total), before + 25, "paid once");
     assert.equal(await page.locator(".town-door.is-asking").count(), 0); assert.deepEqual(errors, []);
   } finally { await context.close(); }
+});
+
+// Kettle Peak (Dec 2026): every stop but the Daily Pack's has a gentle and a steep way. A win counts toward both; the steep one pays 25. Each chapter's ending opens the next, and the train now has three stops.
+const onPeak = async (n, done, extra = {}) => { const {CHAPTERS} = await import("../public/road.js"), base = onRoad([5, 6, 7], n + "-" + done, ["5a", "5b", "6a", "6b", "7a", "7b", ...CHAPTERS.slice(7).map(c => c.n).filter(c => c <= n).flatMap(c => c < n ? [c + "a", c + "b"] : [c + "a"])]), road = JSON.parse(base["nt-road"]);
+  for (const c of CHAPTERS.filter(c => c.n > 7 && c.n <= n)) for (const [i, s] of c.stops.entries()) if (c.n < n || i < done + (extra.ready || 0)) { road.feats[c.n + "-" + s.game] = s.need; if (c.n < n || i < done) road.paid[c.n + "-" + s.game] = 1; } for (let c = 8; c < n; c++) road.paid[c] = 1; return {...base, "nt-road": JSON.stringify(road)}; };
+test("Road: the steep path is counted beside the gentle one, clears the stop first and pays 25", {timeout: 60000}, async () => {
+  const {context, page, errors} = await saved(await onPeak(15, 0));
+  try {
+    await page.goto(new URL("/", page.url()).href); await page.waitForFunction(() => document.getElementById("town")?.dataset.place === "mountain", null, {timeout: 20000});
+    assert.match(await page.textContent("#road-status"), /^0 of 8 stops done\. Next: Solve any 4 Starlight puzzles \(0 of 4\), or the steep path: solve 2 with no hint and no undo \(0 of 2\)\.$/);
+    await page.waitForSelector('.town-door[data-game="starlight"][aria-label*="steep path"]'); const before = await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).total);
+    await page.goto(new URL("/starlight/?road", page.url()).href); await page.waitForTimeout(1500); const win = how => page.evaluate(how => window.ntTrack("level_complete", {level: 1, how, moves: 0, seconds: 20}), how);
+    await win("clean"); await page.waitForSelector(".nt-tally", {timeout: 8000}); assert.match(await page.textContent(".nt-tally span"), /^Steep path: 1 of 2.*Gentle path: 1 of 4$/); await page.waitForSelector(".nt-tally", {state: "detached"});
+    await win("hint"); await page.waitForSelector(".nt-tally", {timeout: 8000}); assert.match(await page.textContent(".nt-tally span"), /^2 of 4.*Steep path: 1 of 2$/);
+    await win("clean"); await page.waitForSelector(".nt-stop-steep", {timeout: 8000}); assert.match(await page.textContent(".nt-stop-note"), /^\+25 biscuits/); assert.match(await page.textContent(".nt-stop-say"), /Suki the snow leopard/);
+    const treats = await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).total); await page.goto(new URL("/", page.url()).href); await page.waitForTimeout(1500);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).total), treats + 25); assert.ok(treats >= before);
+    await page.click("#road-book"); await page.waitForSelector(".sb-book"); assert.equal(await page.locator(".sb-book .sb-steep").count(), 6, "the cleared stop and the Daily Pack stop show one way"); assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+test("Road: the mountain village wakes, its cable car runs, and the train has three stops", {timeout: 120000}, async () => {
+  for (const [n, titles] of [[15, ["Good morning, everybody", "Eleven years of tea", "What happened up there?", "A bit eaten", "The bolts", "Going up"]], [16, ["It’s turning!", "All aboard", "What the car can see", "Did you hear that?"]]]) {
+    const {CHAPTERS} = await import("../public/road.js"), last = n === CHAPTERS.length, {context, page, errors} = await saved(await onPeak(n, 7, {ready: 1}));
+    try {
+      await page.goto(new URL("/?story", page.url()).href);
+      for (const title of titles) { await page.waitForFunction(t => document.querySelector(".sb:not(.is-out) h2")?.textContent === t, title, {timeout: 25000}); await page.click(".sb:not(.is-out) #sb-next"); }
+      await page.waitForSelector(".sb", {state: "detached"}); assert.match(await page.textContent("#road-kicker"), last ? /Chapter 16 · complete/ : new RegExp("Chapter " + (n + 1) + "$"));
+      await page.click("#road-book"); await page.waitForSelector(".sb-book"); assert.match(await page.textContent(".sb-book"), last ? /To be continued/ : /Rolf the mountain goat/); await page.keyboard.press("Escape"); await page.waitForSelector(".sb", {state: "detached"});
+      if (last) {
+        await page.click("#town-train"); await page.waitForSelector(".nt-stops[open]"); assert.deepEqual(await page.locator(".nt-stops a span").allTextContents(), ["The home town", "The harbor"]);
+        await page.click('.nt-stops a[data-place="harbor"]'); await page.waitForURL(/visit=harbor/); await page.waitForFunction(() => document.getElementById("town")?.dataset.place === "harbor"); assert.match(await page.textContent("#road-kicker"), /Chapter 14 · complete/);
+        await page.click("#town-train"); await page.waitForSelector(".nt-stops[open]"); await page.click('.nt-stops a[data-place="mountain"]'); await page.waitForURL(u => !u.search); await page.waitForFunction(() => document.getElementById("town")?.dataset.place === "mountain");
+      }
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
 });

@@ -5,7 +5,7 @@
 // Progress is read on this device only (nt-visits-<game> from analytics.js, cleared levels from nt-treats).
 
 import {NEIGHBORS} from "./story-lines.js";
-import {TOWN_LAST, gameWins, readRoad, roadState, storyDone, visiting, writeRoad} from "./road.js";
+import {LAST, gameWins, goalText, readRoad, roadState, storyDone, visiting, writeRoad} from "./road.js";
 const GAMES = {
   tycoon2: {name: "Network Tycoon 2", short: "Tycoon 2", href: "/tycoon2/", art: "/images/key-art/tycoon2.webp", wall: ["#c9744f", "#9a4f35"], roof: ["#4b5d7a", "#2f3c55"], w: 150, h: 230, d: 60, kind: "tower", save: "networkTycoon2"},
   flow: {name: "Great Flow", short: "Flow", href: "/flow/", art: "/flow/assets/toon/menu-hero.webp", wall: ["#e9dcc2", "#bfae8c"], roof: ["#3f8f8a", "#22615e"], w: 170, h: 130, d: 56, kind: "tank", save: "greatFlowExpedition"},
@@ -26,12 +26,14 @@ const LAYOUTS = {
 };
 // The towns of the story. A chapter (public/road.js) names its place, and chapters that name none are in the home town. Every place has
 // the same eight games in the same two layouts; what changes is its folder of pictures (the four backdrops, each house off and on, and
-// the scenes) and where its chimneys smoke ([x, y] in a house's 1024 x 1536 picture).
+// the scenes), where its chimneys smoke ([x, y] in a house's 1024 x 1536 picture), and away from home the first chapter there (its houses
+// stay dark until their stop in it is done) and code, the file that draws what moves there: under(c, s) the trail, over(c, s) the houses.
 export const PLACES = {
   town: {dir: "/images/town/", chimneys: {paws: [650, 610], match: [330, 640], rescue: [698, 605]}},
-  harbor: {dir: "/images/harbor/", chimneys: {}} // the sea, the fog and the boats are drawn by public/harbor.js
+  harbor: {dir: "/images/harbor/", chimneys: {}, first: 8, code: () => import("./harbor.js"), sea: true}, // sea: boats pass behind the houses
+  mountain: {dir: "/images/mountain/", chimneys: {paws: [671, 712], match: [312, 589], tinker: [669, 589], flow: [474, 600], rescue: [517, 790]}, first: 15, code: () => import("./mountain.js"), snowy: true} // snowy: dents in the snow for the trail, and a house still under it has another outline than the lit one
 };
-const placeOf = view => PLACES[view?.ch.place] || PLACES.town;
+const nameOf = p => Object.keys(PLACES).find(n => PLACES[n] === p), placeOf = view => PLACES[view?.ch.place] || PLACES.town;
 const OX = .62, OY = -.4; // oblique depth: up and to the right, like Network Tycoon's map
 // Painted pieces (spec: design/art/town-art-spec.md: four backdrops and each building with lights off and on, in /images/town/).
 // On since Gary's painted set landed (Dec 2026); the code-drawn town still shows while a picture loads, and offline.
@@ -221,11 +223,11 @@ function flowerBox(c, x, y, w, sc) {
 }
 
 // A painted building (art spec: 1024 x 1536, transparent): the building spans x 102 to 922 and its ground line
-// is y 1480. The lights-off picture is drawn, then the lights-on picture over it as the player progresses.
-function drawPaintedBuilding(c, id, x, y, sc, tier, night, imgs, glows, scene) {
+// is y 1480. The lights-off picture is drawn, then the lights-on picture over it as the player progresses (alone: only one of the two).
+function drawPaintedBuilding(c, id, x, y, sc, tier, night, imgs, glows, scene, alone) {
   const g0 = GAMES[id], fw = (g0.w + g0.d * OX) * sc, k = fw / 820, w = 1024 * k, h = 1536 * k, x0 = x - 102 * k, y0 = y - 1480 * k, off = imgs[id + "-off"], on = imgs[id + "-on"];
   if (tier === 0) c.filter = "saturate(.6) brightness(.85)";
-  c.drawImage(off, x0, y0, w, h); c.filter = "none";
+  if (!tier || !alone) c.drawImage(off, x0, y0, w, h); c.filter = "none";
   if (tier) { c.globalAlpha = tier === 1 ? .45 : 1; c.drawImage(on, x0, y0, w, h); c.globalAlpha = 1; }
   for (const look of scene ? scene.wear(id).split("+") : []) { const wear = imgs[look + "-" + id]; if (!ready(wear)) continue; if (night) c.filter = scene.id === "snow" ? "brightness(.8) saturate(1.5)" : look === "parade" ? "none" : "brightness(.8)"; c.drawImage(wear, x0, y0, w, h); c.filter = "none"; } // snow on the roof and at the walls, flowers, or flowers and lights
   if (tier >= 2) glows.push([x + fw / 2, y - g0.h * sc * .5, fw * .6, "#ffc35a", night ? .35 : .18, x]);
@@ -235,7 +237,7 @@ function drawPaintedBackdrop(c, L, img) { c.drawImage(img, 0, 0, L.W, L.H); }
 const ready = im => im?.complete && im.naturalWidth > 0;
 
 // Draws the whole town into an offscreen canvas; the animation pass only adds glow and fireflies on top.
-function renderStatic(L, tiers, night, scale, imgs, done, box, scene, sea) {
+function renderStatic(L, tiers, night, scale, imgs, done, box, scene, land) {
   const cv = document.createElement("canvas"); cv.width = Math.round(box.VW * scale); cv.height = Math.round(box.VH * scale);
   const c = cv.getContext("2d"); c.scale(scale, scale);
   const plain = "backdrop-" + (L === LAYOUTS.tall ? "tall" : "wide") + "-" + (night ? "night" : "day"), dressed = scene && imgs[scene.sky + "-" + plain], bd = ready(dressed) ? dressed : imgs[plain];
@@ -244,8 +246,8 @@ function renderStatic(L, tiers, night, scale, imgs, done, box, scene, sea) {
   const backdrop = bd;
   if (ready(backdrop)) drawPaintedBackdrop(c, L, backdrop); else drawBackdrop(c, L, night, T);
   if (box.oy > 0 && sky.startsWith("rgb")) { const f = c.createLinearGradient(0, 0, 0, L.H * .14); f.addColorStop(0, sky); f.addColorStop(1, sky.replace("rgb", "rgba").replace(")", ",0)")); c.fillStyle = f; c.fillRect(0, 0, L.W, L.H * .14); } // the painted sky fades into the colour above it
-  drawTrail(c, L, done, night, scene?.id === "snow");
-  const building = (id, x, y, sc) => ready(imgs[id + "-off"]) && ready(imgs[id + "-on"]) ? drawPaintedBuilding(c, id, x, y, sc, tiers[id], night, imgs, glows, scene) : drawBuilding(c, id, x, y, sc, tiers[id], night, T, imgs[id], glows);
+  drawTrail(c, L, done, night, scene?.id === "snow" || land?.snowy);
+  const building = (id, x, y, sc) => ready(imgs[id + "-off"]) && ready(imgs[id + "-on"]) ? drawPaintedBuilding(c, id, x, y, sc, tiers[id], night, imgs, glows, scene, land?.snowy) : drawBuilding(c, id, x, y, sc, tiers[id], night, T, imgs[id], glows);
   const spots = L.spots.slice().sort((a, b) => a[2] - b[2]);
   const back = spots.filter(s => s[2] < L.pups[1] + 20), front = spots.filter(s => s[2] >= L.pups[1] + 20);
   for (const [id, x, y, sc] of back) building(id, x, y, sc);
@@ -255,7 +257,7 @@ function renderStatic(L, tiers, night, scale, imgs, done, box, scene, sea) {
   for (const [x, y] of L.frontLamps || []) lamp(c, x, y, night, glows);
   light(c, L, night, box);
   // By the sea: the houses once more on their own, so boats in the bay pass behind them.
-  let cover = null; if (sea) { cover = document.createElement("canvas"); cover.width = cv.width; cover.height = cv.height; const m = cover.getContext("2d"); m.scale(scale, scale); m.translate(box.ox, box.oy); for (const [id, x, y, sc] of spots) if (ready(imgs[id + "-off"])) drawPaintedBuilding(m, id, x, y, sc, 1, night, imgs, []); m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = "source-in"; m.drawImage(cv, 0, 0); }
+  let cover = null; if (land?.sea) { cover = document.createElement("canvas"); cover.width = cv.width; cover.height = cv.height; const m = cover.getContext("2d"); m.scale(scale, scale); m.translate(box.ox, box.oy); for (const [id, x, y, sc] of spots) if (ready(imgs[id + "-off"])) drawPaintedBuilding(m, id, x, y, sc, 1, night, imgs, []); m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = "source-in"; m.drawImage(cv, 0, 0); }
   return {cv, glows, cover};
 }
 // The map fills the whole home screen: the town keeps its layout in the middle, and the space around it continues the
@@ -445,9 +447,9 @@ function drawButterfly(c, L, id, im, t, i, night) {
   c.save(); if (night) c.filter = "brightness(.85)"; c.translate(x, y); c.rotate(Math.cos(u) * .3); c.scale(.45 + .55 * Math.abs(Math.sin(t * 7 + i * 2)), 1); c.drawImage(im, -r, -r, r * 2, r * 2); c.restore();
 }
 // Chimneys (in each house's 1024 x 1536 picture) that smoke in the snow once their stop is done.
-function drawSmoke(c, L, id, t, night, chimneys) {
+function drawSmoke(c, L, id, t, night, chimneys, big = 1) {
   const s = L.spots.find(p => p[0] === id), at = chimneys[id]; if (!s || !at) return; const g = GAMES[id], k = (g.w + g.d * OX) * s[3] / 820, x = s[1] + (at[0] - 102) * k, y = s[2] + (at[1] - 1480) * k;
-  for (let i = 0; i < 5; i++) { const ph = (t * .16 + i / 5 + hash(at[0])) % 1, r = (14 + ph * 52) * k * 1.5, px = x + (Math.sin(ph * 5 + i) * 14 + ph * 46) * k, py = y - ph * 230 * k, gr = c.createRadialGradient(px - r * .25, py - r * .3, 0, px, py, r); gr.addColorStop(0, night ? "#d5def8" : "#ffffff"); gr.addColorStop(1, night ? "#8a98cc00" : "#dfe8f800"); c.globalAlpha = Math.min(1, ph * 6) * (1 - ph) * .85; c.fillStyle = gr; c.fillRect(px - r, py - r, r * 2, r * 2); }
+  for (let i = 0; i < 5; i++) { const ph = (t * .16 + i / 5 + hash(at[0])) % 1, r = (14 + ph * 52) * k * 1.5 * big, px = x + (Math.sin(ph * 5 + i) * 14 + ph * 46) * k * big, py = y - ph * 230 * k * big, gr = c.createRadialGradient(px - r * .25, py - r * .3, 0, px, py, r); gr.addColorStop(0, night ? "#d5def8" : "#ffffff"); if (big > 1) gr.addColorStop(.5, night ? "#b9c6eecc" : "#f3f7ffd9"); gr.addColorStop(1, night ? "#8a98cc00" : "#dfe8f800"); c.globalAlpha = Math.min(1, ph * 6) * Math.min(1, (1 - ph) * (big > 1 ? 1.25 : .85)); c.fillStyle = gr; c.fillRect(px - r, py - r, r * 2, r * 2); }
   c.globalAlpha = 1;
 }
 // The finished float `s` seconds into its ride: it joins the trail by the square, then goes round and round it, Pip and Bruno
@@ -515,8 +517,8 @@ export function mountTown(root) {
   const load = (key, src) => { const im = new Image(); im.decoding = "async"; im.onload = im.onerror = () => schedule(); im.src = src; imgs[key] = im; };
   for (const [id, g] of Object.entries(GAMES)) load(id, g.art);
   // The pictures of the place the current chapter is in; moving on to another place lets go of the last one's.
-  let place = null, sea = null; const settle = () => {
-    const p = placeOf(view); if (p === place) return; root.dataset.place = p === PLACES.harbor ? "harbor" : "town"; if (p === PLACES.harbor && !sea) import("./harbor.js").then(m => { sea = m; schedule(); }).catch(() => {}); if (place) for (const [key, im] of Object.entries(imgs)) if (im.src.includes(place.dir)) delete imgs[key]; place = p; if (!PAINTED) return;
+  let place = null, extra = null; const settle = () => {
+    const p = placeOf(view); if (p === place) return; root.dataset.place = nameOf(p); extra = null; p.code?.().then(m => { if (place === p) { extra = m; schedule(); } }).catch(() => {}); if (place) for (const [key, im] of Object.entries(imgs)) if (im.src.includes(place.dir)) delete imgs[key]; place = p; if (!PAINTED) return;
     for (const id of Object.keys(GAMES)) for (const state of ["off", "on"]) load(id + "-" + state, p.dir + id + "-" + state + ".webp"); for (const f of ["wide", "tall"]) for (const t of ["day", "night"]) load("backdrop-" + f + "-" + t, p.dir + "backdrop-" + f + "-" + t + ".webp"); };
   load("mack", "/images/companions/mack-wave.webp"); load("pooch", "/images/companions/pooch-wave.webp"); load("mack-cheer", "/images/companions/mack-cheer.webp"); load("pooch-cheer", "/images/companions/pooch-cheer.webp");
   let prized = null; const prizes = () => { if (dressing && prized) dressing.givePrizes(Object.keys(prized).filter(n => /^\d+$/.test(n)).map(Number)); };
@@ -527,14 +529,14 @@ export function mountTown(root) {
   const schedule = () => { cancelAnimationFrame(pending); pending = requestAnimationFrame(() => build()); };
   // The road as the map shows it (public/road.js): the chapter on the trail, the stop Mack and Pooch stand before
   // (pos; the chapter's length once they reach the tower), the first stop not yet done (target) and chapters won.
-  const roadView = () => { try { const st = roadState(); if (visiting()) { const ch = st.chapters[TOWN_LAST - 1], n = ch.stops.length; return {st, ch, target: n, pos: n, won: TOWN_LAST}; } const ch = st.current, target = ch.complete ? ch.stops.length : ch.stops.findIndex(s => !s.done); return {st, ch, target, pos: target, won: st.chapters.filter(x => x.complete).length}; } catch { return null; } };
+  const roadView = () => { try { const st = roadState(); const away = LAST[visiting()]; if (away) { const ch = st.chapters[away - 1], n = ch.stops.length; return {st, ch, target: n, pos: n, won: away}; } const ch = st.current, target = ch.complete ? ch.stops.length : ch.stops.findIndex(s => !s.done); return {st, ch, target, pos: target, won: st.chapters.filter(x => x.complete).length}; } catch { return null; } };
   const stateOf = (v, i) => { const s = v.ch.stops[i]; return s.done && (i < v.pos || i >= v.target) ? "done" : i === v.pos ? "next" : i < v.target || v.ch.open.some(o => o.game === s.game) ? "open" : "later"; };
   const finished = v => v.ch.stops.filter((s, i) => stateOf(v, i) === "done").map(s => s.game);
-  // What public/harbor.js needs to know to draw a frame.
-  const bayView = (v, now, t, k) => ({L: built.L, tall: built.L === LAYOUTS.tall, box: built.box, t, now, night: built.night, k, ch: v.ch, won: v.won, done: finished(v), next: v.ch.stops[v.pos]?.game, cover: built.cover, spots: built.L.spots.map(([id, x, y, sc]) => { const g = GAMES[id], w = (g.w + g.d * OX) * sc, h = g.h * sc * (id === "tycoon2" ? 1.1 : 1.35); return [id, x + w / 2, y - h * .46, w, h]; }), image: name => { want(name, name); return ready(imgs[name]) ? imgs[name] : null; }});
+  // What a place's own drawing file (public/harbor.js, public/mountain.js) needs to know to draw a frame.
+  const sceneView = (v, now, t, k) => ({L: built.L, tall: built.L === LAYOUTS.tall, box: built.box, t, now, night: built.night, k, ch: v.ch, won: v.won, done: finished(v), smoke: (id, night) => drawSmoke(c, built.L, id, t, night, place.chimneys, 1.7), snow: () => drawSnowfall(c, built.box, t, k), next: v.ch.stops[v.pos]?.game, cover: built.cover, spots: built.L.spots.map(([id, x, y, sc]) => { const g = GAMES[id], w = (g.w + g.d * OX) * sc, h = g.h * sc * (id === "tycoon2" ? 1.1 : 1.35); return [id, x + w / 2, y - h * .46, w, h]; }), image: name => { want(name, name); return ready(imgs[name]) ? imgs[name] : null; }});
   const approach = (L, v, i) => { const T = trailOf(L); return i >= v.ch.stops.length ? T.len : T.stop[v.ch.stops[i].game] - 46 * T.k; };
   // The stop badge on a house (its mark drawn by CSS from data-n, so the link's text stays its name): a gold check once done, a glowing number up next or open, a quiet number later.
-  const setStop = (a, v, i) => { const s = v.ch.stops[i], st = stateOf(v, i); a.dataset.stop = st; a.querySelector(".town-stop").dataset.n = st === "done" ? "✓" : String(s.n); a.setAttribute("aria-label", a.dataset.name + ". Trail stop " + s.n + ": " + s.text + (s.need > 1 && st !== "done" ? ` (${Math.min(s.count, s.need)} of ${s.need})` : "") + ". " + STATE_TEXT[st] + "."); };
+  const setStop = (a, v, i) => { const s = v.ch.stops[i], st = stateOf(v, i); a.dataset.stop = st; a.querySelector(".town-stop").dataset.n = st === "done" ? "✓" : String(s.n); a.setAttribute("aria-label", a.dataset.name + ". Trail stop " + s.n + ": " + (st === "done" ? s.how : goalText(s)) + ". " + STATE_TEXT[st] + "."); };
   // The season (a chapter's scene, public/road.js): the town wears snow for all of Snow day (chapter 4), spring for the Garden party
   // (chapter 5), a starry evening for the parade (chapter 6), and for the Grand Festival (chapter 7) spring by day and the parade's
   // sky by night. Its pictures are fetched only then: the backdrop
@@ -603,7 +605,7 @@ export function mountTown(root) {
     const [id, x, y, sc] = spot, g = GAMES[id], fw = (g.w + g.d * OX) * sc, sq = k < .14 ? Math.sin(k / .14 * Math.PI) * .07 : 0, u = Math.max(0, k - .1), a = Math.max(0, Math.sin(Math.min(1, u / .22) * Math.PI / 2) * Math.exp(-4.2 * Math.max(0, u - .22)) * Math.cos(Math.max(0, u - .22) * 11)) * .11;
     if (!(ready(imgs[id + "-off"]) && ready(imgs[id + "-on"]))) return;
     c.save(); c.translate(x + fw / 2, y); c.scale(1 + a * .55 + sq, 1 + a * 1.25); c.translate(-(x + fw / 2), -y); if ("filter" in c) c.filter = `brightness(${1 + .22 * Math.exp(-5 * k)})`;
-    drawPaintedBuilding(c, id, x, y, sc, built.lit[id], night, imgs, [], built.scene); c.restore();
+    drawPaintedBuilding(c, id, x, y, sc, built.lit[id], night, imgs, [], built.scene, place.snowy); c.restore();
   };
   // Renders the town for the current width, theme and progress.
   const build = () => {
@@ -615,10 +617,10 @@ export function mountTown(root) {
     if (!view) view = roadView();
     settle();
     canvas.width = Math.round(VW * scale); canvas.height = Math.round(VH * scale);
-    // The harbor's houses are dark in the fog until their own stop is done, whatever has been played before.
-    const bay = place === PLACES.harbor, lit = bay ? Object.fromEntries(Object.keys(GAMES).map(g => [g, view.ch.n > 8 || finished(view).includes(g) ? 3 : 0])) : tiers;
+    // Away from home the houses are dark, in the fog or under the snow, until their own stop is done, whatever has been played before.
+    const bay = place !== PLACES.town, lit = bay ? Object.fromEntries(Object.keys(GAMES).map(g => [g, view.ch.n > place.first || finished(view).includes(g) ? 3 : 0])) : tiers;
     const done = view ? approach(L, view, view.pos) : 0, scene = wrap(L, night), was = built, look = scene?.key || (bay ? JSON.stringify(lit) : undefined);
-    built = {...renderStatic(L, lit, night, scale, imgs, done, box, scene, bay), bay, look, lit, L, scale, night, tiers, done, box, scene, snow: scene?.id === "snow", spring: scene?.id === "spring", parade: scene?.id === "parade", fest: scene?.id === "festival"};
+    built = {...renderStatic(L, lit, night, scale, imgs, done, box, scene, place), bay, look, lit, L, scale, night, tiers, done, box, scene, snow: scene?.id === "snow", spring: scene?.id === "spring", parade: scene?.id === "parade", fest: scene?.id === "festival"};
     if (was && was.look !== look && was.L === L && was.night === night && motionOK()) fade = {cv: was.cv, t0: performance.now()}; // the season settles over the town, and each house bursts into flower
     if (fade && (fade.cv.width !== built.cv.width || fade.cv.height !== built.cv.height)) fade = null;
     const key = Math.round(VW) + "x" + Math.round(VH) + (L === LAYOUTS.tall) + JSON.stringify(tiers) + (view ? view.ch.n + "-" + view.pos + "-" + view.target : ""); if (key !== layoutKey) { layoutKey = key; links(L, tiers, box); }
@@ -633,7 +635,7 @@ export function mountTown(root) {
     if (!force && !pop && !walk && now - last < 45) { raf = requestAnimationFrame(frame); return; }
     last = now; const {cv, glows, L, scale, night} = built, moving = motionOK(), t = moving ? now / 1000 : 0, T = trailOf(L), k = T.k;
     c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cv, 0, 0); if (fade) { const a = 1 - (now - fade.t0) / 2200; if (a > 0) { c.globalAlpha = Math.min(1, a); c.drawImage(fade.cv, 0, 0); c.globalAlpha = 1; } else fade = null; } c.setTransform(scale, 0, 0, scale, built.box.ox * scale, built.box.oy * scale);
-    const bay = built.bay && sea && view ? bayView(view, now, t, k) : null; if (bay) sea.paintHarbor(c, bay);
+    const bay = built.bay && extra && view ? sceneView(view, now, t, k) : null; if (bay) extra.under(c, bay);
     c.globalCompositeOperation = "lighter";
     for (const [x, y, r, col, a, seed] of glows) { const p = a * (moving ? .85 + .15 * Math.sin(t * 2 + seed) : 1), g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col + Math.round(p * 255).toString(16).padStart(2, "0")); g.addColorStop(1, col + "00"); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
     if (!built.snow && !built.bay && (night || moving)) for (let i = 0; i < 14; i++) { const fx = (i * 97 % L.W) + Math.sin(t * .7 + i) * 18, fy = L.horizon + 70 + (i * 53 % (L.H - L.horizon - 90)) + Math.cos(t * .9 + i * 2) * 10, fa = (night ? .8 : .35) * (.5 + .5 * Math.sin(t * 3 + i * 1.7)); const g = c.createRadialGradient(fx, fy, 0, fx, fy, 7); g.addColorStop(0, "#fff6a8" + Math.round(fa * 255).toString(16).padStart(2, "0")); g.addColorStop(1, "#fff6a800"); c.fillStyle = g; c.fillRect(fx - 7, fy - 7, 14, 14); }
@@ -672,8 +674,8 @@ export function mountTown(root) {
       for (const id of out) if (!imgs["dance-" + id]) load("dance-" + id, NEIGHBORS[id].img); drawGrowing(L, now, night, moving); if (moving && out.length >= 6) drawMusic(c, x, y, h, t); if (onStage(v)) drawPups(c, x, y - h * .1, h * .34, imgs, night, t); drawCrowd(c, L, imgs, night, out, t, k);
     }
     if (v && built.spring) { want("bits", "spring/bits"); if (!imgs.butterfly) load("butterfly", "/match/art/cheer/butterfly.webp"); drawGrowing(L, now, night, moving); if (moving) v.ch.stops.forEach((s, i) => { if (stateOf(v, i) === "done") drawButterfly(c, L, s.game, imgs.butterfly, t, i, night); }); }
-    drawWires(c, L, v ? ((inTown ? v.won : v.won >= 8) ? Object.keys(GAMES).filter(g => g !== "tycoon2") : v.ch.stops.filter((s, i) => s.game !== "tycoon2" && stateOf(v, i) === "done").map(s => s.game)) : [], moving ? now : 0, night);
-    if (bay) { sea.paintGulls(c, bay); sea.paintFog(c, bay); sea.paintBeam(c, bay); if (night && view.won >= 14) drawBursts(c, L, t, k, 7); }
+    drawWires(c, L, v ? ((inTown ? v.won : v.won >= place.first) ? Object.keys(GAMES).filter(g => g !== "tycoon2") : v.ch.stops.filter((s, i) => s.game !== "tycoon2" && stateOf(v, i) === "done").map(s => s.game)) : [], moving ? now : 0, night);
+    if (bay) { extra.over(c, bay); if (night && place === PLACES.harbor && view.won >= 14) drawBursts(c, L, t, k, 7); }
     if (v) { if (walk) step(now, L); if (inTown && rolling(v, now, moving)) drawFloat(c, L, imgs, night, (now - roll.t0) / 1000, k); if (!onStage(v)) drawWalker(c, L, imgs, night, {d: walk ? walk.d : wd, moving: !!walk && walk.d < walk.d1 && now > walk.t0, cheer: walk?.cheer || (!walk && v.pos >= v.ch.stops.length)}, t); }
     if (pop) drawPop(now, L, night);
     if (built.snow) drawSnowfall(c, built.box, t, k); else if (moving && v && inTown && (built.spring || v.won >= 5)) drawPetals(c, built.box, t, k, imgs.bits, v.won >= 5 ? 34 : 12, night);

@@ -5,7 +5,9 @@ import {existsSync, readFileSync} from "node:fs";
 import {PLACES, townProgress} from "../public/town.js";
 import {FAVOR_TREATS, CHAPTERS, creditPack, readRoad, recordFeat, roadState, settleRoad, writeRoad} from "../public/road.js";
 import {favorOn, favorToday, recordFavor} from "../public/favors.js";
-import {NEIGHBORS, SAYS} from "../public/story-lines.js";
+import {NEIGHBORS, SAYS, neighbors} from "../public/story-lines.js";
+import {sameMap} from "../public/story-save.js";
+import {SAYS_THREE, TALES_THREE} from "../public/story-three.js";
 
 const store = data => ({getItem: key => key in data ? data[key] : null});
 const cleared = (game, n) => Object.fromEntries([...Array(n).keys()].map(i => [game + ":" + (i + 1), 1]));
@@ -172,7 +174,8 @@ test("over 24 days every neighbor asks 3 times, never two days running, each tim
 });
 
 test("every neighbor has a name, a portrait and something to say when their stop is cleared, from chapter 4 on", () => {
-  for (const g of GAMES_ON_ROAD) { assert.ok(NEIGHBORS[g].name && CHAPTERS.slice(3).every(c => SAYS[c.n][g]), g); assert.ok(readFileSync(new URL("../public" + NEIGHBORS[g].img, import.meta.url)).length, g); }
+  for (const g of GAMES_ON_ROAD) { assert.ok(NEIGHBORS[g].name && CHAPTERS.slice(3).every(c => (SAYS[c.n] || SAYS_THREE[c.n])[g]), g); for (const c of CHAPTERS) assert.ok(existsSync(new URL("../public" + neighbors(c)[g].img, import.meta.url)), c.n + g); }
+  for (const t of Object.values(TALES_THREE)) for (const p of [...t.open, ...t.end]) for (const src of p.on) assert.ok(existsSync(new URL("../public" + src, import.meta.url)), src);
 });
 
 test("every chapter is in a town the map knows, with its own folder of pictures", () => {
@@ -192,4 +195,18 @@ test("a Daily Pack stop counts a puzzle solved before its chapter opened, in eve
     if (n < CHAPTERS.length) { assert.equal(count(st, n + 1), 0, "a chapter not open yet waits"); st = at(n); creditPack(all, true, st); assert.equal(count(st, n), 1); assert.equal(count(st, n + 1), 1, "the stop that ends a chapter opens the next one, on the same pack"); }
   }
   const st = at(7, true); creditPack(all, false, st); assert.equal(count(st, 7), 0, "the whole pack means every puzzle");
+});
+
+test("two ways up: a win counts toward both, the first finished clears the stop, and the steep one pays 25", () => {
+  const live = data => ({getItem: k => data[k] ?? null, setItem: (k, v) => { data[k] = v; }}), won = Object.fromEntries(CHAPTERS[0].stops.flatMap(s => [...Array(30).keys()].map(i => [s.game + ":" + (i + 1), 1]))), feats = {}, paid = {};
+  for (const c of CHAPTERS.filter(c => c.n < 15)) { for (const s of c.stops) { if (c.n > 3) feats[c.n + "-" + s.game] = s.need; paid[c.n + "-" + s.game] = 1; } paid[c.n] = 1; }
+  const st = live({"nt-treats": JSON.stringify({total: 0, cleared: won}), "nt-road": JSON.stringify({v: 2, paid, at: "", feats})}), win = (game, params) => recordFeat({event: "level_complete", game, params}, st), stop = g => roadState(st).current.stops.find(s => s.game === g);
+  assert.equal(roadState(st).current.n, 15);
+  let r = win("starlight", {how: "hint", moves: 3}); assert.deepEqual([r.count, r.steep.count, r.up, r.done], [1, 0, false, false]);
+  r = win("starlight", {how: "clean", moves: 0}); assert.deepEqual([r.count, r.steep.count, r.up, r.done], [2, 1, true, false]);
+  r = win("starlight", {how: "clean", moves: 0}); assert.deepEqual([r.count, r.steep.count, r.done, r.pays], [3, 2, true, 25]); assert.equal(win("starlight", {how: "hint"}), null, "a cleared stop is left alone");
+  for (let i = 0; i < 3; i++) r = win("paws", {hearts: 1, stars: 1}); assert.deepEqual([r.done, r.pays, r.how], [true, 15, "Finish any 3 Pawprint Pursuit mazes"]);
+  assert.equal(stop("tangle").steep, undefined); assert.equal(win("tangle", {paws: 3}), null, "the Daily Pack stop has one way");
+  const two = JSON.stringify(readRoad(st)); assert.equal(JSON.parse(two).feats["15-starlight-s"], 2); assert.equal(sameMap(two, two.replace('"15-starlight-s":2', '"15-starlight-s":1')), false);
+  for (const c of CHAPTERS.filter(c => c.n > 14)) for (const s of c.stops) assert.ok(s.daily || s.pack || s.steep.need < s.need && s.steep.text && !s.steep.feat({}) && s.feat({}), c.n + s.game);
 });

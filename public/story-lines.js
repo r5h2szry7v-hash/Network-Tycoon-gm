@@ -13,8 +13,18 @@ const HARBOR = {
   tinker: {name: "Dot the puffin", img: "/images/harbor/pals/puffin.webp"}, rescue: {name: "Tilda the turtle", img: "/images/harbor/pals/turtle.webp"},
   tangle: {name: "Coral the octopus", img: "/images/harbor/pals/octopus.webp"}, tycoon2: {name: "Marlow the walrus", img: "/images/harbor/pals/walrus.webp"}
 };
+// Story three's, on Kettle Peak. Bo the yak was the first of them the pups heard of, so that picture is with the harbor's.
+// Joined here, not written out, so the offline list (scripts/build-precache.py) leaves these pictures online only.
+const pal = name => "/images/mountain/pals/" + name + ".webp";
+const MOUNTAIN = {
+  starlight: {name: "Suki the snow leopard", img: pal("leopard")}, paws: {name: "Nib the ermine", img: pal("ermine")},
+  flow: {name: "Marta the marmot", img: pal("marmot")}, match: {name: "Kiki the red panda", img: pal("red-panda")},
+  tinker: {name: "Rolf the mountain goat", img: pal("goat")}, rescue: {name: "Bo the yak", img: "/images/harbor/pals/yak.webp"},
+  tangle: {name: "Lumi the alpaca", img: pal("alpaca")}, tycoon2: {name: "Magnus the moose", img: pal("moose")}
+};
 // Who lives in a chapter's houses (ch.place).
-export const neighbors = ch => ch?.place === "harbor" ? HARBOR : NEIGHBORS;
+export const neighbors = ch => ch?.place === "harbor" ? HARBOR : ch?.place === "mountain" ? MOUNTAIN : NEIGHBORS;
+// What each says when their stop is cleared, chapters 4 to 14. From chapter 15 on: story-three.js.
 export const SAYS = {4: {
   starlight: "Snow clouds hid the North Star, and you found it anyway. The sleigh will know its way home.",
   paws: "You found every mitten. I was not sitting on them. I was keeping them warm.",
