@@ -5,7 +5,7 @@ This repo is **Network Tycoon Games** (networktycoongames.com), a free portfolio
 ## The games (route → source)
 | Route | Game | Source |
 |---|---|---|
-| `/tycoon2/` | **Network Tycoon 2**, the namesake game since Dec 17 2026 (town-lighting placement puzzle, 40 levels in 5 towns; the home town's tower; design in `docs/NETWORK-TYCOON-2.md`) | `public/tycoon2/` (`game.js`, `rules.js`, `levels.js` from `tools/tycoon2/gen-levels.mjs`) |
+| `/tycoon2/` | **Network Tycoon 2**, the namesake game since Dec 17 2026 (town-lighting placement puzzle, 40 levels in 5 towns, a wish on each, and a Town of the Day; the home town's tower; design in `docs/NETWORK-TYCOON-2.md`) | `public/tycoon2/` (`game.js`, `rules.js`, `levels.js` from `tools/tycoon2/gen-levels.mjs`, `daily.js` from `gen-daily.mjs`) |
 | *(retired)* `/tycoon/` | **Network Tycoon** (original): off the site since Dec 17 2026 but kept for later development. Still built and tested (`tycoon-src/` builds into the root `index.html`; `road-depot` QA still runs); `firebase.json` leaves its files out of the upload (`ignore`) and redirects `/tycoon/` to `/tycoon2/`. To bring it back, remove both. | `tycoon-src/` (`page.html` + `modules/*.js`) |
 | `/flow/` | Great Flow Expedition (pipe puzzle, 500 levels, timer + 3 hearts) | `public/flow/game.mjs`, `index.html` |
 | `/paws/` | Pawprint Pursuit (puppy maze chase; Puppy mode removes hearts) | `public/paws/` |

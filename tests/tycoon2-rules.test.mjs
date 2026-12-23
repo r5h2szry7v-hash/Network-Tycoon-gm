@@ -53,3 +53,29 @@ test("with a signal reach, a home past it stays dim until a booster is near", ()
 test("the solver finds a way to finish from part-way through, for hints", () => {
   for (const L of [LEVELS[2], LEVELS[10], LEVELS[20]]) { const s = play(L, L.sol.slice(0, 1)), m = R.solve(s, 40); assert.ok(m && m.length, L.id); const done = play(L, [...L.sol.slice(0, 1), ...m]); assert.ok(R.done(done), L.id); }
 });
+
+const tilesOf = L => L.map.split("/").join("").split(""), DAILY = req("../public/tycoon2/daily.js");
+// A wish must always be possible together with three stars, and what it points at must be in plain sight.
+const checkWish = (L, name) => { const s = play(L, L.sol), w = L.wish, t = tilesOf(L); assert.ok(R.done(s) && s.used === L.par, `${name}: the answer is in par`); assert.equal(R.wishState(s), "met", `${name}: and grants the wish`); assert.ok(R.wishText(L).short.length <= 32, name);
+  for (const i of w.k === "bone" ? [w.at] : w.k === "flowers" ? w.at : []) { assert.equal(t[i], ".", `${name}: on grass`); assert.ok(!/[HShDRT]/.test(t[i + L.cols] || ""), `${name}: nothing stands in front of it`); }
+  if (w.k === "first") assert.ok(w.by < L.par, name); };
+
+test("wishes: every level from 1-3 on has one, and its stored answer grants it in par", () => {
+  for (const L of LEVELS) if (L.town === 1 && L.n < 3) assert.equal(L.wish, undefined); else checkWish(L, L.id);
+  assert.deepEqual([...new Set(LEVELS.map(L => L.wish?.k).filter(Boolean))].sort(), ["big", "bone", "first", "flowers"]);
+});
+
+test("wishes: granted, missed and undone, from the pieces on the board", () => {
+  const base = {id: "t", town: 1, n: 3, cols: 5, rows: 3, map: "HHH../===../D....", deck: ["two", "three", "two", "two"], reach: 0, par: 2, folk: 2, folkName: "okafor", sol: []}, on = wish => R.start({...base, wish});
+  let s = on({k: "bone", at: 11}); assert.equal(R.wishState(s), "open"); R.place(s, 0, 0, 11); assert.equal(R.wishState(s), "met"); R.undo(s); assert.equal(R.wishState(s), "open");
+  s = on({k: "flowers", at: [11, 12]}); R.place(s, 0, 0, 11); assert.equal(R.wishState(s), "lost"); R.undo(s); R.place(s, 1, 0, 5); assert.ok(R.done(s)); assert.equal(R.wishState(s), "met");
+  s = on({k: "big", n: 3}); R.place(s, 1, 0, 5); assert.equal(R.wishState(s), "met");
+  s = on({k: "first", by: 1}); R.place(s, 0, 0, 5); assert.equal(R.wishState(s), "lost", "piece 1 lit two homes, not the Okafors\u2019"); R.undo(s); R.place(s, 1, 0, 5); assert.equal(R.wishState(s), "met");
+  assert.equal(R.wishText({...base, wish: {k: "first", by: 1}}).short, "The Okafors\u2019 home by piece 1"); assert.equal(R.wishState(R.start(base)), null);
+});
+
+test("Town of the Day: 26 weeks from a Monday, every town solvable in par with its wish, growing through the week", () => {
+  assert.equal(new Date(DAILY.from + "T12:00:00Z").getUTCDay(), 1); assert.equal(DAILY.towns.length, 182); assert.equal(new Set(DAILY.towns.map(L => L.name)).size, 182); assert.equal(new Set(DAILY.towns.map(L => L.map + L.deck)).size, 182);
+  DAILY.towns.forEach((L, k) => { checkWish(L, `day ${k}`); assert.ok(R.greedy(L) > L.par, `day ${k}: the obvious move every time misses par`); });
+  const par = d => DAILY.towns.filter((_, k) => k % 7 === d).reduce((a, L) => a + L.par, 0) / 26; for (let d = 1; d < 7; d++) assert.ok(par(d) >= par(d - 1), "each day is at least as long as the one before");
+});

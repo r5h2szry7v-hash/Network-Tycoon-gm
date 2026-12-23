@@ -30,6 +30,21 @@ pieces (lines of 2 to 4 tiles, towers, boosters).
 No days, no truck drive, no wrenches: the earlier day-by-day version is in the branch history (commits before
 "NT2 puzzle levels").
 
+7. **Wishes** (from level 1-3): one bonus goal per level, shown on a chip over the sky. It never blocks clearing a level.
+
+   | Wish | What it asks |
+   | --- | --- |
+   | `bone` | run a line over the buried biscuit |
+   | `flowers` | light the town without building on the flower tiles |
+   | `big` | light 3 or more homes with one piece |
+   | `first` | light the starred home within the first few pieces |
+
+   Every wish is granted by at least one in-par answer (the stored one, so hints lead to both), and where the level allows
+   it by only a small share of them. A first grant pays 5 biscuits.
+8. **Town of the Day** (opens after level 1-4, under Towns): one extra town a day, the same for everyone, from a checked pool
+   of 26 weeks. Small on Monday, big on Sunday. Earlier days of the same week stay open. Five in a week pay 15 biscuits.
+   Missing a day takes nothing away.
+
 ## Towns
 
 | Town | New idea |
@@ -41,6 +56,8 @@ No days, no truck drive, no wrenches: the earlier day-by-day version is in the b
 | 5 Zoomly's Turf | Zoomly's purple lines block tiles and their homes are already taken (some with reach too) |
 
 8 levels each (40 in all), growing from 5 x 5 to 7 x 9. A level opens once the one before it has a star.
+Lighting all 8 levels of a town pays 30 biscuits once. On the Towns screen each town is a painted banner that starts at
+dusk and brightens as its levels are lit.
 
 ## Look
 
@@ -66,6 +83,10 @@ to a lower resolution without cloud shadows and pollen. Reduce Motion stills the
 - `public/tycoon2/rules.js`: pure rules (`window.NT2Rules`, or `require()` in Node): placing, lighting, reach,
   undo, stars, the beam-search solver and the greedy player.
 - `public/tycoon2/levels.js`: the 40 levels, generated. Each has its map, deck, reach, par and the solver's answer.
+- `public/tycoon2/daily.js`: the Town of the Day pool, generated; fetched only when needed.
+- `tools/tycoon2/fast.mjs`: a bit-board solver for the tools, about 50 times wider than the page's; it confirmed all 40 pars.
+  `wishes.mjs` picks the wishes with it (`gen-levels.mjs wishes`, `gen-daily.mjs wishes` re-pick them and keep the towns),
+  `gen-daily.mjs` builds the pool, `town-maker.mjs` lays out towns for both.
 - `tools/tycoon2/gen-levels.mjs`: builds `levels.js`. Towns are laid out street-first; a deck is dealt from the
   town's pool, solved for par, then trimmed to what the answer uses plus a spare or two. From level 3 of each town on,
   a level is kept only if playing the obvious move every time (most homes now) needs more than par or gets stuck.
@@ -78,9 +99,14 @@ to a lower resolution without cloud shadows and pollen. Reduce Motion stills the
 ## Analytics
 
 Existing events only: `game_start`, `level_start` and `level_complete` (`level` = 1 to 40, `moves` = pieces used,
-`kind` = `par` or `over`, `how` = `hint` or `solo`). Game id `tycoon2`. No GTM or GA4 changes needed.
+`kind` = `par` or `over`, `how` = `hint` or `solo`, `mode` = `town` or `daily`, `goal` = `wish-<kind>` when the wish was granted). Daily towns
+report `level` 1000 + days since Dec 21 2026. Game id `tycoon2`. No GTM or GA4 changes needed.
 
 ## Next
 
-- Painted key art (a scene, like the other games') to replace the rendered one.
-- Daily Town (one seeded level for everyone), more towns.
+Phase 1 (wishes, Town of the Day, the Towns screen) is built. Proposed next, one at a time:
+
+- **Phase 2, a smoother climb.** A relaxed player (lights something every turn, never undoes) finishes 2-6 and 2-8 almost
+  never but 5-1, 5-2, 5-4 and 5-6 every time. Re-order and rebuild levels into a rising curve with relief levels.
+- **Phase 3, something new to master.** Two or three new towns, each with one new rule, and a finale level per town.
+- **Phase 4, a town that remembers.** Townsfolk stories that carry on from level to level, and keepsakes for full towns.

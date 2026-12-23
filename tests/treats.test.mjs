@@ -155,3 +155,11 @@ test("Critter Rescue: clearing every trail of a world pays 30 biscuits once", ()
   assert.equal(goal(one.wallet, "world-2").amount, 30);
   assert.equal(goal(null, "world-9").amount, 0);
 });
+
+test("Network Tycoon 2: a wish pays 5 once, a whole town 30 once and five daily towns in a week 15 once, all in the win's own total", () => {
+  const win = (w, params) => payout(w, {event: "level_complete", game: "tycoon2", params, date: "2026-12-23"});
+  const a = win(null, {level: 8, wish: 1, town: 1}); assert.equal(a.amount, 10 + 5 + 30);
+  assert.equal(win(a.wallet, {level: 8, wish: 1, town: 1}).amount, 3, "again: only a repeat win");
+  const b = win(a.wallet, {level: 1002, wish: 0, town: 0, week: 1}); assert.equal(b.amount, 10 + 15); assert.equal(win(b.wallet, {level: 1003, week: 1}).amount, 10);
+  assert.equal(payout(null, {event: "level_complete", game: "flow", params: {level: 1, wish: 1, town: 1, week: 1}, date: "2026-12-23"}).amount, 10, "other games are unchanged");
+});

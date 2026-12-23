@@ -18,9 +18,11 @@
   const tween = (ms, f, ease = easeInOut) => new Promise(res => { ms = reduced() ? Math.min(ms, 250) : ms; const t0 = performance.now(); const step = now => { const p = clamp((now - t0) / ms); f(ease(p)); if (p < 1) requestAnimationFrame(step); else res(); }; requestAnimationFrame(step); });
 
   // ---------------------------------------------------------------- save
-  // The save: best stars per level, the last level played, and which tips have been shown. (Version 1 saves were the
+  // The save: best stars per level, wishes granted, the last level played, which tips have been shown, and days: the
+  // Town of the Day results by date ({s: stars, w: wish granted, t: lit on its own day}). (Version 1 saves were the
   // older day-by-day game; they are left alone and the puzzle starts fresh.)
-  function load() { try { const v = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); if (v && v.v === 2) return Object.assign({stars: {}, last: null, tips: {}}, v); } catch {} return {v: 2, stars: {}, last: null, tips: {}}; }
+  function load() { try { const v = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); if (v && v.v === 2) return Object.assign(blank(), v); } catch {} return blank(); }
+  function blank() { return {v: 2, stars: {}, wishes: {}, days: {}, last: null, tips: {}}; }
   let save = load(), s = null;
   const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {} };
 
@@ -83,7 +85,7 @@
   // anything not listed is drawn in code. Sizes: each picture's width in tiles, where its feet sit (share of its
   // height from the top), and for line parts where the cable socket is (share of its height from the top).
   const NT2_PAINTED = ["house-a-off", "house-a-on", "house-b-off", "house-b-on", "house-c-off", "house-c-on", "shop-off", "shop-on", "depot", "zoomly-depot", "pole", "pole-on", "zoomly-pole", "tower", "booster", "tree-a", "tree-b",
-    "tile-grass-a", "tile-grass-b", "tile-street-straight", "tile-street-cross", "tile-water", "tile-bridge", "board-edge", "fx-spark", "fx-flare", "fx-beam", "fx-ring",
+    "tile-grass-a", "tile-grass-b", "tile-street-straight", "tile-street-cross", "tile-water", "tile-bridge", "board-edge", "fx-spark", "fx-flare", "fx-beam", "fx-ring", "wish-biscuit", "wish-flower-a", "wish-flower-b", "wish-flower-c",
     ...["two", "three", "four", "corner", "ell", "tee", "zig", "tower", "boost"].map(k => "card-" + k)];
   // plug: where the drop cable meets the wall (share of width, share of height from the top).
   const SP = {"house-a": {w: 1.14, foot: .84, plug: [.27, .7]}, "house-b": {w: .98, foot: .955, plug: [.2, .74], top: .05}, "house-c": {w: 1.08, foot: .8, plug: [.2, .64], top: .13}, shop: {w: 1.04, foot: .865, plug: [.14, .66], top: .1},
@@ -386,6 +388,17 @@
   }
   // A small gold star (for townsfolk badges and pickups).
   function star(x, y, r, rot) { ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = rot - Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fillStyle = vgrad(y - r, y + r, "#fff3a8", "#f39a2b"); ctx.fill(); ctx.strokeStyle = "#a5600f"; ctx.lineWidth = Math.max(.8, r * .14); ctx.stroke(); }
+  // The wish on the town: a half-buried biscuit on its little heap of soil (it bobs and glints), or flowers on the tiles
+  // to keep clear. Both go when a line covers the tile and come back with Undo.
+  function drawWish(i, t) {
+    const w = s.L.wish; if (!w || D.net.has(i)) return; const X = TX(R.col(i)), r = R.row(i);
+    if (w.k === "bone" && w.at === i) { const [x, y, k] = P(X, r + .62), im = art("wish-biscuit"), bob = reduced() ? 0 : Math.sin(t * 2.4) * k * .025, sz = k * .62;
+      glow(x, y - k * .16, k * .55, GOLD, .32 + (reduced() ? 0 : .12 * Math.sin(t * 2.4))); ell(x, y + k * .06, k * .36, k * .17, "#5d3b20"); ell(x, y + k * .03, k * .33, k * .145, "#8a5a33");
+      if (im) { const h = sz * im.naturalHeight / im.naturalWidth; ctx.save(); ctx.beginPath(); ctx.rect(x - k, y - k * 1.2, k * 2, k * 1.26); ctx.clip(); ctx.translate(x, y - h * .3 + bob); ctx.rotate(-.42); ctx.drawImage(im, -sz / 2, -h / 2, sz, h); ctx.restore(); }
+      for (const [dx, dy, a] of [[-.2, .05, .1], [.02, .085, .13], [.22, .045, .09]]) ell(x + dx * k, y + dy * k, a * k, a * k * .55, "#74492a"); }
+    else if (w.k === "flowers" && w.at.includes(i)) [["a", -.24, .5, .4], ["b", .22, .56, .38], ["c", -.02, .86, .42]].forEach(([n, dx, dz, g], j) => { const im = art("wish-flower-" + "abc"["abc".indexOf(n) + i % 3 - ("abc".indexOf(n) + i % 3 > 2 ? 3 : 0)]); const [x, y, k] = P(X + dx, r + dz), w0 = k * g, h = im ? w0 * im.naturalHeight / im.naturalWidth : 0; ell(x + k * .02, y, w0 * .36, w0 * .15, "rgba(20,50,20,.28)");
+      if (im) { ctx.save(); ctx.translate(x, y); ctx.rotate(reduced() ? 0 : Math.sin(t * 1.5 + i + j * 2) * .06); ctx.drawImage(im, -w0 / 2, -h, w0, h); ctx.restore(); } });
+  }
   // A tree: trunk and three soft round crowns.
   function drawTree(i, t) {
     const pn0 = (i * 40503 >>> 4) % 2 ? "tree-b" : "tree-a", pn = art(pn0) ? pn0 : "tree-a", pim = townArt(pn, TREE_TINT); if (pim) return blit(pim, spot(art(pn), pn, TX(R.col(i)), R.row(i) + .8));
@@ -574,7 +587,7 @@
       const order = [...Array(COLS).keys()], gc = new Set(ghost ? ghostCells() : []), done = new Set();
       for (let r = 0; r < ROWS; r++) { for (const c of order) { const i = R.idx(c, r), k = s.tiles[i];
           if (k === "T") drawTree(i, t); else if (R.HOMES.has(k) || k === "h") drawHome(i, t, sk); else if (k === "D") drawDepot(i, t, sk, false); else if (k === "R") drawDepot(i, t, sk, true);
-          const mineHere = D.net.has(i) || i === s.depot, theirs = D.rnet.has(i);
+          drawWish(i, t); const mineHere = D.net.has(i) || i === s.depot, theirs = D.rnet.has(i);
           if (D.net.has(i)) drawPole(i, t, sk, false); if (theirs && k === "Z") drawPole(i, t, sk, true);
           for (const j of R.around(i)) { if (!done.has(j)) continue; if (mineHere && (D.net.has(j) || j === s.depot)) drawWire(j, i, t, sk, false); if (theirs && k === "Z" && D.rnet.has(j)) drawWire(j, i, t, sk, true); }
           done.add(i); }
@@ -635,14 +648,24 @@
   let shown = 0;
   function hud() {
     if (!s) return; const town = R.TOWNS[s.L.town - 1];
-    $("town-name").textContent = `${town.name} · Level ${s.L.n}`;
+    $("town-name").textContent = s.L.day ? `${s.L.name} · ${dayWord(s.L.day)}` : `${town.name} · Level ${s.L.n}`; wishChip();
     const lit = D.score; if (lit !== shown) { J()?.countUp?.($("lit"), shown, lit, 400); if (lit > shown) J()?.hop?.($("lit-pill")); shown = lit; } else $("lit").textContent = lit;
     $("total").textContent = D.total; $("used").textContent = s.used; $("par").textContent = s.L.par; $("reach-wrap").hidden = !s.L.reach; $("reach").textContent = s.L.reach || 0;
     const pp = $("par-pill"); pp.classList.toggle("over", s.used > s.L.par); pp.classList.toggle("at", s.used === s.L.par && !R.done(s));
     $("bar-fill").style.width = (D.total ? lit / D.total * 100 : 0) + "%";
     const hb = $("btn-hint"), left = s.hints ?? R.HINTS; $("hint-n").textContent = left; hb.disabled = phase !== "pick" || left <= 0; hb.setAttribute("aria-label", `Hint, ${left} left in this level`);
     $("btn-undo").disabled = phase !== "pick" || !s.history.length; $("btn-restart").disabled = phase !== "pick" || !s.history.length;
-    canvas.setAttribute("aria-label", `${town.name}, level ${s.L.n}. ${lit} of ${D.total} homes lit. ${s.used} pieces used, par ${s.L.par}${s.L.reach ? `, signal reach ${s.L.reach}` : ""}.`);
+    canvas.setAttribute("aria-label", `${s.L.day ? s.L.name + ", Town of the Day" : town.name + ", level " + s.L.n}. ${lit} of ${D.total} homes lit. ${s.used} pieces used, par ${s.L.par}${s.L.reach ? `, signal reach ${s.L.reach}` : ""}.${s.L.wish ? ` Wish: ${R.wishText(s.L).short}, ${WISH_WORD[R.wishState(s)]}.` : ""}`);
+  }
+  // The wish chip at the top of the town: its picture, the wish in a few words, and how it stands. Tap it to hear more.
+  const WISH_WORD = {met: "granted", open: "still open", lost: "missed, undo to get it back"}, wishPic = w => ({bone: "wish-biscuit", flowers: "wish-flower-a"})[w.k];
+  const wishIcon = w => wishPic(w) ? `<img src="/images/tycoon2/${wishPic(w)}.webp" alt="" width="26" height="26">` : `<svg width="24" height="24" aria-hidden="true"><use href="#i-star"/></svg>`;
+  let wishWas = null;
+  function wishChip() {
+    const el = $("wish"), st = R.wishState(s); el.hidden = !st; if (!st) { wishWas = null; return; }
+    if (el.dataset.id !== s.L.id) { el.dataset.id = s.L.id; el.innerHTML = `${wishIcon(s.L.wish)}<span>${R.wishText(s.L).short}</span><i aria-hidden="true"></i>`; wishWas = st; }
+    el.className = "t2-wish " + st; el.setAttribute("aria-label", `Wish: ${R.wishText(s.L).short}. ${WISH_WORD[st][0].toUpperCase() + WISH_WORD[st].slice(1)}.`);
+    if (st !== wishWas && st === "met") { J()?.hop?.(el); J()?.burst?.(el, {count: 10, size: 9}); } wishWas = st;
   }
   // Mack or Pooch says something in the bubble (and hops). Kind "folk" gets a gold edge, "bad" a soft pink one.
   function say(text, who = "mack", kind = "") { const el = $("say"); el.textContent = text; el.className = "t2-say" + (kind ? " " + kind : ""); const pup = $("pup-" + who); pup.classList.remove("hop"); void pup.offsetWidth; pup.classList.add("hop"); }
@@ -796,7 +819,7 @@
   async function placeNow() {
     if (phase !== "pick" || !ghost) return;
     if (!ghost.valid) { sfx.nope(); J()?.shake?.($("btn-place")); say(R.cover(s, ghost.kind, ghost.rot, ghost.at)?.some(i => !R.GROUNDS.has(s.tiles[i]) || D.net.has(i)) ? "Pieces go on open ground: grass, streets and bridges." : "It needs to touch your lines. Start from the Depot!", "pooch"); return; }
-    const {slot, rot, at} = ghost; ghost = null; hint = null; phase = "busy"; const before = D.score, res = R.place(s, slot, rot, at); persist();
+    const {slot, rot, at} = ghost; ghost = null; hint = null; phase = "busy"; const before = D.score, wish = R.wishState(s), res = R.place(s, slot, rot, at); res.wish = wish; persist();
     $("cards").classList.add("busy"); buttons(); await celebrate(res, before); $("cards").classList.remove("busy");
     if (res.done) return finale();
     phase = "pick"; renderTray(slot); guideMore();
@@ -837,6 +860,10 @@
       burstAt(h, GOLD, 14, 1.4); say(R.FOLKS[res.folk].line, "pooch", "folk"); await wait(700); }
     else if (lit.length) say(pickLine(LIT_LINES), lit.length > 2 ? "pooch" : "mack");
     else if (!res.done) say(NONE_LINES[Math.min(1, (save.tips.none = (save.tips.none || 0) + 1) - 1)], "mack");
+    // The wish: a cheer when this piece grants it, a gentle word when it takes it away.
+    const ws = R.wishState(s), w = s.L.wish; if (w && ws !== res.wish && ws !== "open" && !(w.k === "flowers" && ws === "met")) {
+      if (ws === "met") { sfx.fanfare(); if (w.k === "bone") { burstAt(w.at, GOLD, 18, 1.4); floatText(w.at, "Woof!", [255, 236, 170], 1.2); } say(w.k === "bone" ? "You dug up the biscuit! Wish granted." : "Wish granted!", "pooch", "folk"); if (!res.done) await wait(500); }
+      else if (!res.done) { say(w.k === "flowers" ? "Oh, the flowers! Undo to save them, or carry on and just light the town." : "The wish slipped by. Undo to try for it, or carry on and just light the town.", "mack"); J()?.glow?.($("btn-undo"), {small: true}); } }
     if (res.lost.length) say("Careful: that pulled the signal too far. Some homes went dim.", "mack", "bad");
     refresh();
   }
@@ -845,7 +872,7 @@
     for (const i of r.cells) { anim.poles.delete(i); burstAt(i, [235, 220, 190], 4, .5); }
     D.owned.forEach(h => { if (!R.lit(s).has(h)) anim.homes.delete(h); }); refresh(); shown = D.score; J()?.play?.("flip"); J()?.press?.($("btn-undo")); persist(); renderTray(9); say("Taken back. Try another way!", "pooch");
   }
-  function restart() { if (phase !== "pick" || !s.history.length) return; J()?.play?.("whoosh"); startLevel(s.L.id, true); say("Fresh start. Same cards, same order.", "pooch"); }
+  function restart() { if (phase !== "pick" || !s.history.length) return; J()?.play?.("whoosh"); startLevel(s.L, true); say("Fresh start. Same cards, same order.", "pooch"); }
 
   // ---------------------------------------------------------------- the finale and results
   // Every home is lit: dusk falls, the signal runs out from the Depot along the lines and each home switches on.
@@ -859,18 +886,46 @@
   }
   function starRow(n, cls) { return `<div class="${cls}">${[0, 1, 2].map(k => `<span class="${k < n ? "got" : ""}" style="animation-delay:${.25 + k * .35}s"><svg width="100%" height="100%"><use href="#i-star"/></svg></span>`).join("")}</div>`; }
   function results() {
-    phase = "results"; const n = R.stars(s), id = s.L.id, prev = save.stars[id] || 0, nextL = LEVELS[LEVELS.findIndex(l => l.id === id) + 1];
-    save.stars[id] = Math.max(prev, n); persist();
-    track("level_complete", {level: LEVELS.findIndex(l => l.id === id) + 1, moves: s.used, kind: n === 3 ? "par" : "over", how: (s.hints ?? R.HINTS) < R.HINTS ? "hint" : "solo"});
-    const title = n === 3 ? "In par. Perfect!" : n === 2 ? "Lit, one over par" : "Every home is lit!";
-    const town = R.TOWNS.find(tn => tn.id === s.L.town), line = n === 3 ? `${s.used} ${s.used === 1 ? "piece" : "pieces"}, par ${s.L.par}.` : `${s.used} pieces. Par is ${s.L.par}: try again for ${n === 2 ? "the third star" : "more stars"}.`;
-    sheet(`<div class="t2-cheer nt-wc-art" aria-hidden="true"><img src="/images/companions/mack-cheer.webp" alt=""><img src="/images/companions/pooch-cheer.webp" alt=""></div><p class="nt-wc-kicker">${town ? town.name + " · " : ""}Level ${s.L.n}</p><h2 class="nt-wc-title" id="panel-title">${title}</h2>${starRow(n, "t2-bigstars nt-wc-stars")}<p class="nt-wc-line">${line}</p>
+    phase = "results"; const n = R.stars(s), L = s.L, id = L.id, granted = R.wishState(s) === "met", nextL = L.day ? null : LEVELS[LEVELS.findIndex(l => l.id === id) + 1], town = R.TOWNS.find(tn => tn.id === L.town);
+    // Keep the best stars and any wish granted, now or before. A whole town lit, and five daily towns in a week, pay a bonus.
+    const wasOpen = dailyOpen(), wasFull = !L.day && townFull(L.town), weekWas = L.day ? weekCount(L.day) : 0; let news = "";
+    if (L.day) { const d = save.days[L.day] || {}; save.days[L.day] = {s: Math.max(d.s || 0, n), w: d.w || granted ? 1 : 0, t: d.t || (L.day === today() ? 1 : 0)}; const old = Object.keys(save.days).sort(); while (old.length > 400) delete save.days[old.shift()]; }
+    else { save.stars[id] = Math.max(save.stars[id] || 0, n); if (granted) save.wishes[id] = 1; }
+    persist(); const week = L.day ? weekCount(L.day) : 0, had = L.day ? save.days[L.day].w : save.wishes[id];
+    track("level_complete", {level: levelNo(L), moves: s.used, kind: n === 3 ? "par" : "over", how: (s.hints ?? R.HINTS) < R.HINTS ? "hint" : "solo", mode: L.day ? "daily" : "town", goal: granted ? "wish-" + L.wish.k : undefined,
+      wish: granted ? 1 : 0, town: !L.day && townFull(L.town) ? L.town : 0, week: week >= WEEK_GOAL ? Math.floor(dayNo(L.day) / 7) + 1 : 0});
+    if (!L.day && !wasFull && townFull(L.town)) news = `${town.name} is all lit!`; else if (!wasOpen && dailyOpen()) news = "New: a Town of the Day, every day!";
+    else if (L.day) { const r = run(); news = weekWas < WEEK_GOAL && week >= WEEK_GOAL ? `${WEEK_GOAL} towns this week!` : L.day === today() && r > 1 ? `${r} days in a row` : `${Math.min(week, WEEK_GOAL)} of ${WEEK_GOAL} this week`; }
+    const title = n === 3 ? granted ? "Par and the wish. Perfect!" : L.wish ? "Lit in par!" : "In par. Perfect!" : n === 2 ? "Lit, one over par" : "Every home is lit!";
+    const line = n === 3 ? `${s.used} ${s.used === 1 ? "piece" : "pieces"}, par ${L.par}.` : `${s.used} pieces. Par is ${L.par}: try again for ${n === 2 ? "the third star" : "more stars"}.`;
+    const wish = L.wish ? `<p class="t2-wishrow ${granted ? "met" : ""}">${wishIcon(L.wish)}<span>${granted ? "Wish granted!" : had ? "Wish granted before" : `Still to do: ${R.wishText(L).short}`}</span></p>` : "";
+    sheet(`<div class="t2-cheer nt-wc-art" aria-hidden="true"><img src="/images/companions/mack-cheer.webp" alt=""><img src="/images/companions/pooch-cheer.webp" alt=""></div><p class="nt-wc-kicker">${L.day ? `${L.name} · ${dayWord(L.day)}` : `${town.name} · Level ${L.n}`}</p><h2 class="nt-wc-title" id="panel-title">${title}</h2>${starRow(n, "t2-bigstars nt-wc-stars")}<p class="nt-wc-line">${line}</p>${wish}${news ? `<p class="nt-wc-extra">${news}</p>` : ""}
       <div class="t2-row nt-wc-actions"><button class="t2-btn nt-candy cream" id="r-again">Play again</button><button class="t2-btn go nt-candy green" id="r-next">${nextL ? "Next level" : "All towns"}</button></div>`, true);
-    $("r-again").onclick = () => { close(); startLevel(id, true); };
-    $("r-next").onclick = () => { close(); if (nextL) startLevel(nextL.id); else levels(); };
+    $("r-again").onclick = () => { close(); startLevel(L, true); };
+    $("r-next").onclick = () => { close(); if (nextL) startLevel(nextL); else { startLevel(firstOpen(), true); levels(); } };
     setTimeout(() => { for (let k = 0; k < n; k++) setTimeout(() => sfx.star(k), 250 + k * 350); if (n) J()?.burst?.({x: innerWidth / 2, y: innerHeight * .35}, {big: true, count: 18, size: 12}); }, 60);
-    say(n === 3 ? "Best. Town. Ever!" : "We did it! Want to try for more stars?", n === 3 ? "pooch" : "mack");
+    say(n === 3 ? "Best. Town. Ever!" : "We did it! Want to try for more stars?", n === 3 ? "pooch" : "mack"); townDot();
   }
+
+  // ---------------------------------------------------------------- Town of the Day
+  // One extra town a day, the same for everyone, from a pool built and checked ahead of time (daily.js, fetched the first
+  // time it is needed). It opens after level 1-4. This week's earlier towns stay open to catch up on; five in a week pay
+  // a bonus. Missing a day never takes anything away. Dates are the player's own, written YYYY-MM-DD.
+  const WEEK_GOAL = 5, DAILY_AFTER = "1-4", ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, today = () => ymd(new Date());
+  // Whole days since the pool's first Monday, and the date some days away from another.
+  const utc = key => Date.UTC(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10)) / 864e5, dayNo = key => utc(key) - utc("2026-12-21"), shift = (key, n) => new Date((utc(key) + n) * 864e5).toISOString().slice(0, 10);
+  const monday = key => shift(key, -(((dayNo(key) % 7) + 7) % 7)), weekOf = key => [0, 1, 2, 3, 4, 5, 6].map(n => shift(monday(key), n)), weekCount = key => weekOf(key).filter(k => save.days[k]?.s).length;
+  const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], dayWord = key => key === today() ? "Today" : DAYS[((dayNo(key) % 7) + 7) % 7];
+  const dailyOpen = () => (save.stars[DAILY_AFTER] || 0) > 0;
+  // Days in a row, each lit on its own day, up to today (or yesterday, while today's is still waiting).
+  function run() { let k = today(), n = 0; if (!save.days[k]?.t) k = shift(k, -1); while (save.days[k]?.t) { n++; k = shift(k, -1); } return n; }
+  let pool = null; const loadDaily = () => pool ||= new Promise((ok, no) => { if (window.NT2Daily) return ok(window.NT2Daily); const el = document.createElement("script"); el.src = "/tycoon2/daily.js"; el.onload = () => ok(window.NT2Daily); el.onerror = () => { pool = null; el.remove(); no(new Error("daily towns")); }; document.head.append(el); });
+  const dailyLevel = key => { const P0 = window.NT2Daily.towns, n = P0.length; return {...P0[((dayNo(key) % n) + n) % n], id: "day-" + key, day: key, n: 0}; };
+  const levelNo = L => L.day ? 1000 + dayNo(L.day) : LEVELS.findIndex(l => l.id === L.id) + 1;
+  const townFull = id => LEVELS.every(l => l.town !== id || save.stars[l.id]);
+  // A small dot on the Towns button while today's town is waiting.
+  const townDot = () => { const on = dailyOpen() && !save.days[today()]?.s, b = $("btn-towns"); b.classList.toggle("dot", on); b.setAttribute("aria-label", on ? "Towns. Today\u2019s town is waiting" : "Towns"); };
+
   // The save-across-devices control lives in the Towns sheet; every other sheet puts it back in its hidden slot first.
   // `win` dresses the sheet as the shared win card (juice.css .nt-wc).
   const parkSync = () => { const sy = $("t2-sync"), pk = $("t2-sync-park"); if (sy && pk && sy.parentElement !== pk) pk.append(sy); };
@@ -878,29 +933,46 @@
   function close() { $("sheet").hidden = true; parkSync(); }
   // A level is open once the one before it has a star (the first is always open).
   const isOpen = id => { const k = LEVELS.findIndex(l => l.id === id); return k <= 0 || (save.stars[LEVELS[k - 1].id] || 0) > 0; };
+  // The Towns screen: the Town of the Day with its week on top, then every town as a painted banner that starts at dusk and
+  // brightens as its levels are lit. Towns still ahead show as one line, so the list stays short.
+  const bgCss = town => `background-image:url(/images/tycoon2/bg-${BG[town][0]}.webp)`;
+  function dailyCard() {
+    if (!dailyOpen()) return `<section class="t2-dt locked"><div class="t2-dt-in"><small>Town of the Day</small><b>A new town every day</b><p>Light level 4 of Maple Hollow to open it.</p></div></section>`;
+    if (!window.NT2Daily) return `<section class="t2-dt locked"><div class="t2-dt-in"><small>Town of the Day</small><b>${pool === false ? "Can\u2019t reach today\u2019s town" : "Fetching today\u2019s town\u2026"}</b><p>${pool === false ? "Check your connection and open Towns again." : "One moment."}</p></div></section>`;
+    const k = today(), L = dailyLevel(k), d = save.days[k], got = weekCount(k), r = run();
+    return `<section class="t2-dt ${d ? "lit" : ""}"><div class="t2-dt-bg" style="${bgCss(L.town)}"></div><div class="t2-dt-in"><small>Town of the Day${r > 1 ? ` \u00b7 ${r} days in a row` : ""}</small><b>${L.name}</b><p>${R.wishText(L).short} \u00b7 Par ${L.par}</p>
+      <button class="t2-btn go" id="d-play">${d ? "Play again" : "Light it up"}</button></div>
+      <div class="t2-week" role="group" aria-label="This week">${weekOf(k).map((key, n) => { const x = save.days[key], ahead = key > k; return `<button data-day="${key}" ${ahead ? "disabled" : ""} class="${x ? "got" : ""} ${key === k ? "now" : ""}" aria-label="${DAYS[n]}${x ? `, lit, ${x.s} stars${x.w ? ", wish granted" : ""}` : ahead ? ", not yet" : ", waiting"}"><small>${DAYS[n][0]}</small>${x ? `<svg width="22" height="22" aria-hidden="true"><use href="#i-star"/></svg>` : "<i></i>"}</button>`; }).join("")}</div>
+      <p class="t2-weekline">${got >= WEEK_GOAL ? `${got} towns lit this week. Lovely!` : `${got} of ${WEEK_GOAL} this week for 15 bonus biscuits`}</p></section>`;
+  }
   function levels() {
-    const rows = R.TOWNS.map(tn => { const ls = LEVELS.filter(l => l.town === tn.id), got = ls.reduce((a, l) => a + (save.stars[l.id] || 0), 0);
-      return `<section class="t2-tl"><h3><span>${tn.id}</span>${tn.name}<small>${got} / ${ls.length * 3}</small></h3><p>${tn.idea}</p><div class="t2-lv">${ls.map(l => { const st = save.stars[l.id] || 0, open = isOpen(l.id);
-        return `<button data-id="${l.id}" ${open ? "" : "disabled"} class="${s && s.L.id === l.id ? "here" : ""}" aria-label="Level ${l.n}${open ? `, ${st} stars` : ", locked"}"><b>${l.n}</b><i>${[0, 1, 2].map(k => `<em class="${k < st ? "got" : ""}"></em>`).join("")}</i></button>`; }).join("")}</div></section>`; }).join("");
-    sheet(`<h2 id="panel-title">Towns</h2><p>Earn a star to open the next level.</p><div class="t2-towns">${rows}</div><div class="t2-row"><button class="t2-btn go" id="t-keep" style="grid-column:1/-1">Keep playing</button></div>`);
+    if (dailyOpen() && !window.NT2Daily) loadDaily().then(() => { if (!$("sheet").hidden && $("panel").querySelector(".t2-dt")) levels(); }, () => { if (!$("sheet").hidden && $("panel").querySelector(".t2-dt")) { pool = false; levels(); pool = null; } });
+    const rows = R.TOWNS.map((tn, k) => { const ls = LEVELS.filter(l => l.town === tn.id), got = ls.reduce((a, l) => a + (save.stars[l.id] || 0), 0), lit = ls.filter(l => save.stars[l.id]).length, wl = ls.filter(l => l.wish), wg = wl.filter(l => save.wishes[l.id]).length;
+      if (!isOpen(ls[0].id)) return `<section class="t2-tl shut"><div class="t2-tb" style="--lit:0"><div class="t2-tb-bg" style="${bgCss(tn.id)}"></div><h3>${tn.name}</h3><small>Light all of ${R.TOWNS[k - 1].name} to open</small></div></section>`;
+      return `<section class="t2-tl" data-town="${tn.id}"><div class="t2-tb" style="--lit:${(lit / ls.length).toFixed(2)}"><div class="t2-tb-bg" style="${bgCss(tn.id)}"></div><h3>${tn.name}</h3><small>${lit === ls.length ? "All lit" : `${lit} of ${ls.length} lit`}</small><span class="t2-tally"><svg width="18" height="18" aria-hidden="true"><use href="#i-star"/></svg>${got}/${ls.length * 3}<img src="/images/tycoon2/wish-biscuit.webp" alt="wishes" width="20" height="16">${wg}/${wl.length}</span></div><p>${tn.idea}</p><div class="t2-lv">${ls.map(l => { const st = save.stars[l.id] || 0, open = isOpen(l.id), w = save.wishes[l.id];
+        return `<button data-id="${l.id}" ${open ? "" : "disabled"} class="${s && s.L.id === l.id ? "here" : ""} ${w ? "wished" : ""}" aria-label="Level ${l.n}${open ? `, ${st} stars${w ? ", wish granted" : ""}` : ", locked"}"><b>${l.n}</b><i>${[0, 1, 2].map(k => `<em class="${k < st ? "got" : ""}"></em>`).join("")}</i></button>`; }).join("")}</div></section>`; }).join("");
+    sheet(`<h2 id="panel-title">Towns</h2>${dailyCard()}<div class="t2-towns">${rows}</div><div class="t2-row"><button class="t2-btn go" id="t-keep" style="grid-column:1/-1">Keep playing</button></div>`);
     const sy = $("t2-sync"); if (sy) $("panel").querySelector(".t2-towns").after(sy);
     $("panel").querySelectorAll(".t2-lv button").forEach(b => b.onclick = () => { close(); startLevel(b.dataset.id); });
+    $("panel").querySelectorAll("[data-day]").forEach(b => b.onclick = () => { close(); startLevel(dailyLevel(b.dataset.day)); }); if ($("d-play")) $("d-play").onclick = () => { close(); startLevel(dailyLevel(today())); };
     $("t-keep").onclick = close;
   }
   function help() {
     sheet(`<h2 id="panel-title">How to play</h2><ul class="t2-help"><li><b>1</b>Pick one of your three cards. The Next chip shows the card that comes after it; tap it to see the whole deck.</li><li><b>2</b>Tap the town to put the piece down, then drag to slide it. Tap it or press Turn to turn it: it skips the ways that don't fit. Press Place when it glows teal. It has to touch your lines.</li>
       <li><b>3</b>A home lights up when a line runs past its front door (the side facing you). A tower lights the homes in the eight tiles around it.</li><li><b>4</b>Light every home to clear the level. Use no more pieces than par for three stars.</li>
-      <li><b>5</b>Undo and Restart are free. The cards always come in the same order, so every level has a best answer.</li><li><b>6</b>Later towns: signal reach (far homes stay dim; boosters help) and Zoomly's purple lines in the way.</li></ul><div class="t2-row"><button class="t2-btn go" id="h-ok" style="grid-column:1/-1">Let's play</button></div>`);
+      <li><b>5</b>Undo and Restart are free. The cards always come in the same order, so every level has a best answer.</li><li><b>6</b>Most towns make a wish: dig up a biscuit, keep the flowers, and more. It's a bonus, and it can always be done in par.</li><li><b>7</b>There's a new Town of the Day every day, under Towns.</li><li><b>8</b>Later towns: signal reach (far homes stay dim; boosters help) and Zoomly's purple lines in the way.</li></ul><div class="t2-row"><button class="t2-btn go" id="h-ok" style="grid-column:1/-1">Let's play</button></div>`);
     $("h-ok").onclick = close;
   }
 
   // ---------------------------------------------------------------- starting
-  // Opens a level: the town, the first three cards dealt in, and the town's new idea on its first level.
+  // Opens a level (an id, or a level such as a daily town): the town, the first three cards dealt in, and the town's new idea on its first level.
   function startLevel(id, again = false) {
-    const lv = LEVELS.find(l => l.id === id) || LEVELS[0]; s = R.start(lv); COLS = s.cols; ROWS = s.rows; ghost = null; hint = null;
-    for (const m of Object.values(anim)) m.clear(); parts.length = 0; shown = 0; tod = 0; cam.set = false; layout(); refresh(); save.last = lv.id; persist();
-    phase = "pick"; renderTray(9); track("level_start", {level: LEVELS.indexOf(lv) + 1});
-    if (!again) { banner(lv.n === 1 ? R.TOWNS[lv.town - 1].name : `Level ${lv.n}`, lv.n === 1 ? "A new town" : `Par ${lv.par}`); say(lv.n === 1 ? R.TOWNS[lv.town - 1].idea : `Light all ${D.total} homes. Par is ${lv.par}.`, "mack"); }
+    const lv = typeof id === "object" ? id : LEVELS.find(l => l.id === id) || LEVELS[0]; s = R.start(lv); COLS = s.cols; ROWS = s.rows; ghost = null; hint = null;
+    for (const m of Object.values(anim)) m.clear(); parts.length = 0; shown = 0; tod = 0; cam.set = false; layout(); refresh(); if (!lv.day) save.last = lv.id; persist(); townDot();
+    phase = "pick"; renderTray(9); track("level_start", {level: levelNo(lv), mode: lv.day ? "daily" : "town"});
+    if (!again && lv.day) { banner(lv.name, "Town of the Day"); say(R.wishText(lv).long, "pooch"); }
+    else if (!again) { banner(lv.n === 1 ? R.TOWNS[lv.town - 1].name : `Level ${lv.n}`, lv.n === 1 ? "A new town" : `Par ${lv.par}`); say(lv.n === 1 ? R.TOWNS[lv.town - 1].idea : lv.wish ? R.wishText(lv).long : `Light all ${D.total} homes. Par is ${lv.par}.`, lv.wish ? "pooch" : "mack"); }
+    if (lv.wish && !again && !save.tips.wish) tipOnce("wish", `Bonus wish! ${R.wishText(lv).long}`, "pooch");
     if (lv.reach && !save.tips.reach) tipOnce("reach", `Signal reach ${lv.reach}: a home only lights if its door is at most ${lv.reach} poles from the Depot or a booster.`, "pooch");
     if (lv.map.includes("Z") && !save.tips.zoomly) tipOnce("zoomly", "Zoomly's purple lines block those tiles, and their homes are already taken. Find a way around!", "mack");
     guide();
@@ -957,7 +1029,7 @@
     else if (ghost && e.key.startsWith("Arrow")) { e.preventDefault(); if (ghost.at < 0) { moveGhost(s.depot - COLS, true); return; } const c = R.col(ghost.at) + (e.key === "ArrowRight") - (e.key === "ArrowLeft"), r = R.row(ghost.at) + (e.key === "ArrowDown") - (e.key === "ArrowUp"); if (c >= 0 && r >= 0 && c < COLS && r < ROWS) { moveGhost(R.idx(c, r), true); } }
     else if (ghost && (e.key === "r" || e.key === "R" || e.key === " ")) { e.preventDefault(); rotate(); } else if (ghost && e.key === "Enter") placeNow(); else if (e.key === "Escape" && ghost) { ghost = null; renderTray(); } });
   $("btn-rotate").onclick = rotate; $("btn-place").onclick = () => { J()?.press?.($("btn-place")); placeNow(); };
-  $("btn-undo").onclick = undoNow; $("btn-restart").onclick = restart; $("btn-hint").onclick = showHint; $("btn-towns").onclick = levels; $("btn-help").onclick = help;
+  $("btn-undo").onclick = undoNow; $("btn-restart").onclick = restart; $("btn-hint").onclick = showHint; $("btn-towns").onclick = levels; $("wish").onclick = () => { const st = R.wishState(s); if (st) say(st === "met" ? "Wish granted! Now light the rest." : st === "lost" ? "The wish slipped by. Undo gets it back." : R.wishText(s.L).long, "pooch", st === "met" ? "folk" : ""); }; $("btn-help").onclick = help;
   $("sheet").addEventListener("click", e => { if (e.target === $("sheet") && phase !== "results") close(); });
   const soundBtn = $("btn-sound"), syncSound = () => soundBtn.setAttribute("aria-pressed", J()?.sound?.on() !== false ? "true" : "false");
   soundBtn.onclick = () => { J()?.sound?.set(!(J()?.sound?.on())); syncSound(); }; window.addEventListener("nt:sound", syncSound); syncSound();
@@ -968,5 +1040,5 @@
   track("game_start", {});
   startLevel(save.last && isOpen(save.last) ? save.last : firstOpen(), false);
   // Test hooks: the level and phase, put the piece in hand at a tile, and the rest of the loop.
-  window.NT2 = {move: t => moveGhost(t), gv: () => gv, put: (at, rot = 0) => { if (!ghost) return false; ghost.rot = rot; ghost.at = at; check(); return ghost.valid; }, state: () => s, phase: () => phase, ghost: () => ghost, D: () => D, pick, rotate, place: placeNow, undo: undoNow, restart, hint: showHint, start: startLevel, levels: () => LEVELS, setTod: v => { tod = v; }, tileAt, P: (c, r) => P(TX(c), r + .5)};
+  window.NT2 = {move: t => moveGhost(t), gv: () => gv, put: (at, rot = 0) => { if (!ghost) return false; ghost.rot = rot; ghost.at = at; check(); return ghost.valid; }, state: () => s, phase: () => phase, ghost: () => ghost, D: () => D, pick, rotate, place: placeNow, undo: undoNow, restart, hint: showHint, start: startLevel, levels: () => LEVELS, daily: key => loadDaily().then(() => startLevel(dailyLevel(key || today()))), run, today, setTod: v => { tod = v; }, tileAt, P: (c, r) => P(TX(c), r + .5)};
 })();

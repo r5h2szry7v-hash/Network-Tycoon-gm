@@ -5,7 +5,8 @@
 // home lights when a line runs past its front door (the tile below it) or a tower stands in one of the eight tiles
 // around it. Light every home to clear the level; doing it in par (the fewest pieces, found by the solver here) earns
 // three stars. Later towns add a signal reach (homes too far down the lines from the Depot or a booster stay dim) and
-// Zoomly's lines, which block tiles. Undo and restart are free. Loaded as window.NT2Rules, or with require().
+// Zoomly's lines, which block tiles. From level 3 on each town also makes a wish, a second goal that some in-par answer
+// always grants. Undo and restart are free. Loaded as window.NT2Rules, or with require().
 (function (root) {
   "use strict";
   let COLS = 7, ROWS = 9;
@@ -114,10 +115,11 @@
   function place(s, slot, rot, at) {
     const kind = s.hand[slot]; if (!kind || !canPlace(s, kind, rot, at)) return null;
     const before = lit(s), cells = cover(s, kind, rot, at), p = PIECES[kind];
-    s.history.push({slot, kind, rot, at, ptr: s.ptr, hand: s.hand.slice(), n: cells.length});
+    s.history.push({slot, kind, rot, at, ptr: s.ptr, hand: s.hand.slice(), n: cells.length, lit: []});
     s.net.push(...cells); if (p.tower) s.towers.push(...cells); if (p.boost) s.boosts.push(...cells);
     s.hand[slot] = s.ptr < s.deck.length ? s.deck[s.ptr++] : null; s.used++;
     const now = lit(s), newly = [...now].filter(h => !before.has(h)), lost = [...before].filter(h => !now.has(h));
+    s.history[s.history.length - 1].lit = newly;
     const folk = s.L.folk >= 0 && newly.includes(s.L.folk) ? s.L.folkName : null;
     return {kind, cells, lit: newly, lost, folk, done: now.size >= total(s), stuck: stuck(s)};
   }
@@ -134,6 +136,28 @@
   // Nothing in hand fits anywhere (and the town isn't lit yet): undo or restart.
   const stuck = s => !done(s) && s.hand.every(k => !k || !spots(s, k).length);
   const stars = s => !done(s) ? 0 : s.used <= s.L.par ? 3 : s.used <= s.L.par + 1 ? 2 : 1;
+
+  // ---- wishes: one extra goal per level, on top of lighting every home ----
+  // bone: run a line over the buried biscuit. flowers: finish without building on any flower tile. big: light n homes
+  // with one piece. first: light the townsfolk's home within the first `by` pieces. Undo takes a wish back too, because
+  // the answer is worked out from the pieces on the board.
+  // "met", "open" (still possible), "lost" (undo to get it back), or null when the level has no wish.
+  function wishState(s) {
+    const w = s.L.wish; if (!w) return null;
+    if (w.k === "bone") return s.net.includes(w.at) ? "met" : "open";
+    if (w.k === "flowers") return w.at.some(i => s.net.includes(i)) ? "lost" : done(s) ? "met" : "open";
+    if (w.k === "big") return s.history.some(h => h.lit.length >= w.n) ? "met" : "open";
+    const n = s.history.findIndex(h => h.lit.includes(s.L.folk)); return n >= 0 && n < w.by ? "met" : s.used >= w.by ? "lost" : "open";
+  }
+  // The wish in words. Short fits the chip on the town; long is what Mack or Pooch says.
+  function wishText(L) {
+    const w = L.wish; if (!w) return null; const who = FOLKS[L.folkName].name, whose = who.endsWith("s") ? who + "\u2019" : who + "\u2019s";
+    if (w.k === "bone") return {short: "Dig up the biscuit", long: "There\u2019s a biscuit buried here! Run a line over it to dig it up."};
+    if (w.k === "flowers") return {short: "Keep the flowers", long: "Those flowers took all spring. Light the town without building on them."};
+    if (w.k === "big") return {short: `Light ${w.n} with one piece`, long: `Can you light ${w.n} homes with a single piece?`};
+    const cap = whose[0].toUpperCase() + whose.slice(1);
+    return {short: `${cap} home by piece ${w.by}`, long: `The home with the star is ${whose}. Light it with one of your first ${w.by} pieces.`};
+  }
 
   // ---- solver (the level tool's par and the page's hints) ----
   const copy = s => ({L: s.L, cols: s.cols, rows: s.rows, tiles: s.tiles, depot: s.depot, deck: s.deck, hand: s.hand.slice(), ptr: s.ptr, net: s.net.slice(), towers: s.towers.slice(), boosts: s.boosts.slice(), used: s.used, history: [], hints: s.hints});
@@ -175,6 +199,6 @@
   }
 
   const api = {HINTS, GROUNDS, HOMES, PIECES, TOWNS, FOLKS, use, idx, col, row, inside, around, door, dist, covers, rng, start, shape, cover, canPlace, spots, lineDistance, light, lit, total, done,
-    wouldLight, place, undo, next, left, stuck, stars, copy, solve, greedy};
+    wouldLight, place, undo, wishState, wishText, next, left, stuck, stars, copy, solve, greedy};
   if (typeof module === "object" && module.exports) module.exports = api; else root.NT2Rules = api;
 })(typeof self !== "undefined" ? self : this);

@@ -2082,6 +2082,27 @@ test("Network Tycoon 2: Turn finds a fit, and homes light when their pulse arriv
   } finally { await context.close(); }
 });
 
+// Network Tycoon 2: a wish is granted and taken back by Undo, the Town of the Day opens from the Towns screen, is saved
+// under its date without touching the level the player was on, and a save from before wishes still loads.
+test("Network Tycoon 2: a wish, then the Town of the Day from the Towns screen", {timeout: 90000}, async () => {
+  const old = {v: 2, stars: {"1-1": 3, "1-2": 2, "1-3": 1, "1-4": 1}, last: "1-3", tips: {guide: 1, more: 1, drag: 1}};
+  const {context, page, errors} = await open("/tycoon2/", {networkTycoon2: JSON.stringify(old)}, {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("networkTycoon2")));
+  const solve = () => page.evaluate(async () => { for (const [slot, rot, at] of NT2.state().L.sol) { NT2.pick(slot); NT2.put(at, rot); await NT2.place(); } });
+  try {
+    await page.waitForFunction(() => window.NT2?.phase() === "pick" && NT2.state().L.id === "1-3", null, {timeout: 8000});
+    assert.equal(await page.textContent("#wish span"), "Dig up the biscuit"); assert.match(await page.getAttribute("#btn-towns", "aria-label"), /waiting/);
+    await solve(); await page.waitForFunction(() => NT2.phase() === "results", null, {timeout: 15000});
+    assert.equal(await page.textContent(".t2-wishrow"), "Wish granted!"); assert.equal((await saved()).wishes["1-3"], 1); assert.equal((await saved()).stars["1-4"], 1, "older stars stay");
+    await page.click("#r-next"); await page.waitForFunction(() => NT2.phase() === "pick" && NT2.state().L.id === "1-4", null, {timeout: 8000});
+    await page.click("#btn-towns"); await page.click("#d-play", {timeout: 8000}); await page.waitForFunction(() => NT2.phase() === "pick" && NT2.state().L.day, null, {timeout: 8000});
+    await solve(); await page.waitForFunction(() => NT2.phase() === "results", null, {timeout: 20000});
+    const after = await saved(), key = await page.evaluate(() => NT2.today()); assert.deepEqual(after.days[key], {s: 3, w: 1, t: 1}); assert.equal(after.last, "1-4", "Play goes on from the level, not the daily town"); assert.equal(await page.evaluate(() => NT2.run()), 1);
+    assert.match(await page.textContent(".nt-wc-extra"), /1 of 5 this week/); await page.click("#r-next"); await page.waitForSelector(".t2-dt.lit"); assert.equal(await page.locator(".t2-week .got").count(), 1);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Network Tycoon 2 on an iPhone 15 Pro: the shared "Save across devices" control has a slot, so it never pins itself
 // over the Place button; the slot shows in the Towns sheet, which scrolls down to Keep playing.
 test("Network Tycoon 2: the save control sits in the Towns sheet, which scrolls to Keep playing", async () => {

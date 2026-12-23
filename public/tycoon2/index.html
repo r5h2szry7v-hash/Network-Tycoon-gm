@@ -172,6 +172,41 @@ html.pref-reduced-motion .t2-cheer img{animation:none}
 .t2-help{margin:8px 0;padding:0;list-style:none;display:grid;gap:8px}
 .t2-help li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:14px;background:var(--page);font-weight:600;font-size:.92em}
 .t2-help li b{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--teal);color:#fff}
+/* The wish: a chip over the sky, gold once granted, and its line on the win card. */
+.t2-wish{position:absolute;left:10px;top:8px;z-index:2;display:flex;align-items:center;gap:7px;min-height:38px;max-width:calc(100% - 20px);padding:4px 12px 4px 7px;border:2.5px solid #00000029;border-radius:99px;background:#fffdf8f2;color:#4b3a2f;font-weight:800;font-size:.86em;box-shadow:inset 0 2px 0 #fff,inset 0 -3px 0 #0000001a,0 3px 8px #0003;transition:background .3s}
+.t2-wish[hidden]{display:none}.t2-wish img{object-fit:contain}
+.t2-wish i{width:20px;height:20px;border-radius:50%;border:2.5px dashed #b59a80;display:grid;place-items:center;font:800 13px/1 'Outfit',sans-serif;font-style:normal}
+.t2-wish.met{background:linear-gradient(180deg,#fff0b8,#ffd362);color:#5a3a06}.t2-wish.met i{border:0;background:#2a9d43;color:#fff}.t2-wish.met i::before{content:"✓"}
+.t2-wish.lost{background:#efe7dff2;color:#75665a}.t2-wish.lost img,.t2-wish.lost svg{filter:grayscale(.8) opacity(.6)}.t2-wish.lost i{border-style:solid}.t2-wish.lost i::before{content:"–"}
+html.dark-mode .t2-wish:not(.met){background:#1f2740f2;color:#f3e9dc;border-color:#0009;box-shadow:inset 0 2px 0 #ffffff1a,0 3px 8px #0006}
+.t2-panel .t2-wishrow{display:flex;align-items:center;justify-content:center;gap:8px;margin:0;color:#6b4a26;font-weight:700;font-size:.95em}.t2-wishrow img{object-fit:contain}
+.t2-panel .t2-wishrow.met{color:#8a5200}.t2-wishrow:not(.met) :is(img,svg){filter:grayscale(.9) opacity(.6)}
+html.dark-mode .t2-panel .t2-wishrow{color:#e6d6ff}html.dark-mode .t2-panel .t2-wishrow.met{color:#ffd98a}
+/* The Towns screen: today's town, its week, and a banner per town that brightens from dusk as its levels are lit. */
+#btn-towns{position:relative}#btn-towns.dot::after{content:"";position:absolute;right:-4px;top:-4px;width:15px;height:15px;border-radius:50%;background:#f2683c;border:2.5px solid var(--panel)}
+.t2-dt{position:relative;overflow:hidden;margin:12px 0 0;border-radius:20px;border:2.5px solid #00000029;background:#232a55;color:#fff;box-shadow:0 4px 0 #0000001c}
+.t2-dt-bg{position:absolute;inset:0;background-size:cover;background-position:50% 4%;filter:brightness(.5) saturate(.8) hue-rotate(14deg)}.t2-dt.lit .t2-dt-bg{filter:brightness(.8)}
+.t2-dt::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,#141a4a40,#0e1238cc)}
+.t2-dt>*:not(.t2-dt-bg){position:relative;z-index:2}
+.t2-dt-in{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:10px;padding:14px 14px 10px}
+.t2-dt-in small{grid-column:1/-1;font-weight:800;font-size:.78em;color:#ffe08a}.t2-dt-in b{font:400 1.5em/1.1 'Lilita One','Outfit',sans-serif}
+.t2-dt .t2-dt-in p{grid-column:1;margin:3px 0 0;text-align:left;color:#e8ecff;font-size:.86em}.t2-dt-in .t2-btn{grid-column:2;grid-row:2/4;height:50px;padding:0 16px;font-size:1.05em}
+.t2-week{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding:0 12px}
+.t2-week button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:52px;padding:0;border-radius:13px;border:2px solid #ffffff2e;background:#ffffff1f;color:#fff}
+.t2-week small{font-weight:800;font-size:.74em}.t2-week i{width:14px;height:14px;margin:4px;border-radius:50%;border:2px solid #ffffff80}.t2-week button.now{border-color:#ffe08a;background:#ffffff33}.t2-week button:disabled{opacity:.45;cursor:default}
+.t2-dt .t2-weekline{margin:8px 12px 12px;color:#e8ecff;font-size:.84em}.t2-dt.locked .t2-dt-in{padding-bottom:14px}
+.t2-tl{padding:0 0 12px;overflow:hidden}.t2-tl>p{margin:9px 12px 8px;font-size:.86em}.t2-tl .t2-lv{padding:0 12px}
+.t2-tb{position:relative;display:grid;grid-template-columns:1fr auto;align-items:end;height:84px;padding:0 12px 9px;overflow:hidden;color:#fff}
+.t2-tb-bg{position:absolute;inset:0;background-size:cover;background-position:50% 9%;filter:brightness(calc(.42 + var(--lit)*.58)) saturate(calc(.55 + var(--lit)*.55))}
+.t2-tb::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,#0e123800 30%,#0e1238b8)}
+.t2-tb>*:not(.t2-tb-bg){position:relative;z-index:2}
+.t2-tl .t2-tb h3{grid-column:1/-1;align-self:end;font-size:1.3em;text-shadow:0 2px 4px #0009}.t2-tb>small{font-weight:700;font-size:.84em;text-shadow:0 1px 3px #000c}
+.t2-tally{display:flex;align-items:center;gap:4px;font-weight:800;font-size:.86em;text-shadow:0 1px 3px #000c}.t2-tally img{margin-left:7px;object-fit:contain}
+.t2-tl.shut{padding:0}.t2-tl.shut .t2-tb{height:62px}
+.t2-lv button{position:relative}.t2-lv button.wished::after{content:"";position:absolute;right:-5px;top:-6px;width:20px;height:16px;background:url(/images/tycoon2/wish-biscuit.webp) center/contain no-repeat;filter:drop-shadow(0 1px 1px #0005)}
+@media (max-height:700px){.t2-wish{top:3px;min-height:30px;padding:1px 9px 1px 5px;font-size:.78em}.t2-wish img{height:20px}.t2-wish i{width:16px;height:16px;font-size:11px}}
+@media (min-width:600px){.t2-wish{left:calc(50% - 280px)}}
+@media (prefers-contrast:more){.t2-dt-bg,.t2-tb-bg{display:none}}
 /* Cards can be dragged onto the town: no page scroll while a finger is on them; the picture turns with its piece. */
 .t2-card{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .t2-card canvas{transition:transform .26s cubic-bezier(.2,1.5,.4,1)}
@@ -275,6 +310,7 @@ html[data-portfolio-motion=reduce] .nt-loader-cookie{animation:none!important}
 <main class="t2-stage" id="stage">
  <canvas id="scene" role="img" aria-label="The town"></canvas>
  <div id="t2-target" aria-hidden="true" style="position:absolute;pointer-events:none;left:0;top:0;width:0;height:0"></div>
+ <button class="t2-wish" id="wish" hidden></button>
  <div class="t2-banner" id="banner" aria-hidden="true"></div>
 </main>
 <section class="t2-tray" id="tray">
