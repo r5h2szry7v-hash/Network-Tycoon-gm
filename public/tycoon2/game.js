@@ -89,12 +89,12 @@
   // anything not listed is drawn in code. Sizes: each picture's width in tiles, where its feet sit (share of its
   // height from the top), and for line parts where the cable socket is (share of its height from the top).
   const NT2_PAINTED = ["house-a-off", "house-a-on", "house-b-off", "house-b-on", "house-c-off", "house-c-on", "shop-off", "shop-on", "depot", "zoomly-depot", "pole", "pole-on", "zoomly-pole", "tower", "booster", "tree-a", "tree-b",
-    "tile-grass-a", "tile-grass-b", "tile-street-straight", "tile-street-cross", "tile-water", "tile-bridge", "board-edge", "fx-spark", "fx-flare", "fx-beam", "fx-ring", "wish-biscuit", "wish-flower-a", "wish-flower-b", "wish-flower-c", "stand-off", "stand-on", "park-off", "park-on", "mill-off", "mill-on", "mill-wheel", "workshop-off", "workshop-on",
+    "tile-grass-a", "tile-grass-b", "tile-street-straight", "tile-street-cross", "tile-water", "tile-bridge", "board-edge", "fx-spark", "fx-flare", "fx-beam", "fx-ring", "wish-biscuit", "wish-flower-a", "wish-flower-b", "wish-flower-c", "stall-off", "stall-on", "garden-off", "garden-on", "watermill-off", "watermill-on", "watermill-wheel", "inventor-off", "inventor-on", "bridge-up", "bridge-down", "party-bunting", "party-table", "party-balloons",
     ...["two", "three", "four", "corner", "ell", "tee", "zig", "tower", "boost"].map(k => "card-" + k)];
   // plug: where the drop cable meets the wall (share of width, share of height from the top).
   const SP = {"house-a": {w: 1.14, foot: .84, plug: [.27, .7], chim: [.3, .18]}, "house-b": {w: .98, foot: .955, plug: [.2, .74], top: .05, chim: [.27, .065]}, "house-c": {w: 1.08, foot: .8, plug: [.2, .64], top: .13, chim: [.28, .21]}, shop: {w: 1.04, foot: .865, plug: [.14, .66], top: .1, chim: [.27, .14]},
     depot: {w: 1.22, foot: .955, socket: .55}, "zoomly-depot": {w: 1.2, foot: .955}, "tree-a": {w: .86, foot: .86}, "tree-b": {w: .8, foot: .92},
-    pole: {w: .5, foot: .9, socket: .185}, "zoomly-pole": {w: .5, foot: .875, socket: .22}, tower: {w: .78, foot: .86, socket: .75}, booster: {w: .56, foot: .92, socket: .2}, stand: {w: 1.02, foot: .95}, park: {w: 1.02, foot: .97}, mill: {w: 1.04, foot: .97}, workshop: {w: 1.12, foot: .97}};
+    pole: {w: .5, foot: .9, socket: .185}, "zoomly-pole": {w: .5, foot: .875, socket: .22}, tower: {w: .78, foot: .86, socket: .75}, booster: {w: .56, foot: .92, socket: .2}, stall: {w: 1.12, foot: .97}, garden: {w: 1.04, foot: .985}, watermill: {w: 1.08, foot: .95, chim: [.255, .03]}, inventor: {w: 1.12, foot: .96, chim: [.77, .02]}, "bridge-up": {w: 1.06, foot: .97}};
   // A card picture that arrives after the tray was drawn repaints the cards showing it.
   const ART = {}; for (const n of NT2_PAINTED) { const im = new Image(); im.decoding = "async"; if (n.startsWith("card-")) im.onload = () => document.querySelectorAll(`canvas[data-k="${n.slice(5)}"]`).forEach(cv => cardArt(cv, cv.dataset.k)); im.src = `/images/tycoon2/${n}.webp`; ART[n] = im; }
   const art = n => { const im = ART[n]; return im && im.complete && im.naturalWidth ? im : null; };
@@ -102,7 +102,7 @@
   // Each town's own colours. Only greens change (hue turned in degrees, saturation and brightness scaled), so soil,
   // water, roads, homes and skies stay as painted: Maple Hollow spring green, Riverbend deep emerald, Tower Hill golden
   // meadow, Lantern Ridge autumn amber, Zoomly's Turf mint. Trees follow their town (autumn orange, Zoomly purple).
-  const TINT = {2: {h: 26, s: 1.08, l: .9}, 3: {h: -26, s: .95, l: 1.05}, 4: {h: -46, s: 1.12, l: 1.07}, 5: {h: 42, s: .78, l: 1.08}, 6: {h: -16, s: .92, l: 1.02}};
+  const TINT = {2: {h: 26, s: 1.08, l: .9}, 3: {h: -26, s: .95, l: 1.05}, 4: {h: -46, s: 1.12, l: 1.07}, 5: {h: 42, s: .78, l: 1.08}, 6: {h: -8, s: 1, l: 1.05}};
   const TREE_TINT = {2: {h: 18, s: 1.05, l: .92}, 3: {h: -22, s: 1, l: 1.04}, 4: {h: -66, s: 1.05, l: 1.02}, 5: {h: 168, s: .9, l: 1.05}, 6: {h: -78, s: 1.08, l: 1.04}};
   const tints = {};
   // A copy of a picture with its greens shifted, made once (the pixels are walked in HSV).
@@ -118,7 +118,7 @@
   const townArt = (n, table = TINT, im = art(n)) => { const t = s && table[s.L.town]; if (!im || !t) return im; const key = n + "@" + s.L.town + (table === TREE_TINT ? "t" : ""); return tints[key] || (tints[key] = tint(im, t)); };
   // Each town's painted backdrop (sky, far scenery and meadow), loaded only when that town is played. grass: where
   // its plain meadow starts, as a share of its height; it is lined up just above the board.
-  const BG = {1: ["maple-hollow", .25], 2: ["riverbend", .2], 3: ["tower-hill", .25], 4: ["lantern-ridge", .23], 5: ["zoomly-turf", .22], 6: ["cogwheel-corner", .25]};
+  const BG = {1: ["maple-hollow", .25], 2: ["riverbend", .2], 3: ["tower-hill", .25], 4: ["lantern-ridge", .23], 5: ["zoomly-turf", .22], 6: ["cogwheel-meadow", .22]};
   const bgArt = town => { const b = BG[town]; if (!b) return null; const n = "bg-" + b[0]; if (!ART[n]) { const im = new Image(); im.decoding = "async"; im.src = `/images/tycoon2/${n}.webp`; ART[n] = im; } const im = art(n); return im && [im, b[1]]; };
   // Where a painted picture lands for a tile point: its box on screen [left, top, width, height].
   const spot = (im, n, X, Zr, lift = 0) => { const {w, foot} = spec(n), [x, y, k] = P(X, Zr, lift), pw = w * k, ph = pw * im.naturalHeight / im.naturalWidth; return [x - pw / 2, y - ph * foot, pw, ph]; };
@@ -228,8 +228,8 @@
   // ends. Grass, water and bridges use the top 416 of 440 rows; their front edge is added where the tile in front is a
   // different kind (or the board ends), after every top, so it hangs over the lower ground in front.
   function paintedGround(t) {
-    const g0 = townArt("tile-grass-a"), g1 = townArt("tile-grass-b"), st = art("tile-street-straight"), sx = art("tile-street-cross"), wa = art("tile-water"), br = art("tile-bridge"); if (!(g0 && g1 && st && sx && wa && br)) return false;
-    const TOP = 416 / 440, EDGE = 24 / 416, K = 68 / 440, road = i => i >= 0 && (D.street.has(i) || i === s.depot), wet = i => D.look[i] === "W", kind = i => wet(i) ? "w" : D.street.has(i) ? (D.look[i] === "B" ? "b" : "s") : "g", fronts = [];
+    const g0 = townArt("tile-grass-a"), g1 = townArt("tile-grass-b"), st = art("tile-street-straight"), sx = art("tile-street-cross"), wa = art("tile-water"), br = art("tile-bridge"), bd = art("bridge-down") || br; if (!(g0 && g1 && st && sx && wa && br)) return false;
+    const TOP = 416 / 440, EDGE = 24 / 416, K = 68 / 440, road = i => i >= 0 && (D.street.has(i) || i === s.depot), swing = i => s.tiles[i] === "V" && anim.bridge.get(i) > t - .75, wet = i => D.look[i] === "W" || swing(i), kind = i => wet(i) ? "w" : D.street.has(i) ? (D.look[i] === "B" ? "b" : "s") : "g", fronts = [];
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const i = R.idx(c, r), kd = kind(i), h = (i * 2654435761) >>> 0, below = r < ROWS - 1 ? kind(i + COLS) : art("board-edge") ? kind(i) : "edge";
       const E = c < COLS - 1 && road(i + 1), Wd = c > 0 && road(i - 1), N = r > 0 && road(i - COLS), S = r < ROWS - 1 && road(i + COLS), ew = E || Wd, ns = N || S;
       if (kd === "g") { const im = h % 2 ? g1 : g0; paintCell(im, c, r, {sh: TOP, ins: .014, flip: (h >>> 3) % 2}); if (below !== "g") fronts.push([im, c, r, (h >>> 3) % 2]); }
@@ -237,7 +237,7 @@
       // A bridge's deck runs across the water: up and down when the road beside it is above or below (or the water
       // is to its left and right).
       else if (kd === "b") { const flat = j => road(j) && D.look[j] !== "B", side = (c < COLS - 1 && flat(i + 1)) || (c > 0 && flat(i - 1)), wetSide = (c < COLS - 1 && "WB".includes(D.look[i + 1])) || (c > 0 && "WB".includes(D.look[i - 1]));
-        paintCell(br, c, r, {sh: TOP, turn: ns && !side || wetSide && !side ? 1 : 0}); if (below !== "w" && below !== "b") fronts.push([br, c, r, false]); }
+        const up = ns && !side || wetSide && !side, drop = s.tiles[i] === "V" && bd !== br; paintCell(drop ? bd : br, c, r, {sh: drop ? 1 : TOP, turn: drop ? up ? 0 : 1 : up ? 1 : 0}); if (below !== "w" && below !== "b") fronts.push([br, c, r, false]); }
       else if (ew && !ns) paintCell(st, c, r); else if (ns && !ew) paintCell(st, c, r, {turn: 1});
       else { paintCell(sx, c, r); // corners, tees, crossings and ends: kerbs along the closed sides
         if (!N) paintCell(st, c, r, {sh: K, dh: K}); if (!S) paintCell(st, c, r, {sy: 1 - K, sh: K, dy: 1 - K, dh: K}); if (!E) paintCell(st, c, r, {sh: K, dh: K, turn: 1}); if (!Wd) paintCell(st, c, r, {sh: K, dh: K, turn: 3});
@@ -426,39 +426,35 @@
     const off = art(n + "-off"), lit = art(n + "-on"); if (!off || !lit) return null; const p = !on ? 0 : t0 === undefined ? 1 : clamp((t - t0) / .55), sq = p > 0 && p < 1 ? Math.sin(p * Math.PI) : 0, box = spot(off, n, TX(R.col(i)), R.row(i) + foot - .06), g = 1 + sq * .16; box[1] -= box[3] * (g - 1); box[3] *= g;
     if (p < 1) blit(off, box, 1); if (p > 0) blit(lit, box, clamp(p * 1.6)); return {p, box};
   }
-  // A fireworks stand: a dark stage with three rockets waiting on it and gold arrows pointing along its row; lit, it shines.
+  // A fireworks stand: rockets on the counter and gold arrows pointing along its row; lit, its bulbs shine and it sparkles.
   function drawStand(i, t) {
-    const [x, y, k] = P(TX(R.col(i)), R.row(i) + .6), on = D.stands.has(i); ell(x + k * .05, y + k * .2, k * .5, k * .17, "rgba(30,40,20,.25)"); const a = swapArt("stand", i, on, anim.stands.get(i), t); if (!a) return;
-    if (a.p > 0) glow(x, y - k * .3, k * 1.1, GOLD, .42 * a.p);
-    if (a.p < .5) { const by = a.box[1] + a.box[3] * .66; [[-.17, "#ff5d5d"], [0, "#ffc531"], [.17, "#46b6ff"]].forEach(([dx, c], j) => { const h = k * (j === 1 ? .4 : .33), w = k * .085, X = x + dx * k; ctx.save(); ctx.translate(X, by); ctx.rotate(dx * .9); ctx.lineWidth = Math.max(1, k * .02); ctx.strokeStyle = "#3b2314"; ctx.lineJoin = "round";
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -h * .2); ctx.stroke(); const g = ctx.createLinearGradient(-w, 0, w, 0); g.addColorStop(0, "#ffffff"); g.addColorStop(.35, c); g.addColorStop(1, css(mul(hex(c), .62))); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-w, -h * .82, w * 2, h * .66, w * .4); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = "#fff3cf"; ctx.fillRect(-w, -h * .55, w * 2, h * .1); ctx.fillStyle = "#e8433f"; ctx.beginPath(); ctx.moveTo(-w * 1.25, -h * .8); ctx.lineTo(0, -h * 1.14); ctx.lineTo(w * 1.25, -h * .8); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); });
-      const bob = reduced() ? 0 : Math.sin(t * 4) * k * .035; for (const d of [-1, 1]) { const ax = x + d * (k * .5 + bob), ay = y - k * .22; ctx.beginPath(); ctx.moveTo(ax + d * k * .15, ay); ctx.lineTo(ax - d * k * .02, ay - k * .12); ctx.lineTo(ax - d * k * .02, ay + k * .12); ctx.closePath(); ctx.lineJoin = "round"; ctx.lineWidth = Math.max(3, k * .07); ctx.strokeStyle = "#7a3d0c"; ctx.stroke(); ctx.fillStyle = "#ffd34d"; ctx.fill(); } }
-    else if (!reduced() && Math.random() < .05) spawn({kind: "spark", X: TX(R.col(i)) + (Math.random() - .5) * .7, Z: R.row(i) + .5, Y: .3 + Math.random() * .7, vY: .4, ttl: .8, size: .06, col: [255, 226, 130]});
+    const [x, y, k] = P(TX(R.col(i)), R.row(i) + .6), a = swapArt("stall", i, D.stands.has(i), anim.stands.get(i), t); if (!a) return; if (a.p > 0) glow(x, y - k * .3, k * 1.1, GOLD, .34 * a.p);
+    if (a.p >= .5 && !reduced() && Math.random() < .05) spawn({kind: "spark", X: TX(R.col(i)) + (Math.random() - .5) * .7, Z: R.row(i) + .5, Y: .3 + Math.random() * .7, vY: .4, ttl: .8, size: .06, col: [255, 226, 130]});
   }
-  // A water wheel: the mill, with its wheel standing in front; once lit the wheel turns and drips.
+  // A water wheel: the mill, with its wheel on the axle in front; once lit the wheel turns and drips.
   function drawMill(i, t) {
-    const [x, y, k] = P(TX(R.col(i)), R.row(i) + .6), on = D.stands.has(i); ell(x + k * .06, y + k * .2, k * .5, k * .17, "rgba(30,40,20,.25)"); const a = swapArt("mill", i, on, anim.stands.get(i), t), wh = art("mill-wheel"); if (!a) return;
-    if (a.p > 0) glow(x, y - k * .4, k, [130, 220, 255], .35 * a.p); if (!wh) return; const t0 = anim.stands.get(i), wx = x - k * .27, wy = y - k * .1, w = k * .62, turn = a.p > 0 && !reduced() ? (t0 === undefined ? t : t - t0) * 1.5 : 0;
-    ctx.save(); ctx.translate(wx, wy); ctx.rotate(turn); ctx.drawImage(wh, -w / 2, -w / 2, w, w); ctx.restore();
+    const [x, y, k] = P(TX(R.col(i)), R.row(i) + .6), a = swapArt("watermill", i, D.stands.has(i), anim.stands.get(i), t), wh = art("watermill-wheel"); if (!a) return; if (a.p > 0) glow(x, y - k * .4, k, [130, 220, 255], .3 * a.p); if (a.p >= 1) chimney(i, "watermill", a.box, k);
+    if (!wh) return; const t0 = anim.stands.get(i), wx = a.box[0] + a.box[2] * .3, wy = a.box[1] + a.box[3] * .7, w = a.box[2] * .66, turn = a.p > 0 && !reduced() ? (t0 === undefined ? t : t - t0) * 1.5 : 0;
+    ctx.save(); ctx.fillStyle = "rgba(40,25,10,.22)"; ctx.beginPath(); ctx.arc(wx + w * .04, wy + w * .06, w * .43, 0, TAU); ctx.arc(wx + w * .04, wy + w * .06, w * .3, 0, TAU, true); ctx.fill(); ctx.translate(wx, wy); ctx.rotate(turn); if (a.p < 1) ctx.filter = `brightness(${.86 + .14 * a.p})`; ctx.drawImage(wh, -w / 2, -w / 2, w, w); ctx.restore();
     if (a.p >= 1 && !reduced() && Math.random() < .12) spawn({kind: "spark", X: TX(R.col(i)) - .5 + Math.random() * .4, Z: R.row(i) + .75, Y: .1 + Math.random() * .3, vX: (Math.random() - .5) * .4, vY: .5, g: -2.2, ttl: .6, size: .05, col: [170, 230, 255]});
   }
-  // A raised bridge: its deck stands on the far bank, then swings down over the water toward the player when a wheel turns.
+  // Smoke from a landmark's own chimney.
+  const chimney = (i, n, box, k) => { const c = SP[n].chim; smoke(i, box[0] + box[2] * c[0], box[1] + box[3] * c[1], k, .85); };
+  // A raised bridge stands on the far bank between its posts. When a wheel turns, the deck tips toward the player and lands
+  // across the water; from then on the ground draws it.
   function drawRaised(i, t) {
-    const b = anim.bridge.get(i), p = !s.bridge ? 0 : b === undefined ? 1 : clamp((t - b) / .7), im = art("tile-bridge"); if (p >= 1 || !im) return; const a = p <= 0 ? 0 : p < .8 ? easeInOut(p / .8) : 1 - Math.sin((p - .8) / .2 * Math.PI) * .06, c = R.col(i), r = R.row(i), [x0, y0, k] = P(X0(c) + .06, r + .06), [x1, y1] = P(X0(c) + .94, r + .98);
-    const ang = a * Math.PI / 2, end = y0 - Math.cos(ang) * k * .78 + Math.sin(ang) * (y1 - y0), top = Math.min(y0, end), h = Math.max(k * .05, Math.abs(end - y0));
-    ctx.fillStyle = "#6b3f1c"; for (const x of [x0 - k * .03, x1 - k * .05]) { ctx.beginPath(); ctx.roundRect(x, y0 - k * .5, k * .09, k * .58, k * .03); ctx.fill(); ctx.strokeStyle = "#3b2314"; ctx.lineWidth = Math.max(1, k * .02); ctx.stroke(); }
-    ctx.save(); ctx.shadowColor = "rgba(20,20,40,.35)"; ctx.shadowBlur = k * .1; ctx.shadowOffsetY = k * .04; ctx.translate(x0, top); ctx.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight * .94, 0, 0, x1 - x0, h); ctx.restore();
-    ctx.fillStyle = `rgba(40,22,8,${.22 * (1 - a)})`; ctx.fillRect(x0, top, x1 - x0, h); ctx.strokeStyle = "#4a2a12"; ctx.lineWidth = Math.max(1.5, k * .035); ctx.strokeRect(x0, top, x1 - x0, h);
+    const b = anim.bridge.get(i), p = !s.bridge ? 0 : b === undefined ? 1 : clamp((t - b) / .7), up = art("bridge-up"), down = art("bridge-down"); if (p >= 1 || !up || !down) return; const c = TX(R.col(i)), r = R.row(i), tip = p < .45 ? 1 - easeInOut(p / .45) * .9 : 0;
+    if (tip > 0) { const box = spot(up, "bridge-up", c, r + .16), h = box[3] * tip; ell(box[0] + box[2] / 2, box[1] + box[3] * .97, box[2] * .46, L.U * .07, "rgba(10,30,60,.3)"); box[1] += box[3] - h; box[3] = h; blit(up, box); return; }
+    const u = (p - .45) / .55, h = u < .75 ? easeInOut(u / .75) : 1 - Math.sin((u - .75) / .25 * Math.PI) * .07, [x0, y0] = P(X0(R.col(i)), r), [x1, y1] = P(X0(R.col(i)) + 1, r + 1); ctx.save(); ctx.shadowColor = "rgba(10,20,50,.45)"; ctx.shadowBlur = L.U * .12; ctx.shadowOffsetY = L.U * .06 * (1 - u); ctx.drawImage(down, x0, y0, x1 - x0, (y1 - y0) * Math.max(.06, h)); ctx.restore();
   }
   // A workshop: dark until it is lit; then its windows glow and sparks fly while it has a piece to give.
   function drawWorkshop(i, t) {
-    const [x, y, k] = P(TX(R.col(i)), R.row(i) + .6), on = D.stands.has(i); ell(x + k * .06, y + k * .2, k * .5, k * .17, "rgba(30,40,20,.25)"); const a = swapArt("workshop", i, on, anim.stands.get(i), t); if (!a) return; if (a.p > 0) glow(x, y - k * .35, k, GOLD, .38 * a.p);
+    const [x, y, k] = P(TX(R.col(i)), R.row(i) + .6), on = D.stands.has(i), a = swapArt("inventor", i, on, anim.stands.get(i), t); if (!a) return; if (a.p > 0) glow(x, y - k * .35, k, GOLD, .3 * a.p); if (a.p >= 1) chimney(i, "inventor", a.box, k);
     if (!on) { const bob = reduced() ? 0 : Math.sin(t * 3) * k * .03, im = art("card-" + s.L.gift), w = k * .62; ctx.fillStyle = "rgba(255,253,248,.95)"; ctx.strokeStyle = "#7a3d0c"; ctx.lineWidth = Math.max(1.5, k * .035); ctx.beginPath(); ctx.roundRect(x - w / 2, y - k * 1.42 + bob, w, w * .7, k * .12); ctx.fill(); ctx.stroke(); if (im) { const h = Math.min(w * .6, w * .86 * im.naturalHeight / im.naturalWidth), iw = h * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, x - iw / 2, y - k * 1.42 + bob + (w * .7 - h) / 2, iw, h); } }
     else if (s.hand[3] && !reduced() && Math.random() < .06) spawn({kind: "spark", X: TX(R.col(i)) + (Math.random() - .5) * .7, Z: R.row(i) + .5, Y: .4 + Math.random() * .7, vY: .4, ttl: .8, size: .06, col: [255, 226, 130]});
   }
-  // A park: a bed of sprouts that bursts into bloom once a loop goes around it.
-  function drawPark(i, t) { const [x, y, k] = P(TX(R.col(i)), R.row(i) + .7); ell(x + k * .04, y + k * .1, k * .48, k * .16, "rgba(30,40,20,.22)"); const a = swapArt("park", i, D.ins.has(i), anim.bloom.get(i), t, 1.0); if (a?.p) glow(x, y - k * .2, k * .8, [255, 190, 220], .28 * a.p); }
+  // A park: a sleepy garden with a dry fountain that bursts into bloom once a loop goes around it.
+  function drawPark(i, t) { const [x, y, k] = P(TX(R.col(i)), R.row(i) + .7); const a = swapArt("garden", i, D.ins.has(i), anim.bloom.get(i), t, 1.0); if (a?.p) glow(x, y - k * .2, k * .8, [255, 190, 220], .28 * a.p); }
   // Open grass inside a closed loop grows flowers too.
   function drawBloom(i, t) {
     if (!D.ins.has(i) || s.tiles[i] !== "." && s.tiles[i] !== "=") return; const b = anim.bloom.get(i), p = b === undefined ? 1 : backOut(clamp((t - b) / .5)); if (p <= 0) return;
@@ -486,30 +482,25 @@
 
   // ---------------------------------------------------------------- the street party
   // The last home is lit: flags drop in over the town, coloured bulbs twinkle along every line, and the critters march out
-  // to dance with Mack and Pooch on the lawn in front. A town's last level sends up balloons too. All of it is drawn from
+  // to dance with Mack and Pooch around the cake on the lawn in front. A town's last level sends up balloons too. All of it is drawn from
   // the time since party.t0, above the dusk, so it stays bright.
-  let party = null;
-  function startParty(homes) { const all = homes.map(critterOf), one = [...new Set(all)], guests = [...one, ...all.filter((u, n) => all.indexOf(u) !== n)].slice(0, 6), half = Math.ceil(guests.length / 2); party = {t0: now(), big: !s.L.day && s.L.n === 8, guests: [...guests.slice(0, half), "/images/companions/mack-cheer.webp", "/images/companions/pooch-cheer.webp", ...guests.slice(half)]}; }
-  // One string of flags from (x0, y) to (x1, y), hanging in a curve, with a bulb between flags.
-  function bunting(x0, x1, y, sag, t, shift) {
-    const n = Math.max(5, Math.round((x1 - x0) / 25)), at = u => [lerp(x0, x1, u), y + sag * 4 * u * (1 - u)], fw = (x1 - x0) / n * .74, still = reduced(); ctx.strokeStyle = "#5b3a22"; ctx.lineWidth = 2; ctx.beginPath(); for (let j = 0; j <= 20; j++) ctx.lineTo(...at(j / 20)); ctx.stroke();
-    for (let j = 0; j < n; j++) { const [x, fy] = at((j + .5) / n), c = PARTY[(j + shift) % 5], sway = still ? 0 : Math.sin(t * 2.4 + j * .8 + shift) * .13, h = fw * 1.22; ctx.save(); ctx.translate(x, fy); ctx.rotate(sway); const g = ctx.createLinearGradient(-fw / 2, 0, fw / 2, h * .4); g.addColorStop(0, css(mix(c, [255, 255, 255], .5))); g.addColorStop(.4, css(c)); g.addColorStop(1, css(mul(c, .72)));
-      ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(-fw / 2, 0); ctx.lineTo(fw / 2, 0); ctx.quadraticCurveTo(fw * .22, h * .55, 0, h); ctx.quadraticCurveTo(-fw * .22, h * .55, -fw / 2, 0); ctx.closePath(); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = css(mul(c, .42)); ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = "rgba(255,255,255,.4)"; ctx.fillRect(-fw * .4, 1.5, fw * .8, Math.max(1.5, h * .09)); ctx.restore(); }
-    ctx.globalCompositeOperation = "lighter"; for (let j = 0; j <= n; j++) { const [x, fy] = at(j / n), r = 11 * (still ? 1 : .85 + .3 * Math.sin(t * 5 + j * 2.4)); ctx.drawImage(BULBS[(j + shift + 2) % 5], x - r, fy - r, r * 2, r * 2); } ctx.globalCompositeOperation = "source-over";
+  let party = null; const TABLE = ART["party-table"].src;
+  function startParty(homes) { const all = homes.map(critterOf), one = [...new Set(all)], guests = [...one, ...all.filter((u, n) => all.indexOf(u) !== n)].slice(0, 6), half = Math.ceil(guests.length / 2); party = {t0: now(), big: !s.L.day && s.L.n === 8, guests: [...guests.slice(0, half), "/images/companions/mack-cheer.webp", TABLE, "/images/companions/pooch-cheer.webp", ...guests.slice(half)]}; }
+  // The painted string of flags, w wide from (x, y), swaying a little, with a bulb twinkling between flags along its curve.
+  function bunting(x, y, w, t, shift) {
+    const im = art("party-bunting"), still = reduced(); if (!im) return; const h = w * im.naturalHeight / im.naturalWidth * (1 + (still ? 0 : .06 * Math.sin(t * 1.7 + shift))); ctx.drawImage(im, x, y, w, h);
+    ctx.globalCompositeOperation = "lighter"; for (let j = 0; j <= 12; j++) { const u = .02 + j / 12 * .96, r = w * .026 * (still ? 1 : .8 + .35 * Math.sin(t * 5 + j * 2.4 + shift)); ctx.drawImage(BULBS[(j + shift) % 5], x + u * w - r, y + h * (.05 + 1.94 * u * (1 - u)) - r, r * 2, r * 2); } ctx.globalCompositeOperation = "source-over";
   }
-  // A glossy balloon with its string.
-  function balloon(x, y, r, c, sway) { ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, y + r * 1.2); ctx.quadraticCurveTo(x + sway * r, y + r * 2, x - sway * r * .6, y + r * 2.9); ctx.stroke(); const g = ctx.createRadialGradient(x - r * .35, y - r * .45, r * .08, x, y, r * 1.25); g.addColorStop(0, "#fff"); g.addColorStop(.22, css(mix(c, [255, 255, 255], .45))); g.addColorStop(.6, css(c)); g.addColorStop(1, css(mul(c, .55)));
-    ctx.beginPath(); ctx.ellipse(x, y, r, r * 1.18, 0, 0, TAU); ctx.moveTo(x - r * .14, y + r * 1.32); ctx.lineTo(x, y + r * 1.12); ctx.lineTo(x + r * .14, y + r * 1.32); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = css(mul(c, .4), .8); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(x, y, r, r * 1.18, 0, 0, TAU); ctx.stroke(); }
   function drawParty(t) {
     const a = t - party.t0, still = reduced(), U = L.U, live = !still && phase === "win";
     // Bulbs along the lines, coming on outward from the Depot (the lines' own teal glow is turned down for them).
     ctx.globalCompositeOperation = "lighter"; for (const i of D.all) for (const j of R.around(i)) { if (j < i || !D.all.has(j)) continue; const on = still ? 1 : clamp((a - Math.min(D.dist.get(i) ?? 0, D.dist.get(j) ?? 0) * .07) / .25); if (on <= 0) continue; const p = poleTop(i), q = poleTop(j), sag = p[2] * .2; for (const u of [.25, .5, .75]) { const n = Math.round(i * 3 + j + u * 4), r = p[2] * .2 * on * (still ? 1 : .8 + .35 * Math.sin(t * 6 + n * 1.9)); ctx.drawImage(BULBS[n % 5], lerp(p[0], q[0], u) - r, lerp(p[1], q[1], u) + sag * 4 * u * (1 - u) * .6 - r, r * 2, r * 2); } } ctx.globalCompositeOperation = "source-over";
-    if (live && party.big && !Q.low) for (let j = 0; j < 10; j++) { const b = a - j * .19; if (b < 0) continue; const x = ((j * 61 + 13) % 100) / 100 * W + Math.sin(t * 1.3 + j) * 9, y = H + 40 - b * (H * .34 + j % 3 * 22); if (y > -70) balloon(x, y, U * (.27 + j % 3 * .04), PARTY[j % 5], Math.sin(t * 2 + j)); }
+    const bl = art("party-balloons"); if (live && party.big && !Q.low && bl) for (let j = 0; j < 6; j++) { const b = a - j * .3; if (b < 0) continue; const w = U * (.95 + j % 3 * .14), h = w * bl.naturalHeight / bl.naturalWidth, y = H + 10 - b * (H * .36 + j % 3 * 24); if (y < -h) continue; ctx.save(); ctx.translate((j * 37 + 11) % 100 / 100 * W, y + h); ctx.rotate(Math.sin(t * 1.5 + j * 2) * .12); ctx.drawImage(bl, -w / 2, -h, w, h); ctx.restore(); }
     // Flags across the top, dropping in.
-    const drop = still ? 0 : (1 - backOut(clamp(a / .6))) * -U * 2, y = Math.max(5, L.topY - U * 1.02) + drop, n = Math.max(2, Math.round(W / (U * 4.4))); for (let j = 0; j < n; j++) bunting(W * j / n - (j ? 0 : 6), W * (j + 1) / n + (j === n - 1 ? 6 : 0), y, U * .42, t, j * 2);
+    const drop = still ? 0 : (1 - backOut(clamp(a / .6))) * -U * 2, n = Math.max(1, Math.round(W / (U * 7.5))), fw = (W + 12) / n; for (let j = 0; j < n; j++) bunting(-6 + fw * j, Math.max(4, L.topY - U * 1.05) + drop, fw, t, j * 2);
     // The dancers: they come in from both sides, then hop to the beat, every other one on the off beat.
     const g = party.guests, gw = Math.min(U * 1.02, (Math.min(W, COLS * U * 1.15) - 8) / (g.length * .84)), gy = Math.min(H - 5, L.bottomY + L.front + gw * .86), mid = (g.length - 1) / 2;
-    g.forEach((url, j) => { const im = pal(url); if (!im) return; const dog = url.includes("companions"), x1 = W / 2 + (j - mid) * gw * .84, side = j < mid ? -1 : 1, p = still ? 1 : easeOut(clamp((a - Math.abs(j - mid) * .07) / .95)), x = lerp(W / 2 + side * (W / 2 + gw * 2), x1, p), beat = t * 5.4 + (j % 2) * Math.PI / 2, up = still ? 0 : Math.abs(Math.sin(beat)); drawPal(im, x, gy, gw * (dog ? 1.12 : .92), up * gw * .24, still ? 0 : Math.sin(beat) * .1, up < .25 ? (1 - up * 4) * .8 : 0); });
+    g.forEach((url, j) => { const im = pal(url); if (!im) return; const table = url === TABLE, dog = url.includes("companions"), x1 = W / 2 + (j - mid) * gw * .84, side = j < mid ? -1 : 1, p = still ? 1 : easeOut(clamp((a - Math.abs(j - mid) * .07) / .95)), x = lerp(W / 2 + side * (W / 2 + gw * 2), x1, p), beat = t * 5.4 + (j % 2) * Math.PI / 2, up = still || table ? 0 : Math.abs(Math.sin(beat)); drawPal(im, x, gy, gw * (table || dog ? 1.12 : .92), up * gw * .24, still || table ? 0 : Math.sin(beat) * .1, up < .25 && !table ? (1 - up * 4) * .8 : 0); });
     if (live) for (let j = 0; j < (Q.low ? 24 : 64); j++) { const u = ((j * 0.618) % 1 + a * (.16 + j % 5 * .025)), v = u - (j % 7) * .09 - .5; if (v < -.06 || v > 1.05) continue; const x = ((j * 0.7548) % 1) * W + Math.sin(t * 1.6 + j) * 12, sz = 3.2 + j % 3; ctx.save(); ctx.translate(x, v * H); ctx.rotate(t * 2.2 + j); ctx.scale(1, Math.cos(t * 6 + j * 1.3)); ctx.fillStyle = css(PARTY[j % 5]); ctx.fillRect(-sz, -sz * .55, sz * 2, sz * 1.1); ctx.restore(); }
   }
   // A little party tune.
@@ -1041,7 +1032,7 @@
   // ---------------------------------------------------------------- the finale and results
   // Every home is lit: dusk falls, the signal runs out from the Depot along the lines and each home switches on.
   async function finale() {
-    phase = "win"; renderTray(); ghost = null; J()?.play?.("whoosh"); ["mack", "pooch"].forEach(n => pal(`/images/companions/${n}-cheer.webp`));
+    phase = "win"; renderTray(); ghost = null; J()?.play?.("whoosh"); ["/images/companions/mack-cheer.webp", "/images/companions/pooch-cheer.webp", TABLE].forEach(pal);
     await tween(1400, p => { tod = lerp(0, .9, p); });
     const d = R.lineDistance(s), order = [...R.lit(s)].sort((a, b) => (d.get(R.door(a)) ?? 0) - (d.get(R.door(b)) ?? 0));
     sfx.night(); for (let n = 0; n < order.length; n++) { const h = order[n]; anim.hop.set(h, now()); burstAt(h, [255, 230, 150], 8); spawn({kind: "heart", X: TX(R.col(h)), Z: R.row(h) + .5, Y: .9, vY: .6, ttl: 1.2}); note(SCALE[(n + 2) % SCALE.length], {dur: .3, vol: .1}); await wait(110); }
@@ -1152,7 +1143,7 @@
     const put = async ([slot, rot, at]) => { const before = D.score, res = R.place(s, slot, rot, at); ghost = null; hint = null; renderTray(); await celebrate(res, before); };
     do { run.again = false; setTown(R.start(DEMO)); demoRow("play"); renderTray(); const [a, b, c, last] = DEMO.sol;
       // On a first visit the pictures may still be loading: give them a moment, so the demo isn't missed.
-      for (let n = 0; n < 40 && !run.skip && !(art("park-off") && art("house-a-off") && art("pole")); n++) await hold(100);
+      for (let n = 0; n < 40 && !run.skip && !(art("garden-off") && art("house-a-off") && art("pole")); n++) await hold(100);
       banner("Loops", "Watch this!"); say("Flowers block both front doors. No line can reach them.", "mack"); await hold(3400);
       if (!run.skip) say("So run your line all the way around them.", "pooch");
       for (const m of [a, b, c]) { if (run.skip) break; await show(m, 850); if (!run.skip) await put(m); }
@@ -1248,5 +1239,5 @@
   track("game_start", {});
   startLevel(save.last && isOpen(save.last) ? save.last : firstOpen(), false);
   // Test hooks: the level and phase, put the piece in hand at a tile, and the rest of the loop.
-  window.NT2 = {party: () => party, move: t => moveGhost(t), gv: () => gv, put: (at, rot = 0) => { if (!ghost) return false; ghost.rot = rot; ghost.at = at; check(); return ghost.valid; }, state: () => s, phase: () => phase, ghost: () => ghost, D: () => D, pick, rotate, place: placeNow, undo: undoNow, restart, hint: showHint, demo: () => demo, start: startLevel, levels: () => LEVELS, daily: key => loadDaily().then(() => startLevel(dailyLevel(key || today()))), run, today, setTod: v => { tod = v; }, tileAt, P: (c, r) => P(TX(c), r + .5)};
+  window.NT2 = {anim, party: () => party, move: t => moveGhost(t), gv: () => gv, put: (at, rot = 0) => { if (!ghost) return false; ghost.rot = rot; ghost.at = at; check(); return ghost.valid; }, state: () => s, phase: () => phase, ghost: () => ghost, D: () => D, pick, rotate, place: placeNow, undo: undoNow, restart, hint: showHint, demo: () => demo, start: startLevel, levels: () => LEVELS, daily: key => loadDaily().then(() => startLevel(dailyLevel(key || today()))), run, today, setTod: v => { tod = v; }, tileAt, P: (c, r) => P(TX(c), r + .5)};
 })();

@@ -2118,7 +2118,7 @@ test("Network Tycoon 2: landmarks and loops play, and an old save keeps its star
   } finally { await context.close(); }
 });
 
-// Network Tycoon 2's street party: lighting the last home starts it, with a guest for each home beside Mack and Pooch. A tap
+// Network Tycoon 2's street party: lighting the last home starts it, with a guest for each home beside Mack, Pooch and the cake. A tap
 // on the town skips to the results, and the next level starts without it.
 test("Network Tycoon 2: the last home starts a street party that a tap can skip", {timeout: 60000}, async () => {
   const {context, page, errors} = await open("/tycoon2/", {networkTycoon2: JSON.stringify({v: 2, stars: {"1-1": 3, "1-2": 3, "1-3": 3, "1-4": 3}, last: "1-5", tips: {guide: 1, more: 1, drag: 1, wish: 1, rebuilt: 1}})}, {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
@@ -2126,7 +2126,7 @@ test("Network Tycoon 2: the last home starts a street party that a tap can skip"
     await page.waitForFunction(() => window.NT2?.phase() === "pick", null, {timeout: 8000}); assert.equal(await page.evaluate(() => NT2.party()), null);
     await page.evaluate(async () => { const sol = NT2.state().L.sol; for (const [n, [slot, rot, at]] of sol.entries()) { NT2.pick(slot); NT2.put(at, rot); const placed = NT2.place(); if (n < sol.length - 1) await placed; } }); // the last place() only ends with the results
     await page.waitForFunction(() => NT2.party(), null, {timeout: 15000}); assert.equal(await page.evaluate(() => NT2.phase()), "win");
-    const guests = await page.evaluate(() => NT2.party().guests); assert.equal(guests.length, Math.min(6, await page.evaluate(() => NT2.D().total)) + 2); for (const u of guests) assert.equal((await page.request.get(new URL(u, page.url()).href)).status(), 200, u);
+    const guests = await page.evaluate(() => NT2.party().guests); assert.equal(guests.length, Math.min(6, await page.evaluate(() => NT2.D().total)) + 3); for (const u of guests) assert.equal((await page.request.get(new URL(u, page.url()).href)).status(), 200, u);
     const t0 = Date.now(); await page.locator("#scene").tap(); await page.waitForFunction(() => NT2.phase() === "results", null, {timeout: 5000}); assert.ok(Date.now() - t0 < 2000, "the tap skips the wait");
     await page.click("#r-next"); await page.waitForFunction(() => NT2.phase() === "pick" && NT2.state().L.id === "1-6", null, {timeout: 8000}); assert.equal(await page.evaluate(() => NT2.party()), null);
     assert.deepEqual(errors, []);
