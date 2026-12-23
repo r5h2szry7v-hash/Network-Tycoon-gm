@@ -46,3 +46,6 @@ Before story two:
   nothing counts twice.
 - `town.js` draws one town. A second place needs its layout, art and trail moved into a data file per place.
 - Critter Rescue's level expansion (its own thread, Dec 2026) matters most: it has the fewest numbered levels.
+
+**Story two is live** (chapters 8 to 14, Dec 22 2026). **Next: story three, Kettle Peak**, chapters 15 to 21. Plan in `design/mountain-story.md`, first art brief in
+`design/art/toon-repaint-batch23-mountain.md`.
