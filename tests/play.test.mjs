@@ -2128,7 +2128,10 @@ test("Network Tycoon 2: a whole town lit shows its picture, and a perfect level 
   try {
     await page.waitForFunction(() => window.NT2?.phase() === "pick" && NT2.state().L.id === "1-8", null, {timeout: 8000}); await solve();
     // The picture covers the win card. A tap brings all the lights on, then Continue goes to the card under it.
-    await page.waitForSelector(".t2-scene"); await drawn(".t2-scene canvas"); await page.locator(".t2-scene canvas").tap(); await page.waitForSelector(".t2-scene-foot.show", {timeout: 8000}); assert.match(await page.textContent(".t2-scene-name"), /Maple Hollow\s*is all lit!/);
+    await page.waitForSelector(".t2-scene"); await drawn(".t2-scene canvas");
+    // The win card under it must not shine through: its light rays dim the whole screen, so the effects canvas stays clear at the edge.
+    await page.waitForSelector(".nt-win-strip", {state: "attached"}); for (let k = 0; k < 5; k++) { await page.waitForTimeout(200); assert.equal(await page.evaluate(() => { const c = document.querySelector(".nt-juice-canvas"); return c ? c.getContext("2d").getImageData(1, Math.round(c.height * .7), 1, 1).data[3] : 0; }), 0, "no win card rays over the picture"); }
+    await page.locator(".t2-scene canvas").tap(); await page.waitForSelector(".t2-scene-foot.show", {timeout: 8000}); assert.match(await page.textContent(".t2-scene-name"), /Maple Hollow\s*is all lit!/);
     await page.click(".t2-scene .go"); assert.equal(await page.locator(".t2-over").count(), 0); assert.equal(await page.textContent(".nt-wc-extra"), "Maple Hollow is all lit!");
     const after = await saved(); assert.equal(after.pics["1"], 1); assert.equal(after.cards["1-8"].m.length, await page.evaluate(() => NT2.state().L.par)); assert.deepEqual(Object.keys(after.cards), ["1-8"]);
     // The postcard on the win card opens big; the board under it is just as it was.

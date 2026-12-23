@@ -2,12 +2,13 @@
 //   node tools/tycoon2/gen-daily.mjs            (about an hour; same seeds, same towns)
 //   node tools/tycoon2/gen-daily.mjs 0 13       (weeks 0 to 12 only, into tools/tycoon2/out/; halves can run side by side)
 //   node tools/tycoon2/gen-daily.mjs merge      (joins the parts)
+//   node tools/tycoon2/gen-daily.mjs sort       (keeps the towns and only puts them in order again)
 //   node tools/tycoon2/gen-daily.mjs wishes     (keeps the towns and picks every wish again; a town no wish suits is made anew)
 // The first town belongs to a Monday and the pool repeats after 26 weeks, so each town keeps its day of the week:
-// Mondays are small and gentle, and each day grows a little until a big Sunday. A town is kept only if its par is right
+// Mondays are the gentlest, and each day is a little harder until Sunday (arrange, below). A town is kept only if its par is right
 // for its day, the obvious move every time misses par, a relaxed player can still light it often enough (casual), and
-// a wish fits it (wishes.mjs). Each day's look and rules come from one of the six towns, changing
-// from day to day; when a look can't make a good town for a day, the next look has a go.
+// a wish fits it (wishes.mjs). Each day's look and rules come from one of the six towns, never the same
+// two days running; when a look can't make a good town for a day, the next look has a go.
 import {createRequire} from "node:module";
 import {mkdirSync, readFileSync, readdirSync, writeFileSync} from "node:fs";
 import {answers, casual} from "./fast.mjs";
@@ -45,12 +46,26 @@ const dir = new URL("./out/", import.meta.url), arg = process.argv[2], rand = R.
 let out = [];
 const nameFor = i => `${A[(i * 5 + Math.floor(i / 7) * 2) % 26]} ${Z[i % 7]}`;
 const wishFor = i => WISHES[(i + Math.floor(i / 7)) % 4];
-if (arg === "merge") out = readdirSync(dir).filter(f => /^daily-\d+\.json$/.test(f)).sort().flatMap(f => JSON.parse(readFileSync(new URL(f, dir))));
+// Puts the finished towns in order. All 182 are ranked by ease (casual: how often a relaxed player lights the whole town): the
+// easiest 26 become the Mondays, the next 26 the Tuesdays, down to the Sundays, so every week falls steadily. Then towns trade weeks
+// within their own day until no look comes two days running, each day is a clear step down from the last, and the par mostly grows.
+function arrange(list) {
+  const ranked = list.map(L => ({L, e: casual(L, 2000, 7)})).sort((a, b) => b.e - a.e), N = ranked.length, at = Array.from({length: N}, (_, i) => ranked[i % 7 * WEEKS + Math.floor(i / 7)]), rnd = R.rng(20261223);
+  const step = i => { const a = at[(i + N - 1) % N], b = at[i % N]; let c = (a.L.town === b.L.town ? 10 : 0) + (a.L.wish.k === b.L.wish.k ? .5 : 0); if (i % 7) c += Math.max(0, .05 - (a.e - b.e)) * 100 + Math.max(0, a.L.par - b.L.par) * .6; return c; };
+  const week = w => { let c = step(w * 7 + 7); const seen = {}; for (let i = w * 7; i < w * 7 + 7; i++) { c += step(i); const k = at[i].L.town; c += seen[k] || 0; seen[k] = (seen[k] || 0) + 1; } return c; };
+  for (let n = 0; n < 400000; n++) { const d = Math.floor(rnd() * 7), a = Math.floor(rnd() * WEEKS), b = Math.floor(rnd() * WEEKS), i = a * 7 + d, j = b * 7 + d; if (a === b) continue; const was = week(a) + week(b); [at[i], at[j]] = [at[j], at[i]]; if (week(a) + week(b) > was) [at[i], at[j]] = [at[j], at[i]]; }
+  for (let d = 0; d < 7; d++) { const day = at.filter((_, i) => i % 7 === d), mean = f => day.reduce((m, x) => m + f(x), 0) / WEEKS; console.log(`${"Mon Tue Wed Thu Fri Sat Sun".split(" ")[d]}  ease ${Math.round(Math.min(...day.map(x => x.e)) * 100)}-${Math.round(Math.max(...day.map(x => x.e)) * 100)}%  mean ${Math.round(mean(x => x.e) * 100)}%  par ${mean(x => x.L.par).toFixed(1)}`); }
+  console.log("same look two days running:", at.filter((x, i) => x.L.town === at[(i + N - 1) % N].L.town).length, " smallest step down within a week:", Math.min(...at.map((x, i) => i % 7 ? at[i - 1].e - x.e : 1)).toFixed(3));
+  return at.map(({L}, i) => ({...L, name: nameFor(i)}));
+}
+if (arg === "sort") out = createRequire(import.meta.url)("../../public/tycoon2/daily.js").towns;
+else if (arg === "merge") out = readdirSync(dir).filter(f => /^daily-\d+\.json$/.test(f)).sort().flatMap(f => JSON.parse(readFileSync(new URL(f, dir))));
 else if (arg === "wishes") out = createRequire(import.meta.url)("../../public/tycoon2/daily.js").towns.map((T, i) => { let w = null; try { w = withWish({...T, id: "day-" + i}, wishFor(i), i + 1); } catch { for (let k = 0; k < 6 && !w; k++) w = make(i % 7, (looks[i] - 1 + k) % 6 + 1, i, wishFor(i)); console.log(`day ${i}: a new town, no wish suited the old one`); } delete w.n; delete w.name; delete w.id; delete w.share; const {sol, wish, ...rest} = w; return {name: nameFor(i), ...rest, wish, sol}; });
 else { const w0 = +arg || 0, w1 = +process.argv[3] || WEEKS, t0 = Date.now();
   for (let i = w0 * 7; i < w1 * 7; i++) { const day = i % 7, before = out.length ? out[out.length - 1].town : 0; let L = null; for (let k = 0; k < 6 && !L; k++) { const look = (looks[i] - 1 + k) % 6 + 1; if (look !== before) L = make(day, look, i, wishFor(i)); } if (!L) throw new Error("no town for day " + i);
     out.push({name: nameFor(i), town: L.town, cols: L.cols, rows: L.rows, map: L.map, deck: L.deck, gift: L.gift, par: L.par, folk: L.folk, folkName: L.folkName, wish: L.wish, sol: L.sol}); if (day === 6) console.log(`week ${(i + 1) / 7}  ${Math.round((Date.now() - t0) / 1000)}s`); }
   console.log("looks", out.map(L => L.town).join("")); if (arg) { mkdirSync(dir, {recursive: true}); writeFileSync(new URL(`daily-${String(w0).padStart(2, "0")}.json`, dir), JSON.stringify(out)); process.exit(0); } }
 if (out.length !== WEEKS * 7) throw new Error(`only ${out.length} towns`);
+out = arrange(out);
 writeFileSync(new URL("../../public/tycoon2/daily.js", import.meta.url), `/* global module */\n// Network Tycoon 2's Town of the Day pool, built by tools/tycoon2/gen-daily.mjs (do not edit by hand). The first town is for Monday\n// \`from\`; one a day after that, starting over at the end. Loaded only when a player opens the Towns screen or a daily town.\n(function (root) {\n  const DAILY = {from: "${FROM}", towns: [\n${out.map(L => "  " + JSON.stringify(L)).join(",\n")}\n  ]};\n  if (typeof module === "object" && module.exports) module.exports = DAILY; else root.NT2Daily = DAILY;\n})(typeof self !== "undefined" ? self : this);\n`);
 console.log("names unique:", new Set(out.map(L => L.name)).size, "wishes:", out.reduce((m, L) => (m[L.wish.k] = (m[L.wish.k] || 0) + 1, m), {}), "looks:", out.reduce((m, L) => (m[L.town] = (m[L.town] || 0) + 1, m), {}));

@@ -38,6 +38,18 @@ test("each town climbs, with a breather at levels 4 and 7, and no town is a clif
   for (let t = 1; t <= 6; t++) { const v = n => e[`${t}-${n}`]; assert.ok(v(1) >= .6, `${t}-1 is easy to start: ${v(1)}`); if (t > 1) assert.ok(v(4) > v(3) && v(4) > v(5), `${t}-4 is a breather: ${v(3)}, ${v(4)}, ${v(5)}`); assert.ok(v(7) > v(6) && v(7) > v(8), `${t}-7 is a breather: ${v(6)}, ${v(7)}, ${v(8)}`); assert.ok(v(8) >= .08 && v(8) <= .5, `${t}-8 is the hardest: ${v(8)}`); }
 });
 
+test("levels 1-4 and 1-7 are within reach but not a walkover, and no home hides behind the Depot", async () => {
+  const {casual} = await import("../tools/tycoon2/fast.mjs"), e = id => casual(LEVELS.find(L => L.id === id), 1000, 11);
+  assert.ok(e("1-4") >= .55 && e("1-4") <= .65, `1-4: ${e("1-4")}`); assert.ok(e("1-7") >= .55 && e("1-7") <= .72, `1-7: ${e("1-7")}`);
+  for (const L of [...LEVELS, ...DAILY.towns]) { const t = tilesOf(L); assert.ok(!/[HSh]/.test(t[t.indexOf("D") - L.cols] || ""), `${L.id || L.name}: a home behind the Depot`); }
+});
+
+// Postcards are saved as moves. A level tuned after players won it keeps its earlier versions (was), where those moves still work.
+test("a tuned level keeps its earlier versions, so postcards already won still draw", () => {
+  const OLD = {"1-4": [[1, 2, 14], [1, 0, 16], [2, 0, 30], [0, 0, 34]], "1-7": [[0, 0, 36], [0, 1, 17], [1, 1, 8], [0, 1, 38]], "2-3": [[1, 0, 39], [1, 3, 28], [0, 1, 8], [0, 0, 9], [1, 0, 11]], "3-7": [[2, 2, 30], [1, 0, 39], [0, 3, 33], [1, 1, 22], [1, 0, 7]], "5-2": [[1, 1, 23], [2, 1, 8], [1, 0, 39], [1, 1, 28]]};
+  for (const [id, moves] of Object.entries(OLD)) { const L = LEVELS.find(l => l.id === id); assert.ok(L.was.some(old => R.done(play({...L, ...old}, moves))), id); }
+});
+
 test("undo puts the network, hand and deck back exactly", () => {
   const L = LEVELS[4], s = R.start(L), before = JSON.stringify([s.net, s.hand, s.ptr, s.used]);
   const [slot, rot, at] = L.sol[0]; R.place(s, slot, rot, at); assert.notEqual(JSON.stringify([s.net, s.hand, s.ptr, s.used]), before);
@@ -83,10 +95,15 @@ test("wishes: granted, missed and undone, from the pieces on the board", () => {
   assert.equal(R.wishText({...base, wish: {k: "first", by: 1}}).short, "The Okafors\u2019 home by piece 1"); assert.equal(R.wishState(R.start(base)), null);
 });
 
-test("Town of the Day: 26 weeks from a Monday, every town solvable in par with its wish, growing through the week", () => {
+test("Town of the Day: 26 weeks from a Monday, every town solvable in par with its wish", () => {
   assert.equal(new Date(DAILY.from + "T12:00:00Z").getUTCDay(), 1); assert.equal(DAILY.towns.length, 182); assert.equal(new Set(DAILY.towns.map(L => L.name)).size, 182); assert.equal(new Set(DAILY.towns.map(L => L.map + L.deck)).size, 182);
   DAILY.towns.forEach((L, k) => { checkWish(L, `day ${k}`); assert.ok(R.greedy(L) > L.par, `day ${k}: the obvious move every time misses par`); });
-  const par = d => DAILY.towns.filter((_, k) => k % 7 === d).reduce((a, L) => a + L.par, 0) / 26; for (let d = 1; d < 7; d++) assert.ok(par(d) >= par(d - 1), "each day is at least as long as the one before");
+});
+
+test("Town of the Day: every week gets steadily harder from Monday to Sunday, and no look comes two days running", async () => {
+  const {casual} = await import("../tools/tycoon2/fast.mjs"), T = DAILY.towns, e = T.map(L => casual(L, 2000, 7)), mean = d => e.filter((_, k) => k % 7 === d).reduce((a, x) => a + x, 0) / 26;
+  e.forEach((x, k) => { if (k % 7) assert.ok(x < e[k - 1], `day ${k}: ${x} after ${e[k - 1]}`); assert.notEqual(T[k].town, T[(k + 1) % T.length].town, `day ${k}: the same look twice`); });
+  for (let d = 1; d < 7; d++) assert.ok(mean(d) < mean(d - 1) - .05, `day ${d} is a clear step down`); assert.ok(mean(0) > .9 && mean(6) > .15, "gentle Mondays, and Sundays within reach");
 });
 
 // ---- landmarks and loops ----
@@ -128,5 +145,5 @@ test("the tools' fast solver agrees with the page's rules on every level", async
 });
 
 test("levels lean on their idea: with it gone, the town takes more pieces or can't be lit", async () => {
-  const {answers} = await import("../tools/tycoon2/fast.mjs"); for (const [id, off] of [["1-5", "noFire"], ["2-1", "noWheel"], ["2-8", "noWheel"], ["3-1", "noTower"], ["4-1", "noLoop"], ["5-1", "noFire"], ["6-1", "noGift"], ["6-8", "noGift"]]) { const L = LEVELS.find(l => l.id === id); assert.equal(answers({...L, [off]: true}, 600, L.par), null, id); }
+  const {answers} = await import("../tools/tycoon2/fast.mjs"); for (const [id, off] of [["1-5", "noFire"], ["2-1", "noWheel"], ["2-8", "noWheel"], ["3-1", "noTower"], ["3-7", "noFire"], ["3-7", "noTower"], ["1-7", "noFire"], ["5-2", "noFire"], ["2-3", "noWheel"], ["4-1", "noLoop"], ["5-1", "noFire"], ["6-1", "noGift"], ["6-8", "noGift"]]) { const L = LEVELS.find(l => l.id === id); assert.equal(answers({...L, [off]: true}, 600, L.par), null, id); }
 });

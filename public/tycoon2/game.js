@@ -1071,8 +1071,9 @@
     $("r-again").onclick = () => { close(); startLevel(L, true); };
     $("r-next").onclick = () => { close(); if (nextL) startLevel(nextL); else { startLevel(firstOpen(), true); levels(); } };
     const cardBtn = $("panel").querySelector(".t2-wincard"); if (cardBtn) { cardBtn.onclick = () => viewCard(id); fillCards(); }
-    // A town just lit from end to end shows its picture first, over this card.
-    (due ? townPicture(due) : wait(60)).then(() => { if ($("sheet").hidden) return; for (let k = 0; k < n; k++) setTimeout(() => sfx.star(k), 250 + k * 350); if (n) J()?.burst?.({x: innerWidth / 2, y: innerHeight * .35}, {big: true, count: 18, size: 12}); });
+    // A town just lit from end to end shows its picture first, over this card. The card's light rays wait until it is uncovered: they are
+    // drawn above everything, so they would show its outline through the picture.
+    (due ? townPicture(due) : wait(60)).then(() => { if ($("sheet").hidden) return; if (due) J()?.spotlight?.($("panel")); for (let k = 0; k < n; k++) setTimeout(() => sfx.star(k), 250 + k * 350); if (n) J()?.burst?.({x: innerWidth / 2, y: innerHeight * .35}, {big: true, count: 18, size: 12}); });
     say(n === 3 ? "Best. Town. Ever!" : "We did it! Want to try for more stars?", n === 3 ? "pooch" : "mack"); townDot();
   }
 
@@ -1154,8 +1155,9 @@
   // whenever it is wanted. A granted wish adds a gold seal. save.cards: {id: {m: [[hand slot, turn, tile], ...], w: seal}}.
   const lvl = id => LEVELS.find(l => l.id === id);
   function keepCard(L0, granted) { const old = save.cards[L0.id]; if (old && (old.w || !granted)) return ""; save.cards[L0.id] = {m: s.history.map(h => [h.slot, h.rot, h.at]), w: granted ? 1 : 0}; delete CARDS[L0.id]; return old ? "Gold seal added!" : "New postcard!"; }
-  // The town as the player built it, or null if those moves no longer light it (its level has been rebuilt since).
-  function replay(L0, moves) { const st = R.start(L0); for (const [slot, rot, at] of moves) if (!R.place(st, slot, rot, at)) return null; return R.done(st) ? st : null; }
+  // The town as the player built it, or null if those moves no longer light it. A level tuned since keeps its earlier versions
+  // (was), so older postcards still draw the town they were won in.
+  function replay(L0, moves) { for (const old of [{}, ...(L0.was || [])]) { const st = R.start({...L0, ...old}); if (moves.every(m => R.place(st, ...m)) && R.done(st)) return st; } return null; }
   const cardArtReady = L0 => [() => bgArt(L0.town), () => art("depot"), () => art("pole-on"), () => art("tile-grass-a"), () => art("party-bunting"), () => art("party-table"), () => art("wish-biscuit"), ...["a", "b", "c"].map(n => () => art(`house-${n}-on`)), () => art("shop-on"), ...[...CHEER, ...townPals(L0.town)].map(u => () => pal(u))];
   // Draws one postcard, w pixels wide (five high for every four wide).
   function drawCard(L0, w) {

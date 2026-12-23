@@ -124,7 +124,7 @@
   // The win moment: light rays turn behind the card, a golden halo rims it, a light sweep crosses it, the earned
   // stars and the main button twinkle, then a shower of sparkles. Plays at most once every 3 s per card.
   const spotlighted = new WeakMap(); // card -> time lit, so a reused dialog can shine again later
-  const spotlight = (el, opt = {}) => { if (!el?.getBoundingClientRect || performance.now() - (spotlighted.get(el) ?? -1e9) < 3000) return; spotlighted.set(el, performance.now()); const hue = opt.hue ?? 46;
+  const spotlight = (el, opt = {}) => { if (!el?.getBoundingClientRect || el.closest("[inert]") || performance.now() - (spotlighted.get(el) ?? -1e9) < 3000) return; spotlighted.set(el, performance.now()); const hue = opt.hue ?? 46;
     if (reduced()) { add({...at(el, {hue}), kind: "halo", ttl: 1.2}); run(); return; }
     add({...at(el, {hue}), kind: "vignette", ttl: (opt.ttl ?? 3.2) + .4}); add({...at(el, {hue}), kind: "rays", ttl: opt.ttl ?? 3.2}); add({...at(el, {hue}), kind: "halo", ttl: 1.6, delay: .1}); ring(el, {hue, ttl: .8}); glint(el, {delay: .45, ttl: .9});
     if (opt.sound !== false) setTimeout(() => play("shine"), 380);
