@@ -2103,17 +2103,17 @@ test("Network Tycoon 2: a wish, then the Town of the Day from the Towns screen",
   } finally { await context.close(); }
 });
 
-// Network Tycoon 2's unlisted test towns: a stand's rockets light the row, a loop blooms, and nothing there touches the
-// real save, the biscuits or analytics. The real page never loads them.
-test("Network Tycoon 2: the test towns play, and leave the real game alone", {timeout: 90000}, async () => {
-  const real = JSON.stringify({v: 2, stars: {"1-1": 2}, last: "1-2", tips: {guide: 1, more: 1, drag: 1}});
-  const {context, page, errors} = await open("/tycoon2/?lab", {networkTycoon2: real, networkTycoon2Lab: JSON.stringify({v: 2, stars: {}, last: "lab-1", tips: {loopdemo: 1}})}, {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
-  const win = id => page.evaluate(async id => { NT2.start(id); const seen = {stands: 0, ins: 0}; for (const [slot, rot, at] of NT2.state().L.sol) { NT2.pick(slot); NT2.put(at, rot); const pre = NT2.ghost().pre; seen.stands += pre.stands.length; seen.ins += pre.ins.length; await NT2.place(); } return {...seen, count: document.getElementById("lit").textContent, total: String(NT2.D().total)}; }, id);
+// Network Tycoon 2's landmarks: a stand's rockets light the row, a wheel drops the bridge, a workshop deals a fourth card, a loop
+// blooms. The piece in hand shows it first, the count is right after, and an old save keeps its stars and opened towns.
+test("Network Tycoon 2: landmarks and loops play, and an old save keeps its stars", {timeout: 120000}, async () => {
+  const stars = Object.fromEntries([1, 2, 3, 4, 5].flatMap(t => [1, 2, 3, 4, 5, 6, 7, 8].map(n => [`${t}-${n}`, 2])));
+  const {context, page, errors} = await open("/tycoon2/", {networkTycoon2: JSON.stringify({v: 2, stars, last: "5-8", tips: {guide: 1, more: 1, drag: 1, wish: 1, loopdemo: 1}})}, {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
+  const win = id => page.evaluate(async id => { NT2.start(id); const seen = {stands: 0, ins: 0, cards: 0}; for (const [slot, rot, at] of NT2.state().L.sol) { NT2.pick(slot); NT2.put(at, rot); const pre = NT2.ghost().pre; seen.stands += pre.stands.length; seen.ins += pre.ins.length; await NT2.place(); seen.cards = Math.max(seen.cards, document.querySelectorAll("#cards .t2-card.bonus:not(.empty):not(.t2-giftslot)").length); } return {...seen, bridge: NT2.state().bridge, count: document.getElementById("lit").textContent, total: String(NT2.D().total)}; }, id);
   try {
-    await page.waitForFunction(() => window.NT2?.phase() === "pick" && NT2.state().L.id === "lab-1", null, {timeout: 8000});
-    for (const [id, want] of [["lab-1", "stands"], ["lab-5", "ins"], ["lab-9", "stands"]]) { const r = await win(id); assert.ok(r[want] > 0, `${id}: the preview shows it before Place`); assert.equal(r.count, r.total, `${id}: every home counted`); await page.waitForFunction(() => NT2.phase() === "results", null, {timeout: 20000}); await page.evaluate(() => { document.getElementById("sheet").hidden = true; }); }
-    assert.equal(await page.evaluate(() => localStorage.getItem("networkTycoon2")), real); assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats") || "{}").total || 0), 0);
-    await page.goto(new URL("/tycoon2/", page.url()).href); await page.waitForFunction(() => window.NT2?.phase() === "pick", null, {timeout: 8000}); assert.equal(await page.evaluate(() => typeof window.NT2Lab), "undefined"); assert.equal(await page.evaluate(() => NT2.levels().length), 40);
+    await page.waitForFunction(() => window.NT2?.phase() === "pick" && NT2.state().L.id === "5-8", null, {timeout: 8000}); assert.match(await page.textContent("#say"), /stars are all safe/);
+    await page.click("#btn-towns"); assert.equal(await page.locator('.t2-lv [data-id="6-1"]:not([disabled])').count(), 1, "all of town 5 lit opens town 6"); await page.click("#t-keep");
+    for (const [id, want] of [["1-5", "stands"], ["2-1", "bridge"], ["4-1", "ins"], ["6-1", "cards"]]) { const r = await win(id); assert.ok(r[want], `${id}: ${want}`); assert.equal(r.count, r.total, `${id}: every home counted`); await page.waitForFunction(() => NT2.phase() === "results", null, {timeout: 20000}); await page.evaluate(() => { document.getElementById("sheet").hidden = true; }); }
+    const after = await page.evaluate(() => JSON.parse(localStorage.getItem("networkTycoon2")).stars); assert.equal(after["5-8"], 2); assert.equal(after["1-5"], 3); assert.equal(after["6-1"], 3);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
@@ -2121,17 +2121,17 @@ test("Network Tycoon 2: the test towns play, and leave the real game alone", {ti
 // Network Tycoon 2's loop demo: it plays by itself before the first loop town, nothing lights until the gap closes, then Your
 // turn opens the town. It shows once, can be skipped, and a replay gives back the town the player had going.
 test("Network Tycoon 2: the loop demo plays once, can be skipped, and a replay keeps the town in play", {timeout: 90000}, async () => {
-  const {context, page, errors} = await open("/tycoon2/?lab", {networkTycoon2Lab: JSON.stringify({v: 2, stars: {}, last: "lab-1", tips: {drag: 1}})}, {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
+  const {context, page, errors} = await open("/tycoon2/", {networkTycoon2: JSON.stringify({v: 2, stars: {"3-8": 1, "4-1": 1, "4-2": 1, "4-3": 1}, last: "1-1", tips: {guide: 1, more: 1, drag: 1, rebuilt: 1}})}, {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
   const at = id => page.waitForFunction(id => NT2.phase() === "pick" && NT2.state().L.id === id, id, {timeout: 8000}), lit = () => page.evaluate(() => [NT2.state().used, NT2.D().score]);
   try {
-    await page.waitForFunction(() => window.NT2?.phase() === "pick", null, {timeout: 8000}); await page.evaluate(() => NT2.start("lab-5"));
+    await page.waitForFunction(() => window.NT2?.phase() === "pick", null, {timeout: 8000}); await page.evaluate(() => NT2.start("4-1"));
     assert.equal(await page.evaluate(() => NT2.phase()), "demo"); assert.ok(await page.locator("#actions").isHidden(), "the game's own buttons wait");
     await page.waitForFunction(() => /One gap left/.test(document.getElementById("say").textContent), null, {timeout: 20000}); assert.deepEqual(await lit(), [3, 0], "an open loop lights nothing");
     await page.waitForSelector("#demo-go", {timeout: 20000}); assert.deepEqual(await lit(), [4, 2], "the closed loop lights both homes");
-    await page.click("#demo-go"); await at("lab-5"); assert.ok(await page.locator("#btn-place").isVisible()); await page.evaluate(() => NT2.start("lab-6")); await at("lab-6");
+    await page.click("#demo-go"); await at("4-1"); assert.ok(await page.locator("#btn-place").isVisible()); await page.evaluate(() => NT2.start("4-2")); await at("4-2");
     const net = await page.evaluate(async () => { const [slot, rot, at] = NT2.state().L.sol[0]; NT2.pick(slot); NT2.put(at, rot); await NT2.place(); return NT2.state().net.slice(); });
-    await page.click("#btn-help"); await page.click("#h-demo"); await page.click("#demo-skip"); await at("lab-6"); assert.deepEqual(await page.evaluate(() => NT2.state().net), net, "the town comes back as it was");
-    await page.click("#btn-towns"); await page.click("#t-demo"); await page.click("#btn-towns"); await page.click('.t2-lv [data-id="lab-8"]'); await at("lab-8");
+    await page.click("#btn-help"); await page.click("#h-demo"); await page.click("#demo-skip"); await at("4-2"); assert.deepEqual(await page.evaluate(() => NT2.state().net), net, "the town comes back as it was");
+    await page.click("#btn-towns"); await page.click("#t-demo"); await page.click("#btn-towns"); await page.click('.t2-lv [data-id="4-4"]'); await at("4-4");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

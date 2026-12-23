@@ -15,8 +15,6 @@
 <link rel="stylesheet" href="/disable-text-selection.css">
 <script src="/tycoon2/rules.js"></script>
 <script src="/tycoon2/levels.js"></script>
-<!-- The unlisted test towns, only at /tycoon2/?lab. -->
-<script>if(new URLSearchParams(location.search).has("lab"))document.write("<script src='/tycoon2/lab.js'></scr"+"ipt>")</script>
 <script>
 /* Before first paint: reduced motion, only when the player picked Reduce motion (the device's setting is not read). */
 (function(){var root=document.documentElement,shared="system";
@@ -125,6 +123,11 @@ html.pref-reduced-motion .t2-extra.can{animation:none}
 .t2-actions[hidden],.t2-demo[hidden],.t2-demo [hidden]{display:none}
 .t2-demo{display:flex;gap:7px;min-height:48px}.t2-demo .t2-btn{flex:1}.t2-demo .go{flex:1.4}
 .t2-tray.demo .t2-cards{pointer-events:none}.t2-tray.demo .t2-card:disabled:not(.empty){opacity:1;filter:none}
+/* A town with a workshop: a fourth slot for its bonus piece. */
+.t2-cards.five{grid-template-columns:repeat(4,1fr) 52px;gap:5px}.five .t2-card b{font-size:.78em;white-space:nowrap}.five .t2-card small{display:none}.five .t2-nextchip canvas{width:44px}
+.t2-card.bonus{border-color:#d58a1c;background:linear-gradient(180deg,#fffdf2,#ffe9ae)}html.dark-mode .t2-card.bonus:not(.empty){border-color:#d58a1c;background:linear-gradient(180deg,#4b3d22,#33291a)}
+.t2-card.t2-giftslot{border-style:dashed}.t2-giftslot canvas{opacity:.55;filter:saturate(.6)}
+.t2-fly{position:fixed;left:0;top:0;z-index:70;pointer-events:none;filter:drop-shadow(0 8px 10px #0005)}
 .t2-watch{width:calc(100% - 24px);margin:10px 12px 0}
 .t2-actions{display:grid;grid-template-columns:48px 48px 48px 1fr 1.3fr;gap:7px}
 .t2-icob{padding:0}.t2-icob svg{width:22px;height:22px}
@@ -207,7 +210,7 @@ html.dark-mode .t2-panel .t2-wishrow{color:#e6d6ff}html.dark-mode .t2-panel .t2-
 .t2-tb>*:not(.t2-tb-bg){position:relative;z-index:2}
 .t2-tl .t2-tb h3{grid-column:1/-1;align-self:end;font-size:1.3em;text-shadow:0 2px 4px #0009}.t2-tb>small{font-weight:700;font-size:.84em;text-shadow:0 1px 3px #000c}
 .t2-tally{display:flex;align-items:center;gap:4px;font-weight:800;font-size:.86em;text-shadow:0 1px 3px #000c}.t2-tally img{margin-left:7px;object-fit:contain}
-.t2-tl.lab{padding:12px 0;margin:0 0 10px}.t2-tl.lab h3{margin:0 12px 9px}a.t2-btn{text-decoration:none;color:inherit}
+a.t2-btn{text-decoration:none;color:inherit}
 .t2-tl.shut{padding:0}.t2-tl.shut .t2-tb{height:62px}
 .t2-lv button{position:relative}.t2-lv button.wished::after{content:"";position:absolute;right:-5px;top:-6px;width:20px;height:16px;background:url(/images/tycoon2/wish-biscuit.webp) center/contain no-repeat;filter:drop-shadow(0 1px 1px #0005)}
 @media (max-height:700px){.t2-wish{top:3px;min-height:30px;padding:1px 9px 1px 5px;font-size:.78em}.t2-wish img{height:20px}.t2-wish i{width:16px;height:16px;font-size:11px}}

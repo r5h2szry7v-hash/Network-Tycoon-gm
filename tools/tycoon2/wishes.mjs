@@ -7,10 +7,11 @@ import {answers} from "./fast.mjs";
 const R = createRequire(import.meta.url)("../../public/tycoon2/rules.js");
 
 // Which kind each level asks for first; the others stand in, in this order, when it doesn't suit the level. Each kind
-// is met on its own before they mix. Levels 1-1 and 1-2 have none, while the basics are taught.
+// is met on its own before they mix. Levels 1-1 and 1-2 have none, while the
+// basics are taught, and nor do the levels that bring in a landmark or the loop.
 const ORDER = ["flowers", "first", "big", "bone"];
-export const SCHEDULE = {1: ["", "", "bone", "bone", "flowers", "bone", "flowers", "big"], 2: ["bone", "big", "flowers", "first", "bone", "first", "big", "flowers"], 3: ["big", "bone", "first", "flowers", "big", "bone", "flowers", "first"],
-  4: ["bone", "first", "flowers", "big", "first", "bone", "flowers", "big"], 5: ["bone", "flowers", "first", "big", "bone", "first", "flowers", "big"]};
+export const SCHEDULE = {1: ["", "", "bone", "bone", "", "flowers", "bone", "big"], 2: ["", "bone", "flowers", "first", "bone", "first", "big", "flowers"], 3: ["big", "bone", "first", "flowers", "big", "bone", "flowers", "first"],
+  4: ["", "bone", "first", "flowers", "bone", "first", "flowers", "big"], 5: ["", "bone", "flowers", "big", "first", "bone", "flowers", "big"], 6: ["", "bone", "first", "flowers", "big", "bone", "first", "flowers"]};
 
 export function withWish(level, kind, seed = 1, width = 3000) {
   const L = {...level}; delete L.wish; R.use(L); if (!kind) return L;
@@ -19,7 +20,7 @@ export function withWish(level, kind, seed = 1, width = 3000) {
   // How good a wish is: an answer must grant it; about one in-par answer in six is ideal.
   const best = list => list.map(([w, ok]) => ({w, ok, f: share(ok)})).filter(x => x.f > 0).map(x => ({...x, d: Math.abs(x.f - .16) + rnd() * .03})).sort((a, b) => a.d - b.d)[0];
   // The biscuit and flowers go on grass that nothing hides: a building or tree on the tile in front stands up over it.
-  const clear = i => tiles[i] === "." && !/[HShDRT]/.test(tiles[i + L.cols] || "");
+  const clear = i => tiles[i] === "." && !/[HShDRTFMK]/.test(tiles[i + L.cols] || "");
   const make = {
     bone: () => best(tiles.map((k, i) => clear(i) ? [{k: "bone", at: i}, w => w.net.has(i)] : null).filter(Boolean).filter(([w]) => R.dist(w.at, tiles.indexOf("D")) >= 2)),
     // Two or three grass tiles that many answers build on, and at least one leaves alone.

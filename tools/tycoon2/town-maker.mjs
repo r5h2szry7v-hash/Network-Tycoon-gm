@@ -16,11 +16,17 @@ export function town(spec, n, seed) {
   const depot = I(Math.floor(cols / 2), rows - 1); t[depot] = "D";
   // A river along a spare row (not a street, not a home row), with bridges where the streets up the board cross.
   const wantRiver = Array.isArray(spec.river) ? spec.river[n] : spec.river;
-  if (wantRiver) { const spare = []; for (const r of across) if (r - 2 >= 0 && !across.includes(r - 2)) spare.push(r - 2); const rr = spare.filter(r => r < rows - 3); if (rr.length) { const r = pick(rr); for (let c = 0; c < cols; c++) { const i = I(c, r); t[i] = street.has(i) ? "B" : "W"; } } }
+  if (wantRiver) { const spare = []; for (const r of across) if (r - 2 >= 0 && !across.includes(r - 2)) spare.push(r - 2); const rr = spare.filter(r => r < rows - 3); if (rr.length) { const r = pick(rr); for (let c = 0; c < cols; c++) { const i = I(c, r); t[i] = street.has(i) ? spec.mill ? "V" : "B" : "W"; } } }
   // Homes just above the streets across (never on a street, never right above the Depot).
   const spots = t.map((k, i) => k === "." && R.row(i) < rows - 1 && street.has(i + cols) && i + cols !== depot ? i : -1).filter(i => i >= 0);
   if (spots.length < spec.homes[n]) return null;
   for (let h = 0; h < spec.homes[n]; h++) { const i = spots.splice(Math.floor(rand() * spots.length), 1)[0]; t[i] = rand() < .2 ? "S" : "H"; }
+  // Landmarks (gen-levels.mjs only): a water wheel on the Depot's side of a river of raised bridges, with homes beyond it;
+  // fireworks stands in rows with at least two homes; a workshop. Each takes the place of a home.
+  const river = t.findIndex(k => k === "V"), homesNow = () => t.map((k, i) => R.HOMES.has(k) ? i : -1).filter(i => i >= 0);
+  if (spec.mill) { const near = homesNow().filter(i => R.row(i) > R.row(river)); if (river < 0 || !near.length || homesNow().length - near.length < 2) return null; t[pick(near)] = "M"; }
+  for (let k = 0; k < (spec.stand || 0); k++) { const ok = homesNow().filter(i => homesNow().filter(j => j !== i && R.row(j) === R.row(i)).length >= 2 && !t.some((x, j) => x === "F" && R.row(j) === R.row(i))); if (!ok.length) return null; t[pick(ok)] = "F"; }
+  if (spec.shop) t[pick(homesNow())] = "K";
   const [tLo, tHi] = spec.trees, nTrees = tLo + Math.floor(rand() * (tHi - tLo + 1)), grass = () => t.map((k, i) => k === "." ? i : -1).filter(i => i >= 0);
   for (let k = 0; k < nTrees; k++) { const g = grass(); if (g.length) t[pick(g)] = "T"; }
   // Zoomly: a stretch of one street (away from the Depot) is theirs, and so are the homes above it.
@@ -28,9 +34,9 @@ export function town(spec, n, seed) {
     const len = 2 + Math.floor(rand() * 2), start = pick([0, run.length - len]); for (const i of run.slice(start, start + len)) { t[i] = "Z"; if (R.HOMES.has(t[i - cols])) t[i - cols] = "h"; }
     const end = run[start === 0 ? 0 : run.length - 1]; if (R.row(end) > 0 && t[end - cols] === ".") t[end - cols] = "R"; }
   // Every home's door must be reachable over open ground from the Depot.
-  const reach = new Set([depot]), q = [depot]; while (q.length) { const i = q.shift(); for (const j of R.around(i)) if (!reach.has(j) && R.GROUNDS.has(t[j])) { reach.add(j); q.push(j); } }
-  const homes = t.map((k, i) => R.HOMES.has(k) ? i : -1).filter(i => i >= 0); if (homes.length < Math.max(3, spec.homes[n] - 2)) return null;
-  if (!homes.every(h => reach.has(R.door(h)))) return null;
+  const reach = new Set([depot]), q = [depot]; while (q.length) { const i = q.shift(); for (const j of R.around(i)) if (!reach.has(j) && (R.GROUNDS.has(t[j]) || t[j] === "V")) { reach.add(j); q.push(j); } }
+  const homes = t.map((k, i) => R.HOMES.has(k) ? i : -1).filter(i => i >= 0); if (homes.length < Math.max(3, spec.homes[n] - 2 - (spec.mill ? 1 : 0) - (spec.stand || 0) - (spec.shop ? 1 : 0))) return null;
+  if (!homes.every(h => reach.has(R.door(h))) || t.some((k, i) => R.MARKS.has(k) && !reach.has(R.door(i)))) return null;
   const folk = homes.slice().sort((a, b) => R.dist(b, depot) - R.dist(a, depot))[0];
   const map = Array.from({length: rows}, (_, r) => t.slice(r * cols, r * cols + cols).join("")).join("/");
   return {map, cols, rows, folk};

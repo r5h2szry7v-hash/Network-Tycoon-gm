@@ -30,7 +30,7 @@ pieces (lines of 2 to 4 tiles, towers, boosters).
 No days, no truck drive, no wrenches: the earlier day-by-day version is in the branch history (commits before
 "NT2 puzzle levels").
 
-7. **Wishes** (from level 1-3): one bonus goal per level, shown on a chip over the sky. It never blocks clearing a level.
+7. **Wishes** (from level 1-3, but not on a level that brings in something new): one bonus goal per level, shown on a chip over the sky. It never blocks clearing a level.
 
    | Wish | What it asks |
    | --- | --- |
@@ -47,17 +47,27 @@ No days, no truck drive, no wrenches: the earlier day-by-day version is in the b
 
 ## Towns
 
-| Town | New idea |
-| --- | --- |
-| 1 Maple Hollow | front doors, the basics |
-| 2 Riverbend | water and trees in the way; bridges |
-| 3 Tower Hill | towers light the 8 tiles around them |
-| 4 Lantern Ridge | signal reach 4: a home lights only if its door is within 4 poles of the Depot or a booster |
-| 5 Zoomly's Turf | Zoomly's purple lines block tiles and their homes are already taken (some with reach too) |
+| Town | New idea | Letters |
+| --- | --- | --- |
+| 1 Maple Hollow | front doors and the basics; from 1-5 the **fireworks stand**: light it and its whole row lights, over water too | `F` |
+| 2 Riverbend | bridges, and the **water wheel**: light it and the raised bridges drop | `M`, `V` |
+| 3 Tower Hill | towers light the 8 tiles around them (with a stand or a wheel in some) | |
+| 4 Lantern Ridge | **loops**: run a line all the way around a park and everything inside lights and blooms (a demo plays first) | `P` |
+| 5 Zoomly's Turf | Zoomly's purple lines block tiles; rockets fly over them | `Z`, `R`, `h` |
+| 6 Cogwheel Corner | the **workshop**: light it and it deals a bonus piece into a fourth slot; then mixes of two ideas | `K` |
 
-8 levels each (40 in all), growing from 5 x 5 to 7 x 9. A level opens once the one before it has a star.
-Lighting all 8 levels of a town pays 30 biscuits once. On the Towns screen each town is a painted banner that starts at
-dusk and brightens as its levels are lit.
+8 levels each (48 in all). A level opens once the one before it has a star. Lighting all 8 levels of a town pays 30 biscuits once.
+On the Towns screen each town is a painted banner that starts at dusk and brightens as its levels are lit.
+
+**Landmarks** need their front door reached like a home (or a tower, a loop or a stand's rockets) and do their one thing right away. The
+piece in hand shows it before Place, and tapping one says what it does. Never more than two of these ideas meet in a level.
+
+**The climb.** Each town opens gently with its new idea, climbs, has a breather at levels 4 and 7, and is hardest at 8. "Ease" is the
+share of relaxed players (`casual()` in `fast.mjs`: anything that lights something, no undo) who light the whole town: about 70 to 90%
+at openers and 20 to 40% at the last level (it was 0% at 2-6 and 100% at 5-6 before). `gen-levels.mjs table` prints it, and a test guards it.
+
+**The rebuild of Dec 23 2026** kept level ids, so stars, wishes and opened towns carry over (levels 1-1 to 1-4 did not change). Returning
+players are told once (`tips.rebuilt`). Signal reach and boosters are gone from the levels but stay in `rules.js` for the daily towns.
 
 ## Look
 
@@ -82,15 +92,15 @@ to a lower resolution without cloud shadows and pollen. Reduce Motion stills the
 
 - `public/tycoon2/rules.js`: pure rules (`window.NT2Rules`, or `require()` in Node): placing, lighting, reach,
   undo, stars, the beam-search solver and the greedy player.
-- `public/tycoon2/levels.js`: the 40 levels, generated. Each has its map, deck, reach, par and the solver's answer.
+- `public/tycoon2/levels.js`: the 48 levels, generated. Each has its map, deck, par, the solver's answer, `gift` (the workshop's piece)
+  and `say` (the line shown when it brings in something new).
 - `public/tycoon2/daily.js`: the Town of the Day pool, generated; fetched only when needed.
-- `tools/tycoon2/fast.mjs`: a bit-board solver for the tools, about 50 times wider than the page's; it confirmed all 40 pars.
+- `tools/tycoon2/fast.mjs`: a bit-board solver for the tools, about 50 times wider than the page's; it agrees with the page's rules on every level (tested).
   `wishes.mjs` picks the wishes with it (`gen-levels.mjs wishes`, `gen-daily.mjs wishes` re-pick them and keep the towns),
   `gen-daily.mjs` builds the pool, `town-maker.mjs` lays out towns for both.
-- `tools/tycoon2/gen-levels.mjs`: builds `levels.js`. Towns are laid out street-first; a deck is dealt from the
-  town's pool, solved for par, then trimmed to what the answer uses plus a spare or two. From level 3 of each town on,
-  a level is kept only if playing the obvious move every time (most homes now) needs more than par or gets stuck.
-  Slow towns can be made in parts on two cores (`NT2_PART`, `NT2_FROM`, `NT2_LIMIT`), then `merge`.
+- `tools/tycoon2/gen-levels.mjs`: builds `levels.js` from its plan: a hand-drawn or seeded town per level, a par range, the ideas that must
+  matter and the ease to aim for. Decks are dealt until the solver agrees the idea is needed and the obvious move every time misses par.
+  Run one town at a time (`gen-levels.mjs 3`, side by side on several cores; `3 5` remakes one level), then `merge`.
 - `public/tycoon2/game.js`, `index.html`: the page (flat three-quarter canvas diorama, cards, guide, hints, finale).
 - Tests: `tests/tycoon2-rules.test.mjs` (every level solvable in par, doors reachable, greedy misses par, undo,
   reach, Zoomly), two "Network Tycoon 2" tests in `tests/play.test.mjs` (a level played in par; Turn finds a fit and
@@ -98,7 +108,7 @@ to a lower resolution without cloud shadows and pollen. Reduce Motion stills the
 
 ## Analytics
 
-Existing events only: `game_start`, `level_start` and `level_complete` (`level` = 1 to 40, `moves` = pieces used,
+Existing events only: `game_start`, `level_start` and `level_complete` (`level` = 1 to 48, `moves` = pieces used,
 `kind` = `par` or `over`, `how` = `hint` or `solo`, `mode` = `town` or `daily`, `goal` = `wish-<kind>` when the wish was granted). Daily towns
 report `level` 1000 + days since Dec 21 2026. Game id `tycoon2`. No GTM or GA4 changes needed.
 
@@ -110,11 +120,10 @@ town, never more than two in a level. Each phase ends with a preview for Gary, a
 
 - **Landmarks:** light one and it does its one thing right away. **Loops:** close a line around a block and everything inside
   lights up, homes no line can reach included, and the park inside blooms.
-- **Phase 1, is it fun? (built; stands liked, loop demo added, waiting for Gary)** Ten unlisted test towns at `/tycoon2/?lab`.
-- **Phase 2, rebuild the towns** as a steady climb with relief levels: Maple Hollow (basics, then the fireworks stand),
-  Riverbend (a water wheel that drops a bridge), Tower Hill (towers), Lantern Ridge (loops, replacing signal reach), Zoomly's
-  Turf (fireworks jump Zoomly's lines), and a new sixth town (a workshop that deals a bonus piece, and mixes). Stars and
-  opened towns are kept. Why: a relaxed player finishes 2-6 and 2-8 almost never but 5-1, 5-2, 5-4 and 5-6 nearly every time.
+- **Phase 1, is it fun? (done)** Ten test towns. Gary, Dec 23 2026: the stands made sense right away and were fun; the loop needed a demo,
+  and the demo works. The test towns were folded into the levels and `/tycoon2/?lab` is gone.
+- **Phase 2, rebuild the towns (built Dec 23 2026, waiting for Gary to play)** as a steady climb with breathers, 48 levels in six towns.
+  Why: a relaxed player finished 2-6 and 2-8 almost never but 5-1, 5-2, 5-4 and 5-6 nearly every time.
 - **Phase 3, make it beautiful:** one painted batch from Gary (the landmarks, park and drop bridge, before and after), then
   smoke, moving lights and critters as homes light, and a street party for the last one.
 - **Phase 4, finishing touches:** picture finales, postcards for perfect levels, the Town of the Day rebuilt on the new rules.
@@ -122,17 +131,13 @@ town, never more than two in a level. Each phase ends with a preview for Gary, a
 - **Left out on purpose:** neighbor dialogue or plot, two colors of line, a wandering cat, critters to walk home, Zoomly taking
   turns, closet keepsakes.
 
-### The test towns (`/tycoon2/?lab`)
+### How landmarks and loops work
 
-- Files: `public/tycoon2/lab.js`, built by `tools/tycoon2/gen-lab.mjs` (hand-drawn maps; decks dealt until the new rule matters:
-  without it the town takes more pieces or can't be lit). Rules: `enclosed()` and `chain()` in `rules.js`, active only on maps
-  with an `F` (fireworks stand) or `P` (park), so the 40 levels and the daily towns are untouched.
-- A stand lights every home in its row, over water too. A loop is your line tiles (the Depot counts) joined side to side all
-  the way round; a gap or a corner touch leaves it open. One can set off the other.
-- The preview shows it before Place: the row glows gold, or the inside of the loop does.
-- **Loop demo** (`loopDemo()` in `game.js`; Gary's Phase 1 feedback, Dec 23 2026: the stands were clear and fun, the loop needed a
-  demo). Before the first loop town, a little town plays itself: a line goes round two homes no line can reach, the last gap is
-  pointed out while nothing lights, then it closes. About 14 seconds; skip any time, watch again from the end, How to play or the
-  Test towns screen. Shown once (`tips.loopdemo`). Its town is not the answer to any other. Phase 2 takes it to Lantern Ridge.
-- Their own save (`networkTycoon2Lab`), no biscuits, no analytics, no wishes. Not linked from anywhere.
-- Stand-in art: the parade float (dark, then lit) and the spring flower bed, `stand-*.webp` and `park-*.webp`.
+- Rules: `chain()` and `enclosed()` in `rules.js`. A stand lights every home and landmark in its row. A loop is your line tiles (the Depot
+  counts) joined side to side all the way round; a gap or a corner touch leaves it open; loops only count in a town with a park. One can
+  set off the other. A wheel sets `s.bridge`, so the next piece can cross. A workshop fills `s.hand[3]`; playing it draws no card.
+- **Loop demo** (`loopDemo()` in `game.js`): before the first park town a little town plays itself: a line goes round two homes no line can
+  reach, the last gap is pointed out while nothing lights, then it closes. About 14 seconds; skip any time, watch again from the end, How
+  to play or the Towns screen. Shown once (`tips.loopdemo`). Its town is not the answer to any other.
+- Stand-in art until Phase 3: the stand is the parade float, the park the spring flower bed, the workshop and mill are home-town and harbor
+  buildings (`workshop-*`, `mill-*`, with a rendered `mill-wheel`), and Cogwheel Corner's backdrop is Maple Hollow's with autumn trees.
