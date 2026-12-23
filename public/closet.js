@@ -38,7 +38,10 @@ export const ITEMS = [
   {id: "collar-marshal-ruby", name: "Ruby marshal collar", price: 0, prize: 7, pup: "pooch"},
   // Hats sit on the head and are worn together with a neck piece.
   {id: "hat-captain", name: "Blue captain’s hat", price: 0, prize: 14, pup: "mack", hat: true},
-  {id: "hat-captain-ruby", name: "Ruby captain’s hat", price: 0, prize: 14, pup: "pooch", hat: true}
+  {id: "hat-captain-ruby", name: "Ruby captain’s hat", price: 0, prize: 14, pup: "pooch", hat: true},
+  // tall: a hat with a bobble, in a taller picture (600x560, the middle of its brim at (300, 469)).
+  {id: "hat-bobble", name: "Blue bobble hat", price: 0, prize: 21, pup: "mack", hat: true, tall: true},
+  {id: "hat-bobble-ruby", name: "Ruby bobble hat", price: 0, prize: 21, pup: "pooch", hat: true, tall: true}
 ];
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 // A holiday piece is free while its month is on (the player's own clock); everything else costs its price.
@@ -100,9 +103,9 @@ export function wornBy(pup) { if (!closetLive()) return null; return BY_ID[readC
 export const hatOn = pup => wornBy(pup + "-hat");
 
 // Where the piece goes over a pose, in percent of the pose's square box, plus its tilt.
-export function placement(pose, hat) {
+export function placement(pose, hat, tall) {
   const a = (hat ? HEADS : ANCHORS)[pose]; if (!a) return null;
-  if (hat) { const [cx, cy, wide, tilt, bw = 800, bh = 800] = a, k = wide / 600; return {left: (cx - 300 * k) * 100 / bw, top: (cy - 290 * k) * 100 / bh, width: wide * 100 / bw, height: 450 * k * 100 / bh, originX: 50, originY: 290 / 4.5, tilt}; }
+  if (hat) { const [cx, cy, wide, tilt, bw = 800, bh = 800] = a, k = wide / 600, [high, brim] = tall ? [560, 469] : [450, 290]; return {left: (cx - 300 * k) * 100 / bw, top: (cy - brim * k) * 100 / bh, width: wide * 100 / bw, height: high * k * 100 / bh, originX: 50, originY: brim * 100 / high, tilt}; }
   const [cx, cy, neck, tilt, bw = 800, bh = 800] = a, k = neck / 480, w = 600 * k, h = 360 * k, X = 100 / bw, Y = 100 / bh;
   return {left: (cx - 300 * k) * X, top: (cy - 90 * k) * Y, width: w * X, height: h * Y, originX: 300 / 6, originY: 90 / 3.6, tilt};
 }
@@ -136,7 +139,7 @@ export function dressUp(img) {
   on.forEach((item, hat) => {
     let piece = wrap.querySelector(hat ? ".nt-dress-hat" : ".nt-dress-piece:not(.nt-dress-hat)"); if (!item) return piece?.remove();
     if (!piece) { piece = document.createElement("img"); piece.className = "nt-dress-piece" + (hat ? " nt-dress-hat" : ""); piece.alt = ""; piece.decoding = "async"; wrap.append(piece); }
-    piece.src = itemSrc(item.id); const p = placement(pose, hat);
+    piece.src = itemSrc(item.id); const p = placement(pose, hat, item.tall);
     Object.assign(piece.style, {position: "absolute", left: f.x + p.left * f.sx + "%", top: f.y + p.top * f.sy + "%", width: p.width * f.sx + "%", height: p.height * f.sy + "%", maxWidth: "none", margin: "0", transformOrigin: p.originX + "% " + p.originY + "%", transform: "rotate(" + p.tilt + "deg)", pointerEvents: "none"});
   });
   const who = PUPS[m[1]];
@@ -146,7 +149,7 @@ export function dressUp(img) {
 // Where the pose really sits inside its box (object-fit: contain leaves bands when the box is a different shape), in percent.
 function fitBox(img, pose) {const a=ANCHORS[pose],bw=a[4]||800,bh=a[5]||800,W=img.clientWidth,H=img.clientHeight;if(!W||!H)return {x:0,y:0,sx:1,sy:1};const s=Math.min(W/bw,H/bh),w=bw*s/W,h=bh*s/H;return {x:(1-w)*50,y:(1-h)*50,sx:w,sy:h};}
 export function drawWorn(c, pose, x, y, size, pieceImg, hat) {
-  const p = placement(pose, hat); if (!p || !pieceImg?.complete || !pieceImg.naturalWidth) return;
+  const p = placement(pose, hat, pieceImg?.naturalHeight > pieceImg?.naturalWidth * .85); if (!p || !pieceImg?.complete || !pieceImg.naturalWidth) return;
   const s = size / 100, ox = x + (p.left + p.width * p.originX / 100) * s, oy = y + (p.top + p.height * p.originY / 100) * s;
   c.save(); c.translate(ox, oy); c.rotate(p.tilt * Math.PI / 180); c.drawImage(pieceImg, -p.width * p.originX / 100 * s, -p.height * p.originY / 100 * s, p.width * s, p.height * s); c.restore();
 }

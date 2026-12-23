@@ -2887,16 +2887,19 @@ test("Road: the steep path is counted beside the gentle one, clears the stop fir
     await page.click("#road-book"); await page.waitForSelector(".sb-book"); assert.equal(await page.locator(".sb-book .sb-steep").count(), 6, "the cleared stop and the Daily Pack stop show one way"); assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
-test("Road: the mountain village wakes, its cable car runs, Ember wakes up too, and the train has three stops", {timeout: 180000}, async () => {
+test("Road: the mountain village wakes, its cable car runs, Ember wakes up too, the sleds race, the summit is lit, and the train has three stops", {timeout: 300000}, async () => {
   for (const [n, titles] of [[15, ["Good morning, everybody", "Eleven years of tea", "What happened up there?", "A bit eaten", "The bolts", "Going up"]], [16, ["It’s turning!", "All aboard", "What the car can see", "Did you hear that?", "Skates on!", "It needs something", "Eight pieces of ice"]],
-    [17, ["Round and round", "Shh. Listen.", "Down there", "Who’s this?", "Achoo", "Kiki’s idea", "One patch at a time"]], [18, ["One eye opens", "So that’s why", "Up, up, up", "The key"]]]) {
+    [17, ["Round and round", "Shh. Listen.", "Down there", "Who’s this?", "Achoo", "Kiki’s idea", "One patch at a time"]], [18, ["One eye opens", "So that’s why", "Up, up, up", "The key", "First prize", "Visitors!", "Eight sleds"]],
+    [19, ["Ready, steady", "Downhill all the way", "And the winner is", "The top of the mountain", "Click", "Oh dear", "Everybody carry something"]], [20, ["It’s ready", "Then we’ll light it again", "Whoosh", "Look! Down there!", "One more thing to do", "The great tree", "Everybody’s here", "Eight last stops"]],
+    [21, ["The star", "A very long table", "Mountain Hero", "Kiki has been busy", "Three lights"]]]) {
     const {CHAPTERS} = await import("../public/road.js"), last = n === CHAPTERS.length, {context, page, errors} = await saved(await onPeak(n, 7, {ready: 1}));
     try {
       await page.goto(new URL("/?story", page.url()).href);
       for (const title of titles) { await page.waitForFunction(t => document.querySelector(".sb:not(.is-out) h2")?.textContent === t, title, {timeout: 25000}); await page.click(".sb:not(.is-out) #sb-next"); }
       await page.waitForSelector(".sb", {state: "detached"}); assert.match(await page.textContent("#road-kicker"), last ? new RegExp("Chapter " + n + " · complete") : new RegExp("Chapter " + (n + 1) + "$"));
-      await page.click("#road-book"); await page.waitForSelector(".sb-book"); assert.match(await page.textContent(".sb-book"), last ? /To be continued/ : /Rolf the mountain goat/); await page.keyboard.press("Escape"); await page.waitForSelector(".sb", {state: "detached"});
+      await page.click("#road-book"); await page.waitForSelector(".sb-book"); assert.match(await page.textContent(".sb-book"), last ? /Mountain Hero|The end, for now/ : /Rolf the mountain goat/); await page.keyboard.press("Escape"); await page.waitForSelector(".sb", {state: "detached"});
       if (last) {
+        assert.deepEqual(await page.evaluate(() => { const c = JSON.parse(localStorage.getItem("nt-closet")); return [c.wear["mack-hat"], c.wear["pooch-hat"]]; }), ["hat-bobble", "hat-bobble-ruby"]);
         await page.click("#town-train"); await page.waitForSelector(".nt-stops[open]"); assert.deepEqual(await page.locator(".nt-stops a span").allTextContents(), ["The home town", "The harbor"]);
         await page.click('.nt-stops a[data-place="harbor"]'); await page.waitForURL(/visit=harbor/); await page.waitForFunction(() => document.getElementById("town")?.dataset.place === "harbor"); assert.match(await page.textContent("#road-kicker"), /Chapter 14 · complete/);
         await page.click("#town-train"); await page.waitForSelector(".nt-stops[open]"); await page.click('.nt-stops a[data-place="mountain"]'); await page.waitForURL(u => !u.search); await page.waitForFunction(() => document.getElementById("town")?.dataset.place === "mountain");

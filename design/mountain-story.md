@@ -82,4 +82,7 @@ button becomes a small picture map with three stops.
 - Dec 23 2026: the two paths, chapters 15 and 16, batch 23's art (`tools/town-art/mountain.py`) and the train's picture map (home town, harbor,
   mountain) are built. A steep path's count is kept as `<stop>-s` in `nt-road.feats`; clearing a stop that way sends `goal_reached` with `how: steep`.
 - Chapters 17 and 18 and batch 24's art (`tools/town-art/mountain-ember.py`) followed the same night. While Ember sleeps on the pond nobody skates.
-- Next: batch 25 (`design/art/toon-repaint-batch25-three-lights.md`) for chapters 19, 20 and 21, the end of the story.
+- Chapters 19, 20 and 21, the end of the story, and batch 25's art (`tools/town-art/mountain-finale.py`) came the same night: sleds parked at the doors and
+  then racing, the beacon on the summit and the lighthouse answering it, the great tree, and the golden line (`public/golden-line.js`), which each of the
+  three maps draws its own stretch of. The harbor's far mountain has a steady light once chapter 20 is done. The bobble hats are `tall` hats in the closet.
+- Later, if wanted: daily favors from the harbor's and the mountain's neighbors too, not only the home town's.

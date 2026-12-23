@@ -7,6 +7,7 @@
 //   paintBeam(c, s)     the chapter 10 prize
 // Each chapter adds its own piece: fog 8, boats 9, lighthouse 10, market 11, coral, glowing sea and whale 12, ship 13, regatta 14.
 // s: {L, tall, box, t (seconds, 0 when still), now, night, k, done (ids of finished stops), ch, won, next (id), spots, image(name), cover}
+import {goldenLine} from "./golden-line.js";
 const hash = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }, clamp = v => Math.max(0, Math.min(1, v)), ease = v => 1 - (1 - clamp(v)) ** 3;
 const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 // The sea on each layout: its top and bottom edge, where the sun or moon stands over it, and the eight berths in the order the boats come
@@ -187,6 +188,7 @@ function sailing(c, s, sea) {
 // The snowy mountain far off, from chapter 14 on. When the regatta is over, somebody up there blinks a lamp: once, then twice.
 function mountain(c, s, sea) {
   if (s.ch.n < 14) return; const [x, w] = s.tall ? [384, 150] : [604, 250], im = boatPic(s, "mountain", s.night, 0); if (!im) return; const h = w * im.height / im.width, y = sea.top + h * .06; c.save(); c.beginPath(); c.rect(x - w, y - h * 1.2, w * 2, sea.top - y + h * 1.2); c.clip(); c.globalAlpha = s.night ? .8 : .72; c.drawImage(im, x - w / 2, y - h, w, h); c.restore();
+  if (s.lit) { c.save(); c.globalCompositeOperation = "lighter"; glow(c, x - w * .02, y - h * .93, w * (.2 + (s.t ? .015 * Math.sin(s.t * 2.4) : 0)), "255,190,80", 1); c.restore(); return; } // the summit light, once chapter 20 is done
   if (!finished(s, 14)) return; const u = s.t % 5, on = !s.t || u < .35 || u > 1 && u < 1.25 || u > 1.5 && u < 1.75; if (on) { c.save(); c.globalCompositeOperation = "lighter"; glow(c, x + w * .15, y - h * .7, w * .15, "255,200,90", 1); c.restore(); }
 }
 export function under(c, s) {
@@ -195,4 +197,9 @@ export function under(c, s) {
   if (s.ch.n === 9) { const im = fogSprite(s.night ? 1 : 0), a = .85 - count * .06; c.save(); for (let i = 0; i < 12; i++) { const w = (190 + hash(i) * 90) * s.k, span = s.box.VW + 260, x = (hash(i * 7) * span + s.t * (3 + hash(i) * 3)) % span - s.box.ox - 130; c.globalAlpha = a * (.6 + .3 * Math.sin(s.t * .25 + i)); c.drawImage(im, x - w / 2, sea.top - w * .17, w, w * .3); } c.restore(); }
   mountain(c, s, sea); tide(c, s, sea); lighthouse(c, s); if (!s.tall) flags(c, s); whale(c, s, sea); sailing(c, s, sea); boats(c, s, sea, count); coral(c, s); market(c, s); if (s.cover) c.drawImage(s.cover, -s.box.ox, -s.box.oy, s.box.VW, s.box.VH); if (s.tall) flags(c, s); looked = 1;
 }
-export function over(c, s) { paintGulls(c, s); paintFog(c, s); paintBeam(c, s); }
+// The golden line (chapter 21's prize): from the summit far off to the lighthouse, and on over the rooftops toward the home town.
+function line(c, s) {
+  if (!s.line) return; const [x, y, h] = TOWER[s.tall ? "tall" : "wide"], [mx, mw] = s.tall ? [384, 150] : [604, 250], sea = SEA[s.tall ? "tall" : "wide"];
+  goldenLine(c, [[mx - mw * .02, sea.top - mw * .56], [x, y - h * LAMP], [-s.box.ox - 40, s.tall ? 60 : 96]], s.t, s.tall ? .8 : 1, {night: s.night, rise: .12});
+}
+export function over(c, s) { paintGulls(c, s); paintFog(c, s); paintBeam(c, s); line(c, s); }
