@@ -122,10 +122,11 @@ town, never more than two in a level. Each phase ends with a preview for Gary, a
   lights up, homes no line can reach included, and the park inside blooms.
 - **Phase 1, is it fun? (done)** Ten test towns. Gary, Dec 23 2026: the stands made sense right away and were fun; the loop needed a demo,
   and the demo works. The test towns were folded into the levels and `/tycoon2/?lab` is gone.
-- **Phase 2, rebuild the towns (built Dec 23 2026, waiting for Gary to play)** as a steady climb with breathers, 48 levels in six towns.
+- **Phase 2, rebuild the towns (built Dec 23 2026, Gary: "Let's move to phase 3")** as a steady climb with breathers, 48 levels in six towns.
   Why: a relaxed player finished 2-6 and 2-8 almost never but 5-1, 5-2, 5-4 and 5-6 nearly every time.
-- **Phase 3, make it beautiful:** one painted batch from Gary (the landmarks, park and drop bridge, before and after), then
-  smoke, moving lights and critters as homes light, and a street party for the last one.
+- **Phase 3, make it beautiful (started Dec 23 2026):** chimney smoke, a critter at each lit home, fireflies at dusk and a street party
+  for the last home are in. Still to come: the painted landmarks, park, drop bridge, town 6 backdrop and party pieces
+  (`design/art/toon-repaint-batch26-nt2-landmarks.md`), which replace the stand-ins as they land.
 - **Phase 4, finishing touches:** picture finales, postcards for perfect levels, the Town of the Day rebuilt on the new rules.
   Twin homes only if it still needs variety. Wishes stay only if they still add something.
 - **Left out on purpose:** neighbor dialogue or plot, two colors of line, a wandering cat, critters to walk home, Zoomly taking
@@ -139,5 +140,7 @@ town, never more than two in a level. Each phase ends with a preview for Gary, a
 - **Loop demo** (`loopDemo()` in `game.js`): before the first park town a little town plays itself: a line goes round two homes no line can
   reach, the last gap is pointed out while nothing lights, then it closes. About 14 seconds; skip any time, watch again from the end, How
   to play or the Towns screen. Shown once (`tips.loopdemo`). Its town is not the answer to any other.
+- **Street party** (`startParty()`, `drawParty()`): flags, bulbs on the lines, and the lit homes' critters (`CRITTERS`, Critter Rescue's
+  pictures) dancing with Mack and Pooch. Balloons and fireworks too on a town's level 8. About 3 seconds; a tap skips it.
 - Stand-in art until Phase 3: the stand is the parade float, the park the spring flower bed, the workshop and mill are home-town and harbor
   buildings (`workshop-*`, `mill-*`, with a rendered `mill-wheel`), and Cogwheel Corner's backdrop is Maple Hollow's with autumn trees.

@@ -92,7 +92,7 @@
     "tile-grass-a", "tile-grass-b", "tile-street-straight", "tile-street-cross", "tile-water", "tile-bridge", "board-edge", "fx-spark", "fx-flare", "fx-beam", "fx-ring", "wish-biscuit", "wish-flower-a", "wish-flower-b", "wish-flower-c", "stand-off", "stand-on", "park-off", "park-on", "mill-off", "mill-on", "mill-wheel", "workshop-off", "workshop-on",
     ...["two", "three", "four", "corner", "ell", "tee", "zig", "tower", "boost"].map(k => "card-" + k)];
   // plug: where the drop cable meets the wall (share of width, share of height from the top).
-  const SP = {"house-a": {w: 1.14, foot: .84, plug: [.27, .7]}, "house-b": {w: .98, foot: .955, plug: [.2, .74], top: .05}, "house-c": {w: 1.08, foot: .8, plug: [.2, .64], top: .13}, shop: {w: 1.04, foot: .865, plug: [.14, .66], top: .1},
+  const SP = {"house-a": {w: 1.14, foot: .84, plug: [.27, .7], chim: [.3, .18]}, "house-b": {w: .98, foot: .955, plug: [.2, .74], top: .05, chim: [.27, .065]}, "house-c": {w: 1.08, foot: .8, plug: [.2, .64], top: .13, chim: [.28, .21]}, shop: {w: 1.04, foot: .865, plug: [.14, .66], top: .1, chim: [.27, .14]},
     depot: {w: 1.22, foot: .955, socket: .55}, "zoomly-depot": {w: 1.2, foot: .955}, "tree-a": {w: .86, foot: .86}, "tree-b": {w: .8, foot: .92},
     pole: {w: .5, foot: .9, socket: .185}, "zoomly-pole": {w: .5, foot: .875, socket: .22}, tower: {w: .78, foot: .86, socket: .75}, booster: {w: .56, foot: .92, socket: .2}, stand: {w: 1.02, foot: .95}, park: {w: 1.02, foot: .97}, mill: {w: 1.04, foot: .97}, workshop: {w: 1.12, foot: .97}};
   // A card picture that arrives after the tray was drawn repaints the cards showing it.
@@ -352,6 +352,7 @@
       // Unlit homes are a little washed out, so the moment they light up reads clearly.
       if (on < 1) { ctx.filter = `saturate(${.45 + .55 * on}) brightness(.96)`; blit(offI, box); ctx.filter = "none"; } if (onI) blit(onI, box, on); else if (on >= 1) blit(offI, box);
       const pl = spec(base).plug || [.27, .7]; wallAt = [box[0] + box[2] * pl[0], box[1] + box[3] * pl[1]]; roofY = box[1] + box[3] * (spec(base).top ?? .18);
+      if (lit && on >= 1 && spec(base).chim) smoke(i, box[0] + box[2] * spec(base).chim[0], box[1] + box[3] * spec(base).chim[1], k, (1 - sk.night * .45) * clamp((t - (lt ?? 0)) / 1.2));
       if (rival && on > .1) glow(box[0] + box[2] / 2, box[1] + box[3] * .55, k * .55, PURPLE, .35 * on);
       if (on > .1) glow(box[0] + box[2] / 2, box[1] + box[3] * .6, k * .6, rival ? PURPLE : slow ? [210, 190, 140] : WARM, on * (.08 + sk.night * .4) * (slow ? .5 : 1)); }
     else {
@@ -384,6 +385,7 @@
     if (on > .3 && lit && wallAt && D.net.has(R.door(i))) { const pt2 = poleTop(R.door(i)), [wx, wy] = wallAt, mx = (pt2[0] + wx) / 2, my = (pt2[1] + wy) / 2 + k * .05;
       cable(pt2, [mx, my], [wx, wy], Math.max(1.6, k * .03), "#0b3d36", "#1fae9b"); ctx.fillStyle = "#0b3d36"; ctx.beginPath(); ctx.roundRect(wx - k * .05, wy - k * .035, k * .1, k * .07, k * .02); ctx.fill();
       ctx.fillStyle = "#5ff5df"; ctx.beginPath(); ctx.roundRect(wx - k * .035, wy - k * .022, k * .07, k * .044, k * .015); ctx.fill(); glow(wx, wy, k * .16, TEAL, .7); }
+    if (lit && !rival && on > 0) { homeCritter(i, t); fireflies(i, t, sk); }
     // Badges above the roof: a gold star for townsfolk still waiting, Zoomly's flag, the loading ring.
     const bob = Math.sin(t * 3 + i) * (reduced() ? 0 : .03), top = roofY !== null ? [sx, roofY - k * (.14 + bob)] : P(cxw, (z0 + z1) / 2, y0 + h + rh + .22 + bob);
     if (s.L.folk === i && !lit && !rival) { glow(top[0], top[1], k * .4, GOLD, .5); star(top[0], top[1], k * .15, 0); }
@@ -462,6 +464,57 @@
     if (!D.ins.has(i) || s.tiles[i] !== "." && s.tiles[i] !== "=") return; const b = anim.bloom.get(i), p = b === undefined ? 1 : backOut(clamp((t - b) / .5)); if (p <= 0) return;
     ["abc"[i % 3], "abc"[(i + 1) % 3], "abc"[(i + 2) % 3]].forEach((n, j) => { const im = art("wish-flower-" + n), [x, y, k] = P(TX(R.col(i)) + [-.25, .22, .02][j], R.row(i) + [.45, .55, .88][j]), w = k * .36 * p; if (!im || w <= 0) return; const h = w * im.naturalHeight / im.naturalWidth; ctx.save(); ctx.translate(x, y); ctx.rotate(reduced() ? 0 : Math.sin(t * 1.6 + i + j * 2) * .07); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); });
   }
+  // Who lives in each town: the painted critters from Critter Rescue. One comes out beside each home as it lights.
+  const CRITTERS = {1: ["bunny", "squirrel", "hedgehog", "bluebird"], 2: ["turtle", "fox", "bluebird", "snail"], 3: ["owl", "glider", "reindeer", "bunny"], 4: ["fox", "owl", "raccoon", "bat"], 5: ["butterfly", "lizard", "cometkitten", "snail"], 6: ["raccoon", "moonmouse", "mole", "squirrel"]};
+  const critterOf = i => { const l = CRITTERS[s.L.town] || CRITTERS[1]; return `/images/rescue/critter-${l[(R.col(i) + R.row(i) * 2 + s.L.n) % l.length]}.webp`; }, PALS = {};
+  // A critter's picture (or Mack's and Pooch's), fetched the first time it is needed; null until it is ready.
+  const pal = url => { const im = PALS[url] || (PALS[url] = Object.assign(new Image(), {decoding: "async", src: url})); return im.complete && im.naturalWidth ? im : null; };
+  // Draws one standing at (x, y), hop pixels off the ground, leaning by tilt, squashed a little as it lands.
+  function drawPal(im, x, y, w, hop = 0, tilt = 0, sq = 0) { ell(x, y, w * (.36 - Math.min(.12, hop / w * .3)), w * .09, "rgba(20,30,20,.28)"); const h = w * im.naturalHeight / im.naturalWidth; ctx.save(); ctx.translate(x, y - hop); ctx.rotate(tilt); ctx.scale(1 + sq * .12, 1 - sq * .12); ctx.drawImage(im, -w / 2, -h * .96, w, h); ctx.restore(); }
+  // The critter at a lit home: it pops out a moment after the lights come on, then gives a little hop now and then.
+  function homeCritter(i, t) {
+    const im = pal(critterOf(i)), t0 = anim.homes.get(i), p = t0 === undefined ? 1 : clamp((t - t0 - .3) / .45), gone = party ? clamp((t - party.t0) / .3) : 0; if (!im || p <= 0 || gone >= 1) return;
+    const [x, y, k] = P(TX(R.col(i)) + .37, R.row(i) + .97), u = (t * .3 + (i * 37 % 100) / 100) % 1, h = reduced() ? 0 : p < 1 ? Math.sin(p * Math.PI) * k * .3 : u < .1 ? Math.abs(Math.sin(u * 10 * TAU)) * k * .09 : 0; drawPal(im, x, y, k * .44 * (reduced() ? 1 : backOut(p)) * (1 - gone), h, 0, p < 1 ? 0 : 1 - Math.min(1, h / (k * .02) + (u < .1 ? 0 : 1)));
+  }
+  // Soft sprites drawn once: a puff of chimney smoke, and a round glowing bulb in each party colour.
+  const soft = (size, stops) => { const c = document.createElement("canvas"); c.width = c.height = size; const g = c.getContext("2d"), r = g.createRadialGradient(size * .44, size * .4, 0, size / 2, size / 2, size / 2); stops.forEach(([o, col]) => r.addColorStop(o, col)); g.fillStyle = r; g.fillRect(0, 0, size, size); return c; };
+  const PUFF = soft(64, [[0, "rgba(255,255,255,.95)"], [.45, "rgba(244,246,252,.7)"], [.75, "rgba(214,222,238,.28)"], [1, "rgba(200,210,230,0)"]]), PARTY = ["#ff5d6c", "#ffc531", "#2fd3c0", "#4aa8ff", "#ff8fc4"].map(hex), BULBS = PARTY.map(c => soft(48, [[0, "#fff"], [.2, css(mix(c, [255, 255, 255], .5))], [.36, css(c, .85)], [.5, css(c, .3)], [1, css(c, 0)]]));
+  // Smoke drifting up from a lit home's chimney at (x, y). It follows the clock, so nothing has to be kept between frames.
+  function smoke(i, x, y, k, a) { if (reduced() || Q.low || a <= 0) return; const t = now(); for (let j = 0; j < 4; j++) { const u = (t * .24 + j / 4 + (i * 29 % 100) / 100) % 1, r = k * (.075 + .17 * u); ctx.globalAlpha = a * Math.sin(Math.min(1, u * 4) * Math.PI / 2) * (1 - u); ctx.drawImage(PUFF, x - r + (Math.sin(t * .9 + i + u * 4) * .05 + u * .14) * k, y - r - u * k * .62, r * 2, r * 2); } ctx.globalAlpha = 1; }
+  // Fireflies: once the sky darkens, warm lights wander around each lit home.
+  function fireflies(i, t, sk) { if (reduced() || Q.low || sk.night < .25) return; for (let j = 0; j < 3; j++) { const q = i * 1.7 + j * 2.1, [x, y, k] = P(TX(R.col(i)) + Math.sin(t * .7 + q) * .55, R.row(i) + .6 + Math.cos(t * .5 + q * 1.3) * .3, .35 + .3 * Math.sin(t * .9 + q * 2)); glow(x, y, k * .13, [255, 236, 130], (.5 + .5 * Math.sin(t * 3 + q * 3)) * sk.night); } }
+
+  // ---------------------------------------------------------------- the street party
+  // The last home is lit: flags drop in over the town, coloured bulbs twinkle along every line, and the critters march out
+  // to dance with Mack and Pooch on the lawn in front. A town's last level sends up balloons too. All of it is drawn from
+  // the time since party.t0, above the dusk, so it stays bright.
+  let party = null;
+  function startParty(homes) { const all = homes.map(critterOf), one = [...new Set(all)], guests = [...one, ...all.filter((u, n) => all.indexOf(u) !== n)].slice(0, 6), half = Math.ceil(guests.length / 2); party = {t0: now(), big: !s.L.day && s.L.n === 8, guests: [...guests.slice(0, half), "/images/companions/mack-cheer.webp", "/images/companions/pooch-cheer.webp", ...guests.slice(half)]}; }
+  // One string of flags from (x0, y) to (x1, y), hanging in a curve, with a bulb between flags.
+  function bunting(x0, x1, y, sag, t, shift) {
+    const n = Math.max(5, Math.round((x1 - x0) / 25)), at = u => [lerp(x0, x1, u), y + sag * 4 * u * (1 - u)], fw = (x1 - x0) / n * .74, still = reduced(); ctx.strokeStyle = "#5b3a22"; ctx.lineWidth = 2; ctx.beginPath(); for (let j = 0; j <= 20; j++) ctx.lineTo(...at(j / 20)); ctx.stroke();
+    for (let j = 0; j < n; j++) { const [x, fy] = at((j + .5) / n), c = PARTY[(j + shift) % 5], sway = still ? 0 : Math.sin(t * 2.4 + j * .8 + shift) * .13, h = fw * 1.22; ctx.save(); ctx.translate(x, fy); ctx.rotate(sway); const g = ctx.createLinearGradient(-fw / 2, 0, fw / 2, h * .4); g.addColorStop(0, css(mix(c, [255, 255, 255], .5))); g.addColorStop(.4, css(c)); g.addColorStop(1, css(mul(c, .72)));
+      ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(-fw / 2, 0); ctx.lineTo(fw / 2, 0); ctx.quadraticCurveTo(fw * .22, h * .55, 0, h); ctx.quadraticCurveTo(-fw * .22, h * .55, -fw / 2, 0); ctx.closePath(); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = css(mul(c, .42)); ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = "rgba(255,255,255,.4)"; ctx.fillRect(-fw * .4, 1.5, fw * .8, Math.max(1.5, h * .09)); ctx.restore(); }
+    ctx.globalCompositeOperation = "lighter"; for (let j = 0; j <= n; j++) { const [x, fy] = at(j / n), r = 11 * (still ? 1 : .85 + .3 * Math.sin(t * 5 + j * 2.4)); ctx.drawImage(BULBS[(j + shift + 2) % 5], x - r, fy - r, r * 2, r * 2); } ctx.globalCompositeOperation = "source-over";
+  }
+  // A glossy balloon with its string.
+  function balloon(x, y, r, c, sway) { ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, y + r * 1.2); ctx.quadraticCurveTo(x + sway * r, y + r * 2, x - sway * r * .6, y + r * 2.9); ctx.stroke(); const g = ctx.createRadialGradient(x - r * .35, y - r * .45, r * .08, x, y, r * 1.25); g.addColorStop(0, "#fff"); g.addColorStop(.22, css(mix(c, [255, 255, 255], .45))); g.addColorStop(.6, css(c)); g.addColorStop(1, css(mul(c, .55)));
+    ctx.beginPath(); ctx.ellipse(x, y, r, r * 1.18, 0, 0, TAU); ctx.moveTo(x - r * .14, y + r * 1.32); ctx.lineTo(x, y + r * 1.12); ctx.lineTo(x + r * .14, y + r * 1.32); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = css(mul(c, .4), .8); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(x, y, r, r * 1.18, 0, 0, TAU); ctx.stroke(); }
+  function drawParty(t) {
+    const a = t - party.t0, still = reduced(), U = L.U, live = !still && phase === "win";
+    // Bulbs along the lines, coming on outward from the Depot (the lines' own teal glow is turned down for them).
+    ctx.globalCompositeOperation = "lighter"; for (const i of D.all) for (const j of R.around(i)) { if (j < i || !D.all.has(j)) continue; const on = still ? 1 : clamp((a - Math.min(D.dist.get(i) ?? 0, D.dist.get(j) ?? 0) * .07) / .25); if (on <= 0) continue; const p = poleTop(i), q = poleTop(j), sag = p[2] * .2; for (const u of [.25, .5, .75]) { const n = Math.round(i * 3 + j + u * 4), r = p[2] * .2 * on * (still ? 1 : .8 + .35 * Math.sin(t * 6 + n * 1.9)); ctx.drawImage(BULBS[n % 5], lerp(p[0], q[0], u) - r, lerp(p[1], q[1], u) + sag * 4 * u * (1 - u) * .6 - r, r * 2, r * 2); } } ctx.globalCompositeOperation = "source-over";
+    if (live && party.big && !Q.low) for (let j = 0; j < 10; j++) { const b = a - j * .19; if (b < 0) continue; const x = ((j * 61 + 13) % 100) / 100 * W + Math.sin(t * 1.3 + j) * 9, y = H + 40 - b * (H * .34 + j % 3 * 22); if (y > -70) balloon(x, y, U * (.27 + j % 3 * .04), PARTY[j % 5], Math.sin(t * 2 + j)); }
+    // Flags across the top, dropping in.
+    const drop = still ? 0 : (1 - backOut(clamp(a / .6))) * -U * 2, y = Math.max(5, L.topY - U * 1.02) + drop, n = Math.max(2, Math.round(W / (U * 4.4))); for (let j = 0; j < n; j++) bunting(W * j / n - (j ? 0 : 6), W * (j + 1) / n + (j === n - 1 ? 6 : 0), y, U * .42, t, j * 2);
+    // The dancers: they come in from both sides, then hop to the beat, every other one on the off beat.
+    const g = party.guests, gw = Math.min(U * 1.02, (Math.min(W, COLS * U * 1.15) - 8) / (g.length * .84)), gy = Math.min(H - 5, L.bottomY + L.front + gw * .86), mid = (g.length - 1) / 2;
+    g.forEach((url, j) => { const im = pal(url); if (!im) return; const dog = url.includes("companions"), x1 = W / 2 + (j - mid) * gw * .84, side = j < mid ? -1 : 1, p = still ? 1 : easeOut(clamp((a - Math.abs(j - mid) * .07) / .95)), x = lerp(W / 2 + side * (W / 2 + gw * 2), x1, p), beat = t * 5.4 + (j % 2) * Math.PI / 2, up = still ? 0 : Math.abs(Math.sin(beat)); drawPal(im, x, gy, gw * (dog ? 1.12 : .92), up * gw * .24, still ? 0 : Math.sin(beat) * .1, up < .25 ? (1 - up * 4) * .8 : 0); });
+    if (live) for (let j = 0; j < (Q.low ? 24 : 64); j++) { const u = ((j * 0.618) % 1 + a * (.16 + j % 5 * .025)), v = u - (j % 7) * .09 - .5; if (v < -.06 || v > 1.05) continue; const x = ((j * 0.7548) % 1) * W + Math.sin(t * 1.6 + j) * 12, sz = 3.2 + j % 3; ctx.save(); ctx.translate(x, v * H); ctx.rotate(t * 2.2 + j); ctx.scale(1, Math.cos(t * 6 + j * 1.3)); ctx.fillStyle = css(PARTY[j % 5]); ctx.fillRect(-sz, -sz * .55, sz * 2, sz * 1.1); ctx.restore(); }
+  }
+  // A little party tune.
+  function partyTune() { [[0, 0], [2, 1], [4, 2], [7, 3], [4, 4], [7, 5], [9, 6], [10, 8]].forEach(([n, b]) => { note(SCALE[n], {dur: .28, vol: .11, when: b * .155}); note(SCALE[n] / 2, {type: "triangle", dur: .2, vol: .08, when: b * .155}); }); for (let b = 0; b < 9; b += 2) note(110, {type: "triangle", dur: .12, vol: .13, when: b * .155, glide: .6}); }
+
   // A tree: trunk and three soft round crowns.
   function drawTree(i, t) {
     const pn0 = (i * 40503 >>> 4) % 2 ? "tree-b" : "tree-a", pn = art(pn0) ? pn0 : "tree-a", pim = townArt(pn, TREE_TINT); if (pim) return blit(pim, spot(art(pn), pn, TX(R.col(i)), R.row(i) + .8));
@@ -678,8 +731,9 @@
       // Night: multiply the world toward deep blue, then add every glow on top.
       if (sk.night > .01) { ctx.globalCompositeOperation = "multiply"; ctx.fillStyle = css(mix([255, 255, 255], [38, 48, 110], sk.night)); ctx.fillRect(-W, -H, W * 3, H * 3); }
       ctx.globalCompositeOperation = "lighter";
-      for (const [x, y, r, c, a] of glows) { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, css(c, a)); g.addColorStop(1, css(c, 0)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+      for (const [x, y, r, c, a0] of glows) { const a = party && c[0] < 100 && c[2] > 150 ? a0 * .3 : a0, g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, css(c, a)); g.addColorStop(1, css(c, 0)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
       ctx.globalCompositeOperation = "source-over";
+      if (party) drawParty(t);
       drawParts(dt);
       if (ghost && ghost.valid && ghost.lights.length) { const cs = ghostCells(), mid = cs[Math.floor(cs.length / 2)], [x, y, k] = P(TX(R.col(mid)) + gOff()[0], R.row(mid) + .3 + gOff()[1], 1.15 + gv.lift + Math.sin(t * 5) * .05);
         const txt = "+" + ghost.lights.length; ctx.font = `400 ${Math.max(14, k * .42)}px 'Lilita One',sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; const tw = ctx.measureText(txt).width + k * .3;
@@ -740,7 +794,7 @@
   // Mack or Pooch says something in the bubble (and hops). Kind "folk" gets a gold edge, "bad" a soft pink one.
   function say(text, who = "mack", kind = "") { const el = $("say"); el.textContent = text; el.className = "t2-say" + (kind ? " " + kind : ""); const pup = $("pup-" + who); pup.classList.remove("hop"); void pup.offsetWidth; pup.classList.add("hop"); }
   // A big word across the scene.
-  function banner(text, sub = "") { const b = $("banner"); b.innerHTML = ""; b.append(text); if (sub) { const sm = document.createElement("small"); sm.textContent = sub; b.append(sm); } b.classList.remove("show"); void b.offsetWidth; b.classList.add("show"); }
+  function banner(text, sub = "") { const b = $("banner"); b.innerHTML = ""; b.append(text); if (sub) { const sm = document.createElement("small"); sm.textContent = sub; b.append(sm); } b.classList.remove("show"); b.classList.toggle("party", !!party); void b.offsetWidth; b.classList.add("show"); }
   const tipOnce = (key, text, who) => { if (save.tips[key]) return false; save.tips[key] = 1; persist(); say(text, who); return true; };
   const cap = t => t[0].toUpperCase() + t.slice(1);
 
@@ -987,14 +1041,15 @@
   // ---------------------------------------------------------------- the finale and results
   // Every home is lit: dusk falls, the signal runs out from the Depot along the lines and each home switches on.
   async function finale() {
-    phase = "win"; renderTray(); ghost = null; J()?.play?.("whoosh");
-    await tween(1400, p => { tod = lerp(0, 1, p); });
+    phase = "win"; renderTray(); ghost = null; J()?.play?.("whoosh"); ["mack", "pooch"].forEach(n => pal(`/images/companions/${n}-cheer.webp`));
+    await tween(1400, p => { tod = lerp(0, .9, p); });
     const d = R.lineDistance(s), order = [...R.lit(s)].sort((a, b) => (d.get(R.door(a)) ?? 0) - (d.get(R.door(b)) ?? 0));
     sfx.night(); for (let n = 0; n < order.length; n++) { const h = order[n]; anim.hop.set(h, now()); burstAt(h, [255, 230, 150], 8); spawn({kind: "heart", X: TX(R.col(h)), Z: R.row(h) + .5, Y: .9, vY: .6, ttl: 1.2}); note(SCALE[(n + 2) % SCALE.length], {dur: .3, vol: .1}); await wait(110); }
-    // Lit fireworks stands see the town off with a few bursts high over the roofs.
-    if (D.stands.size && !reduced()) for (let n = 0; n < 7; n++) setTimeout(() => { const f = [...D.stands][n % D.stands.size], X = clamp(TX(R.col(f)) + (Math.random() - .5) * 3, X0(0) + .6, -X0(0) - .6), c = [[255, 120, 120], [255, 205, 80], [110, 200, 255], [190, 140, 255]][n % 4], Y = 1.6 + Math.random() * 1.2; spawn({kind: "flash", X, Z: R.row(f), Y, ttl: .5, col: c}); for (let k = 0; k < 26; k++) { const a = k / 26 * TAU, v = 1.2 + (k % 3) * .5; spawn({kind: "ember", X, Z: R.row(f), Y, vX: Math.cos(a) * v, vY: Math.sin(a) * v, g: -1.3, ttl: 1.2, size: .12, col: c}); } note(100, {type: "triangle", dur: .25, vol: .16, glide: .5}); }, n * 230);
+    // The street party. Lit fireworks stands, and every town's last level, add a few bursts high over the roofs. Tap to skip it.
+    startParty(order); partyTune(); const here = s, from = D.stands.size ? [...D.stands] : party.big ? [Math.floor(COLS / 2)] : [];
+    if (from.length && !reduced()) for (let n = 0; n < 7; n++) setTimeout(() => { if (s !== here || !party) return; const f = from[n % from.length], X = clamp(TX(R.col(f)) + (Math.random() - .5) * 3, X0(0) + .6, -X0(0) - .6), c = [[255, 120, 120], [255, 205, 80], [110, 200, 255], [190, 140, 255]][n % 4], Y = 1.6 + Math.random() * 1.2; spawn({kind: "flash", X, Z: R.row(f), Y, ttl: .5, col: c}); for (let k = 0; k < 26; k++) { const a = k / 26 * TAU, v = 1.2 + (k % 3) * .5; spawn({kind: "ember", X, Z: R.row(f), Y, vX: Math.cos(a) * v, vY: Math.sin(a) * v, g: -1.3, ttl: 1.2, size: .12, col: c}); } note(100, {type: "triangle", dur: .25, vol: .16, glide: .5}); }, n * 230);
     banner("Town lit!", s.used <= s.L.par ? "In par!" : `${s.used} pieces · par ${s.L.par}`); J()?.play?.("win");
-    await wait(1500); results();
+    await Promise.race([wait(3000), new Promise(ok => { party.skip = ok; })]); results();
   }
   function starRow(n, cls) { return `<div class="${cls}">${[0, 1, 2].map(k => `<span class="${k < n ? "got" : ""}" style="animation-delay:${.25 + k * .35}s"><svg width="100%" height="100%"><use href="#i-star"/></svg></span>`).join("")}</div>`; }
   function results() {
@@ -1087,7 +1142,7 @@
   let demo = null;
   const needsDemo = L => L.map.includes("P") && !save.tips.loopdemo;
   // Puts a town on the board with nothing animating: a fresh one, or one the player had going.
-  function setTown(st) { s = R.use(st); COLS = s.cols; ROWS = s.rows; ghost = null; hint = null; for (const m of Object.values(anim)) m.clear(); parts.length = 0; shown = 0; tod = 0; cam.set = false; layout(); refresh(); }
+  function setTown(st) { s = R.use(st); COLS = s.cols; ROWS = s.rows; ghost = null; hint = null; for (const m of Object.values(anim)) m.clear(); parts.length = 0; party = null; shown = 0; tod = 0; cam.set = false; layout(); refresh(); }
   // Swaps the buttons under the cards: Skip while it plays, nothing while the loop closes, then Watch again and Your turn.
   function demoRow(mode) { $("tray").classList.toggle("demo", !!mode); $("cards").inert = !!mode; $("actions").hidden = !!mode; $("demo-row").hidden = !mode; $("demo-skip").hidden = mode !== "play"; $("demo-again").hidden = $("demo-go").hidden = mode !== "end"; if (mode === "end") $("demo-go").focus({preventScroll: true}); }
   // Plays the demo, then calls after(next): next is a level the player chose from the Towns screen meanwhile, if any.
@@ -1141,7 +1196,7 @@
   function floatTo(e, p) { if (!ghost || ghost.at < 0) return; const [x, y] = unCam(p[0], p[1] - (e.pointerType === "touch" ? L.U * .55 : 0)), m = midTile();
     gv.drag = true; gv.tfx = clamp((x - L.cx) / L.U - TX(R.col(m)), -1.5, 1.5); gv.tfz = clamp((y - L.topY) / L.V - R.row(m) - .5, -1.5, 1.5); }
   for (const ev of ["pointerdown", "pointermove", "keydown"]) document.addEventListener(ev, () => { Q.busy = now(); }, {capture: true, passive: true});
-  canvas.addEventListener("pointerdown", e => { if (phase !== "pick") return; const p = pos(e), tile = aim(e, p), raw = tileAt(...p); canvas.setPointerCapture?.(e.pointerId);
+  canvas.addEventListener("pointerdown", e => { if (phase === "win") party?.skip?.(); if (phase !== "pick") return; const p = pos(e), tile = aim(e, p), raw = tileAt(...p); canvas.setPointerCapture?.(e.pointerId);
     if (raw >= 0 && R.MARKS.has(s.tiles[raw]) && !D.stands.has(raw)) { rowShow = {f: raw, until: now() + 2.5}; if (!ghost) { say({F: "Light this stand and its rockets light every home in the row.", M: "Light this water wheel and it drops the bridge.", K: `Light this workshop and it makes you a bonus piece: ${R.PIECES[s.L.gift]?.name.toLowerCase()}.`}[s.tiles[raw]], "mack"); return; } }
     if (!ghost && raw >= 0 && s.tiles[raw] === "V" && !s.bridge) { rowShow = {f: s.tiles.indexOf("M"), until: now() + 2.5}; say("This bridge is up. Light the water wheel to drop it.", "mack"); return; }
     if (!ghost && raw >= 0 && s.tiles[raw] === "P" && !D.ins.has(raw)) { say("Run your line all the way around, and everything inside lights up.", "pooch"); return; }
@@ -1193,5 +1248,5 @@
   track("game_start", {});
   startLevel(save.last && isOpen(save.last) ? save.last : firstOpen(), false);
   // Test hooks: the level and phase, put the piece in hand at a tile, and the rest of the loop.
-  window.NT2 = {move: t => moveGhost(t), gv: () => gv, put: (at, rot = 0) => { if (!ghost) return false; ghost.rot = rot; ghost.at = at; check(); return ghost.valid; }, state: () => s, phase: () => phase, ghost: () => ghost, D: () => D, pick, rotate, place: placeNow, undo: undoNow, restart, hint: showHint, demo: () => demo, start: startLevel, levels: () => LEVELS, daily: key => loadDaily().then(() => startLevel(dailyLevel(key || today()))), run, today, setTod: v => { tod = v; }, tileAt, P: (c, r) => P(TX(c), r + .5)};
+  window.NT2 = {party: () => party, move: t => moveGhost(t), gv: () => gv, put: (at, rot = 0) => { if (!ghost) return false; ghost.rot = rot; ghost.at = at; check(); return ghost.valid; }, state: () => s, phase: () => phase, ghost: () => ghost, D: () => D, pick, rotate, place: placeNow, undo: undoNow, restart, hint: showHint, demo: () => demo, start: startLevel, levels: () => LEVELS, daily: key => loadDaily().then(() => startLevel(dailyLevel(key || today()))), run, today, setTod: v => { tod = v; }, tileAt, P: (c, r) => P(TX(c), r + .5)};
 })();
