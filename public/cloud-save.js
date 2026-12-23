@@ -51,6 +51,8 @@ const gameStorage = {
   starlightTracer: ["starlightTracer"],
   twinkleTangle: ["twinkleTangle"],
   tinkerFactory: ["tinkerFactory"],
+  tinkerFactory2: ["tinkerFactory2"],
+  networkTycoon2: ["networkTycoon2"],
   pawprintPursuit: ["pawprintPursuit"],
   critterRescue: [
     "critterRescue.campaignWins",

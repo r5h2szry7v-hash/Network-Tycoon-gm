@@ -3,7 +3,7 @@
 //
 //   npm run test:rules   (starts the emulator with a pinned firebase-tools; needs Java)
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {existsSync, readdirSync, readFileSync} from "node:fs";
 import test from "node:test";
 import {assertFails, assertSucceeds, initializeTestEnvironment} from "@firebase/rules-unit-testing";
 import {deleteDoc, doc, getDoc, getDocs, collection, serverTimestamp, setDoc} from "firebase/firestore";
@@ -36,6 +36,18 @@ test("every game cloud-save.js syncs is allowed by the rules, and no other", () 
     const allowed = [...list[1].matchAll(/'(\w+)'/g)].map(m => m[1]).sort();
     assert.deepEqual(allowed, synced);
   }
+});
+
+// A game page can also hand cloud-save.js its own ID and keys (Network Tycoon 2 and the new Tinker Factory do). The rules must know
+// that ID too, or signed-in saves are refused and only the player's device keeps them.
+test("every game page that offers account saving uses an ID the rules allow", () => {
+  const allowed = new Set([...rules.match(/gameId in \[([^\]]+)\]/)[1].matchAll(/'(\w+)'/g)].map(m => m[1])), offered = [];
+  for (const dir of readdirSync(new URL("public/", root))) {
+    const page = new URL(`public/${dir}/index.html`, root);
+    if (existsSync(page)) for (const m of readFileSync(page, "utf8").matchAll(/mountPortfolioShell\(\{\s*gameId:\s*"(\w+)"/g)) offered.push(m[1]);
+  }
+  assert.ok(offered.includes("networkTycoon2") && offered.includes("tinkerFactory2"), "the pages were read");
+  assert.deepEqual(offered.filter(id => !allowed.has(id)), []);
 });
 
 test("a player can write, read and delete their own save for every game", async () => {
