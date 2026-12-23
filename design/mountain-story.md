@@ -81,4 +81,5 @@ button becomes a small picture map with three stops.
 ## State
 - Dec 23 2026: the two paths, chapters 15 and 16, batch 23's art (`tools/town-art/mountain.py`) and the train's picture map (home town, harbor,
   mountain) are built. A steep path's count is kept as `<stop>-s` in `nt-road.feats`; clearing a stop that way sends `goal_reached` with `how: steep`.
-- Next: batch 24 (the pond, the ice sculptures, Ember and the quilt) for chapters 17 and 18.
+- Chapters 17 and 18 and batch 24's art (`tools/town-art/mountain-ember.py`) followed the same night. While Ember sleeps on the pond nobody skates.
+- Next: batch 25 (`design/art/toon-repaint-batch25-three-lights.md`) for chapters 19, 20 and 21, the end of the story.

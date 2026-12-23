@@ -257,7 +257,9 @@ function renderStatic(L, tiers, night, scale, imgs, done, box, scene, land) {
   for (const [x, y] of L.frontLamps || []) lamp(c, x, y, night, glows);
   light(c, L, night, box);
   // By the sea: the houses once more on their own, so boats in the bay pass behind them.
-  let cover = null; if (land?.sea) { cover = document.createElement("canvas"); cover.width = cv.width; cover.height = cv.height; const m = cover.getContext("2d"); m.scale(scale, scale); m.translate(box.ox, box.oy); for (const [id, x, y, sc] of spots) if (ready(imgs[id + "-off"])) drawPaintedBuilding(m, id, x, y, sc, 1, night, imgs, []); m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = "source-in"; m.drawImage(cv, 0, 0); }
+  // On the mountain: only the rows in front of the square, as they look now, so the pond and the cable car station stand behind them.
+  let cover = null; if (land?.snowy) { cover = document.createElement("canvas"); cover.width = cv.width; cover.height = cv.height; const m = cover.getContext("2d"); m.scale(scale, scale); m.translate(box.ox, box.oy); for (const [id, x, y, sc] of front) if (ready(imgs[id + "-off"]) && ready(imgs[id + "-on"])) drawPaintedBuilding(m, id, x, y, sc, tiers[id], night, imgs, [], null, true); m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = "source-in"; m.drawImage(cv, 0, 0); }
+  if (land?.sea) { cover = document.createElement("canvas"); cover.width = cv.width; cover.height = cv.height; const m = cover.getContext("2d"); m.scale(scale, scale); m.translate(box.ox, box.oy); for (const [id, x, y, sc] of spots) if (ready(imgs[id + "-off"])) drawPaintedBuilding(m, id, x, y, sc, 1, night, imgs, []); m.setTransform(1, 0, 0, 1, 0, 0); m.globalCompositeOperation = "source-in"; m.drawImage(cv, 0, 0); }
   return {cv, glows, cover};
 }
 // The map fills the whole home screen: the town keeps its layout in the middle, and the space around it continues the

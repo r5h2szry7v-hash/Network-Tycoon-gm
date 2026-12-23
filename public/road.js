@@ -175,6 +175,26 @@ export const CHAPTERS = [
     {game: "rescue", need: 4, text: "Win any 4 Critter Rescue trails", feat: () => true, steep: {need: 2, text: "Win 2 gold paws in under 2 minutes each", feat: p => p.how === "clean" && p.seconds < 120}},
     {game: "tangle", need: 4, text: "Light any 4 Twinkle Tangle strings", feat: () => true, steep: {need: 2, text: "Earn 3 paws on 2 strings without a hint", feat: p => p.paws >= 3 && p.how === "solo"}},
     {game: "tycoon2", need: 5, text: "Clear any 5 Network Tycoon 2 levels", feat: () => true, steep: {need: 3, text: "Clear 3 in par without a hint", feat: p => p.kind === "par" && p.how === "solo"}}
+  ]},
+  {n: 17, title: "Skates on", prize: "Neighbors skating round the pond, day and night", place: "mountain", scene: "skate", stops: [
+    {game: "starlight", need: 1, text: "Solve Starlight Tracer in the Daily Pack", daily: true, href: "/daily/?from=road", go: "today’s Daily Pack"},
+    {game: "paws", need: 4, text: "Finish any 4 Pawprint Pursuit mazes", feat: () => true, steep: {need: 2, text: "Earn 3 stars in 2 mazes with all 3 hearts", feat: p => p.stars >= 3 && p.hearts >= 3}},
+    {game: "flow", need: 6, text: "Clear any 6 Great Flow levels", feat: () => true, steep: {need: 3, text: "Clear 3 in under a minute with all 3 hearts", feat: p => p.seconds < 60 && p.hearts >= 3}},
+    {game: "match", need: 4, text: "Clear any 4 Match Garden rounds", feat: () => true, steep: {need: 2, text: "Match 5 pairs in a row in 2 rounds", feat: p => p.run >= 5}},
+    {game: "tinker", need: 4, text: "Solve any 4 Tinker Factory puzzles", feat: () => true, steep: {need: 2, text: "Solve 2 on the first try, no hints", feat: p => p.attempts === 1 && p.how === "solo"}},
+    {game: "rescue", need: 5, text: "Win any 5 Critter Rescue trails", feat: () => true, steep: {need: 2, text: "Win 2 gold paws in under 2 minutes each", feat: p => p.how === "clean" && p.seconds < 120}},
+    {game: "tangle", need: 5, text: "Light any 5 Twinkle Tangle strings", feat: () => true, steep: {need: 3, text: "Earn 3 paws on 3 strings without a hint", feat: p => p.paws >= 3 && p.how === "solo"}},
+    {game: "tycoon2", need: 5, text: "Clear any 5 Network Tycoon 2 levels", feat: () => true, steep: {need: 3, text: "Clear 3 in par without a hint", feat: p => p.kind === "par" && p.how === "solo"}}
+  ]},
+  {n: 18, title: "Who’s snoring?", prize: "Ember, wide awake and flying loops over the peaks", place: "mountain", scene: "ember", stops: [
+    {game: "starlight", need: 6, text: "Solve any 6 Starlight puzzles", feat: () => true, steep: {need: 3, text: "Solve 3 with no hint and no undo", feat: p => p.how === "clean" && p.moves === 0}},
+    {game: "paws", need: 5, text: "Finish any 5 Pawprint Pursuit mazes", feat: () => true, steep: {need: 3, text: "Earn 3 stars in 3 mazes with all 3 hearts", feat: p => p.stars >= 3 && p.hearts >= 3}},
+    {game: "flow", need: 1, text: "Solve Great Flow in the Daily Pack", daily: true, href: "/daily/?from=road", go: "today’s Daily Pack"},
+    {game: "match", need: 5, text: "Clear any 5 Match Garden rounds", feat: () => true, steep: {need: 3, text: "Match 5 pairs in a row in 3 rounds", feat: p => p.run >= 5}},
+    {game: "tinker", need: 5, text: "Solve any 5 Tinker Factory puzzles", feat: () => true, steep: {need: 3, text: "Solve 3 on the first try, no hints", feat: p => p.attempts === 1 && p.how === "solo"}},
+    {game: "rescue", need: 5, text: "Win any 5 Critter Rescue trails", feat: () => true, steep: {need: 3, text: "Win 3 gold paws in under 2 minutes each", feat: p => p.how === "clean" && p.seconds < 120}},
+    {game: "tangle", need: 6, text: "Light any 6 Twinkle Tangle strings", feat: () => true, steep: {need: 3, text: "Earn 3 paws on 3 strings without a hint", feat: p => p.paws >= 3 && p.how === "solo"}},
+    {game: "tycoon2", need: 6, text: "Clear any 6 Network Tycoon 2 levels", feat: () => true, steep: {need: 4, text: "Clear 4 in par without a hint", feat: p => p.kind === "par" && p.how === "solo"}}
   ]}
 ];
 // The last chapter of story one, the home town's, and of every place whose story is over: once it is paid, the train goes back there for a visit.

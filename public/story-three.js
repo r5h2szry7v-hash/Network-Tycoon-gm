@@ -2,7 +2,7 @@
 // cleared. Fetched only by the story book (public/story.js) and by the celebration in the games (public/stop-cleared.js) once somebody is there.
 import {neighbors} from "./story-lines.js";
 
-const PUP = "/images/companions/", PEAK = "/images/mountain/", M = neighbors({place: "mountain"});
+const PUP = "/images/companions/", PEAK = "/images/mountain/", EMBER = PEAK + "pals/ember.webp", M = neighbors({place: "mountain"});
 export const TALES_THREE = {
   15: {tale: "The train climbs into deep, quiet snow. A whole village is asleep under it, and only Bo stayed up to keep the kettle on. Every stop digs out a house and wakes a neighbor.",
     open: [
@@ -28,6 +28,30 @@ export const TALES_THREE = {
       {title: "All aboard", text: "Nib rides it first. At least, everyone thinks so. There’s a small patch of white on the seat, and it’s giggling.", on: [M.paws.img, PEAK + "station/8.webp", PUP + "mack-cheer.webp"]},
       {title: "What the car can see", text: "Pooch rides next, nose over the edge. “I can see the pond! It’s frozen all the way across!” Kiki drops all the knitting. “Does anybody still have skates?”", on: [PUP + "pooch-cheer.webp", PEAK + "cable-car.webp", M.match.img]},
       {title: "Did you hear that?", text: "That night the whole village is quiet. The kettle hums, and the wheel turns. And from somewhere under the ice comes a long, low, rumbly sort of sound. Zzzzz.", on: [M.rescue.img, PUP + "mack-explain.webp", M.tangle.img]}
+    ]},
+  17: {tale: "The pond is frozen and the skates are out. Every neighbor carves something in ice for the edge of it. There’s just one odd thing: the ice is humming.",
+    open: [
+      {title: "Skates on!", text: "By morning the whole village is standing round the pond. Magnus steps onto the ice, very carefully. Then Magnus is sitting on the ice, very suddenly.", on: [M.tycoon2.img, PEAK + "skate/moose.webp"]},
+      {title: "It needs something", text: "“Every winter we carved ice,” says Kiki. “One each, all the way round.” Rolf is already chewing a snowball into a shape. It’s a cog. It’s always a cog.", on: [M.match.img, PEAK + "ice/tinker.webp", M.tinker.img]},
+      {title: "Eight pieces of ice", text: "Each stop you clear adds that neighbor’s sculpture to the edge of the pond. And if the ice hums a little under your paws, well. Ice does that. Probably.", on: [PUP + "mack-explain.webp", PEAK + "ice/paws.webp", PUP + "pooch-explain.webp"]}
+    ],
+    end: [
+      {title: "Round and round", text: "Eight sculptures shine all round the pond, and everybody skates. Bo glides past with a full cup of tea, and doesn’t spill a drop. “Eleven winters of practice!”", on: [PEAK + "skate/red-panda.webp", PEAK + "skate/yak.webp", PEAK + "skate/ermine.webp"]},
+      {title: "Shh. Listen.", text: "The music stops, but the humming doesn’t. Pooch lies down with one ear on the ice. In. Out. In. Out. “It isn’t humming,” says Pooch. “It’s snoring.”", on: [PUP + "pooch-explain.webp", M.paws.img, PUP + "mack-explain.webp"]},
+      {title: "Down there", text: "Everyone rubs a clear spot in the ice and looks in. Far below, in a warm little cave, somebody small and red is curled up fast asleep. Somebody with wings.", on: [M.flow.img, PEAK + "ember/quilt-0.webp", M.starlight.img]}
+    ]},
+  18: {tale: "It’s Ember, a very small dragon with a very big cold. No wonder nobody can wake up. Kiki has an idea, and it’s made of wool. Every stop adds a patch to the quilt.",
+    open: [
+      {title: "Who’s this?", text: "Rolf’s winch lifts the sleeper up, ever so gently, and sets it down in the middle of the ice. “That’s Ember!” says Bo. “I thought Ember had flown away!”", on: [M.tinker.img, PEAK + "ember/quilt-0.webp", M.rescue.img]},
+      {title: "Achoo", text: "The little dragon sneezes, asleep, and one tiny spark goes pop. “That nose is freezing,” says Marta. “You can’t wake up from a cold like that. You have to warm up first.”", on: [M.flow.img, PEAK + "pals/ember-sneeze.webp"]},
+      {title: "Kiki’s idea", text: "“A quilt,” says Kiki. “A big one. Everybody makes one square.” Everyone looks at Lumi, who has the wool. Lumi looks at Lumi. “Oh,” says Lumi. “It’s me. I’m the wool.”", on: [M.match.img, M.tangle.img]},
+      {title: "One patch at a time", text: "Each stop you clear adds a square to Ember’s quilt. Eight squares should do it. Take the gentle path or the steep one, and try not to giggle at the snoring.", on: [PUP + "mack-explain.webp", PEAK + "ember/quilt-4.webp", PUP + "pooch-explain.webp"]}
+    ],
+    end: [
+      {title: "One eye opens", text: "The last square goes on. The snoring stops. One amber eye opens, and then the other. “Hello,” says Ember. “Is it tomorrow?” It’s been quite a few tomorrows.", on: [PUP + "mack-cheer.webp", PEAK + "ember/quilt-8.webp", PUP + "pooch-cheer.webp"]},
+      {title: "So that’s why", text: "“I light the lamp on the summit,” says Ember. “Every night. But I got a cold, and I sneezed, and I blew it out. I only lay down for a minute.” Bo gives Ember a very long hug.", on: [EMBER, M.rescue.img]},
+      {title: "Up, up, up", text: "Kiki turns the leftover wool into a scarf, and off Ember goes, looping round the peaks and whooping. Then Ember flies back down, frowning. “Somebody locked the door.”", on: [PEAK + "ember/fly-1.webp", M.match.img]},
+      {title: "The key", text: "Everybody looks at Magnus. Magnus looks at the ceiling. “It’s perfectly safe,” says Magnus. “It’s first prize in the great sled race. We just haven’t had one for a while.”", on: [EMBER, M.tycoon2.img, PUP + "pooch-cheer.webp"]}
     ]}
 };
 export const SAYS_THREE = {15: {
@@ -48,4 +72,22 @@ export const SAYS_THREE = {15: {
   rescue: "I’ve put a blanket and a flask in each car. It’s a four minute ride, but you never know.",
   tangle: "They let me hold the rope! I’m part of the rope now. Please don’t start the wheel yet.",
   tycoon2: "The sign says four riders, or one moose. I’ve read it twice. I think it’s very fair."
+}, 17: {
+  starlight: "I carved the moon. I sat down to admire it, and that was about an hour ago.",
+  paws: "I carved a paw. It’s mine, but bigger. Finally, something of mine that people can see.",
+  flow: "It’s a fountain, and it doesn’t drip. I’ve never made one that doesn’t drip before.",
+  match: "Two mittens, and they don’t match! I did it on purpose this time.",
+  tinker: "It’s a cog. I only licked it twice. My tongue got stuck once. It was worth it.",
+  rescue: "A teapot! I know, I know. But it’s the only one I own that stays cold.",
+  tangle: "I carved a ball of wool. It’s the first one I’ve ever had that isn’t wrapped round me.",
+  tycoon2: "They made it look like me. I said the antlers were too big. They measured. They weren’t."
+}, 18: {
+  starlight: "Mine’s the blue one, with stars. I tested it for naps first. Eleven times.",
+  paws: "I did the red one. When I sat on it, somebody could see me. It was a bit much, honestly.",
+  flow: "Teal, straight from the drying room. It’s still warm. Tuck it right under the chin.",
+  match: "Pink, with a double stitch. I dropped one stitch and I’ve decided it’s a feature.",
+  tinker: "Green. I made it with a machine. The machine is also green now. Don’t ask.",
+  rescue: "Brown’s a cozy color. I put a biscuit in the corner, for later. Don’t tell Ember.",
+  tangle: "The purple came right off my left side. I’m a bit drafty. It’s for a good cause.",
+  tycoon2: "Gold, from my best curtains. The town hall can do without. That’s what being mayor is for."
 }};
