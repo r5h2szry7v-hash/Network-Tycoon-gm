@@ -12,7 +12,7 @@
   let COLS = 7, ROWS = 9;
   const HINTS = 3;
   // Tile letters: . grass, = street, B bridge (all open ground); H home, S shop; T tree, W water; D Depot;
-  // R Zoomly's depot, Z Zoomly's line, h a home Zoomly already has.
+  // R Zoomly's depot, Z Zoomly's line, h a home Zoomly already has. In the test towns (lab.js): F a fireworks stand, P a park.
   const GROUNDS = new Set([".", "=", "B"]), HOMES = new Set(["H", "S"]);
   const PIECES = {
     two: {name: "Short line", cells: [[0, 0], [1, 0]]},
@@ -92,9 +92,28 @@
     while (q.length) { const i = q.shift(); for (const j of around(i)) if (own.has(j) && !d.has(j)) { d.set(j, d.get(i) + 1); q.push(j); } }
     return d;
   }
+  // Loops: the tiles your lines (with the Depot) go all the way around. A flood from the edge of the board that can't cross a
+  // line, or squeeze between two that only touch at a corner, never reaches them. Homes, trees and water are not walls.
+  function enclosed(s, net = s.net) {
+    use(s); const own = new Set([s.depot, ...net]), out = new Set(), q = [], N = COLS * ROWS, add = i => { if (!own.has(i) && !out.has(i)) { out.add(i); q.push(i); } };
+    for (let i = 0; i < N; i++) if (!col(i) || !row(i) || col(i) === COLS - 1 || row(i) === ROWS - 1) add(i);
+    while (q.length) { const i = q.pop(), c = col(i), r = row(i); for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) if (inside(c + dc, r + dr)) add(idx(c + dc, r + dr)); }
+    const ins = new Set(); if (out.size + own.size < N) for (let i = 0; i < N; i++) if (!own.has(i) && !out.has(i)) ins.add(i); return ins;
+  }
+  const special = s => s.special ??= s.tiles.includes("F") || s.tiles.includes("P");
+  // Everything lit in a test town, and what lit it: "line" (a line or tower, as ever), "loop" (it is inside a loop) or
+  // "fire" (a lit fireworks stand is in its row). One can set off the next, so via also says in which wave it lit.
+  function chain(s, net = s.net, towers = s.towers) {
+    use(s); const own = new Set([s.depot, ...net]), ins = enclosed(s, net), via = new Map(), things = []; s.tiles.forEach((k, i) => { if (HOMES.has(k) || k === "F") things.push(i); });
+    for (const i of things) if (own.has(door(i)) || towers.some(tw => covers(tw, i))) via.set(i, {k: "line", wave: 0}); else if (ins.has(i)) via.set(i, {k: "loop", wave: 1});
+    const fires = [...via.keys()].filter(i => s.tiles[i] === "F");
+    while (fires.length) { const f = fires.shift(), w = via.get(f).wave + 1; for (const i of things) if (row(i) === row(f) && !via.has(i)) { via.set(i, {k: "fire", from: f, wave: w}); if (s.tiles[i] === "F") fires.push(i); } }
+    return {via, ins, stands: new Set([...via.keys()].filter(i => s.tiles[i] === "F"))};
+  }
   // Lit homes: a line at the front door or a tower beside it, and, with a signal reach, close enough along the lines.
   // Also returns the homes that are reached but too far (dim), for drawing.
   function light(s, net = s.net, towers = s.towers, boosts = s.boosts) {
+    if (special(s)) return {lit: new Set([...chain(s, net, towers).via.keys()].filter(i => HOMES.has(s.tiles[i]))), dim: new Set()};
     use(s); const own = new Set([s.depot, ...net]), reach = s.L.reach || 0, d = reach ? lineDistance(s, net, boosts) : null, lit = new Set(), dim = new Set();
     s.tiles.forEach((k, i) => { if (!HOMES.has(k)) return; let best = Infinity, hit = false;
       if (own.has(door(i))) { hit = true; best = d ? d.get(door(i)) ?? Infinity : 0; }
@@ -161,10 +180,16 @@
 
   // ---- solver (the level tool's par and the page's hints) ----
   const copy = s => ({L: s.L, cols: s.cols, rows: s.rows, tiles: s.tiles, depot: s.depot, deck: s.deck, hand: s.hand.slice(), ptr: s.ptr, net: s.net.slice(), towers: s.towers.slice(), boosts: s.boosts.slice(), used: s.used, history: [], hints: s.hints});
+  // How far a dark home is from being lit the long way round: by a fireworks stand in its row, or by finishing a loop around
+  // it. A home no line can reach counts only these.
+  function detour(s, h, own) {
+    let m = GROUNDS.has(s.tiles[door(h)]) ? 99 : 9; s.tiles.forEach((k, i) => { if (k === "F" && row(i) === row(h) && GROUNDS.has(s.tiles[door(i)])) for (const o of own) m = Math.min(m, dist(o, door(i))); });
+    if (s.tiles.includes("P")) { let n = 0; for (const o of own) if (Math.max(Math.abs(col(o) - col(h)), Math.abs(row(o) - row(h))) <= 2) n++; m = Math.min(m, Math.max(1, 9 - n)); } return m;
+  }
   // How promising a position is: homes lit first, then how close the lines are to the dark front doors.
   function rate(s) {
-    const {lit: on, dim} = light(s), own = [s.depot, ...s.net]; let far = 0;
-    s.tiles.forEach((k, i) => { if (!HOMES.has(k) || on.has(i)) return; let m = 99; const d = door(i); for (const o of own) m = Math.min(m, dist(o, d), covers(o, i) ? 0 : 99); far += Math.min(m, 9) + (dim.has(i) ? 2 : 0); });
+    const {lit: on, dim} = light(s), own = [s.depot, ...s.net]; let far = 0; use(s);
+    s.tiles.forEach((k, i) => { if (!HOMES.has(k) || on.has(i)) return; let m = 99; const d = door(i); for (const o of own) m = Math.min(m, dist(o, d), covers(o, i) ? 0 : 99); if (special(s)) m = Math.min(m, detour(s, i, own)); far += Math.min(m, 9) + (dim.has(i) ? 2 : 0); });
     return on.size * 100 - far * 6 - s.net.length * 2;
   }
   // Beam search for a way to light every home with as few pieces as possible from here. Returns the moves
@@ -199,6 +224,6 @@
   }
 
   const api = {HINTS, GROUNDS, HOMES, PIECES, TOWNS, FOLKS, use, idx, col, row, inside, around, door, dist, covers, rng, start, shape, cover, canPlace, spots, lineDistance, light, lit, total, done,
-    wouldLight, place, undo, wishState, wishText, next, left, stuck, stars, copy, solve, greedy};
+    enclosed, special, chain, detour, wouldLight, place, undo, wishState, wishText, next, left, stuck, stars, copy, solve, greedy};
   if (typeof module === "object" && module.exports) module.exports = api; else root.NT2Rules = api;
 })(typeof self !== "undefined" ? self : this);

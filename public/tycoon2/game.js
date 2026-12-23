@@ -6,10 +6,13 @@
 // but swaps big motion for short fades. Test hooks: window.NT2.
 (() => {
   "use strict";
-  const R = window.NT2Rules, LEVELS = window.NT2Levels || [], J = () => window.NTJuice, doc = document.documentElement, $ = id => document.getElementById(id);
-  let COLS = 7, ROWS = 9; const SAVE_KEY = "networkTycoon2", TAU = Math.PI * 2;
+  // The test towns for fireworks stands and loops (lab.js), at /tycoon2/?lab: unlisted, all open, with a save of their own, no
+  // biscuits and no analytics, so trying them never touches a player's real progress.
+  const LAB = !!window.NT2Lab && new URLSearchParams(location.search).has("lab");
+  const R = window.NT2Rules, LEVELS = (LAB ? window.NT2Lab : window.NT2Levels) || [], J = () => window.NTJuice, doc = document.documentElement, $ = id => document.getElementById(id);
+  let COLS = 7, ROWS = 9; const SAVE_KEY = LAB ? "networkTycoon2Lab" : "networkTycoon2", TAU = Math.PI * 2;
   const reduced = () => doc.classList.contains("pref-reduced-motion") || doc.dataset.portfolioMotion === "reduce";
-  const track = (e, p) => { try { window.ntTrack?.(e, p); } catch {} };
+  const track = (e, p) => { if (LAB) return; try { window.ntTrack?.(e, p); } catch {} };
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
   const easeOut = t => 1 - Math.pow(1 - t, 3), easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const backOut = t => { const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
@@ -72,10 +75,13 @@
   function refresh() {
     R.use(s); const net = new Set(s.net), {lit, dim} = R.light(s), mark = k => new Set(s.tiles.map((t, i) => k.includes(t) ? i : -1).filter(i => i >= 0));
     D = {net, all: new Set([s.depot, ...s.net]), rnet: mark("ZR"), owned: lit, claimed: mark("h"), towers: new Set(s.towers), boosts: new Set(s.boosts),
-      street: mark("=BZ"), dist: R.lineDistance(s), slow: dim, reach: s.L.reach || 0, score: lit.size, total: R.total(s)};
+      street: mark("=BZ"), dist: R.lineDistance(s), slow: dim, reach: s.L.reach || 0, score: lit.size, total: R.total(s), via: null, ins: new Set(), stands: new Set(), ring: new Set()};
+    if (R.special(s)) { const ch = R.chain(s); Object.assign(D, {via: ch.via, ins: ch.ins, stands: ch.stands, ring: ringOf(ch.ins, D.all)}); }
     hud();
   }
-  const anim = {poles: new Map(), homes: new Map(), claims: new Map(), rpoles: new Map(), hop: new Map()};
+  // The line tiles that go around the tiles inside a loop.
+  const ringOf = (ins, own) => new Set([...own].filter(i => [...ins].some(j => Math.max(Math.abs(R.col(i) - R.col(j)), Math.abs(R.row(i) - R.row(j))) === 1)));
+  const anim = {stands: new Map(), bloom: new Map(), poles: new Map(), homes: new Map(), claims: new Map(), rpoles: new Map(), hop: new Map()};
   const now = () => performance.now() / 1000;
   // Every building's look, picked from its tile so it never changes.
   const look = i => { const h = (i * 2654435761) >>> 0; return {wall: WALLS[h % WALLS.length], roof: ROOFS[(h >>> 5) % ROOFS.length], awn: AWN[(h >>> 9) % AWN.length], tall: .46 + ((h >>> 13) % 5) * .025, chim: (h >>> 17) % 3 === 0}; };
@@ -85,12 +91,12 @@
   // anything not listed is drawn in code. Sizes: each picture's width in tiles, where its feet sit (share of its
   // height from the top), and for line parts where the cable socket is (share of its height from the top).
   const NT2_PAINTED = ["house-a-off", "house-a-on", "house-b-off", "house-b-on", "house-c-off", "house-c-on", "shop-off", "shop-on", "depot", "zoomly-depot", "pole", "pole-on", "zoomly-pole", "tower", "booster", "tree-a", "tree-b",
-    "tile-grass-a", "tile-grass-b", "tile-street-straight", "tile-street-cross", "tile-water", "tile-bridge", "board-edge", "fx-spark", "fx-flare", "fx-beam", "fx-ring", "wish-biscuit", "wish-flower-a", "wish-flower-b", "wish-flower-c",
+    "tile-grass-a", "tile-grass-b", "tile-street-straight", "tile-street-cross", "tile-water", "tile-bridge", "board-edge", "fx-spark", "fx-flare", "fx-beam", "fx-ring", "wish-biscuit", "wish-flower-a", "wish-flower-b", "wish-flower-c", ...(LAB ? ["stand-off", "stand-on", "park-off", "park-on"] : []),
     ...["two", "three", "four", "corner", "ell", "tee", "zig", "tower", "boost"].map(k => "card-" + k)];
   // plug: where the drop cable meets the wall (share of width, share of height from the top).
   const SP = {"house-a": {w: 1.14, foot: .84, plug: [.27, .7]}, "house-b": {w: .98, foot: .955, plug: [.2, .74], top: .05}, "house-c": {w: 1.08, foot: .8, plug: [.2, .64], top: .13}, shop: {w: 1.04, foot: .865, plug: [.14, .66], top: .1},
     depot: {w: 1.22, foot: .955, socket: .55}, "zoomly-depot": {w: 1.2, foot: .955}, "tree-a": {w: .86, foot: .86}, "tree-b": {w: .8, foot: .92},
-    pole: {w: .5, foot: .9, socket: .185}, "zoomly-pole": {w: .5, foot: .875, socket: .22}, tower: {w: .78, foot: .86, socket: .75}, booster: {w: .56, foot: .92, socket: .2}};
+    pole: {w: .5, foot: .9, socket: .185}, "zoomly-pole": {w: .5, foot: .875, socket: .22}, tower: {w: .78, foot: .86, socket: .75}, booster: {w: .56, foot: .92, socket: .2}, stand: {w: 1.02, foot: .95}, park: {w: 1.02, foot: .97}};
   // A card picture that arrives after the tray was drawn repaints the cards showing it.
   const ART = {}; for (const n of NT2_PAINTED) { const im = new Image(); im.decoding = "async"; if (n.startsWith("card-")) im.onload = () => document.querySelectorAll(`canvas[data-k="${n.slice(5)}"]`).forEach(cv => cardArt(cv, cv.dataset.k)); im.src = `/images/tycoon2/${n}.webp`; ART[n] = im; }
   const art = n => { const im = ART[n]; return im && im.complete && im.naturalWidth ? im : null; };
@@ -142,7 +148,7 @@
     // multiply pass darkens it; stars and the moon come out over its sky.
     // On wide screens it is not blown up past 1.8x the size that shows its whole sky: mirrored copies fill the sides
     // and its bottom edge is stretched down to the foot of the stage.
-    if (bg) { const [im0, gr] = bg, im = townArt("bg-" + BG[s.L.town][0], TINT, im0), iw = im0.naturalWidth, ih = im0.naturalHeight, k = Math.min(Math.max(W / iw, H / ih), horizon / (gr * ih) * 1.8), w = iw * k, h = ih * k, y = horizon - gr * h, x0 = (W - w) / 2, n = Math.ceil(x0 / w);
+    if (bg) { const [im0, gr] = bg, im = townArt("bg-" + BG[s.L.town][0], TINT, im0), iw = im0.naturalWidth, ih = im0.naturalHeight, k = Math.max(horizon / (gr * ih), Math.min(Math.max(W / iw, H / ih), horizon / (gr * ih) * 1.8)), w = iw * k, h = ih * k, y = horizon - gr * h, x0 = (W - w) / 2, n = Math.ceil(x0 / w);
       for (let j = -n; j <= n; j++) { const x = x0 + j * w; ctx.save(); if (j % 2) { ctx.translate(x + w, 0); ctx.scale(-1, 1); } else ctx.translate(x, 0);
         ctx.drawImage(im, 0, y, w, h); if (y + h < H) ctx.drawImage(im, 0, ih - 4, iw, 4, 0, y + h - 1, w, H - y - h + 2); ctx.restore(); }
       if (sk.night > .2) { for (const [x, sy, p] of STARS) { const a = (sk.night - .2) * (.55 + .45 * Math.sin(t * 2 + p * 9)); ell(x * W, sy * horizon * .8, 1.1, 1.1, `rgba(255,255,240,${a})`); } }
@@ -249,10 +255,11 @@
     if (!paintedGround(t)) { drawGroundDrawn(t); }
     // Welcome mats at unlit front doors: they glow when a piece is in hand, to show where lines should run.
     const pulse = ghost ? .55 + .45 * Math.sin(t * 6) : 0;
-    s.tiles.forEach((k, i) => { if (!R.HOMES.has(k) || D.owned.has(i) || D.claimed.has(i)) return; const d = R.door(i); if (d < 0) return; const c = R.col(d), r = R.row(d);
+    s.tiles.forEach((k, i) => { if (!(R.HOMES.has(k) || k === "F") || D.owned.has(i) || D.stands.has(i) || D.claimed.has(i)) return; const d = R.door(i); if (d < 0 || LAB && !R.GROUNDS.has(s.tiles[d])) return; const c = R.col(d), r = R.row(d);
       fill(gq(X0(c) + .36, r + .02, X0(c) + .64, r + .2), ghost ? `rgba(34,203,182,${.35 + .4 * pulse})` : "rgba(255,240,210,.55)"); });
     // A hint's spot: gold tiles with a dashed edge, for a few seconds.
     if (hint && t < hint.until) for (const i of R.cover(s, hint.kind, hint.rot, hint.at) || []) { const c = R.col(i), r = R.row(i), q = gq(X0(c) + .05, r + .05, X0(c) + .95, r + .95); fill(q, `rgba(255,201,74,${.3 + .2 * Math.sin(t * 6)})`); path(q); ctx.strokeStyle = "#f39a2b"; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.lineDashOffset = -t * 20; ctx.stroke(); ctx.setLineDash([]); }
+    if (R.special(s)) drawChainGround(t);
     drawFoot(t);
   }
   // The ground drawn in code, until the painted tiles load: grass in two tones, streets with kerbs, water with a
@@ -398,6 +405,41 @@
       for (const [dx, dy, a] of [[-.2, .05, .1], [.02, .085, .13], [.22, .045, .09]]) ell(x + dx * k, y + dy * k, a * k, a * k * .55, "#74492a"); }
     else if (w.k === "flowers" && w.at.includes(i)) [["a", -.24, .5, .4], ["b", .22, .56, .38], ["c", -.02, .86, .42]].forEach(([n, dx, dz, g], j) => { const im = art("wish-flower-" + "abc"["abc".indexOf(n) + i % 3 - ("abc".indexOf(n) + i % 3 > 2 ? 3 : 0)]); const [x, y, k] = P(X + dx, r + dz), w0 = k * g, h = im ? w0 * im.naturalHeight / im.naturalWidth : 0; ell(x + k * .02, y, w0 * .36, w0 * .15, "rgba(20,50,20,.28)");
       if (im) { ctx.save(); ctx.translate(x, y); ctx.rotate(reduced() ? 0 : Math.sin(t * 1.5 + i + j * 2) * .06); ctx.drawImage(im, -w0 / 2, -h, w0, h); ctx.restore(); } });
+  }
+  // On the ground of a test town: the row a fireworks stand will light (a gold band with lights running outward from the
+  // stand, while a level opens, when the stand is tapped or when the piece in hand would light it), and the tiles inside a
+  // loop: a warm glow that breathes while the piece in hand would close it, then a lasting sunny green once it is closed.
+  let rowShow = {f: -1, until: 0};
+  function drawChainGround(t) {
+    const pre = ghost?.pre; const rows = new Set(pre ? pre.stands : []); if (t < rowShow.until) s.tiles.forEach((k, i) => { if (k === "F" && !D.stands.has(i) && (rowShow.f < 0 || rowShow.f === i)) rows.add(i); });
+    for (const f of rows) { const r = R.row(f), fc = R.col(f), a = .75 + .25 * Math.sin(t * 6), [x0, y0] = P(X0(0) + .04, r + .1), [x1, y1] = P(X0(COLS - 1) + .96, r + .97), [fx] = P(TX(fc), r), g = ctx.createLinearGradient(x0, 0, x1, 0), m = clamp((fx - x0) / (x1 - x0), .02, .98);
+      g.addColorStop(0, `rgba(255,214,90,${.34 * a})`); g.addColorStop(m, `rgba(255,240,170,${.62 * a})`); g.addColorStop(1, `rgba(255,214,90,${.34 * a})`); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x0, y0, x1 - x0, y1 - y0, L.U * .2); ctx.fill(); ctx.strokeStyle = `rgba(255,255,255,${.8 * a})`; ctx.lineWidth = Math.max(2, L.U * .04); ctx.stroke();
+      for (const dir of [-1, 1]) for (let j = 0; j < 5; j++) { const d = ((t * 2.4 + j) % 5) * COLS / 6 + .5, X = TX(fc) + dir * d; if (X < X0(0) + .2 || X > X0(COLS - 1) + .8) continue; const [x, y, k] = P(X, r + .86); glow(x, y, k * .22, GOLD, .9); ell(x, y, k * .055, k * .045, "#fff8d8"); } }
+    const sunny = (i, a) => { const [x0, y0] = P(X0(R.col(i)), R.row(i)), [x1, y1] = P(X0(R.col(i)) + 1, R.row(i) + 1); ctx.fillStyle = `rgba(255,236,120,${a})`; ctx.fillRect(x0, y0, x1 - x0, y1 - y0); };
+    for (const i of D.ins) { const b = anim.bloom.get(i), p = b === undefined ? 1 : clamp((t - b) / .5); if (p > 0) sunny(i, .2 * p + .35 * Math.sin(p * Math.PI)); }
+    if (pre) for (const i of pre.ins) sunny(i, .3 + .16 * Math.sin(t * 6));
+  }
+  // Cross-fades a picture's "off" and "on" versions in place, with a squash and stretch as it changes.
+  function swapArt(n, i, on, t0, t, foot = .97) {
+    const off = art(n + "-off"), lit = art(n + "-on"); if (!off || !lit) return null; const p = !on ? 0 : t0 === undefined ? 1 : clamp((t - t0) / .55), sq = p > 0 && p < 1 ? Math.sin(p * Math.PI) : 0, box = spot(off, n, TX(R.col(i)), R.row(i) + foot - .06), g = 1 + sq * .16; box[1] -= box[3] * (g - 1); box[3] *= g;
+    if (p < 1) blit(off, box, 1); if (p > 0) blit(lit, box, clamp(p * 1.6)); return {p, box};
+  }
+  // A fireworks stand: a dark stage with three rockets waiting on it and gold arrows pointing along its row; lit, it shines.
+  function drawStand(i, t) {
+    const [x, y, k] = P(TX(R.col(i)), R.row(i) + .6), on = D.stands.has(i); ell(x + k * .05, y + k * .2, k * .5, k * .17, "rgba(30,40,20,.25)"); const a = swapArt("stand", i, on, anim.stands.get(i), t); if (!a) return;
+    if (a.p > 0) glow(x, y - k * .3, k * 1.1, GOLD, .42 * a.p);
+    if (a.p < .5) { const by = a.box[1] + a.box[3] * .66; [[-.17, "#ff5d5d"], [0, "#ffc531"], [.17, "#46b6ff"]].forEach(([dx, c], j) => { const h = k * (j === 1 ? .4 : .33), w = k * .085, X = x + dx * k; ctx.save(); ctx.translate(X, by); ctx.rotate(dx * .9); ctx.lineWidth = Math.max(1, k * .02); ctx.strokeStyle = "#3b2314"; ctx.lineJoin = "round";
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -h * .2); ctx.stroke(); const g = ctx.createLinearGradient(-w, 0, w, 0); g.addColorStop(0, "#ffffff"); g.addColorStop(.35, c); g.addColorStop(1, css(mul(hex(c), .62))); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(-w, -h * .82, w * 2, h * .66, w * .4); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#fff3cf"; ctx.fillRect(-w, -h * .55, w * 2, h * .1); ctx.fillStyle = "#e8433f"; ctx.beginPath(); ctx.moveTo(-w * 1.25, -h * .8); ctx.lineTo(0, -h * 1.14); ctx.lineTo(w * 1.25, -h * .8); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); });
+      const bob = reduced() ? 0 : Math.sin(t * 4) * k * .035; for (const d of [-1, 1]) { const ax = x + d * (k * .5 + bob), ay = y - k * .22; ctx.beginPath(); ctx.moveTo(ax + d * k * .15, ay); ctx.lineTo(ax - d * k * .02, ay - k * .12); ctx.lineTo(ax - d * k * .02, ay + k * .12); ctx.closePath(); ctx.lineJoin = "round"; ctx.lineWidth = Math.max(3, k * .07); ctx.strokeStyle = "#7a3d0c"; ctx.stroke(); ctx.fillStyle = "#ffd34d"; ctx.fill(); } }
+    else if (!reduced() && Math.random() < .05) spawn({kind: "spark", X: TX(R.col(i)) + (Math.random() - .5) * .7, Z: R.row(i) + .5, Y: .3 + Math.random() * .7, vY: .4, ttl: .8, size: .06, col: [255, 226, 130]});
+  }
+  // A park: a bed of sprouts that bursts into bloom once a loop goes around it.
+  function drawPark(i, t) { const [x, y, k] = P(TX(R.col(i)), R.row(i) + .7); ell(x + k * .04, y + k * .1, k * .48, k * .16, "rgba(30,40,20,.22)"); const a = swapArt("park", i, D.ins.has(i), anim.bloom.get(i), t, 1.0); if (a?.p) glow(x, y - k * .2, k * .8, [255, 190, 220], .28 * a.p); }
+  // Open grass inside a closed loop grows flowers too.
+  function drawBloom(i, t) {
+    if (!D.ins.has(i) || s.tiles[i] !== "." && s.tiles[i] !== "=") return; const b = anim.bloom.get(i), p = b === undefined ? 1 : backOut(clamp((t - b) / .5)); if (p <= 0) return;
+    ["abc"[i % 3], "abc"[(i + 1) % 3], "abc"[(i + 2) % 3]].forEach((n, j) => { const im = art("wish-flower-" + n), [x, y, k] = P(TX(R.col(i)) + [-.25, .22, .02][j], R.row(i) + [.45, .55, .88][j]), w = k * .36 * p; if (!im || w <= 0) return; const h = w * im.naturalHeight / im.naturalWidth; ctx.save(); ctx.translate(x, y); ctx.rotate(reduced() ? 0 : Math.sin(t * 1.6 + i + j * 2) * .07); ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore(); });
   }
   // A tree: trunk and three soft round crowns.
   function drawTree(i, t) {
@@ -562,9 +604,14 @@
       else if (p.kind === "flash") { ctx.globalCompositeOperation = "lighter"; radial(x, y, k * (.3 + easeOut(u) * 1.3), [255, 255, 240], p.col, (1 - u) * (1 - u)); ctx.globalCompositeOperation = "source-over"; }
       else if (p.kind === "beam") { ctx.globalCompositeOperation = "lighter"; const w = k * .42 * (1 - u * .5), h = k * (1.6 + u * .8), g = ctx.createLinearGradient(0, y - h, 0, y); g.addColorStop(0, css(p.col, 0)); g.addColorStop(.7, css(p.col, .45 * (1 - u))); g.addColorStop(1, css([255, 255, 255], .7 * (1 - u)));
         ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y - h / 2, w / 2, h / 2, 0, 0, TAU); ctx.fill(); ctx.globalCompositeOperation = "source-over"; }
+      else if (p.kind === "ember") { ctx.globalCompositeOperation = "lighter"; radial(x, y, k * p.size * (1.5 - u * .5), [255, 255, 245], p.col, (1 - u) * .95); ctx.globalCompositeOperation = "source-over"; ell(x, y, k * p.size * .42 * (1 - u), k * p.size * .42 * (1 - u), css(p.col, 1 - u * .6)); }
+      else if (p.kind === "rocket") { ctx.globalCompositeOperation = "lighter"; radial(x, y, k * .34, [255, 255, 255], p.col, .95); ctx.globalCompositeOperation = "source-over"; ell(x, y, k * .06, k * .05, "#fffbe8"); if (!reduced()) for (let j = 0; j < 2; j++) spawn({kind: "spark", X: p.X - p.vX * dt * j * .5, Z: p.Z, Y: p.Y + (Math.random() - .5) * .08, vX: -p.vX * .08, vY: -.2, g: -1.2, ttl: .45, size: .075, col: j ? [255, 240, 190] : p.col}); }
       else if (p.kind === "wrench") { ctx.globalAlpha = 1 - u; star(x, y, k * .14 * (1 + Math.sin(u * Math.PI) * .4), p.t * 6); ctx.globalAlpha = 1; }
     }
   }
+
+  // A closed loop keeps a gold shine that travels round it.
+  function loopGlow(t) { let n = 0; for (const i of D.ring) { const b = anim.poles.get(i); if (b !== undefined && t < b + .6) continue; const [x, y, k] = poleTop(i), w = reduced() ? .5 : .5 + .5 * Math.sin(t * 2.6 - (Math.atan2(R.row(i) - ROWS / 2, R.col(i) - COLS / 2) * 2) + n * 0); glow(x, y, k * .42, GOLD, .25 + .5 * w * w); n++; } }
 
   // ---------------------------------------------------------------- one frame
   let last = now();
@@ -586,13 +633,14 @@
       // Objects, far rows first; in each row, outer columns first so side faces tuck behind their neighbours.
       const order = [...Array(COLS).keys()], gc = new Set(ghost ? ghostCells() : []), done = new Set();
       for (let r = 0; r < ROWS; r++) { for (const c of order) { const i = R.idx(c, r), k = s.tiles[i];
-          if (k === "T") drawTree(i, t); else if (R.HOMES.has(k) || k === "h") drawHome(i, t, sk); else if (k === "D") drawDepot(i, t, sk, false); else if (k === "R") drawDepot(i, t, sk, true);
-          drawWish(i, t); const mineHere = D.net.has(i) || i === s.depot, theirs = D.rnet.has(i);
+          if (k === "T") drawTree(i, t); else if (k === "F") drawStand(i, t); else if (k === "P") drawPark(i, t); else if (R.HOMES.has(k) || k === "h") drawHome(i, t, sk); else if (k === "D") drawDepot(i, t, sk, false); else if (k === "R") drawDepot(i, t, sk, true);
+          drawWish(i, t); if (D.ins.size) drawBloom(i, t); const mineHere = D.net.has(i) || i === s.depot, theirs = D.rnet.has(i);
           if (D.net.has(i)) drawPole(i, t, sk, false); if (theirs && k === "Z") drawPole(i, t, sk, true);
           for (const j of R.around(i)) { if (!done.has(j)) continue; if (mineHere && (D.net.has(j) || j === s.depot)) drawWire(j, i, t, sk, false); if (theirs && k === "Z" && D.rnet.has(j)) drawWire(j, i, t, sk, true); }
           done.add(i); }
       }
       if (!Q.low) { clouds(t); motes(t, sk); }
+      if (D.ring.size) loopGlow(t);
       plugs(t);
       // The piece in hand, drawn see-through on top, with its wires to the network.
       if (ghost) { const a = .97; for (const i of gc) { for (const j of R.around(i)) if (D.all.has(j) || gc.has(j)) drawWire(j, i, t, sk, false, a); drawPole(i, t, sk, false, a); }
@@ -645,11 +693,12 @@
   };
 
   // ---------------------------------------------------------------- HUD and talk
-  let shown = 0;
+  // holding: while a placement plays out, the count and the bar follow the homes as they light, not the final score.
+  let shown = 0, holding = false;
   function hud() {
     if (!s) return; const town = R.TOWNS[s.L.town - 1];
-    $("town-name").textContent = s.L.day ? `${s.L.name} · ${dayWord(s.L.day)}` : `${town.name} · Level ${s.L.n}`; wishChip();
-    const lit = D.score; if (lit !== shown) { J()?.countUp?.($("lit"), shown, lit, 400); if (lit > shown) J()?.hop?.($("lit-pill")); shown = lit; } else $("lit").textContent = lit;
+    $("town-name").textContent = LAB ? `Test ${s.L.n} · ${s.L.name}` : s.L.day ? `${s.L.name} · ${dayWord(s.L.day)}` : `${town.name} · Level ${s.L.n}`; wishChip();
+    const lit = holding ? shown : D.score; if (lit !== shown) { J()?.countUp?.($("lit"), shown, lit, 400); if (lit > shown) J()?.hop?.($("lit-pill")); shown = lit; } else $("lit").textContent = lit;
     $("total").textContent = D.total; $("used").textContent = s.used; $("par").textContent = s.L.par; $("reach-wrap").hidden = !s.L.reach; $("reach").textContent = s.L.reach || 0;
     const pp = $("par-pill"); pp.classList.toggle("over", s.used > s.L.par); pp.classList.toggle("at", s.used === s.L.par && !R.done(s));
     $("bar-fill").style.width = (D.total ? lit / D.total * 100 : 0) + "%";
@@ -751,7 +800,9 @@
     if (R.PIECES[kind].tower) tipOnce("tower", "A tower lights the homes in the eight tiles around it. No front door needed!", "mack");
     if (R.PIECES[kind].boost) tipOnce("boost", "A booster starts the signal fresh, as if the Depot were right there.", "pooch");
   }
-  function check() { if (ghost.at < 0) { ghost.valid = false; ghost.lights = []; buttons(); return; } ghost.valid = R.canPlace(s, ghost.kind, ghost.rot, ghost.at); ghost.lights = ghost.valid ? R.wouldLight(s, ghost.kind, ghost.rot, ghost.at) : []; buttons(); }
+  function check() { if (ghost.at < 0) { ghost.valid = false; ghost.lights = []; ghost.pre = null; buttons(); return; } ghost.valid = R.canPlace(s, ghost.kind, ghost.rot, ghost.at); ghost.lights = ghost.valid ? R.wouldLight(s, ghost.kind, ghost.rot, ghost.at) : []; ghost.pre = null;
+    if (ghost.valid && R.special(s)) { const cells = ghostCells(), ch = R.chain(s, [...s.net, ...cells], R.PIECES[ghost.kind].tower ? [...s.towers, ...cells] : s.towers); ghost.pre = {stands: [...ch.stands].filter(i => !D.stands.has(i)), ins: [...ch.ins].filter(i => !D.ins.has(i) && !D.all.has(i))}; }
+    buttons(); }
   // Moves the ghost so its middle sits on a tile (or its top-left, asIs), nudged to stay on the board.
   function moveGhost(tile, asIs = false) {
     if (!ghost || tile < 0) return; const cells = R.shape(ghost.kind, ghost.rot), cw = Math.max(...cells.map(c => c[0])), ch = Math.max(...cells.map(c => c[1]));
@@ -775,7 +826,7 @@
     if (phase !== "pick") return; const left = s.hints ?? R.HINTS; if (left <= 0) { sfx.nope(); say("No hints left in this level. You've got this!", "mack"); return; }
     const onTrack = s.history.every((h, k) => s.L.sol[k] && h.slot === s.L.sol[k][0] && h.rot === s.L.sol[k][1] && h.at === s.L.sol[k][2]);
     let move = onTrack && s.L.sol[s.history.length]; if (!move) { const found = R.solve(s, 40); move = found && found[0]; R.use(s); }
-    if (!move) { sfx.nope(); J()?.shake?.($("btn-undo")); say("From here, these cards can't reach every home. Undo a piece or two and try another way.", "mack", "bad"); return; }
+    if (!move) { sfx.nope(); J()?.shake?.($("btn-undo")); say(R.special(s) ? "I can't spot a way from here. Undo a piece or two and try another way." : "From here, these cards can't reach every home. Undo a piece or two and try another way.", "mack", "bad"); return; }
     const [slot, rot, at] = move; s.hints = left - 1; hint = {kind: s.hand[slot], rot, at, until: now() + 9}; ghost = null; pick(slot); ghost.rot = rot; ghost.at = -1; check();
     const lights = R.wouldLight(s, hint.kind, rot, at).length;
     say(`Try the ${R.PIECES[hint.kind].name} on the gold tiles${lights ? `: it lights ${lights} home${lights > 1 ? "s" : ""}` : ". It sets up the next piece"}. Tap there, then Place.`, "mack");
@@ -803,7 +854,7 @@
   }
   // The second half, after the first piece lands: par, the Next chip, Undo and hints.
   function guideMore(tries = 0) {
-    if (!window.NTCoach?.owns("tycoon2more") || s.L.town !== 1) return;
+    if (LAB || !window.NTCoach?.owns("tycoon2more") || s.L.town !== 1) return;
     if (window.NTCoach.owns("tycoon2")) { if (tries < 20) setTimeout(() => guideMore(tries + 1), 500); return; }
     window.NTCoach.run("tycoon2more", [
       {at: "#par-pill", text: "Par is the fewest pieces this town can be lit with. Match it for three stars.", pup: "pooch"},
@@ -835,27 +886,31 @@
   }
   // The juice for one placement: poles spring up one by one, then each new home pops, chimes higher and floats a +1.
   async function celebrate(res, before) {
-    const t = now(), order = res.cells.slice().sort((a, b) => Math.min(...R.around(a).map(j => D.all.has(j) ? 0 : 9)) - Math.min(...R.around(b).map(j => D.all.has(j) ? 0 : 9)));
+    const was = {stands: D.stands, ins: D.ins}, t = now(), order = res.cells.slice().sort((a, b) => Math.min(...R.around(a).map(j => D.all.has(j) ? 0 : 9)) - Math.min(...R.around(b).map(j => D.all.has(j) ? 0 : 9)));
     order.forEach((i, n) => { anim.poles.set(i, t + n * .09); setTimeout(() => { sfx.thunk(n); for (let k = 0; k < 5 && !reduced(); k++) spawn({kind: "puff", X: TX(R.col(i)) + (Math.random() - .5) * .3, Z: R.row(i) + POLE_Z + .05, Y: .02, vX: (Math.random() - .5) * .6, vY: .25, ttl: .6, size: .06, col: [235, 220, 190]}); }, n * 90); });
     for (const h of res.lit) anim.homes.set(h, Infinity); // new homes wait, dark, for their pulse to arrive
-    refresh(); shown = before; $("lit").textContent = before; cam.kick = 1;
+    holding = true; shown = before; refresh(); $("lit").textContent = before; cam.kick = 1;
+    const newStands = [...D.stands].filter(i => !was.stands.has(i)), newIns = [...D.ins].filter(i => !was.ins.has(i)), direct = i => !D.via || D.via.get(i)?.k === "line"; for (const i of newStands) anim.stands.set(i, Infinity); for (const i of newIns) anim.bloom.set(i, Infinity);
     // Snap sparks where the new piece plugs into the lines that were already there.
     setTimeout(() => { let n = 0; for (const i of res.cells) for (const j of R.around(i)) if (D.all.has(j) && !res.cells.includes(j)) { const a = poleTop(i), b = poleTop(j), X = ((a[0] + b[0]) / 2 - L.cx) / L.U, Zr = ((a[1] + b[1]) / 2 - L.topY) / L.V;
       spawn({kind: "flash", X, Z: Zr, Y: 0, ttl: .3, col: [120, 255, 230]}); for (let k = 0; k < 8 && !reduced(); k++) { const ang = Math.random() * TAU; spawn({kind: "spark", X, Z: Zr, Y: 0, vX: Math.cos(ang) * 1.4, vZ: Math.sin(ang), vY: .8 + Math.random(), g: -5, ttl: .45, size: .04, col: [255, 255, 255]}); } n++; } if (n) sfx.snap(); }, order.length * 90 + 60);
     await wait(order.length * 90 + 200);
     // Then the signal races out from the Depot along the cables; each home lights up the moment its pulse arrives.
-    const lit = res.lit.map(h => [h, signalPath(h)]).sort((a, b) => a[1].length - b[1].length); let got = 0;
+    const lit = [...res.lit, ...newStands].filter(direct).map(h => [h, signalPath(h)]).sort((a, b) => a[1].length - b[1].length); let got = 0;
     const lightUp = h => { const n = got++, X = TX(R.col(h)), Z = R.row(h) + .55; anim.homes.set(h, now()); cam.kick = Math.min(2.2, cam.kick + .7);
       spawn({kind: "flash", X, Z, Y: .45, ttl: .5, col: [90, 255, 225]}); if (!reduced()) spawn({kind: "beam", X, Z, Y: .2, ttl: .7, col: [120, 255, 230]});
       burstAt(h, TEAL, 14, 1.2); burstAt(h, GOLD, 6, .9); floatText(h, "+1", [255, 245, 200], 1.35); sfx.chime(n); sfx.zap();
-      J()?.countUp?.($("lit"), before + n, before + n + 1, 200); J()?.hop?.($("lit-pill")); };
+      shown = before + n + 1; J()?.countUp?.($("lit"), before + n, shown, 200); $("bar-fill").style.width = shown / D.total * 100 + "%"; J()?.hop?.($("lit-pill")); };
+    const standUp = f => { anim.stands.set(f, now()); cam.kick = 1.6; burstAt(f, GOLD, 16, 1.3); sfx.fanfare(); }, arrive = i => s.tiles[i] === "F" ? standUp(i) : lightUp(i);
     if (lit.length) sfx.zap();
     await Promise.all(lit.map(([h, path], n) => new Promise(ok => { const pts = path.map(i => poleTop(i).slice(0, 2)), [hx, hy] = P(TX(R.col(h)), R.row(h) + .55, .45); pts.push([hx, hy]);
-      if (reduced() || pts.length < 2) return setTimeout(() => { lightUp(h); ok(); }, n * 140);
-      let once = false; const fire = () => { if (once) return; once = true; lightUp(h); ok(); }, ttl = clamp(pts.length * .075, .35, .9);
+      if (reduced() || pts.length < 2) return setTimeout(() => { arrive(h); ok(); }, n * 140);
+      let once = false; const fire = () => { if (once) return; once = true; arrive(h); ok(); }, ttl = clamp(pts.length * .075, .35, .9);
       setTimeout(() => pulse(pts, ttl, fire), n * 110); setTimeout(fire, n * 110 + ttl * 1000 + 700); })));
-    shown = D.score; hud();
-    if (lit.length >= 2) { sfx.combo(lit.length); J()?.praise?.(lit.length >= 4 ? "Amazing!" : lit.length === 3 ? "Triple!" : "Double!", toClient(W / 2, H * .35)); }
+    if (newIns.length) await loopParty(newIns, arrive);
+    for (const f of newStands.sort((a, b) => D.via.get(a).wave - D.via.get(b).wave)) await launch(f, res.lit.concat(newStands).filter(i => D.via.get(i).from === f), arrive);
+    holding = false; shown = D.score; hud(); const many = res.lit.length, chained = newStands.length + (newIns.length ? 1 : 0);
+    if (many >= 2 || chained) { sfx.combo(Math.max(2, many)); J()?.praise?.(chained >= 2 ? "Chain reaction!" : newIns.length && !newStands.length ? "In full bloom!" : many >= 4 ? "Amazing!" : many === 3 ? "Triple!" : many === 2 ? "Double!" : "Whoosh!", toClient(W / 2, H * .35)); }
     if (res.folk) { const h = s.L.folk; sfx.fanfare(); for (let k = 0; k < 24 && !reduced(); k++) spawn({kind: "confetti", X: TX(R.col(h)), Z: R.row(h) + .5, Y: 1, vX: (Math.random() - .5) * 2, vZ: (Math.random() - .5), vY: 1.5 + Math.random() * 2, g: -3.5, ttl: 1.6, size: Math.random(), col: [[255, 201, 74], [34, 203, 182], [246, 184, 203], [124, 107, 196]][k % 4]});
       burstAt(h, GOLD, 14, 1.4); say(R.FOLKS[res.folk].line, "pooch", "folk"); await wait(700); }
     else if (lit.length) say(pickLine(LIT_LINES), lit.length > 2 ? "pooch" : "mack");
@@ -867,10 +922,27 @@
     if (res.lost.length) say("Careful: that pulled the signal too far. Some homes went dim.", "mack", "bad");
     refresh();
   }
+  // A loop closes: light races all the way round it, then everything inside bursts into bloom from the middle out and the
+  // homes in there light up.
+  async function loopParty(ins, arrive) {
+    const mx = ins.reduce((a, i) => a + R.col(i), 0) / ins.length, my = ins.reduce((a, i) => a + R.row(i), 0) / ins.length, ring = [...ringOf(new Set(ins), D.all)].sort((a, b) => Math.atan2(R.row(a) - my, R.col(a) - mx) - Math.atan2(R.row(b) - my, R.col(b) - mx)), pts = ring.map(i => poleTop(i).slice(0, 2)); pts.push(pts[0]);
+    if (!reduced()) { pulse(pts, .85); setTimeout(() => pulse(pts, .85), 160); ring.forEach((i, n) => setTimeout(() => { note(SCALE[Math.min(SCALE.length - 1, Math.floor(n * 10 / ring.length))], {dur: .16, vol: .09}); burstAt(i, GOLD, 3, .6); }, n / ring.length * 800)); } await wait(900);
+    cam.kick = 2.2; sfx.street(); const far = i => Math.hypot(R.col(i) - mx, R.row(i) - my), order = ins.slice().sort((a, b) => far(a) - far(b));
+    for (const i of order) { anim.bloom.set(i, now()); for (let k = 0; k < 9 && !reduced(); k++) { const a = Math.random() * TAU; spawn({kind: "confetti", X: TX(R.col(i)), Z: R.row(i) + .5, Y: .3, vX: Math.cos(a) * .9, vZ: Math.sin(a) * .5, vY: 1.2 + Math.random() * 1.2, g: -2.4, ttl: 1.3, size: Math.random(), col: [[255, 150, 190], [255, 214, 90], [255, 255, 255], [190, 150, 255]][k % 4]}); }
+      if (D.via.get(i)?.k === "loop") arrive(i); await wait(110); }
+    await wait(260);
+  }
+  // A fireworks stand goes off: a rocket flies each way along its row and bursts over every home it lights as it passes.
+  async function launch(f, hits, arrive) {
+    const fc = R.col(f), r = R.row(f), SP = 5.2, COLORS = [[255, 120, 120], [255, 205, 80], [110, 200, 255], [190, 140, 255], [120, 240, 170]]; await wait(200); note(300, {type: "sawtooth", dur: .5, vol: .05, glide: 3.4}); note(1500, {dur: .45, vol: .04, glide: 1.8});
+    for (const dir of [-1, 1]) { const reach = dir < 0 ? fc : COLS - 1 - fc; if (!reach || reduced()) continue; spawn({kind: "rocket", X: TX(fc), Z: r + .5, Y: 1.1, vX: dir * SP, vY: .25, ttl: (reach + .4) / SP, col: COLORS[dir < 0 ? 0 : 2]}); }
+    const boom = (i, n) => { const c = COLORS[n % COLORS.length], X = TX(R.col(i)), Z = r + .5; spawn({kind: "flash", X, Z, Y: 1.2, ttl: .4, col: c}); for (let k = 0; k < 22 && !reduced(); k++) { const a = k / 22 * TAU, v = 1.1 + (k % 3) * .45; spawn({kind: "ember", X, Z, Y: 1.2, vX: Math.cos(a) * v, vY: Math.sin(a) * v + .3, g: -1.8, ttl: .9, size: .11, col: k % 4 ? c : [255, 255, 230]}); } note(110, {type: "triangle", dur: .22, vol: .2, glide: .5}); note(2600 + n * 200, {type: "square", dur: .05, vol: .025}); arrive(i); };
+    const sorted = hits.sort((a, b) => Math.abs(R.col(a) - fc) - Math.abs(R.col(b) - fc)); await Promise.all(sorted.map((i, n) => new Promise(ok => setTimeout(() => { boom(i, n); ok(); }, reduced() ? n * 90 : Math.abs(R.col(i) - fc) / SP * 1000)))); await wait(sorted.length ? 420 : 500);
+  }
   function undoNow() {
     if (phase !== "pick" || !s.history.length) return; const r = R.undo(s); ghost = null; hint = null;
     for (const i of r.cells) { anim.poles.delete(i); burstAt(i, [235, 220, 190], 4, .5); }
-    D.owned.forEach(h => { if (!R.lit(s).has(h)) anim.homes.delete(h); }); refresh(); shown = D.score; J()?.play?.("flip"); J()?.press?.($("btn-undo")); persist(); renderTray(9); say("Taken back. Try another way!", "pooch");
+    D.owned.forEach(h => { if (!R.lit(s).has(h)) anim.homes.delete(h); }); refresh(); for (const i of [...anim.stands.keys()]) if (!D.stands.has(i)) anim.stands.delete(i); for (const i of [...anim.bloom.keys()]) if (!D.ins.has(i)) anim.bloom.delete(i); shown = D.score; J()?.play?.("flip"); J()?.press?.($("btn-undo")); persist(); renderTray(9); say("Taken back. Try another way!", "pooch");
   }
   function restart() { if (phase !== "pick" || !s.history.length) return; J()?.play?.("whoosh"); startLevel(s.L, true); say("Fresh start. Same cards, same order.", "pooch"); }
 
@@ -881,6 +953,8 @@
     await tween(1400, p => { tod = lerp(0, 1, p); });
     const d = R.lineDistance(s), order = [...R.lit(s)].sort((a, b) => (d.get(R.door(a)) ?? 0) - (d.get(R.door(b)) ?? 0));
     sfx.night(); for (let n = 0; n < order.length; n++) { const h = order[n]; anim.hop.set(h, now()); burstAt(h, [255, 230, 150], 8); spawn({kind: "heart", X: TX(R.col(h)), Z: R.row(h) + .5, Y: .9, vY: .6, ttl: 1.2}); note(SCALE[(n + 2) % SCALE.length], {dur: .3, vol: .1}); await wait(110); }
+    // Lit fireworks stands see the town off with a few bursts high over the roofs.
+    if (D.stands.size && !reduced()) for (let n = 0; n < 7; n++) setTimeout(() => { const f = [...D.stands][n % D.stands.size], X = clamp(TX(R.col(f)) + (Math.random() - .5) * 3, X0(0) + .6, -X0(0) - .6), c = [[255, 120, 120], [255, 205, 80], [110, 200, 255], [190, 140, 255]][n % 4], Y = 1.6 + Math.random() * 1.2; spawn({kind: "flash", X, Z: R.row(f), Y, ttl: .5, col: c}); for (let k = 0; k < 26; k++) { const a = k / 26 * TAU, v = 1.2 + (k % 3) * .5; spawn({kind: "ember", X, Z: R.row(f), Y, vX: Math.cos(a) * v, vY: Math.sin(a) * v, g: -1.3, ttl: 1.2, size: .12, col: c}); } note(100, {type: "triangle", dur: .25, vol: .16, glide: .5}); }, n * 230);
     banner("Town lit!", s.used <= s.L.par ? "In par!" : `${s.used} pieces · par ${s.L.par}`); J()?.play?.("win");
     await wait(1500); results();
   }
@@ -888,7 +962,7 @@
   function results() {
     phase = "results"; const n = R.stars(s), L = s.L, id = L.id, granted = R.wishState(s) === "met", nextL = L.day ? null : LEVELS[LEVELS.findIndex(l => l.id === id) + 1], town = R.TOWNS.find(tn => tn.id === L.town);
     // Keep the best stars and any wish granted, now or before. A whole town lit, and five daily towns in a week, pay a bonus.
-    const wasOpen = dailyOpen(), wasFull = !L.day && townFull(L.town), weekWas = L.day ? weekCount(L.day) : 0; let news = "";
+    const wasOpen = dailyOpen(), wasFull = LAB || !L.day && townFull(L.town), weekWas = L.day ? weekCount(L.day) : 0; let news = "";
     if (L.day) { const d = save.days[L.day] || {}; save.days[L.day] = {s: Math.max(d.s || 0, n), w: d.w || granted ? 1 : 0, t: d.t || (L.day === today() ? 1 : 0)}; const old = Object.keys(save.days).sort(); while (old.length > 400) delete save.days[old.shift()]; }
     else { save.stars[id] = Math.max(save.stars[id] || 0, n); if (granted) save.wishes[id] = 1; }
     persist(); const week = L.day ? weekCount(L.day) : 0, had = L.day ? save.days[L.day].w : save.wishes[id];
@@ -899,8 +973,8 @@
     const title = n === 3 ? granted ? "Par and the wish. Perfect!" : L.wish ? "Lit in par!" : "In par. Perfect!" : n === 2 ? "Lit, one over par" : "Every home is lit!";
     const line = n === 3 ? `${s.used} ${s.used === 1 ? "piece" : "pieces"}, par ${L.par}.` : `${s.used} pieces. Par is ${L.par}: try again for ${n === 2 ? "the third star" : "more stars"}.`;
     const wish = L.wish ? `<p class="t2-wishrow ${granted ? "met" : ""}">${wishIcon(L.wish)}<span>${granted ? "Wish granted!" : had ? "Wish granted before" : `Still to do: ${R.wishText(L).short}`}</span></p>` : "";
-    sheet(`<div class="t2-cheer nt-wc-art" aria-hidden="true"><img src="/images/companions/mack-cheer.webp" alt=""><img src="/images/companions/pooch-cheer.webp" alt=""></div><p class="nt-wc-kicker">${L.day ? `${L.name} · ${dayWord(L.day)}` : `${town.name} · Level ${L.n}`}</p><h2 class="nt-wc-title" id="panel-title">${title}</h2>${starRow(n, "t2-bigstars nt-wc-stars")}<p class="nt-wc-line">${line}</p>${wish}${news ? `<p class="nt-wc-extra">${news}</p>` : ""}
-      <div class="t2-row nt-wc-actions"><button class="t2-btn nt-candy cream" id="r-again">Play again</button><button class="t2-btn go nt-candy green" id="r-next">${nextL ? "Next level" : "All towns"}</button></div>`, true);
+    sheet(`<div class="t2-cheer nt-wc-art" aria-hidden="true"><img src="/images/companions/mack-cheer.webp" alt=""><img src="/images/companions/pooch-cheer.webp" alt=""></div><p class="nt-wc-kicker">${L.day ? `${L.name} · ${dayWord(L.day)}` : LAB ? `Test ${L.n} · ${L.name}` : `${town.name} · Level ${L.n}`}</p><h2 class="nt-wc-title" id="panel-title">${title}</h2>${starRow(n, "t2-bigstars nt-wc-stars")}<p class="nt-wc-line">${line}</p>${wish}${news ? `<p class="nt-wc-extra">${news}</p>` : ""}
+      <div class="t2-row nt-wc-actions"><button class="t2-btn nt-candy cream" id="r-again">Play again</button><button class="t2-btn go nt-candy green" id="r-next">${nextL ? "Next level" : LAB ? "All tests" : "All towns"}</button></div>`, true);
     $("r-again").onclick = () => { close(); startLevel(L, true); };
     $("r-next").onclick = () => { close(); if (nextL) startLevel(nextL); else { startLevel(firstOpen(), true); levels(); } };
     setTimeout(() => { for (let k = 0; k < n; k++) setTimeout(() => sfx.star(k), 250 + k * 350); if (n) J()?.burst?.({x: innerWidth / 2, y: innerHeight * .35}, {big: true, count: 18, size: 12}); }, 60);
@@ -916,7 +990,7 @@
   const utc = key => Date.UTC(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10)) / 864e5, dayNo = key => utc(key) - utc("2026-12-21"), shift = (key, n) => new Date((utc(key) + n) * 864e5).toISOString().slice(0, 10);
   const monday = key => shift(key, -(((dayNo(key) % 7) + 7) % 7)), weekOf = key => [0, 1, 2, 3, 4, 5, 6].map(n => shift(monday(key), n)), weekCount = key => weekOf(key).filter(k => save.days[k]?.s).length;
   const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], dayWord = key => key === today() ? "Today" : DAYS[((dayNo(key) % 7) + 7) % 7];
-  const dailyOpen = () => (save.stars[DAILY_AFTER] || 0) > 0;
+  const dailyOpen = () => !LAB && (save.stars[DAILY_AFTER] || 0) > 0;
   // Days in a row, each lit on its own day, up to today (or yesterday, while today's is still waiting).
   function run() { let k = today(), n = 0; if (!save.days[k]?.t) k = shift(k, -1); while (save.days[k]?.t) { n++; k = shift(k, -1); } return n; }
   let pool = null; const loadDaily = () => pool ||= new Promise((ok, no) => { if (window.NT2Daily) return ok(window.NT2Daily); const el = document.createElement("script"); el.src = "/tycoon2/daily.js"; el.onload = () => ok(window.NT2Daily); el.onerror = () => { pool = null; el.remove(); no(new Error("daily towns")); }; document.head.append(el); });
@@ -932,7 +1006,7 @@
   function sheet(html, win = false) { parkSync(); const sh = $("sheet"); $("panel").innerHTML = html; $("panel").classList.toggle("cheer", html.includes("t2-cheer")); $("panel").classList.toggle("nt-wc", win); $("panel").scrollTop = 0; sh.hidden = false; setTimeout(() => ($("panel").querySelector(".go") || $("panel").querySelector("button"))?.focus(), 50); }
   function close() { $("sheet").hidden = true; parkSync(); }
   // A level is open once the one before it has a star (the first is always open).
-  const isOpen = id => { const k = LEVELS.findIndex(l => l.id === id); return k <= 0 || (save.stars[LEVELS[k - 1].id] || 0) > 0; };
+  const isOpen = id => { if (LAB) return true; const k = LEVELS.findIndex(l => l.id === id); return k <= 0 || (save.stars[LEVELS[k - 1].id] || 0) > 0; };
   // The Towns screen: the Town of the Day with its week on top, then every town as a painted banner that starts at dusk and
   // brightens as its levels are lit. Towns still ahead show as one line, so the list stays short.
   const bgCss = town => `background-image:url(/images/tycoon2/bg-${BG[town][0]}.webp)`;
@@ -945,7 +1019,12 @@
       <div class="t2-week" role="group" aria-label="This week">${weekOf(k).map((key, n) => { const x = save.days[key], ahead = key > k; return `<button data-day="${key}" ${ahead ? "disabled" : ""} class="${x ? "got" : ""} ${key === k ? "now" : ""}" aria-label="${DAYS[n]}${x ? `, lit, ${x.s} stars${x.w ? ", wish granted" : ""}` : ahead ? ", not yet" : ", waiting"}"><small>${DAYS[n][0]}</small>${x ? `<svg width="22" height="22" aria-hidden="true"><use href="#i-star"/></svg>` : "<i></i>"}</button>`; }).join("")}</div>
       <p class="t2-weekline">${got >= WEEK_GOAL ? `${got} towns lit this week. Lovely!` : `${got} of ${WEEK_GOAL} this week for 15 bonus biscuits`}</p></section>`;
   }
+  function labSheet() {
+    sheet(`<h2 id="panel-title">Test towns</h2><p>Ten towns for trying two new ideas. Play them in any order. Nothing here counts toward your real game.</p>${[["Fireworks stands", 1, 4], ["Loops", 5, 8], ["Both together", 9, 10]].map(([h, a, b]) => `<section class="t2-tl lab"><h3>${h}</h3><div class="t2-lv">${LEVELS.filter(l => l.n >= a && l.n <= b).map(l => { const st = save.stars[l.id] || 0; return `<button data-id="${l.id}" class="${s && s.L.id === l.id ? "here" : ""}" aria-label="Test ${l.n}, ${l.name}, ${st} stars"><b>${l.n}</b><i>${[0, 1, 2].map(k => `<em class="${k < st ? "got" : ""}"></em>`).join("")}</i></button>`; }).join("")}</div></section>`).join("")}<div class="t2-row"><a class="t2-btn" href="/tycoon2/">Real game</a><button class="t2-btn go" id="t-keep">Keep playing</button></div>`);
+    $("panel").querySelectorAll(".t2-lv button").forEach(b => b.onclick = () => { close(); startLevel(b.dataset.id); }); $("t-keep").onclick = close;
+  }
   function levels() {
+    if (LAB) return labSheet();
     if (dailyOpen() && !window.NT2Daily) loadDaily().then(() => { if (!$("sheet").hidden && $("panel").querySelector(".t2-dt")) levels(); }, () => { if (!$("sheet").hidden && $("panel").querySelector(".t2-dt")) { pool = false; levels(); pool = null; } });
     const rows = R.TOWNS.map((tn, k) => { const ls = LEVELS.filter(l => l.town === tn.id), got = ls.reduce((a, l) => a + (save.stars[l.id] || 0), 0), lit = ls.filter(l => save.stars[l.id]).length, wl = ls.filter(l => l.wish), wg = wl.filter(l => save.wishes[l.id]).length;
       if (!isOpen(ls[0].id)) return `<section class="t2-tl shut"><div class="t2-tb" style="--lit:0"><div class="t2-tb-bg" style="${bgCss(tn.id)}"></div><h3>${tn.name}</h3><small>Light all of ${R.TOWNS[k - 1].name} to open</small></div></section>`;
@@ -970,7 +1049,8 @@
     const lv = typeof id === "object" ? id : LEVELS.find(l => l.id === id) || LEVELS[0]; s = R.start(lv); COLS = s.cols; ROWS = s.rows; ghost = null; hint = null;
     for (const m of Object.values(anim)) m.clear(); parts.length = 0; shown = 0; tod = 0; cam.set = false; layout(); refresh(); if (!lv.day) save.last = lv.id; persist(); townDot();
     phase = "pick"; renderTray(9); track("level_start", {level: levelNo(lv), mode: lv.day ? "daily" : "town"});
-    if (!again && lv.day) { banner(lv.name, "Town of the Day"); say(R.wishText(lv).long, "pooch"); }
+    if (LAB) { rowShow = {f: -1, until: now() + 3.2}; if (!again) { banner(lv.name, `Par ${lv.par}`); say(lv.say || `Light all ${D.total} homes. Par is ${lv.par}.`, "pooch"); } }
+    else if (!again && lv.day) { banner(lv.name, "Town of the Day"); say(R.wishText(lv).long, "pooch"); }
     else if (!again) { banner(lv.n === 1 ? R.TOWNS[lv.town - 1].name : `Level ${lv.n}`, lv.n === 1 ? "A new town" : `Par ${lv.par}`); say(lv.n === 1 ? R.TOWNS[lv.town - 1].idea : lv.wish ? R.wishText(lv).long : `Light all ${D.total} homes. Par is ${lv.par}.`, lv.wish ? "pooch" : "mack"); }
     if (lv.wish && !again && !save.tips.wish) tipOnce("wish", `Bonus wish! ${R.wishText(lv).long}`, "pooch");
     if (lv.reach && !save.tips.reach) tipOnce("reach", `Signal reach ${lv.reach}: a home only lights if its door is at most ${lv.reach} poles from the Depot or a booster.`, "pooch");
@@ -992,6 +1072,8 @@
     gv.drag = true; gv.tfx = clamp((x - L.cx) / L.U - TX(R.col(m)), -1.5, 1.5); gv.tfz = clamp((y - L.topY) / L.V - R.row(m) - .5, -1.5, 1.5); }
   for (const ev of ["pointerdown", "pointermove", "keydown"]) document.addEventListener(ev, () => { Q.busy = now(); }, {capture: true, passive: true});
   canvas.addEventListener("pointerdown", e => { if (phase !== "pick") return; const p = pos(e), tile = aim(e, p), raw = tileAt(...p); canvas.setPointerCapture?.(e.pointerId);
+    if (raw >= 0 && s.tiles[raw] === "F" && !D.stands.has(raw)) { rowShow = {f: raw, until: now() + 2.5}; if (!ghost) { say("Light this stand and its rockets light every home in the row.", "mack"); return; } }
+    if (!ghost && raw >= 0 && s.tiles[raw] === "P" && !D.ins.has(raw)) { say("Run your line all the way around, and everything inside lights up.", "pooch"); return; }
     if (!ghost) { if (raw >= 0 && s.L.folk === raw) say(`${cap(R.FOLKS[s.L.folkName].name)} lives here. Light this home to help!`, "pooch"); else if (raw >= 0) say("Pick a card first.", "mack"); return; }
     down = {tile: raw, on: ghostCells().includes(raw), moved: false, t: performance.now()};
     // Tapping a hint's gold tiles with its card in hand puts the piece exactly there.

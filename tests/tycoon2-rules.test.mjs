@@ -79,3 +79,27 @@ test("Town of the Day: 26 weeks from a Monday, every town solvable in par with i
   DAILY.towns.forEach((L, k) => { checkWish(L, `day ${k}`); assert.ok(R.greedy(L) > L.par, `day ${k}: the obvious move every time misses par`); });
   const par = d => DAILY.towns.filter((_, k) => k % 7 === d).reduce((a, L) => a + L.par, 0) / 26; for (let d = 1; d < 7; d++) assert.ok(par(d) >= par(d - 1), "each day is at least as long as the one before");
 });
+
+// ---- the unlisted test towns for fireworks stands and loops (/tycoon2/?lab) ----
+const LAB = req("../public/tycoon2/lab.js");
+const lab = (map, deck) => R.start({id: "t", town: 1, n: 1, cols: map[0].length, rows: map.length, map: map.join("/"), deck, reach: 0, par: 9, folk: -1, sol: []});
+
+test("a lit fireworks stand lights every home in its row, across water, and Undo takes it back", () => {
+  const s = lab(["F.WHH", "==W==", "D=W=="], ["two", "two", "two"]); assert.deepEqual(R.wouldLight(s, "two", 0, 5), [3, 4], "the preview counts the row");
+  const res = R.place(s, 0, 0, 5); assert.deepEqual(res.lit, [3, 4]); assert.ok(R.done(s)); assert.equal(R.chain(s).via.get(3).k, "fire"); R.undo(s); assert.equal(R.lit(s).size, 0);
+});
+
+test("a closed loop lights what is inside; a gap, or two lines touching only at a corner, does not close it", () => {
+  const s = lab([".....", "..H..", "..P..", "..D..", "....."], ["two"]), ring = [1, 2, 3, 6, 8, 11, 13, 16, 18];
+  s.net = ring.slice(); assert.deepEqual([...R.enclosed(s)].sort((a, b) => a - b), [7, 12]); assert.ok(R.lit(s).has(7));
+  s.net = ring.filter(i => i !== 3); assert.equal(R.enclosed(s).size, 0, "the corner tile is part of the loop"); assert.equal(R.lit(s).size, 0);
+});
+
+test("a stand inside a loop goes off when the loop closes: loop first, then the row", () => {
+  const s = lab(["....W..", ".F..WHH", ".P..W..", ".D..W..", "====W.."], ["two"]); s.net = [0, 1, 2, 7, 9, 14, 16, 21, 23]; const {via} = R.chain(s);
+  assert.deepEqual([via.get(8).k, via.get(12).k, via.get(12).from], ["loop", "fire", 8]); assert.ok(via.get(12).wave > via.get(8).wave); assert.ok(R.done(s));
+});
+
+test("ten test towns: the stored answer is in par, and the towns after each idea's first need planning", () => {
+  assert.equal(LAB.length, 10); LAB.forEach((L, k) => { const s = play(L, L.sol); assert.ok(R.done(s), L.name); assert.equal(s.used, L.par, L.name); if (k && k !== 4) assert.ok(R.greedy(L) > L.par, `${L.name}: the obvious move every time misses par`); });
+});

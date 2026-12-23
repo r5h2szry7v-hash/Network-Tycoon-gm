@@ -102,11 +102,33 @@ Existing events only: `game_start`, `level_start` and `level_complete` (`level` 
 `kind` = `par` or `over`, `how` = `hint` or `solo`, `mode` = `town` or `daily`, `goal` = `wish-<kind>` when the wish was granted). Daily towns
 report `level` 1000 + days since Dec 21 2026. Game id `tycoon2`. No GTM or GA4 changes needed.
 
-## Next
+## Roadmap: landmarks and loops (agreed with Gary, Dec 23 2026)
 
-Phase 1 (wishes, Town of the Day, the Towns screen) is built. Proposed next, one at a time:
+The heart of the game becomes two ideas you can read off the board, with no story or dialogue in the game itself. Every idea
+must be clear within seconds, change where you would put a piece, and make something happen on the board. One new idea per
+town, never more than two in a level. Each phase ends with a preview for Gary, and the next starts only if he likes it.
 
-- **Phase 2, a smoother climb.** A relaxed player (lights something every turn, never undoes) finishes 2-6 and 2-8 almost
-  never but 5-1, 5-2, 5-4 and 5-6 every time. Re-order and rebuild levels into a rising curve with relief levels.
-- **Phase 3, something new to master.** Two or three new towns, each with one new rule, and a finale level per town.
-- **Phase 4, a town that remembers.** Townsfolk stories that carry on from level to level, and keepsakes for full towns.
+- **Landmarks:** light one and it does its one thing right away. **Loops:** close a line around a block and everything inside
+  lights up, homes no line can reach included, and the park inside blooms.
+- **Phase 1, is it fun? (built, waiting for Gary to play)** Ten unlisted test towns at `/tycoon2/?lab`.
+- **Phase 2, rebuild the towns** as a steady climb with relief levels: Maple Hollow (basics, then the fireworks stand),
+  Riverbend (a water wheel that drops a bridge), Tower Hill (towers), Lantern Ridge (loops, replacing signal reach), Zoomly's
+  Turf (fireworks jump Zoomly's lines), and a new sixth town (a workshop that deals a bonus piece, and mixes). Stars and
+  opened towns are kept. Why: a relaxed player finishes 2-6 and 2-8 almost never but 5-1, 5-2, 5-4 and 5-6 nearly every time.
+- **Phase 3, make it beautiful:** one painted batch from Gary (the landmarks, park and drop bridge, before and after), then
+  smoke, moving lights and critters as homes light, and a street party for the last one.
+- **Phase 4, finishing touches:** picture finales, postcards for perfect levels, the Town of the Day rebuilt on the new rules.
+  Twin homes only if it still needs variety. Wishes stay only if they still add something.
+- **Left out on purpose:** neighbor dialogue or plot, two colors of line, a wandering cat, critters to walk home, Zoomly taking
+  turns, closet keepsakes.
+
+### The test towns (`/tycoon2/?lab`)
+
+- Files: `public/tycoon2/lab.js`, built by `tools/tycoon2/gen-lab.mjs` (hand-drawn maps; decks dealt until the new rule matters:
+  without it the town takes more pieces or can't be lit). Rules: `enclosed()` and `chain()` in `rules.js`, active only on maps
+  with an `F` (fireworks stand) or `P` (park), so the 40 levels and the daily towns are untouched.
+- A stand lights every home in its row, over water too. A loop is your line tiles (the Depot counts) joined side to side all
+  the way round; a gap or a corner touch leaves it open. One can set off the other.
+- The preview shows it before Place: the row glows gold, or the inside of the loop does.
+- Their own save (`networkTycoon2Lab`), no biscuits, no analytics, no wishes. Not linked from anywhere.
+- Stand-in art: the parade float (dark, then lit) and the spring flower bed, `stand-*.webp` and `park-*.webp`.

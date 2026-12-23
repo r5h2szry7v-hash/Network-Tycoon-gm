@@ -2103,6 +2103,21 @@ test("Network Tycoon 2: a wish, then the Town of the Day from the Towns screen",
   } finally { await context.close(); }
 });
 
+// Network Tycoon 2's unlisted test towns: a stand's rockets light the row, a loop blooms, and nothing there touches the
+// real save, the biscuits or analytics. The real page never loads them.
+test("Network Tycoon 2: the test towns play, and leave the real game alone", {timeout: 90000}, async () => {
+  const real = JSON.stringify({v: 2, stars: {"1-1": 2}, last: "1-2", tips: {guide: 1, more: 1, drag: 1}});
+  const {context, page, errors} = await open("/tycoon2/?lab", {networkTycoon2: real}, {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
+  const win = id => page.evaluate(async id => { NT2.start(id); const seen = {stands: 0, ins: 0}; for (const [slot, rot, at] of NT2.state().L.sol) { NT2.pick(slot); NT2.put(at, rot); const pre = NT2.ghost().pre; seen.stands += pre.stands.length; seen.ins += pre.ins.length; await NT2.place(); } return {...seen, count: document.getElementById("lit").textContent, total: String(NT2.D().total)}; }, id);
+  try {
+    await page.waitForFunction(() => window.NT2?.phase() === "pick" && NT2.state().L.id === "lab-1", null, {timeout: 8000});
+    for (const [id, want] of [["lab-1", "stands"], ["lab-5", "ins"], ["lab-9", "stands"]]) { const r = await win(id); assert.ok(r[want] > 0, `${id}: the preview shows it before Place`); assert.equal(r.count, r.total, `${id}: every home counted`); await page.waitForFunction(() => NT2.phase() === "results", null, {timeout: 20000}); await page.evaluate(() => { document.getElementById("sheet").hidden = true; }); }
+    assert.equal(await page.evaluate(() => localStorage.getItem("networkTycoon2")), real); assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats") || "{}").total || 0), 0);
+    await page.goto(new URL("/tycoon2/", page.url()).href); await page.waitForFunction(() => window.NT2?.phase() === "pick", null, {timeout: 8000}); assert.equal(await page.evaluate(() => typeof window.NT2Lab), "undefined"); assert.equal(await page.evaluate(() => NT2.levels().length), 40);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Network Tycoon 2 on an iPhone 15 Pro: the shared "Save across devices" control has a slot, so it never pins itself
 // over the Place button; the slot shows in the Towns sheet, which scrolls down to Keep playing.
 test("Network Tycoon 2: the save control sits in the Towns sheet, which scrolls to Keep playing", async () => {
