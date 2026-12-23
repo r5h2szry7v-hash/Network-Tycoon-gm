@@ -2927,7 +2927,9 @@ test("Road: a daily favor is asked on the map, thanked in the game and paid once
 const onPeak = async (n, done, extra = {}) => { const {CHAPTERS} = await import("../public/road.js"), base = onRoad([5, 6, 7], n + "-" + done, ["5a", "5b", "6a", "6b", "7a", "7b", ...CHAPTERS.slice(7).map(c => c.n).filter(c => c <= n).flatMap(c => c < n ? [c + "a", c + "b"] : [c + "a"])]), road = JSON.parse(base["nt-road"]);
   for (const c of CHAPTERS.filter(c => c.n > 7 && c.n <= n)) for (const [i, s] of c.stops.entries()) if (c.n < n || i < done + (extra.ready || 0)) { road.feats[c.n + "-" + s.game] = s.need; if (c.n < n || i < done) road.paid[c.n + "-" + s.game] = 1; } for (let c = 8; c < n; c++) road.paid[c] = 1; return {...base, "nt-road": JSON.stringify(road)}; };
 test("Road: the steep path is counted beside the gentle one, clears the stop first and pays 25", {timeout: 60000}, async () => {
-  const {context, page, errors} = await saved(await onPeak(15, 0));
+  // Today's favor is already done here: on the days it is a Starlight one, the first win would show its thank-you instead.
+  const {favorDay} = await import("../public/favors.js"), save = await onPeak(15, 0); save["nt-road"] = JSON.stringify({...JSON.parse(save["nt-road"]), favor: {day: favorDay(), count: 1, done: 1, owed: 0}});
+  const {context, page, errors} = await saved(save);
   try {
     await page.goto(new URL("/", page.url()).href); await page.waitForFunction(() => document.getElementById("town")?.dataset.place === "mountain", null, {timeout: 20000});
     assert.match(await page.textContent("#road-status"), /^0 of 8 stops done\. Next: Solve any 4 Starlight puzzles \(0 of 4\), or the steep path: solve 2 with no hint and no undo \(0 of 2\)\.$/);
