@@ -697,14 +697,14 @@
   let shown = 0, holding = false;
   function hud() {
     if (!s) return; const town = R.TOWNS[s.L.town - 1];
-    $("town-name").textContent = LAB ? `Test ${s.L.n} · ${s.L.name}` : s.L.day ? `${s.L.name} · ${dayWord(s.L.day)}` : `${town.name} · Level ${s.L.n}`; wishChip();
+    $("town-name").textContent = s.L.demo ? s.L.name : LAB ? `Test ${s.L.n} · ${s.L.name}` : s.L.day ? `${s.L.name} · ${dayWord(s.L.day)}` : `${town.name} · Level ${s.L.n}`; wishChip();
     const lit = holding ? shown : D.score; if (lit !== shown) { J()?.countUp?.($("lit"), shown, lit, 400); if (lit > shown) J()?.hop?.($("lit-pill")); shown = lit; } else $("lit").textContent = lit;
     $("total").textContent = D.total; $("used").textContent = s.used; $("par").textContent = s.L.par; $("reach-wrap").hidden = !s.L.reach; $("reach").textContent = s.L.reach || 0;
     const pp = $("par-pill"); pp.classList.toggle("over", s.used > s.L.par); pp.classList.toggle("at", s.used === s.L.par && !R.done(s));
     $("bar-fill").style.width = (D.total ? lit / D.total * 100 : 0) + "%";
     const hb = $("btn-hint"), left = s.hints ?? R.HINTS; $("hint-n").textContent = left; hb.disabled = phase !== "pick" || left <= 0; hb.setAttribute("aria-label", `Hint, ${left} left in this level`);
     $("btn-undo").disabled = phase !== "pick" || !s.history.length; $("btn-restart").disabled = phase !== "pick" || !s.history.length;
-    canvas.setAttribute("aria-label", `${s.L.day ? s.L.name + ", Town of the Day" : town.name + ", level " + s.L.n}. ${lit} of ${D.total} homes lit. ${s.used} pieces used, par ${s.L.par}${s.L.reach ? `, signal reach ${s.L.reach}` : ""}.${s.L.wish ? ` Wish: ${R.wishText(s.L).short}, ${WISH_WORD[R.wishState(s)]}.` : ""}`);
+    canvas.setAttribute("aria-label", `${s.L.demo ? s.L.name + ", a demo" : s.L.day ? s.L.name + ", Town of the Day" : town.name + ", level " + s.L.n}. ${lit} of ${D.total} homes lit. ${s.used} pieces used, par ${s.L.par}${s.L.reach ? `, signal reach ${s.L.reach}` : ""}.${s.L.wish ? ` Wish: ${R.wishText(s.L).short}, ${WISH_WORD[R.wishState(s)]}.` : ""}`);
   }
   // The wish chip at the top of the town: its picture, the wish in a few words, and how it stands. Tap it to hear more.
   const WISH_WORD = {met: "granted", open: "still open", lost: "missed, undo to get it back"}, wishPic = w => ({bone: "wish-biscuit", flowers: "wish-flower-a"})[w.k];
@@ -914,7 +914,7 @@
     if (res.folk) { const h = s.L.folk; sfx.fanfare(); for (let k = 0; k < 24 && !reduced(); k++) spawn({kind: "confetti", X: TX(R.col(h)), Z: R.row(h) + .5, Y: 1, vX: (Math.random() - .5) * 2, vZ: (Math.random() - .5), vY: 1.5 + Math.random() * 2, g: -3.5, ttl: 1.6, size: Math.random(), col: [[255, 201, 74], [34, 203, 182], [246, 184, 203], [124, 107, 196]][k % 4]});
       burstAt(h, GOLD, 14, 1.4); say(R.FOLKS[res.folk].line, "pooch", "folk"); await wait(700); }
     else if (lit.length) say(pickLine(LIT_LINES), lit.length > 2 ? "pooch" : "mack");
-    else if (!res.done) say(NONE_LINES[Math.min(1, (save.tips.none = (save.tips.none || 0) + 1) - 1)], "mack");
+    else if (!res.done && !demo) say(NONE_LINES[Math.min(1, (save.tips.none = (save.tips.none || 0) + 1) - 1)], "mack");
     // The wish: a cheer when this piece grants it, a gentle word when it takes it away.
     const ws = R.wishState(s), w = s.L.wish; if (w && ws !== res.wish && ws !== "open" && !(w.k === "flowers" && ws === "met")) {
       if (ws === "met") { sfx.fanfare(); if (w.k === "bone") { burstAt(w.at, GOLD, 18, 1.4); floatText(w.at, "Woof!", [255, 236, 170], 1.2); } say(w.k === "bone" ? "You dug up the biscuit! Wish granted." : "Wish granted!", "pooch", "folk"); if (!res.done) await wait(500); }
@@ -1020,8 +1020,8 @@
       <p class="t2-weekline">${got >= WEEK_GOAL ? `${got} towns lit this week. Lovely!` : `${got} of ${WEEK_GOAL} this week for 15 bonus biscuits`}</p></section>`;
   }
   function labSheet() {
-    sheet(`<h2 id="panel-title">Test towns</h2><p>Ten towns for trying two new ideas. Play them in any order. Nothing here counts toward your real game.</p>${[["Fireworks stands", 1, 4], ["Loops", 5, 8], ["Both together", 9, 10]].map(([h, a, b]) => `<section class="t2-tl lab"><h3>${h}</h3><div class="t2-lv">${LEVELS.filter(l => l.n >= a && l.n <= b).map(l => { const st = save.stars[l.id] || 0; return `<button data-id="${l.id}" class="${s && s.L.id === l.id ? "here" : ""}" aria-label="Test ${l.n}, ${l.name}, ${st} stars"><b>${l.n}</b><i>${[0, 1, 2].map(k => `<em class="${k < st ? "got" : ""}"></em>`).join("")}</i></button>`; }).join("")}</div></section>`).join("")}<div class="t2-row"><a class="t2-btn" href="/tycoon2/">Real game</a><button class="t2-btn go" id="t-keep">Keep playing</button></div>`);
-    $("panel").querySelectorAll(".t2-lv button").forEach(b => b.onclick = () => { close(); startLevel(b.dataset.id); }); $("t-keep").onclick = close;
+    sheet(`<h2 id="panel-title">Test towns</h2><p>Ten towns for trying two new ideas. Play them in any order. Nothing here counts toward your real game.</p>${[["Fireworks stands", 1, 4], ["Loops", 5, 8], ["Both together", 9, 10]].map(([h, a, b]) => `<section class="t2-tl lab"><h3>${h}</h3><div class="t2-lv">${LEVELS.filter(l => l.n >= a && l.n <= b).map(l => { const st = save.stars[l.id] || 0; return `<button data-id="${l.id}" class="${s && s.L.id === l.id ? "here" : ""}" aria-label="Test ${l.n}, ${l.name}, ${st} stars"><b>${l.n}</b><i>${[0, 1, 2].map(k => `<em class="${k < st ? "got" : ""}"></em>`).join("")}</i></button>`; }).join("")}</div>${h === "Loops" ? `<button class="t2-btn t2-watch" id="t-demo">Watch how loops work</button>` : ""}</section>`).join("")}<div class="t2-row"><a class="t2-btn" href="/tycoon2/">Real game</a><button class="t2-btn go" id="t-keep">Keep playing</button></div>`);
+    $("panel").querySelectorAll(".t2-lv button").forEach(b => b.onclick = () => { close(); startLevel(b.dataset.id); }); $("t-keep").onclick = close; $("t-demo").onclick = replayDemo;
   }
   function levels() {
     if (LAB) return labSheet();
@@ -1039,15 +1039,50 @@
   function help() {
     sheet(`<h2 id="panel-title">How to play</h2><ul class="t2-help"><li><b>1</b>Pick one of your three cards. The Next chip shows the card that comes after it; tap it to see the whole deck.</li><li><b>2</b>Tap the town to put the piece down, then drag to slide it. Tap it or press Turn to turn it: it skips the ways that don't fit. Press Place when it glows teal. It has to touch your lines.</li>
       <li><b>3</b>A home lights up when a line runs past its front door (the side facing you). A tower lights the homes in the eight tiles around it.</li><li><b>4</b>Light every home to clear the level. Use no more pieces than par for three stars.</li>
-      <li><b>5</b>Undo and Restart are free. The cards always come in the same order, so every level has a best answer.</li><li><b>6</b>Most towns make a wish: dig up a biscuit, keep the flowers, and more. It's a bonus, and it can always be done in par.</li><li><b>7</b>There's a new Town of the Day every day, under Towns.</li><li><b>8</b>Later towns: signal reach (far homes stay dim; boosters help) and Zoomly's purple lines in the way.</li></ul><div class="t2-row"><button class="t2-btn go" id="h-ok" style="grid-column:1/-1">Let's play</button></div>`);
-    $("h-ok").onclick = close;
+      <li><b>5</b>Undo and Restart are free. The cards always come in the same order, so every level has a best answer.</li><li><b>6</b>Most towns make a wish: dig up a biscuit, keep the flowers, and more. It's a bonus, and it can always be done in par.</li><li><b>7</b>There's a new Town of the Day every day, under Towns.</li><li><b>8</b>Later towns: signal reach (far homes stay dim; boosters help) and Zoomly's purple lines in the way.</li></ul>${s.L.map.includes("P") && !demo ? `<button class="t2-btn t2-watch" id="h-demo">Watch how loops work</button>` : ""}<div class="t2-row"><button class="t2-btn go" id="h-ok" style="grid-column:1/-1">Let's play</button></div>`);
+    $("h-ok").onclick = close; if ($("h-demo")) $("h-demo").onclick = replayDemo;
   }
+
+  // ---------------------------------------------------------------- the loop demo
+  // A little town that plays itself, shown once before the first town with a park: neither front door can be reached, the line
+  // goes round piece by piece, the last gap is pointed out while nothing happens yet, then it closes and everything inside
+  // lights up. It is not the answer to any real town. The player can skip it, watch it again from the end, from How to play or
+  // from the Test towns screen. moves: hand slot, turn, tile.
+  const DEMO = {id: "loop-demo", demo: true, town: 2, n: 0, name: "How loops work", cols: 6, rows: 5, map: "T....T/..HH../..PP../T.D..T/======", deck: ["corner", "corner", "corner", "two"], reach: 0, par: 4, folk: -1, sol: [[0, 1, 15], [1, 0, 3], [2, 3, 1], [0, 1, 13]]};
+  let demo = null;
+  const needsDemo = L => L.map.includes("P") && !save.tips.loopdemo;
+  // Puts a town on the board with nothing animating: a fresh one, or one the player had going.
+  function setTown(st) { s = R.use(st); COLS = s.cols; ROWS = s.rows; ghost = null; hint = null; for (const m of Object.values(anim)) m.clear(); parts.length = 0; shown = 0; tod = 0; cam.set = false; layout(); refresh(); }
+  // Swaps the buttons under the cards: Skip while it plays, nothing while the loop closes, then Watch again and Your turn.
+  function demoRow(mode) { $("tray").classList.toggle("demo", !!mode); $("cards").inert = !!mode; $("actions").hidden = !!mode; $("demo-row").hidden = !mode; $("demo-skip").hidden = mode !== "play"; $("demo-again").hidden = $("demo-go").hidden = mode !== "end"; if (mode === "end") $("demo-go").focus({preventScroll: true}); }
+  // Plays the demo, then calls after(next): next is a level the player chose from the Towns screen meanwhile, if any.
+  async function loopDemo(after) {
+    if (demo) return; const run = demo = {skip: false, again: false, next: null, wake: null}, hold = ms => run.skip ? Promise.resolve() : new Promise(ok => { const id = ms && setTimeout(ok, ms); run.wake = () => { clearTimeout(id); ok(); }; }); phase = "demo";
+    const show = async (move, look) => { const [slot, rot, at] = move; ghost = {slot, kind: s.hand[slot], rot, at: -1, valid: false, lights: []}; renderTray(); moveGhost(at, true); await hold(look); };
+    const put = async ([slot, rot, at]) => { const before = D.score, res = R.place(s, slot, rot, at); ghost = null; hint = null; renderTray(); await celebrate(res, before); };
+    do { run.again = false; setTown(R.start(DEMO)); demoRow("play"); renderTray(); const [a, b, c, last] = DEMO.sol;
+      // On a first visit the pictures may still be loading: give them a moment, so the demo isn't missed.
+      for (let n = 0; n < 40 && !run.skip && !(art("park-off") && art("house-a-off") && art("pole")); n++) await hold(100);
+      banner("Loops", "Watch this!"); say("Flowers block both front doors. No line can reach them.", "mack"); await hold(3400);
+      if (!run.skip) say("So run your line all the way around them.", "pooch");
+      for (const m of [a, b, c]) { if (run.skip) break; await show(m, 850); if (!run.skip) await put(m); }
+      if (!run.skip) { hint = {kind: "two", rot: last[1], at: last[2], until: now() + 60}; say("One gap left, so nothing lights up yet.", "mack"); await hold(2800); }
+      if (!run.skip) { say("Close the gap\u2026", "pooch"); await show(last, 1500); }
+      if (!run.skip) { demoRow("close"); await put(last); say("The loop is closed! Everything inside lights up.", "pooch", "folk"); if (!run.skip) { demoRow("end"); await hold(0); } }
+    } while (run.again && !run.skip);
+    demo = null; demoRow(""); save.tips.loopdemo = 1; persist(); after(run.next);
+  }
+  const demoEnd = again => { if (!demo) return; demo.again = again; if (!again) demo.skip = true; demo.wake?.(); };
+  $("demo-skip").onclick = $("demo-go").onclick = () => demoEnd(false); $("demo-again").onclick = () => demoEnd(true);
+  // Watch it again from a menu: the town being played waits, and comes back just as it was.
+  function replayDemo() { const back = s; close(); if (phase !== "pick") return; loopDemo(next => { if (next) return startLevel(...next); setTown(back); phase = "pick"; renderTray(9); say("Back to your town. Try a loop of your own!", "pooch"); }); }
 
   // ---------------------------------------------------------------- starting
   // Opens a level (an id, or a level such as a daily town): the town, the first three cards dealt in, and the town's new idea on its first level.
   function startLevel(id, again = false) {
-    const lv = typeof id === "object" ? id : LEVELS.find(l => l.id === id) || LEVELS[0]; s = R.start(lv); COLS = s.cols; ROWS = s.rows; ghost = null; hint = null;
-    for (const m of Object.values(anim)) m.clear(); parts.length = 0; shown = 0; tod = 0; cam.set = false; layout(); refresh(); if (!lv.day) save.last = lv.id; persist(); townDot();
+    if (demo) { demo.next = [id, again]; demoEnd(false); return; }
+    const lv = typeof id === "object" ? id : LEVELS.find(l => l.id === id) || LEVELS[0]; if (needsDemo(lv)) { loopDemo(next => startLevel(...(next || [id, again]))); return; }
+    setTown(R.start(lv)); if (!lv.day) save.last = lv.id; persist(); townDot();
     phase = "pick"; renderTray(9); track("level_start", {level: levelNo(lv), mode: lv.day ? "daily" : "town"});
     if (LAB) { rowShow = {f: -1, until: now() + 3.2}; if (!again) { banner(lv.name, `Par ${lv.par}`); say(lv.say || `Light all ${D.total} homes. Par is ${lv.par}.`, "pooch"); } }
     else if (!again && lv.day) { banner(lv.name, "Town of the Day"); say(R.wishText(lv).long, "pooch"); }
@@ -1122,5 +1157,5 @@
   track("game_start", {});
   startLevel(save.last && isOpen(save.last) ? save.last : firstOpen(), false);
   // Test hooks: the level and phase, put the piece in hand at a tile, and the rest of the loop.
-  window.NT2 = {move: t => moveGhost(t), gv: () => gv, put: (at, rot = 0) => { if (!ghost) return false; ghost.rot = rot; ghost.at = at; check(); return ghost.valid; }, state: () => s, phase: () => phase, ghost: () => ghost, D: () => D, pick, rotate, place: placeNow, undo: undoNow, restart, hint: showHint, start: startLevel, levels: () => LEVELS, daily: key => loadDaily().then(() => startLevel(dailyLevel(key || today()))), run, today, setTod: v => { tod = v; }, tileAt, P: (c, r) => P(TX(c), r + .5)};
+  window.NT2 = {move: t => moveGhost(t), gv: () => gv, put: (at, rot = 0) => { if (!ghost) return false; ghost.rot = rot; ghost.at = at; check(); return ghost.valid; }, state: () => s, phase: () => phase, ghost: () => ghost, D: () => D, pick, rotate, place: placeNow, undo: undoNow, restart, hint: showHint, demo: () => demo, start: startLevel, levels: () => LEVELS, daily: key => loadDaily().then(() => startLevel(dailyLevel(key || today()))), run, today, setTod: v => { tod = v; }, tileAt, P: (c, r) => P(TX(c), r + .5)};
 })();

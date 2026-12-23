@@ -110,7 +110,7 @@ town, never more than two in a level. Each phase ends with a preview for Gary, a
 
 - **Landmarks:** light one and it does its one thing right away. **Loops:** close a line around a block and everything inside
   lights up, homes no line can reach included, and the park inside blooms.
-- **Phase 1, is it fun? (built, waiting for Gary to play)** Ten unlisted test towns at `/tycoon2/?lab`.
+- **Phase 1, is it fun? (built; stands liked, loop demo added, waiting for Gary)** Ten unlisted test towns at `/tycoon2/?lab`.
 - **Phase 2, rebuild the towns** as a steady climb with relief levels: Maple Hollow (basics, then the fireworks stand),
   Riverbend (a water wheel that drops a bridge), Tower Hill (towers), Lantern Ridge (loops, replacing signal reach), Zoomly's
   Turf (fireworks jump Zoomly's lines), and a new sixth town (a workshop that deals a bonus piece, and mixes). Stars and
@@ -130,5 +130,9 @@ town, never more than two in a level. Each phase ends with a preview for Gary, a
 - A stand lights every home in its row, over water too. A loop is your line tiles (the Depot counts) joined side to side all
   the way round; a gap or a corner touch leaves it open. One can set off the other.
 - The preview shows it before Place: the row glows gold, or the inside of the loop does.
+- **Loop demo** (`loopDemo()` in `game.js`; Gary's Phase 1 feedback, Dec 23 2026: the stands were clear and fun, the loop needed a
+  demo). Before the first loop town, a little town plays itself: a line goes round two homes no line can reach, the last gap is
+  pointed out while nothing lights, then it closes. About 14 seconds; skip any time, watch again from the end, How to play or the
+  Test towns screen. Shown once (`tips.loopdemo`). Its town is not the answer to any other. Phase 2 takes it to Lantern Ridge.
 - Their own save (`networkTycoon2Lab`), no biscuits, no analytics, no wishes. Not linked from anywhere.
 - Stand-in art: the parade float (dark, then lit) and the spring flower bed, `stand-*.webp` and `park-*.webp`.

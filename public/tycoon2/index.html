@@ -122,7 +122,10 @@ html.pref-reduced-motion .t2-extra.can{animation:none}
 .t2-card:disabled{opacity:.45;filter:grayscale(.8);cursor:default}
 .t2-card.deal{animation:t2-deal .5s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes t2-deal{0%{opacity:0;transform:translateY(60px) rotate(8deg) scale(.7)}100%{opacity:1;transform:none}}
-.t2-actions[hidden]{display:none}
+.t2-actions[hidden],.t2-demo[hidden],.t2-demo [hidden]{display:none}
+.t2-demo{display:flex;gap:7px;min-height:48px}.t2-demo .t2-btn{flex:1}.t2-demo .go{flex:1.4}
+.t2-tray.demo .t2-cards{pointer-events:none}.t2-tray.demo .t2-card:disabled:not(.empty){opacity:1;filter:none}
+.t2-watch{width:calc(100% - 24px);margin:10px 12px 0}
 .t2-actions{display:grid;grid-template-columns:48px 48px 48px 1fr 1.3fr;gap:7px}
 .t2-icob{padding:0}.t2-icob svg{width:22px;height:22px}
 .t2-hintb{position:relative;padding:0;color:#b5760f}.t2-hintb svg{width:24px;height:24px}.t2-hintb i{position:absolute;right:-5px;top:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--gold);color:#5a3d00;font:800 .72em/20px 'Outfit',sans-serif;font-style:normal;box-shadow:0 1px 3px #0003}
@@ -327,6 +330,8 @@ html[data-portfolio-motion=reduce] .nt-loader-cookie{animation:none!important}
   <button class="t2-btn" id="btn-rotate"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></svg>Turn</button>
   <button class="t2-btn go" id="btn-place">Place</button>
  </div>
+ <!-- Under the cards while the loop demo plays, in place of the buttons above. -->
+ <div class="t2-demo" id="demo-row" hidden><button class="t2-btn" id="demo-skip">Skip the demo</button><button class="t2-btn" id="demo-again">Watch again</button><button class="t2-btn go" id="demo-go">Your turn!</button></div>
 </section>
 <!-- The shared "Save across devices" control (public/cloud-save.js) renders into this slot. It waits, hidden, here and
      shows in the Towns sheet, so it never floats over the Place button (with no slot it would pin itself bottom right). -->
