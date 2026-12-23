@@ -1,102 +1,99 @@
-// Builds Network Tycoon 2's levels into public/tycoon2/levels.js.
-//   node tools/tycoon2/gen-levels.mjs            (all towns)
+// Builds Network Tycoon 2's 48 levels into public/tycoon2/levels.js.
 //   node tools/tycoon2/gen-levels.mjs 3          (one town, saved to tools/tycoon2/out/town-3.json; towns can run side by side)
-//   node tools/tycoon2/gen-levels.mjs merge      (joins the five town files into levels.js)
-// Each level: a town laid out street-first (streets across, joined by short streets up the board; homes sit just above
-// the streets across, so every front door opens onto one), then a deck dealt from the town's pool. The solver finds
-// par; the deck is trimmed to what the answer uses plus a spare or two. A level is kept only if its par is in the
-// planned range and, after the first few levels, the greedy player (most homes now, every time) needs more pieces or
-// gets stuck. Seeds are fixed, so the same levels come out every run.
+//   node tools/tycoon2/gen-levels.mjs 3 5 6      (levels 5 and 6 of a town again; the rest of its file stays)
+//   node tools/tycoon2/gen-levels.mjs merge      (joins the six town files, picks the wishes and writes levels.js)
+//   node tools/tycoon2/gen-levels.mjs wishes     (keeps the towns as they are and picks every level's wish again)
+//   node tools/tycoon2/gen-levels.mjs table      (how hard each level is)
+// A level's town is drawn by hand (map) or laid out from a seed (town-maker.mjs); decks are dealt until one suits. Each town
+// opens with its new idea in its plainest form, then climbs, with an easier breather at levels 4 and 7 and its hardest at 8.
+// How hard a level is: ease, the share of relaxed players (fast.mjs casual(): anything that lights something, no undo) who
+// light the whole town. A level is kept when its par is in range, the solver says its idea matters (with it switched off the
+// town can't be lit in par), and the obvious move every time misses par (not asked of openers and breathers); of those, the
+// one closest to the planned ease wins. It stops at a number of tries; the clock is only a safety net.
 import {createRequire} from "node:module";
 import {writeFileSync, readFileSync, mkdirSync} from "node:fs";
-const R = createRequire(import.meta.url)("../../public/tycoon2/rules.js");
+import {answers, casual} from "./fast.mjs";
+import {town} from "./town-maker.mjs";
+import {SCHEDULE, withWish} from "./wishes.mjs";
+const req = createRequire(import.meta.url), R = req("../../public/tycoon2/rules.js"), FOLK_KEYS = Object.keys(R.FOLKS);
+const LINES = ["two", "three", "three", "corner", "corner", "ell", "tee"], MORE = [...LINES, "zig", "four"], TALL = [...LINES, "zig", "tower", "tower"];
+const OFF = {fire: "noFire", loop: "noLoop", wheel: "noWheel", gift: "noGift", tower: "noTower"};
+// The plan. ease: the share of relaxed players to aim for. needs: the ideas that must matter. dims, homes, trees and the rest are
+// for the town maker; map is a town drawn by hand (letters in rules.js). keep: the level as it was before Dec 23 2026.
+const PLAN = {
+  1: [{keep: {map: "SHH../====./.=.../.=.../==D==", deck: ["ell", "three", "three", "three", "corner", "corner"]}}, {keep: {map: ".H.S./.===./.==../T==SH/==D==", deck: ["two", "ell", "two", "three", "three", "three", "corner"]}},
+    {keep: {map: "...../HHH.H/=====/..=../.H=../==D==", deck: ["two", "three", "ell", "tee", "two", "corner", "corner"]}}, {keep: {map: "....../..HHHH/.=====/.==.../H==.HT/===D==", deck: ["two", "ell", "three", "corner", "corner", "three", "ell", "tee"]}},
+    {map: ["..W...", "F.WHHH", "==W===", "H=W...", "==W...", "=D=W.."], par: [2, 3], ease: .85, needs: ["fire"], pool: LINES, say: "No bridge! Light the fireworks stand and its rockets light the whole row."},
+    {map: ["......", "HH.HFH", "======", "...=..", ".H.=HH", "===D=="], par: [3, 4], ease: .5, needs: ["fire"], pool: LINES},
+    {map: [".T...W.", "HF.H.WH", "=====W=", "=...=W.", "=HH.FWH", "=====W=", "..=..W.", "..D=.W."], par: [4, 4], ease: .75, needs: ["fire"], pool: LINES},
+    {map: ["H.HWH.F", "===W===", "...B.=.", "HF.WH=H", "===W===", ".=.W.T.", "H=.B.HH", "===D==="], par: [5, 6], ease: .4, needs: ["fire"], pool: LINES}],
+  2: [{map: ["HH.H..", "======", "WWVWWW", "..=.M.", "==D==="], par: [3, 4], ease: .85, needs: ["wheel"], pool: LINES, say: "The bridge is up! Light the water wheel to drop it."},
+    {map: ["HHTH.H", "======", "WWWVWW", ".H.=MH", "===D=="], par: [4, 5], ease: .55, needs: ["wheel"], pool: MORE},
+    {map: ["T.HH.H.", "=======", "WVWWWWW", ".=T..=.", "H=.HM=H", "===D==="], par: [4, 5], ease: .42, needs: ["wheel"], pool: MORE},
+    {dims: [7, 8], homes: 7, trees: [2, 4], river: true, par: [4, 5], ease: .75, pool: MORE},
+    {dims: [7, 8], homes: 8, trees: [1, 3], river: true, mill: true, par: [4, 5], ease: .42, needs: ["wheel"], pool: MORE},
+    {dims: [7, 9], homes: 9, trees: [1, 3], river: true, mill: true, par: [5, 6], ease: .35, needs: ["wheel"], pool: MORE},
+    {dims: [7, 8], homes: 8, trees: [2, 4], river: true, mill: true, par: [4, 5], ease: .65, needs: ["wheel"], pool: MORE},
+    {dims: [7, 9], homes: 11, trees: [1, 3], river: true, mill: true, par: [6, 7], ease: .28, needs: ["wheel"], pool: MORE}],
+  3: [{dims: [6, 6], homes: 6, trees: [1, 2], par: [2, 3], ease: .85, needs: ["tower"], pool: TALL}, {dims: [6, 7], homes: 7, trees: [1, 3], par: [3, 4], ease: .55, needs: ["tower"], pool: TALL}, {dims: [7, 7], homes: 8, trees: [1, 3], par: [4, 4], ease: .4, needs: ["tower"], pool: TALL},
+    {dims: [7, 8], homes: 8, trees: [1, 3], par: [4, 5], ease: .75, needs: ["tower"], pool: TALL}, {dims: [7, 8], homes: 10, trees: [1, 3], stand: 1, par: [4, 5], ease: .4, needs: ["tower", "fire"], pool: TALL}, {dims: [7, 9], homes: 10, trees: [1, 3], river: true, par: [5, 6], ease: .32, needs: ["tower"], pool: TALL},
+    {dims: [7, 8], homes: 10, trees: [1, 3], stand: 1, par: [4, 5], ease: .65, needs: ["tower"], pool: TALL}, {dims: [7, 9], homes: 12, trees: [1, 3], river: true, mill: true, par: [6, 7], ease: .25, needs: ["tower", "wheel"], pool: TALL}],
+  4: [{map: ["T...T", "..H..", "..P..", "T.D..", "====="], par: [3, 3], ease: .8, needs: ["loop"], pool: LINES, say: "No way to that front door. Run your line all the way around!"},
+    {map: ["T...T.", "..H..H", "..P..=", "..D..=", "======"], par: [3, 4], ease: .5, needs: ["loop"], pool: LINES},
+    {map: ["....TT", ".HP.H.", ".PS.=.", "....=.", "T.D==T"], par: [4, 5], ease: .36, needs: ["loop"], pool: LINES},
+    {map: [".H..H.", "......", "..HH..", "..PP..", "...D..", "======"], par: [4, 5], ease: .65, needs: ["loop"], pool: MORE},
+    {map: ["T.....T", "..HHP.H", "H.PTH.=", "=.....=", "==.D.=="], par: [5, 6], ease: .35, needs: ["loop"], pool: MORE},
+    {map: ["....W.T", ".F..WHH", ".P.HW..", ".D..WT.", "====W.."], par: [3, 4], ease: .3, needs: ["fire", "loop"], pool: MORE},
+    {map: [".....T", ".H.H..", ".P.P.H", "..D...", "====.T"], par: [4, 5], ease: .55, needs: ["loop"], pool: MORE},
+    {map: ["T.HH.HT", ".......", "..HS.=.", "..PP.=H", ".....==", "=.H.H=.", "===D==="], par: [5, 7], ease: .2, needs: ["loop"], pool: [...MORE, "tower"]}],
+  5: [{map: ["T..RTT", "F..ZHH", "===Z==", "=..ZZZ", "H..=HS", "==D==="], par: [3, 4], ease: .8, needs: ["fire"], pool: MORE, say: "Zoomly's purple lines are in the way. Rockets fly right over them!"},
+    {map: ["...Th..", "HF..ZHH", "====Z==", "T=..ZZR", "H=.H..H", "===D==="], par: [3, 4], ease: .5, needs: ["fire"], pool: MORE},
+    {dims: [7, 8], homes: 9, trees: [1, 3], zoomly: true, par: [4, 5], ease: .36, pool: MORE},
+    {map: ["..R.h..", "HHZFZHS", "==Z=Z==", "ZZZ=ZZZ", "H.H=H.H", "===D==="], par: [3, 4], ease: .7, needs: ["fire"], pool: MORE},
+    {dims: [7, 8], homes: 10, trees: [1, 3], zoomly: true, stand: 1, par: [4, 5], ease: .35, needs: ["fire"], pool: MORE},
+    {dims: [7, 9], homes: 11, trees: [1, 3], zoomly: true, stand: 1, par: [5, 6], ease: .28, needs: ["fire"], pool: MORE},
+    {map: ["HHZF.T", "==Z===", "ZZR.=.", "HH.H=H", "==D==="], par: [3, 4], ease: .6, needs: ["fire"], pool: MORE},
+    {map: ["T.hZ..T", "HF.ZHHH", "===Z===", ".=.ZZZR", "H=HH..H", "=======", "..=T.=.", "HH=.FSH", "===D==="], par: [5, 7], ease: .2, needs: ["fire"], pool: MORE}],
+  6: [{map: ["T.H..", "..T..", "..H.K", "T.T..", "==D=="], gifts: ["tower"], par: [3, 3], ease: .7, needs: ["gift"], pool: LINES, say: "Light the workshop and it makes you a tower."},
+    {dims: [7, 7], homes: 8, trees: [1, 3], shop: true, par: [3, 4], ease: .48, needs: ["gift"], pool: MORE},
+    {dims: [7, 8], homes: 10, trees: [1, 3], shop: true, stand: 1, par: [4, 5], ease: .35, needs: ["gift", "fire"], pool: MORE},
+    {dims: [7, 8], homes: 9, trees: [1, 3], shop: true, par: [4, 5], ease: .62, needs: ["gift"], pool: MORE},
+    {dims: [7, 8], homes: 9, trees: [1, 3], river: true, mill: true, shop: true, par: [5, 6], ease: .3, needs: ["gift", "wheel"], pool: MORE},
+    {map: ["H.F.W.H", "====W==", "....W..", ".F..WHH", ".P..WT.", "....W..", "H..HW..", "==D=W.."], par: [5, 6], ease: .25, needs: ["fire", "loop"], pool: [...MORE, "tower"]},
+    {dims: [7, 8], homes: 10, trees: [1, 3], shop: true, stand: 1, par: [4, 5], ease: .55, needs: ["gift"], pool: MORE},
+    {map: ["T.....T", "..HHH..", "..PPP..", ".......", "HK.T.HH", ".=...=.", "===D==="], gifts: ["four", "zig"], par: [7, 7], ease: .17, needs: ["gift", "loop"], pool: MORE}]
+};
+const BREATHER = new Set([4, 7]), GIFTS = ["tower", "tower", "four", "zig", "tee"];
 
-const FOLK_KEYS = Object.keys(R.FOLKS);
-const LINES = ["two", "three", "three", "corner", "corner", "ell", "tee"];
-// The plan: board size, homes and target par for each of the 8 levels, plus what each town adds.
-const PLAN = [
-  {town: 1, dims: [[5, 5], [5, 5], [5, 6], [6, 6], [6, 7], [7, 7], [7, 8], [7, 9]], homes: [3, 4, 5, 6, 7, 8, 9, 10], par: [[2, 2], [2, 3], [2, 3], [3, 4], [3, 4], [4, 5], [4, 6], [5, 6]], pool: LINES, trees: [0, 1]},
-  {town: 2, dims: [[6, 6], [6, 7], [7, 7], [7, 8], [7, 8], [7, 9], [7, 9], [7, 9]], homes: [5, 6, 6, 7, 8, 9, 10, 11], par: [[3, 3], [3, 4], [3, 4], [4, 5], [4, 5], [5, 6], [5, 6], [5, 7]], pool: [...LINES, "zig", "four"], trees: [2, 4], river: true},
-  {town: 3, dims: [[6, 6], [6, 7], [7, 7], [7, 8], [7, 8], [7, 9], [7, 9], [7, 9]], homes: [6, 7, 8, 8, 9, 10, 11, 12], par: [[2, 3], [3, 4], [3, 4], [3, 5], [4, 5], [4, 6], [5, 6], [5, 7]], pool: [...LINES, "zig", "tower", "tower"], trees: [1, 3], river: [0, 0, 0, 1, 0, 1, 1, 1]},
-  {town: 4, dims: [[6, 7], [7, 7], [7, 8], [7, 8], [7, 9], [7, 9], [7, 9], [7, 9]], homes: [5, 6, 7, 8, 9, 10, 11, 12], par: [[3, 4], [3, 4], [4, 5], [4, 5], [4, 6], [4, 6], [5, 7], [5, 7]], pool: [...LINES, "four", "tower", "boost", "boost"], trees: [1, 3], reach: [4, 4, 4, 4, 4, 4, 4, 4], river: [0, 0, 1, 0, 0, 0, 1, 0]},
-  {town: 5, dims: [[6, 7], [7, 7], [7, 8], [7, 8], [7, 9], [7, 9], [7, 9], [7, 9]], homes: [5, 6, 7, 8, 9, 10, 10, 11], par: [[3, 4], [3, 4], [3, 5], [4, 5], [4, 6], [5, 6], [5, 7], [5, 7]], pool: [...LINES, "zig", "four", "tower", "boost"], trees: [1, 3], reach: [0, 0, 0, 0, 4, 0, 4, 3], river: [0, 1, 0, 1, 0, 1, 1, 1], zoomly: true}
-];
-
-// One town laid out from a seed. Returns {map, cols, rows, folk} or null if this seed doesn't give a usable town.
-function town(spec, n, seed) {
-  const [cols, rows] = spec.dims[n], rand = R.rng(seed), pick = a => a[Math.floor(rand() * a.length)];
-  R.use({cols, rows}); const t = Array(cols * rows).fill("."), I = R.idx;
-  const across = []; for (let r = rows - 1; r >= 1; r -= 3) across.push(r);
-  const street = new Set();
-  for (const r of across) { const c0 = r === rows - 1 ? 0 : Math.floor(rand() * 2), c1 = r === rows - 1 ? cols - 1 : cols - 1 - Math.floor(rand() * 2); for (let c = c0; c <= c1; c++) street.add(I(c, r)); }
-  for (let k = 0; k < across.length - 1; k++) { const lo = across[k], hi = across[k + 1], nUp = rand() < .5 ? 1 : 2, cs = new Set(); while (cs.size < nUp) cs.add(1 + Math.floor(rand() * (cols - 2)));
-    for (const c of cs) for (let r = hi; r <= lo; r++) street.add(I(c, r)); }
-  street.forEach(i => { t[i] = "="; });
-  const depot = I(Math.floor(cols / 2), rows - 1); t[depot] = "D";
-  // A river along a spare row (not a street, not a home row), with bridges where the streets up the board cross.
-  const wantRiver = Array.isArray(spec.river) ? spec.river[n] : spec.river;
-  if (wantRiver) { const spare = []; for (const r of across) if (r - 2 >= 0 && !across.includes(r - 2)) spare.push(r - 2); const rr = spare.filter(r => r < rows - 3); if (rr.length) { const r = pick(rr); for (let c = 0; c < cols; c++) { const i = I(c, r); t[i] = street.has(i) ? "B" : "W"; } } }
-  // Homes just above the streets across (never on a street, never right above the Depot).
-  const spots = t.map((k, i) => k === "." && R.row(i) < rows - 1 && street.has(i + cols) && i + cols !== depot ? i : -1).filter(i => i >= 0);
-  if (spots.length < spec.homes[n]) return null;
-  for (let h = 0; h < spec.homes[n]; h++) { const i = spots.splice(Math.floor(rand() * spots.length), 1)[0]; t[i] = rand() < .2 ? "S" : "H"; }
-  const [tLo, tHi] = spec.trees, nTrees = tLo + Math.floor(rand() * (tHi - tLo + 1)), grass = () => t.map((k, i) => k === "." ? i : -1).filter(i => i >= 0);
-  for (let k = 0; k < nTrees; k++) { const g = grass(); if (g.length) t[pick(g)] = "T"; }
-  // Zoomly: a stretch of one street (away from the Depot) is theirs, and so are the homes above it.
-  if (spec.zoomly) { const rowsUp = across.filter(r => r < rows - 1); if (!rowsUp.length) return null; const r = pick(rowsUp), run = [...street].filter(i => R.row(i) === r && t[i] === "=").sort((a, b) => a - b); if (run.length < 4) return null;
-    const len = 2 + Math.floor(rand() * 2), start = pick([0, run.length - len]); for (const i of run.slice(start, start + len)) { t[i] = "Z"; if (R.HOMES.has(t[i - cols])) t[i - cols] = "h"; }
-    const end = run[start === 0 ? 0 : run.length - 1]; if (R.row(end) > 0 && t[end - cols] === ".") t[end - cols] = "R"; }
-  // Every home's door must be reachable over open ground from the Depot.
-  const reach = new Set([depot]), q = [depot]; while (q.length) { const i = q.shift(); for (const j of R.around(i)) if (!reach.has(j) && R.GROUNDS.has(t[j])) { reach.add(j); q.push(j); } }
-  const homes = t.map((k, i) => R.HOMES.has(k) ? i : -1).filter(i => i >= 0); if (homes.length < Math.max(3, spec.homes[n] - 2)) return null;
-  if (!homes.every(h => reach.has(R.door(h)))) return null;
-  const folk = homes.slice().sort((a, b) => R.dist(b, depot) - R.dist(a, depot))[0];
-  const map = Array.from({length: rows}, (_, r) => t.slice(r * cols, r * cols + cols).join("")).join("/");
-  return {map, cols, rows, folk};
+function makeLevel(t, n) {
+  const spec = PLAN[t][n - 1], good = [], base = {id: `${t}-${n}`, town: t, n, reach: 0, par: 0, folkName: FOLK_KEYS[(t * 8 + n - 1) % FOLK_KEYS.length], say: spec.say}, open = n === 1 || !!spec.say;
+  const sized = map => { const rows = map.split("/"), L = {map, cols: rows[0].length, rows: rows.length}; if (rows.some(r => r.length !== L.cols)) throw new Error(`${base.id}: ragged map`); R.use(L); const tl = rows.join("").split(""), d = tl.indexOf("D"); L.folk = tl.map((k, i) => R.HOMES.has(k) ? i : -1).filter(i => i >= 0).sort((a, b) => R.dist(b, d) - R.dist(a, d))[0]; return L; };
+  if (spec.keep) { const L = {...base, ...sized(spec.keep.map), deck: spec.keep.deck}, a = answers(L); return {...L, par: a.par, sol: a.wins[0].moves, ease: casual(L, 300, 7)}; }
+  const hand = spec.map && sized(spec.map.join("/")), tries = +process.env.NT2_TRIES || (hand ? 2500 : 5000), t0 = Date.now(); let tried = 0;
+  for (; tried < tries && good.length < 24 && Date.now() - t0 < 150000; tried++) {
+    const seed = t * 100003 + n * 7919 + tried * 104729, tw = hand || town({...spec, dims: [spec.dims], homes: [spec.homes]}, 0, seed); if (!tw || spec.zoomly && !tw.map.includes("Z")) continue;
+    const rand = R.rng(seed ^ 0x5bd1e995), deal = a => a[Math.floor(rand() * a.length)], deck = Array.from({length: spec.par[1] + (n > 5 ? 5 : 4)}, () => deal(spec.pool)); if (new Set(deck.slice(0, 3)).size < 2 || n === 1 && new Set(deck.slice(0, 5)).size < 4) continue; // an opener shows a mix of pieces
+    const L = {...base, ...tw, deck}; if (tw.map.includes("K")) L.gift = deal(spec.gifts || GIFTS); const needs = spec.needs || [];
+    if (needs.includes("tower") && !deck.slice(0, spec.par[1]).includes("tower")) continue;
+    const a = answers(L, 200, spec.par[1]); if (!a || a.par < spec.par[0]) continue; if (needs.some(k => answers({...L, [OFF[k]]: true}, 200, a.par))) continue;
+    const ease = casual(L, 120, 9); if (Math.abs(ease - spec.ease) > .25) continue; if (!open && !BREATHER.has(n) && R.greedy(L) <= a.par) continue;
+    const f = answers(L, 2500, spec.par[1]); if (f.par < spec.par[0] || !open && !BREATHER.has(n) && R.greedy(L) <= f.par) continue; L.par = f.par; L.sol = f.wins[0].moves; L.ease = casual(L, 400, 7);
+    if (needs.some(k => answers({...L, [OFF[k]]: true}, 1500, f.par))) continue; const nets = new Set(f.wins.map(w => [...w.net].sort().join())).size;
+    good.push({L, d: Math.abs(L.ease - spec.ease) + (nets < 2 ? .15 : 0) + (nets > 80 ? .08 : 0) - (f.par === spec.par[1] ? .03 : 0)}); }
+  good.sort((a, b) => a.d - b.d); console.log(`${base.id}  tried ${tried}  good ${good.length}  ${Math.round((Date.now() - t0) / 1000)}s${good[0] ? `  par ${good[0].L.par}  ease ${Math.round(good[0].L.ease * 100)}% (plan ${Math.round(spec.ease * 100)}%)` : "  NONE"}`);
+  // The best few, so a wish that suits none of its answers can fall to the next.
+  return good.length ? {...good[0].L, spare: good.slice(1, 4).map(g => g.L)} : null;
 }
 
-// Plays a list of moves and returns the state (for checking an answer and trimming the deck).
-function play(level, moves) { const s = R.start(level); for (const [slot, rot, at] of moves) if (!R.place(s, slot, rot, at)) return null; return s; }
-
-function makeLevel(spec, n) {
-  const [pMin, pMax] = spec.par[n], reach = spec.reach ? spec.reach[n] : 0;
-  for (let attempt = 0; attempt < 400; attempt++) {
-    const seed = spec.town * 100003 + n * 7919 + attempt * 104729, tw = town(spec, n, seed); if (!tw) continue;
-    const rand = R.rng(seed ^ 0x5bd1e995), deck = Array.from({length: pMax + 6}, () => spec.pool[Math.floor(rand() * spec.pool.length)]);
-    // Boosters only matter with a signal reach; towers need homes to stand among.
-    if (!reach && deck.includes("boost")) continue;
-    // Never open with three of the same card: swap the third for the first different one further down.
-    if (deck[0] === deck[1] && deck[1] === deck[2]) { const j = deck.findIndex((k, x) => x > 2 && k !== deck[0]); if (j > 0) [deck[2], deck[j]] = [deck[j], deck[2]]; }
-    const folkKey = FOLK_KEYS[(spec.town * 8 + n) % FOLK_KEYS.length];
-    let level = {id: `${spec.town}-${n + 1}`, town: spec.town, n: n + 1, cols: tw.cols, rows: tw.rows, map: tw.map, deck, reach, par: 99, folk: tw.folk, folkName: folkKey};
-    const sol = R.solve(R.start(level), level.reach ? 45 : 70); if (!sol || sol.length < pMin || sol.length > pMax) continue;
-    // Trim the deck to the cards the answer reaches, plus one or two spares.
-    const end = play(level, sol).ptr, spare = 1 + (n >= 4 ? 1 : 0); level.deck = deck.slice(0, Math.max(3, Math.min(deck.length, end + spare)));
-    const best = R.solve(R.start(level), 220); if (!best || best.length > pMax) continue;
-    level.par = Math.min(sol.length, best.length); level.sol = best.length <= sol.length ? best : sol;
-    if (!play(level, level.sol) || !R.done(play(level, level.sol))) continue;
-    const g = R.greedy(level);
-    // After the warm-up levels, the obvious move every time must fall short of par.
-    if (n >= 2 && g <= level.par) continue;
-    level.greedy = g === Infinity ? -1 : g;
-    if (spec.town === 3 && !level.deck.includes("tower")) continue;
-    if (spec.town === 4 && level.reach && !level.deck.includes("boost") && n >= 2) continue;
-    if (spec.town === 5 && !tw.map.includes("Z")) continue;
-    return level;
-  }
-  throw new Error(`no level for town ${spec.town} level ${n + 1}`);
-}
-
-const arg = process.argv[2] || "", out = [], dir = new URL("./out/", import.meta.url), only = +arg || 0;
-const write = levels => { const body = levels.map(L => "  " + JSON.stringify({id: L.id, town: L.town, n: L.n, cols: L.cols, rows: L.rows, map: L.map, deck: L.deck, reach: L.reach, par: L.par, folk: L.folk, folkName: L.folkName, sol: L.sol})).join(",\n");
+const args = process.argv.slice(2), dir = new URL(`./out/${process.env.NT2_PART ? process.env.NT2_PART + "/" : ""}`, import.meta.url), file = t => new URL(`town-${t}.json`, dir);
+const read = t => { try { return JSON.parse(readFileSync(file(t))); } catch { return []; } };
+function write(plain) {
+  const levels = plain.map((L, k) => { let w = null, why = ""; for (const X of [L, ...(L.spare || [])]) { try { w = withWish(X, SCHEDULE[L.town][L.n - 1], k + 1); break; } catch (e) { why = e.message; } } if (!w) throw new Error(why); if (w.wish) console.log(`${L.id}  wish ${JSON.stringify(w.wish)}  granted by ${Math.round(w.share * 100)}% of in-par answers`); return w; });
+  const body = levels.map(L => "  " + JSON.stringify({id: L.id, town: L.town, n: L.n, cols: L.cols, rows: L.rows, map: L.map, deck: L.deck, gift: L.gift, reach: L.reach, par: L.par, folk: L.folk, folkName: L.folkName, say: L.say, wish: L.wish, sol: L.sol})).join(",\n");
   writeFileSync(new URL("../../public/tycoon2/levels.js", import.meta.url), `/* global module */\n// Network Tycoon 2's levels, built by tools/tycoon2/gen-levels.mjs (do not edit by hand). sol is the solver's answer in par.\n(function (root) {\n  const LEVELS = [\n${body}\n  ];\n  if (typeof module === "object" && module.exports) module.exports = LEVELS; else root.NT2Levels = LEVELS;\n})(typeof self !== "undefined" ? self : this);\n`);
-  console.log(`wrote ${levels.length} levels`); };
-// A town made in two halves (NT2_PART a and b, with NT2_FROM and NT2_LIMIT) is joined back in order.
-const townFile = t => { try { return JSON.parse(readFileSync(new URL(`town-${t}.json`, dir))); } catch { return ["a", "b", "c"].flatMap(h => { try { return JSON.parse(readFileSync(new URL(`town-${t}-${h}.json`, dir))); } catch { return []; } }); } };
-if (arg === "merge") write(PLAN.flatMap(p => townFile(p.town)));
-else {
-  for (const spec of PLAN) { if (only && spec.town !== only) continue;
-    for (let n = +process.env.NT2_FROM || 0; n < Math.min(8, +process.env.NT2_LIMIT || 8); n++) { const t0 = Date.now(), L = makeLevel(spec, n); out.push(L); console.log(`${L.id}  ${L.cols}x${L.rows}  homes ${L.map.split("").filter(k => k === "H" || k === "S").length}  deck ${L.deck.length}  par ${L.par}  greedy ${L.greedy === -1 ? "stuck" : L.greedy}  ${Date.now() - t0}ms`); }
-    if (only) { mkdirSync(dir, {recursive: true}); writeFileSync(new URL(`town-${spec.town}${process.env.NT2_PART ? "-" + process.env.NT2_PART : ""}.json`, dir), JSON.stringify(out)); } }
-  if (!only) write(out);
+  console.log(`wrote ${levels.length} levels`);
 }
+if (args[0] === "merge") { const all = [1, 2, 3, 4, 5, 6].flatMap(read); if (all.length !== 48 || all.some(L => !L)) throw new Error("a town is missing levels"); write(all); }
+else if (args[0] === "wishes") write(req("../../public/tycoon2/levels.js"));
+else if (args[0] === "table") for (const L of req("../../public/tycoon2/levels.js")) console.log(`${L.id}  par ${L.par}  ${"#".repeat(Math.round(casual(L, 400, 7) * 40))} ${Math.round(casual(L, 400, 7) * 100)}%`);
+else { const t = +args[0], got = read(t), ns = args.length > 1 ? args.slice(1).map(Number) : [1, 2, 3, 4, 5, 6, 7, 8]; for (const n of ns) got[n - 1] = makeLevel(t, n); mkdirSync(dir, {recursive: true}); writeFileSync(file(t), JSON.stringify(got)); }

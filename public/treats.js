@@ -3,7 +3,7 @@
 // analytics.js announces wins as a window "nt:progress" event (even with analytics off); this module turns them into
 // Treats, saves the wallet in localStorage "nt-treats" and announces each payout as a window "nt:treats" event.
 export const TREATS_KEY = "nt-treats";
-export const FIRST_CLEAR = 10, REPEAT_WIN = 3, REPEAT_DAILY_CAP = 30, PACK_SOLVE = 10, PACK_GOLD = 5, PACK_COMPLETE = 25, TYCOON_GOAL = 20, STAR_BONUS = 2, ATLAS_REGION = 30, STARLIGHT_CHAPTER = 30, STARLIGHT_NIGHT = 15, RESCUE_WORLD = 30;
+export const FIRST_CLEAR = 10, REPEAT_WIN = 3, REPEAT_DAILY_CAP = 30, PACK_SOLVE = 10, PACK_GOLD = 5, PACK_COMPLETE = 25, TYCOON_GOAL = 20, STAR_BONUS = 2, ATLAS_REGION = 30, STARLIGHT_CHAPTER = 30, STARLIGHT_NIGHT = 15, RESCUE_WORLD = 30, TOWN_WISH = 5, TOWN_DONE = 30, TOWN_WEEK = 15;
 
 // A clean wallet, or a stored one repaired so a bad save never breaks a game.
 export function normalizeWallet(value) {const v=value&&typeof value==="object"?value:{};const total=Math.max(0,Math.floor(Number(v.total)||0));const cleared=v.cleared&&typeof v.cleared==="object"&&!Array.isArray(v.cleared)?Object.fromEntries(Object.entries(v.cleared).filter(([k,x])=>/^[a-z][a-z0-9]*:\d{1,4}$/.test(k)&&x===1)):{};const day=v.day&&typeof v.day==="object"&&/^\d{4}-\d{2}-\d{2}$/.test(v.day.date)?{date:v.day.date,repeat:Math.max(0,Math.floor(Number(v.day.repeat)||0)),gift:Math.max(0,Math.floor(Number(v.day.gift)||0)),...(v.day.night===1?{night:1}:{})}:{date:"",repeat:0,gift:0};const spent=Math.min(total,Math.max(0,Math.floor(Number(v.spent)||0)));const imported=Object.fromEntries(Object.keys(v.imported&&typeof v.imported==="object"?v.imported:{}).filter(k=>/^[a-z]+$/.test(k)&&v.imported[k]===1).map(k=>[k,1]));return {v:1,total,spent,cleared,day,imported};}
@@ -31,6 +31,8 @@ export function payout(wallet, {event, game, params = {}, date, daily = false}) 
     if(!daily&&/^[a-z][a-z0-9]*$/.test(game)&&level>0&&level<10000&&!w.cleared[key]&&params.kind!=="replay"){w.cleared[key]=1;amount=FIRST_CLEAR;}else amount=repeat();
     // Games with star grades (Starlight) report newStars: stars above the level's best so far, each paying STAR_BONUS once.
     if(!daily)amount+=STAR_BONUS*Math.max(0,Math.min(3,Math.floor(Number(params.newStars))||0));}
+  if(event==="level_complete"&&game==="tycoon2"&&!daily)for(const [k,n,pay] of [["wish",params.wish&&params.level,TOWN_WISH],["town",params.town,TOWN_DONE],["week",params.week,TOWN_WEEK]]){const key="tycoon2"+k+":"+n;if(/:[1-9]\d{0,3}$/.test(key)&&!w.cleared[key]){w.cleared[key]=1;amount+=pay;}} // Network Tycoon 2: a wish granted, a whole town lit, five daily towns in a week; each paid once, in the win's own total
+  if(event==="level_complete");
   else if(event==="daily_pack"&&params.kind==="solve")amount=PACK_SOLVE+(params.how==="gold"?PACK_GOLD:0);
   else if(event==="daily_pack"&&params.kind==="complete")amount=PACK_COMPLETE;
   else if(event==="goal_reached"&&game==="tycoon"){amount=TYCOON_GOAL;const m=/^chapter_(\d{1,3})$/.exec(String(params.goal));if(m&&+m[1]>0)w.cleared["tycoon:"+m[1]]=1;} // a Story chapter counts as a cleared level for the home road
