@@ -2887,13 +2887,14 @@ test("Road: the steep path is counted beside the gentle one, clears the stop fir
     await page.click("#road-book"); await page.waitForSelector(".sb-book"); assert.equal(await page.locator(".sb-book .sb-steep").count(), 6, "the cleared stop and the Daily Pack stop show one way"); assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
-test("Road: the mountain village wakes, its cable car runs, and the train has three stops", {timeout: 120000}, async () => {
-  for (const [n, titles] of [[15, ["Good morning, everybody", "Eleven years of tea", "What happened up there?", "A bit eaten", "The bolts", "Going up"]], [16, ["It’s turning!", "All aboard", "What the car can see", "Did you hear that?"]]]) {
+test("Road: the mountain village wakes, its cable car runs, Ember wakes up too, and the train has three stops", {timeout: 180000}, async () => {
+  for (const [n, titles] of [[15, ["Good morning, everybody", "Eleven years of tea", "What happened up there?", "A bit eaten", "The bolts", "Going up"]], [16, ["It’s turning!", "All aboard", "What the car can see", "Did you hear that?", "Skates on!", "It needs something", "Eight pieces of ice"]],
+    [17, ["Round and round", "Shh. Listen.", "Down there", "Who’s this?", "Achoo", "Kiki’s idea", "One patch at a time"]], [18, ["One eye opens", "So that’s why", "Up, up, up", "The key"]]]) {
     const {CHAPTERS} = await import("../public/road.js"), last = n === CHAPTERS.length, {context, page, errors} = await saved(await onPeak(n, 7, {ready: 1}));
     try {
       await page.goto(new URL("/?story", page.url()).href);
       for (const title of titles) { await page.waitForFunction(t => document.querySelector(".sb:not(.is-out) h2")?.textContent === t, title, {timeout: 25000}); await page.click(".sb:not(.is-out) #sb-next"); }
-      await page.waitForSelector(".sb", {state: "detached"}); assert.match(await page.textContent("#road-kicker"), last ? /Chapter 16 · complete/ : new RegExp("Chapter " + (n + 1) + "$"));
+      await page.waitForSelector(".sb", {state: "detached"}); assert.match(await page.textContent("#road-kicker"), last ? new RegExp("Chapter " + n + " · complete") : new RegExp("Chapter " + (n + 1) + "$"));
       await page.click("#road-book"); await page.waitForSelector(".sb-book"); assert.match(await page.textContent(".sb-book"), last ? /To be continued/ : /Rolf the mountain goat/); await page.keyboard.press("Escape"); await page.waitForSelector(".sb", {state: "detached"});
       if (last) {
         await page.click("#town-train"); await page.waitForSelector(".nt-stops[open]"); assert.deepEqual(await page.locator(".nt-stops a span").allTextContents(), ["The home town", "The harbor"]);
