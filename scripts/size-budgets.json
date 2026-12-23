@@ -1,20 +1,20 @@
 {
   "/index.html": {
-    "total": 177,
+    "total": 189,
     "first": 57
   },
-  "/daily/index.html": 105,
+  "/daily/index.html": 111,
   "/tycoon/index.html": {
-    "total": 471,
+    "total": 475,
     "first": 394
   },
-  "/flow/index.html": 237,
-  "/tinker/index.html": 183,
-  "/paws/index.html": 177,
-  "/starlight/index.html": 148,
-  "/rescue/index.html": 170,
-  "/match/index.html": 148,
-  "/tangle/index.html": 200,
+  "/flow/index.html": 244,
+  "/tinker/index.html": 189,
+  "/paws/index.html": 183,
+  "/starlight/index.html": 155,
+  "/rescue/index.html": 176,
+  "/match/index.html": 154,
+  "/tangle/index.html": 207,
   "/play/great-flow-expedition/index.html": 30,
   "/play/match-garden/index.html": 30,
   "/play/pawprint-pursuit/index.html": 30,

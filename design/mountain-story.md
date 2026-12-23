@@ -77,3 +77,8 @@ button becomes a small picture map with three stops.
 2. Batch 23, 36 pictures: the view, the houses, the neighbors, the cable car. Then chapters 15 and 16.
 3. Batch 24, about 20 pictures: the pond, the ice sculptures, Ember and the quilt. Then chapters 17 and 18.
 4. Batch 25, about 28 pictures: the sleds, the beacon, the tree, the bobble hats, the medal. Then chapters 19, 20 and 21.
+
+## State
+- Dec 23 2026: the two paths, chapters 15 and 16, batch 23's art (`tools/town-art/mountain.py`) and the train's picture map (home town, harbor,
+  mountain) are built. A steep path's count is kept as `<stop>-s` in `nt-road.feats`; clearing a stop that way sends `goal_reached` with `how: steep`.
+- Next: batch 24 (the pond, the ice sculptures, Ember and the quilt) for chapters 17 and 18.

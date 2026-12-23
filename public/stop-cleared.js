@@ -4,7 +4,7 @@
 // stars, confetti and a chime go off. Then two choices: "Back to the map" (home, where the Treats are paid and Mack
 // and Pooch walk on) or "Keep playing". Each stop cheers once (localStorage nt-road-cheered). Never in the Daily Pack.
 import {NEIGHBORS, SAYS, neighbors} from "./story-lines.js";
-import {FAVOR_TREATS, roadState, readRoad, GAME_NAMES, STOP_TREATS, CHAPTER_TREATS} from "./road.js";
+import {FAVOR_TREATS, roadState, readRoad, GAME_NAMES, CHAPTER_TREATS} from "./road.js";
 
 const KEY = "nt-road-cheered";
 const CSS = `.nt-stop{position:fixed;inset:0;z-index:2147482500;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 42%,#3a215e99,#12082acc);font-family:'DM Sans',system-ui,sans-serif;animation:nt-stop-in .3s ease-out both}
@@ -16,7 +16,7 @@ const CSS = `.nt-stop{position:fixed;inset:0;z-index:2147482500;display:grid;pla
 .nt-stop-goal{margin:8px 0 0;font:800 1.02rem/1.35 'DM Sans',system-ui,sans-serif}.nt-stop-goal::before{content:"✓ ";color:#2fbf4a}
 .nt-stop-dots{display:flex;justify-content:center;gap:7px;margin:14px 0 6px}.nt-stop-dots i{width:16px;height:16px;border-radius:50%;background:#ecd8b4;box-shadow:inset 0 2px 3px #0002}
 .nt-stop-dots i.on{background:radial-gradient(circle at 35% 30%,#fff6c4,#ffc928 45%,#e59a00);box-shadow:0 0 8px #ffcf4a}.nt-stop-dots i.new{animation:nt-stop-dot .6s cubic-bezier(.3,1.8,.5,1) 1.1s both}
-.nt-stop-note{margin:4px 0 14px;font:700 .92rem/1.35 'DM Sans',system-ui,sans-serif;color:#8a5a22}.nt-stop-note b{color:#d0602a}
+.nt-stop-note{margin:4px 0 14px;font:700 .92rem/1.35 'DM Sans',system-ui,sans-serif;color:#8a5a22}.nt-stop-note b{color:#d0602a}.nt-stop-steep{display:inline-block;margin:8px 0 0;padding:5px 14px 6px;border-radius:999px;background:linear-gradient(180deg,#7cc4ff,#2f7fe0);box-shadow:inset 0 -3px 0 #1c5db0;color:#fff;font:400 1rem/1 'Lilita One',Outfit,system-ui,sans-serif;text-shadow:0 1px 0 #1c4f96}
 .nt-stop-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.nt-stop-row .nt-candy{flex:1 1 140px;min-height:52px!important;padding-left:.8em!important;padding-right:.8em!important;white-space:nowrap;font-size:1.05rem!important}
 .nt-stop-row>*{animation:nt-stop-pop .4s cubic-bezier(.3,1.6,.5,1) both}.nt-stop-row>:nth-child(1){animation-delay:1.25s}.nt-stop-row>:nth-child(2){animation-delay:1.35s}
 html.dark-mode .nt-stop-card{border-color:#ffffff59;background:linear-gradient(180deg,#3d3656,#29233a);box-shadow:inset 0 -6px 0 #15111f,0 18px 40px #000b;color:#fff1da}html.dark-mode .nt-stop-note{color:#e3d2bd}html.dark-mode .nt-stop-note b{color:#ffb27a}html.dark-mode .nt-stop-dots i:not(.on){background:#5a5070}
@@ -41,15 +41,17 @@ export function check(game) {
   const ch = state.chapters.slice(0, state.chapters.indexOf(state.current) + 1).find(c => c.stops.some(fresh)), stop = ch?.stops.find(fresh);
   if (!stop) return false;
   cheered[stop.id] = 1; try { localStorage.setItem(KEY, JSON.stringify(cheered)); } catch {}
-  show(ch, stop);
+  // Story three's lines are in their own file, fetched only once somebody is there.
+  (ch.n > 14 ? import("./story-three.js").then(m => m.SAYS_THREE) : Promise.resolve(SAYS)).catch(() => ({})).then(says => show(ch, stop, says[ch.n]?.[stop.game]));
   return true;
 }
 
-// A feat that counted but hasn't cleared the stop yet (chapter 4 on): a small note at the top with the count so far.
-export function tally(id) {
+// A feat that counted but hasn't cleared the stop yet (chapter 4 on): a small note at the top with the count so far. On a stop with two
+// ways up, the way this win moved leads (up: the steep one) and the other's count stands under it.
+export function tally(id, up) {
   if (document.querySelector(".nt-stop,.nt-tally") || (navigator.webdriver && !new URLSearchParams(location.search).has("road"))) return;
   const ch = roadState().chapters.find(c => c.stops.some(s => s.id === id)), s = ch?.stops.find(s => s.id === id); if (!s || s.done) return;
-  note(`<img src="/images/${ch.place || "town"}/thumb/${s.game}-on.webp" alt=""><span><b>${s.count} of ${s.need}</b>${s.text}</span>`); window.NTJuice?.play?.("star", s.count);
+  note(`<img src="/images/${ch.place || "town"}/thumb/${s.game}-on.webp" alt=""><span>${up ? `<b>Steep path: ${s.steep.count} of ${s.steep.need}</b>${s.steep.text}<small>Gentle path: ${s.count} of ${s.need}</small>` : `<b>${s.count} of ${s.need}</b>${s.text}${s.steep ? `<small>Steep path: ${s.steep.count} of ${s.steep.need}</small>` : ""}`}</span>`, s.steep ? 4600 : 3800); window.NTJuice?.play?.("star", s.count);
 }
 // Today's favor (public/favors.js), moved on or done by this win: the neighbor says thank you and the biscuits wait on the map.
 export function favor(f) {
@@ -60,20 +62,20 @@ export function favor(f) {
 // The small card both use: slides in at the top, stays for `ms`, never takes a tap.
 function note(html, ms = 3800) {
   const n = document.createElement("div"); n.className = "nt-tally"; n.setAttribute("role", "status");
-  n.innerHTML = `<style>.nt-tally{position:fixed;z-index:2147482400;left:50%;top:calc(env(safe-area-inset-top) + 64px);box-sizing:border-box;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 24px);padding:7px 16px 9px 8px;border:3px solid #fff;border-radius:20px;background:linear-gradient(180deg,#fffdf6,#ffeccb);box-shadow:inset 0 -4px 0 #e8b86a,0 10px 24px #2a1a0a59;color:#4a2c0c;font:700 .9rem/1.25 'DM Sans',system-ui,sans-serif;pointer-events:none;transform:translateX(-50%);animation:nt-tally var(--ms) ease both}.nt-tally img.who{width:54px;height:54px}.nt-tally img{width:34px;height:48px;object-fit:contain}.nt-tally b{display:block;font:400 1.15rem/1.1 'Lilita One',Outfit,system-ui,sans-serif;color:#d0602a}html.dark-mode .nt-tally{border-color:#ffffff59;background:linear-gradient(180deg,#3d3656,#29233a);box-shadow:inset 0 -4px 0 #15111f,0 10px 24px #000a;color:#fff1da}html.dark-mode .nt-tally b{color:#ffb27a}@keyframes nt-tally{0%{opacity:0;transform:translate(-50%,-30px) scale(.8)}9%{opacity:1;transform:translate(-50%,4px) scale(1.04)}13%,88%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-16px)}}</style>${html}`; n.style.setProperty("--ms", ms + "ms");
+  n.innerHTML = `<style>.nt-tally{position:fixed;z-index:2147482400;left:50%;top:calc(env(safe-area-inset-top) + 64px);box-sizing:border-box;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100vw - 24px);padding:7px 16px 9px 8px;border:3px solid #fff;border-radius:20px;background:linear-gradient(180deg,#fffdf6,#ffeccb);box-shadow:inset 0 -4px 0 #e8b86a,0 10px 24px #2a1a0a59;color:#4a2c0c;font:700 .9rem/1.25 'DM Sans',system-ui,sans-serif;pointer-events:none;transform:translateX(-50%);animation:nt-tally var(--ms) ease both}.nt-tally img.who{width:54px;height:54px}.nt-tally img{width:34px;height:48px;object-fit:contain}.nt-tally small{display:block;margin-top:2px;font:700 .78rem/1.2 'DM Sans',system-ui,sans-serif;color:#7a4d1c}html.dark-mode .nt-tally small{color:#e3d2bd}.nt-tally b{display:block;font:400 1.15rem/1.1 'Lilita One',Outfit,system-ui,sans-serif;color:#d0602a}html.dark-mode .nt-tally{border-color:#ffffff59;background:linear-gradient(180deg,#3d3656,#29233a);box-shadow:inset 0 -4px 0 #15111f,0 10px 24px #000a;color:#fff1da}html.dark-mode .nt-tally b{color:#ffb27a}@keyframes nt-tally{0%{opacity:0;transform:translate(-50%,-30px) scale(.8)}9%{opacity:1;transform:translate(-50%,4px) scale(1.04)}13%,88%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-16px)}}</style>${html}`; n.style.setProperty("--ms", ms + "ms");
   document.body.append(n); setTimeout(() => n.remove(), ms);
 }
 
 // Plays the celebration for `stop` of chapter `ch`.
-function show(ch, stop) {
+function show(ch, stop, says) {
   const J = window.NTJuice, style = document.createElement("style"); style.textContent = CSS; document.head.append(style);
-  const says = SAYS[ch.n]?.[stop.game], who = neighbors(ch)[stop.game], next = ch.stops.find(s => !s.done), whole = ch.complete;
+  const who = neighbors(ch)[stop.game], next = ch.stops.find(s => !s.done), whole = ch.complete;
   const wrap = document.createElement("div"); wrap.className = "nt-stop" + (whole ? " is-chapter" : "");
   wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-labelledby", "nt-stop-title");
   wrap.innerHTML = `<div class="nt-stop-rays" aria-hidden="true"></div><div class="nt-stop-card"><img class="nt-stop-house" src="/images/${ch.place || "town"}/thumb/${stop.game}-on.webp" alt="" width="120" height="170">
 <h2 class="nt-stop-ribbon" id="nt-stop-title">${whole ? `Chapter ${ch.n} complete!` : `Stop ${stop.n} cleared!`}</h2>
-<p class="nt-stop-goal">${stop.text}</p><div class="nt-stop-dots" aria-label="${ch.done} of ${ch.stops.length} stops in chapter ${ch.n}">${ch.stops.map(s => `<i class="${s.done ? "on" : ""}${s.id === stop.id ? " new" : ""}"></i>`).join("")}</div>${says ? `<p class="nt-stop-say"><img src="${who.img}" alt=""><span><b>${who.name}</b>${says}</span></p>` : ""}
-<p class="nt-stop-note" role="status"><b>+${STOP_TREATS + (whole ? CHAPTER_TREATS : 0)} biscuits</b> waiting on the map.${whole ? ` ${ch.prize}!` : next ? ` Next stop: ${GAME_NAMES[next.game]}.` : ""}</p>
+${stop.steep?.done ? `<p class="nt-stop-steep">The steep path!</p>` : ""}<p class="nt-stop-goal">${stop.how}</p><div class="nt-stop-dots" aria-label="${ch.done} of ${ch.stops.length} stops in chapter ${ch.n}">${ch.stops.map(s => `<i class="${s.done ? "on" : ""}${s.id === stop.id ? " new" : ""}"></i>`).join("")}</div>${says ? `<p class="nt-stop-say"><img src="${who.img}" alt=""><span><b>${who.name}</b>${says}</span></p>` : ""}
+<p class="nt-stop-note" role="status"><b>+${stop.pays + (whole ? CHAPTER_TREATS : 0)} biscuits</b> waiting on the map.${whole ? ` ${ch.prize}!` : next ? ` Next stop: ${GAME_NAMES[next.game]}.` : ""}</p>
 <div class="nt-stop-row"><a class="nt-candy green" href="/" id="nt-stop-map">Back to the map</a><button class="nt-candy cream" type="button" id="nt-stop-stay">Keep playing</button></div></div>`;
   document.body.append(wrap);
   const card = wrap.querySelector(".nt-stop-card"), house = wrap.querySelector(".nt-stop-house"), stay = wrap.querySelector("#nt-stop-stay");

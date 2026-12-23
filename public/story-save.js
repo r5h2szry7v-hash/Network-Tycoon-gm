@@ -47,6 +47,6 @@ export function mergeStory(device, account, link, keep = true) {
 // Whether there is anything worth saving yet: a biscuit, a stop or an outfit.
 export const hasStory = device => normalizeWallet(parse(device[TREATS_KEY])).total > 0 || Object.keys(road(device[ROAD_KEY]).paid).length > 0 || Object.keys(normalizeCloset(parse(device[CLOSET_KEY])).owned).length > 0;
 // Whether two roads show the same map (the page only needs a fresh start when they don't).
-export const sameMap = (a, b) => { const k = t => { const r = road(t); return CHAPTERS.map(c => (r.paid[c.n] ? "x" : c.stops.map(s => (r.paid[c.n + "-" + s.game] ? 1 : 0) + ":" + (r.feats[c.n + "-" + s.game] || 0)).join())).join("|") + (r.favor ? r.favor.day + r.favor.count + "/" + r.favor.done : ""); }; return k(a) === k(b); };
+export const sameMap = (a, b) => { const k = t => { const r = road(t); return CHAPTERS.map(c => (r.paid[c.n] ? "x" : c.stops.map(s => (r.paid[c.n + "-" + s.game] ? 1 : 0) + ":" + (r.feats[c.n + "-" + s.game] || 0) + (s.steep ? "+" + (r.feats[c.n + "-" + s.game + "-s"] || 0) : "")).join())).join("|") + (r.favor ? r.favor.day + r.favor.count + "/" + r.favor.done : ""); }; return k(a) === k(b); };
 // The biscuits to show for a wallet's text.
 export const storyBalance = text => { const w = normalizeWallet(parse(text)); return Math.max(0, w.total - w.spent); };
