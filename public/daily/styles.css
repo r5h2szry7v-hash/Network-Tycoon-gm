@@ -24,7 +24,7 @@
   color: var(--dp-gold) !important;
   padding: 2px 7px;
 }
-/* The week's difficulty: Monday's bar is lowest, Sunday's highest, today's in the accent colour. */
+/* The week so far: each day solved, partly solved or missed (app.mjs), today in the accent colour. */
 .dp-week {
   display: flex;
   align-items: end;
@@ -45,16 +45,8 @@
   font-weight: 800;
   line-height: 1;
 }
-.dp-week li::before {
-  content: "";
-  width: 12px;
-  height: calc(5px + var(--step) * 2.4px);
-  border: 1px solid var(--dp-line);
-  border-radius: 3px;
-}
-.dp-week li.is-past::before { background: var(--dp-line); }
 .dp-week li.is-today { color: var(--dp-emphasis); }
-.dp-week li.is-today::before { background: var(--dp-emphasis); border-color: var(--dp-emphasis); }
+.dp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .dp-leaders-toggle { display: none; width: 100%; margin-top: 6px; min-height: 36px; font-size: .82rem; }
 .dp-settings { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 .dp-motion-setting { display: inline-flex; align-items: center; gap: 6px; color: var(--dp-muted); font-weight: 740; font-size: .83rem; }
