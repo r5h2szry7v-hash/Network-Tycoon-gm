@@ -698,7 +698,7 @@ export function mountTown(root) {
   // Moves the walk on: eases along the trail, cheers each house as the pups reach its door, and ends the leg.
   const step = (now, L) => {
     const w = walk, k = Math.min(1, Math.max(0, (now - w.t0) / w.dur)), e = k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2; w.d = w.d0 + (w.d1 - w.d0) * e;
-    const T = trailOf(L); while (w.next < w.leg.to && w.d >= T.stop[view.ch.stops[w.next].game] - 6) { view.pos = w.next + 1; cheerStop(L, w.next, w.cheered++); w.next++; }
+    const T = trailOf(L); while (w.next < w.leg.to && w.d >= T.stop[view.ch.stops[w.next].game] - 6) { view.pos = w.next + 1; if (view.ch.stops[w.next].done) cheerStop(L, w.next, w.cheered++); w.next++; }
     if (k >= 1 && !w.ended) { w.ended = true; view.pos = w.leg.to; w.cheer = true; setTimeout(() => { walk = null; schedule(); legDone(w.leg); }, 700); }
   };
   const startLeg = leg => { view = {...view, ch: leg.ch, target: leg.to, pos: leg.from, won: leg.won}; schedule(); const L = built.L; requestAnimationFrame(() => { const d0 = approach(L, view, leg.from), d1 = approach(L, view, leg.to); walk = {leg, d: d0, d0, d1, t0: performance.now() + 350, dur: Math.max(1100, Math.min(6000, Math.abs(d1 - d0) / (230 * trailOf(L).k) * 1000)), next: leg.from, cheered: 0}; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); }); };
@@ -730,7 +730,7 @@ export function mountTown(root) {
     else if (from.n === v.ch.n && from.p < v.target) legs.push({ch: v.ch, from: from.p, to: v.target, won: v.won});
     view = v; if (!legs.length || !motionOK() || !J()) { if (window.__ntRoadPay && J()) { plan = {legs: []}; return; } writeRoad({...readRoad(), at: v.ch.n + "-" + v.target}); told(900); return; }
     view = {...v, ch: legs[0].ch, target: legs[0].to, pos: legs[0].from, won: legs[0].won}; if (legs[0].ch !== v.ch) setBanner(legs[0].ch);
-    plan = {legs, cheers: legs.reduce((n, l) => n + l.to - l.from, 0)};
+    plan = {legs, cheers: legs.reduce((n, l) => n + l.ch.stops.slice(l.from, l.to).filter(s => s.done).length, 0)};
   };
   const go = () => { if (!plan || walk || plan.started) return; plan.started = true; if (plan.legs.length) startLeg(plan.legs[0]); else finish(); };
   new ResizeObserver(() => schedule()).observe(stage);

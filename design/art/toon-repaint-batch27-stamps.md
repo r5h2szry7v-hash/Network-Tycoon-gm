@@ -1,7 +1,7 @@
 # New look repaint, batch 27: the Daily Pack's paw stamps (2 pictures)
 
 The Daily Pack has a stamp page: each day with a puzzle solved gets a paw stamp, and a day with all seven gets a gold one.
-The two stamps there now are stand-ins drawn by code (`tools/daily-art/stamps.py`).
+**Done Dec 24 2026:** Gary painted both on one sheet, `toon-stamps/sheet.webp` (2048 x 1024, on white), and `tools/daily-art/stamps.py` cuts it.
 
 ## How to work
 - **Attach** `public/daily/art/stamp-paw.webp` for the shape and `brand-biscuit/` for the gloss.

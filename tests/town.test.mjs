@@ -82,7 +82,7 @@ test("chapter 4 stops count only the feat they ask for, on any level, and only o
   assert.equal(recordFeat(win("paws", {hearts: 3}), finished3({1: 1, 2: 1})), null, "chapter 3 not yet paid on the map");
   for (const [game, [yes, no]] of Object.entries(hit)) {
     assert.equal(recordFeat(win(game, {level: 1, ...no}), s), null, game + " near miss");
-    const stop = roadState(s).current.stops.find(x => x.game === game.replace("tinker2", "tinker"));
+    const stop = roadState(s).chapters[3].stops.find(x => x.game === game.replace("tinker2", "tinker"));
     for (let i = 1; i <= stop.need; i++) { const r = recordFeat(win(game, {level: 1, ...yes}), s); assert.deepEqual([r.count, r.done], [i, i === stop.need], game); }
     assert.equal(recordFeat(win(game, {level: 1, ...yes}), s), null, game + " is done");
   }
@@ -112,7 +112,7 @@ test("chapter 5 stops count only the feat they ask for, and only after Snow day 
   const hit = {starlight: [{moves: 0}, {moves: 1}], paws: [{stars: 3}, {stars: 2}], flow: [{seconds: 59}, {seconds: 60}], tinker2: [{attempts: 1}, {attempts: 2}], rescue: [{seconds: 119}, {seconds: 120}], tangle: [{how: "solo"}, {how: "hint"}], tycoon2: [{kind: "par", how: "solo"}, {kind: "par", how: "hint"}]};
   for (const [game, [yes, no]] of Object.entries(hit)) {
     assert.equal(recordFeat(win(game, no), s), null, game + " near miss"); assert.equal(recordFeat(win(game, {}), s), null, game + " with nothing reported");
-    const stop = roadState(s).current.stops.find(x => x.game === game.replace("tinker2", "tinker"));
+    const stop = roadState(s).chapters[4].stops.find(x => x.game === game.replace("tinker2", "tinker"));
     for (let i = 1; i <= stop.need; i++) assert.equal(recordFeat(win(game, yes), s).done, i === stop.need, game);
   }
   assert.equal(recordFeat(win("match", {run: 9}), s), null, "Match Garden's stop is a Daily Pack win");
@@ -129,7 +129,7 @@ test("chapter 6 stops count only when every part of the feat is met", () => {
     rescue: [{how: "clean"}, {how: "hint"}, {how: "free"}], tangle: [{paws: 3, how: "solo"}, {paws: 3, how: "hint"}, {paws: 2, how: "solo"}], tycoon2: [{kind: "par", how: "solo"}, {kind: "over", how: "solo"}]};
   for (const [game, [yes, ...no]] of Object.entries(hit)) {
     for (const p of [...no, {}]) assert.equal(recordFeat(win(game, p), s), null, game + " " + JSON.stringify(p));
-    const stop = roadState(s).current.stops.find(x => x.game === game.replace("tinker2", "tinker"));
+    const stop = roadState(s).chapters[5].stops.find(x => x.game === game.replace("tinker2", "tinker"));
     for (let i = 1; i <= stop.need; i++) assert.equal(recordFeat(win(game, yes), s).done, i === stop.need, game);
   }
   assert.equal(recordFeat(win("paws", {stars: 3, hearts: 3}), s), null);
@@ -146,7 +146,7 @@ test("chapter 7 stops count only the full feat, and its pack stop only a finishe
     tinker2: [{attempts: 1, how: "solo"}, {attempts: 2, how: "solo"}], rescue: [{how: "clean", seconds: 100}, {how: "clean", seconds: 120}, {how: "hint", seconds: 60}], tycoon2: [{kind: "par", how: "solo"}, {kind: "par", how: "hint"}]};
   for (const [game, [yes, ...no]] of Object.entries(hit)) {
     for (const p of [...no, {}]) assert.equal(recordFeat(win(game, p), s), null, game + " " + JSON.stringify(p));
-    const stop = roadState(s).current.stops.find(x => x.game === game.replace("tinker2", "tinker"));
+    const stop = roadState(s).chapters[6].stops.find(x => x.game === game.replace("tinker2", "tinker"));
     for (let i = 1; i <= stop.need; i++) assert.equal(recordFeat(win(game, yes), s).done, i === stop.need, game);
   }
   assert.equal(recordFeat(win("tangle", {paws: 3, how: "solo"}), s), null, "an ordinary win");
@@ -209,6 +209,28 @@ test("two ways up: a win counts toward both, the first finished clears the stop,
   assert.equal(stop("tangle").steep, undefined); assert.equal(win("tangle", {paws: 3}), null, "the Daily Pack stop has one way");
   const two = JSON.stringify(readRoad(st)); assert.equal(JSON.parse(two).feats["15-starlight-s"], 2); assert.equal(sameMap(two, two.replace('"15-starlight-s":2', '"15-starlight-s":1')), false);
   for (const c of CHAPTERS.filter(c => c.n > 14)) for (const s of c.stops) assert.ok(s.daily || s.pack || s.steep.need < s.need && s.steep.text && !s.steep.feat({}) && s.feat({}), c.n + s.game);
+});
+
+// Dec 25 2026: a chapter is finished at 6 of its 8 stops; the last two stay open as a bonus and pay whenever they are cleared.
+test("a chapter finishes at 6 stops, keeps the last two open as a bonus, and takes nothing from an old save", () => {
+  const had = globalThis.localStorage, win = (game, params, event = "level_complete") => ({event, game, params});
+  const settle = s => { globalThis.localStorage = s; try { return settleRoad(s); } finally { globalThis.localStorage = had; } };
+  const at = done => { const s = finished3(), road = readRoad(s); for (const x of CHAPTERS[3].stops.slice(0, done)) { road.feats["4-" + x.game] = x.need; road.paid["4-" + x.game] = 1; } writeRoad(road, s); return s; };
+  // An old save at 5 stops is as it was; one at 6 or 7 finishes the chapter on its next visit home, paid once.
+  assert.deepEqual([settle(at(5)).treats, roadState(at(5)).current.n], [0, 4]);
+  for (const done of [6, 7, 8]) { const s = at(done), r = settle(s); assert.deepEqual([r.treats, r.chapters.map(c => c.n), r.state.current.n], [100, [4], 5]); assert.equal(settle(s).treats, 0); }
+  // The two left over (Tangle's 3 paws and Tycoon 2 in par) still count in chapter 5, alongside chapter 5's own stop, and pay as usual.
+  const s = at(6); settle(s);
+  assert.equal(recordFeat(win("tangle", {paws: 3, how: "solo"}), s).id, "5-tangle", "the open chapter's stop leads");
+  assert.deepEqual([readRoad(s).feats["4-tangle"], readRoad(s).feats["5-tangle"]], [1, 1]);
+  assert.equal(recordFeat(win("tangle", {paws: 3, how: "hint"}), s).id, "4-tangle", "a win that only fits the bonus stop");
+  const paid = settle(s); assert.equal(roadState(s).chapters[3].done, 7); assert.ok(paid.stops.some(x => x.id === "4-tangle")); assert.deepEqual(paid.chapters, []);
+  // Chapters 1 to 3 count all wins, so a player of six games can finish them together; the other two still pay later.
+  const six = ["starlight", "paws", "flow", "match", "tinker", "tangle"], data = {}, st = {getItem: k => data[k] ?? null, setItem: (k, v) => { data[k] = v; }};
+  data["nt-treats"] = JSON.stringify({total: 0, cleared: Object.assign({}, ...six.map(g => cleared(g, 12)))});
+  const first = settle(st); assert.deepEqual([first.chapters.map(c => c.n), first.state.current.n, first.treats], [[1, 2, 3], 4, 18 * 15 + 300]);
+  data["nt-treats"] = JSON.stringify({total: 0, cleared: Object.assign({}, ...six.map(g => cleared(g, 12)), cleared("tycoon2", 4))});
+  assert.deepEqual(settle(st).stops.map(x => x.id), ["1-tycoon2", "2-tycoon2"]);
 });
 
 // The win card's near goal (Dec 25 2026): what is left for this game's stop, the next stop, or nothing once the story is over.
