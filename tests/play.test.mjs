@@ -1485,7 +1485,7 @@ test("Road: chapter stops on the town map pay once, walk the pups on and badge e
   try {
     await page.waitForSelector("#road:not([hidden])");
     assert.equal(await page.getAttribute("#road-go", "href"), "/tinker2/");
-    assert.match(await page.textContent("#road-status"), /^4 of 8 stops done\. Next: Solve a Tinker Factory puzzle/);
+    assert.match(await page.textContent("#road-status"), /^4 of 6 stops done\. Next: Solve a Tinker Factory puzzle/);
     const paid = await page.evaluate(() => [JSON.parse(localStorage.getItem("nt-treats")).total, JSON.parse(localStorage.getItem("nt-road")).paid]);
     assert.deepEqual(paid, [85, {"1-match": 1, "1-starlight": 1, "1-paws": 1, "1-flow": 1}]);
     await page.locator("#town").scrollIntoViewIfNeeded();
@@ -1526,11 +1526,13 @@ test("Road: every Critter Rescue win counts toward its stop, also in a world alr
     assert.match(await home.textContent("#road-status"), /Next: Win 3 Critter Rescue levels in all \(2 of 3\)\./);
     assert.equal((await solveRescue(page)).won, true);
     await page.waitForSelector(".nt-stop", {timeout: 8000});
+    assert.ok(await page.evaluate(() => { const r = document.querySelector(".nt-stop-card").getBoundingClientRect(); return r.left >= 0 && Math.abs(r.left + r.right - innerWidth) < 3; }), "the card sits in the middle of the screen");
     assert.equal(await page.textContent(".nt-stop-goal"), "Win 3 Critter Rescue levels in all");
     // Home brought back by the Back button is the old page, kept as it was: it reloads itself when wins came in meanwhile.
     await Promise.all([home.waitForNavigation(), home.evaluate(() => { dispatchEvent(new PageTransitionEvent("pageshow", {persisted: true})); })]);
     await home.waitForSelector("#road:not([hidden])");
-    assert.match(await home.textContent("#road-status"), /Next: Light 5 Twinkle Tangle strings in all \(2 of 5\)\./);
+    // That win was the chapter's sixth stop, so chapter 2 is finished and chapter 3 is up next.
+    assert.match(await home.textContent("#road-status"), /^0 of 6 stops done\. Next: Solve 8 Starlight puzzles in all \(4 of 8\)\./);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
@@ -2491,8 +2493,8 @@ test("Home story: a Daily Pack puzzle solved earlier today counts when its chapt
     const {context, page, errors} = await open("/", save(won));
     try {
       await page.waitForFunction(() => document.getElementById("road-status").textContent);
-      assert.match(await page.textContent("#road-status"), won ? /^6 of 8 stops done\. Next: Earn 3 paws/ : /^5 of 8 stops done\. Next: Solve Critter Rescue in the Daily Pack/);
-      assert.match(await page.textContent("#road-go-text"), won ? /^Play Twinkle Tangle$/ : /today’s Daily Pack$/);
+      assert.match(await page.textContent("#road-status"), won ? /^1 of 6 stops done\. Next: Solve 3 Starlight puzzles without an undo/ : /^5 of 6 stops done\. Next: Solve Critter Rescue in the Daily Pack/);
+      assert.match(await page.textContent("#road-go-text"), won ? /Starlight Tracer$/ : /today’s Daily Pack$/);
       assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-road")).paid["4-rescue"] || 0), won ? 1 : 0);
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
@@ -2791,7 +2793,7 @@ test("Road: Snow day opens with its story, dresses the town and lists its goals 
     for (let i = 0; i < 3; i++) await page.click("#sb-next");
     await page.waitForSelector(".sb", {state: "detached"});
     assert.equal(await page.textContent("#road-title"), "Snow day");
-    assert.match(await page.textContent("#road-status"), /^0 of 8 stops done\. Next: Solve 3 Starlight puzzles without a hint \(0 of 3\)\./);
+    assert.match(await page.textContent("#road-status"), /^0 of 6 stops done\. Next: Solve 3 Starlight puzzles without a hint \(0 of 3\)\./);
     assert.ok(await page.evaluate(() => performance.getEntriesByType("resource").some(r => r.name.includes("/images/town/snow/backdrop-tall"))), "snowy pictures load");
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).total), 500, "nothing is paid twice");
     await page.click("#road-book");
@@ -2842,7 +2844,7 @@ test("Road: the Garden party opens with its story, turns the town to spring and 
     for (let i = 0; i < 3; i++) await page.click("#sb-next");
     await page.waitForSelector(".sb", {state: "detached"});
     assert.equal(await page.textContent("#road-title"), "Garden party");
-    assert.match(await page.textContent("#road-status"), /^0 of 8 stops done\. Next: Solve 3 Starlight puzzles without an undo \(0 of 3\)\./);
+    assert.match(await page.textContent("#road-status"), /^0 of 6 stops done\. Next: Solve 3 Starlight puzzles without an undo \(0 of 3\)\./);
     assert.ok(await page.evaluate(() => performance.getEntriesByType("resource").some(r => r.name.includes("/images/town/spring/backdrop-tall"))), "spring pictures load");
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).total), 500, "nothing is paid twice");
     await page.click("#road-book"); await page.waitForSelector(".sb-book");
@@ -2926,7 +2928,7 @@ test("Road: the Starry parade opens with Bruno's drawing and ends with the float
     for (let i = 0; i < 3; i++) await page.click("#sb-next");
     await page.waitForSelector(".sb", {state: "detached"});
     assert.equal(await page.textContent("#road-title"), "Starry parade");
-    assert.match(await page.textContent("#road-status"), /^0 of 8 stops done\. Next: Solve 3 Starlight puzzles with no hint and no undo \(0 of 3\)\./);
+    assert.match(await page.textContent("#road-status"), /^0 of 6 stops done\. Next: Solve 3 Starlight puzzles with no hint and no undo \(0 of 3\)\./);
     assert.ok((await loaded(page)).some(n => n.startsWith("backdrop-tall")), "the starry town loads");
     assert.deepEqual(start.errors, []);
   } finally { await start.context.close(); }
@@ -2958,7 +2960,7 @@ test("Road: the Grand Festival ends with the marshal collars and a train ride to
     for (const title of ["Town Hero", "Marshals of the festival", "A whistle in the night", "Two empty seats"]) { await page.click("#sb-next"); assert.equal(await page.textContent(".sb-scene h2"), title); }
     await page.click("#sb-next"); await page.waitForSelector(".nt-ride"); await place("harbor");
     for (const title of ["Next stop, the harbor", "Home, somewhere", "The harbor master", "One house at a time"]) { await page.waitForFunction(t => document.querySelector(".sb-scene h2")?.textContent === t, title, {timeout: 15000}); await page.click("#sb-next"); }
-    await page.waitForSelector(".sb", {state: "detached"}); assert.match(await page.textContent("#road-status"), /^0 of 8 stops done/); assert.equal(await page.textContent("#road-title"), "Fog on the water");
+    await page.waitForSelector(".sb", {state: "detached"}); assert.match(await page.textContent("#road-status"), /^0 of 6 stops done/); assert.equal(await page.textContent("#road-title"), "Fog on the water");
     // Back to the home town: its festival, the medal's page in the book, and the neighbor who asks for today's favor.
     await page.click("#town-train"); await page.waitForURL(/visit=town/); await place("town");
     assert.match(await page.textContent("#road-kicker"), /Chapter 7 · complete/);
@@ -2986,7 +2988,7 @@ test("Road: the harbor's fog lifts, its lighthouse shines, its market opens, its
       await page.goto(new URL("/?story", page.url()).href);
       for (const title of titles) { await page.waitForFunction(t => document.querySelector(".sb:not(.is-out) h2")?.textContent === t, title, {timeout: 25000}); await page.click(".sb:not(.is-out) #sb-next"); }
       await page.waitForSelector(".sb", {state: "detached"}); assert.equal(await page.getAttribute("#town", "data-place"), last ? "mountain" : "harbor"); assert.equal(await page.evaluate(n => JSON.parse(localStorage.getItem("nt-road")).paid[n], n), 1);
-      assert.match(await page.textContent("#road-kicker"), new RegExp("Chapter " + (n + 1) + "$")); assert.match(await page.textContent("#road-status"), /^0 of 8 stops done/);
+      assert.match(await page.textContent("#road-kicker"), new RegExp("Chapter " + (n + 1) + "$")); assert.match(await page.textContent("#road-status"), /^0 of 6 stops done/);
       await page.click("#road-book"); await page.waitForSelector(".sb-book"); if (last) await page.click("#sb-prev"); const book = await page.textContent(".sb-book"); assert.match(book, last ? /Tonight I finally had a harbor to be master of/ : /Nell the seal/); if (last) assert.equal(await page.locator('.sb-book .sb-medal[alt="Your Harbor Hero medal"]').count(), 1); assert.equal(await page.locator('.sb-book img[src*="/harbor/pals/"]').count(), 8);
       assert.ok(await page.evaluate(d => performance.getEntriesByType("resource").some(r => r.name.includes(d + "/backdrop-tall")), last ? "/mountain" : "/harbor"), "the place is drawn");
       // The captain's hats are given once, sit on both pups in the story, and one that is taken off stays off.
@@ -3030,7 +3032,7 @@ test("Road: the steep path is counted beside the gentle one, clears the stop fir
   const {context, page, errors} = await saved(save);
   try {
     await page.goto(new URL("/", page.url()).href); await page.waitForFunction(() => document.getElementById("town")?.dataset.place === "mountain", null, {timeout: 20000});
-    assert.match(await page.textContent("#road-status"), /^0 of 8 stops done\. Next: Solve any 4 Starlight puzzles \(0 of 4\), or the steep path: solve 2 with no hint and no undo \(0 of 2\)\.$/);
+    assert.match(await page.textContent("#road-status"), /^0 of 6 stops done\. Next: Solve any 4 Starlight puzzles \(0 of 4\), or the steep path: solve 2 with no hint and no undo \(0 of 2\)\.$/);
     await page.waitForSelector('.town-door[data-game="starlight"][aria-label*="steep path"]'); const before = await page.evaluate(() => JSON.parse(localStorage.getItem("nt-treats")).total);
     await page.goto(new URL("/starlight/?road", page.url()).href); await page.waitForTimeout(1500); const win = how => page.evaluate(how => window.ntTrack("level_complete", {level: 1, how, moves: 0, seconds: 20}), how);
     await win("clean"); await page.waitForSelector(".nt-tally", {timeout: 8000}); assert.match(await page.textContent(".nt-tally span"), /^Steep path: 1 of 2.*Gentle path: 1 of 4$/); await page.waitForSelector(".nt-tally", {state: "detached"});

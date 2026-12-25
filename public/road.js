@@ -6,6 +6,9 @@
 import {readWallet, writeWallet, balance} from "./treats.js";
 
 export const ROAD_KEY = "nt-road", STOP_TREATS = 15, CHAPTER_TREATS = 100, STEEP_TREATS = 25, OPEN_STOPS = 3, FAVOR_TREATS = 25;
+// A chapter is finished, and pays its prize, once this many of its stops are done (Gary, Dec 25 2026; all 8 until then). The rest stay open as a bonus: they still
+// pay as usual whenever they are cleared, in a later chapter too, and a win counts for every open chapter's stop at once.
+export const CHAPTER_STOPS = 6;
 // Chapters 1 to 3 count levels cleared in all. From chapter 4 a stop asks for a small feat instead (feat: how a win must have
 // gone): feats count from the moment the chapter opens on the map, on any level, replays too, so every stop is something new
 // to do and no game can run out of levels. daily: the win must come from the Daily Pack (today's, also when it was solved before the chapter opened: creditPack). pack: a whole day's Daily Pack must be solved. place: the town it happens in (PLACES in public/town.js; the home town when left out). scene: what the town wears that lap.
@@ -269,21 +272,28 @@ export function roadState(store = localStorage) {
     const stops = ch.stops.map((s, i) => { const count = (s.feat || s.daily || s.pack ? feats[ch.n + "-" + s.game] : counts[s.game]) || 0; const n = feats[ch.n + "-" + s.game + "-s"] || 0, steep = s.steep ? {...s.steep, count: n, done: n >= s.steep.need} : undefined;
       return {...s, id: ch.n + "-" + s.game, n: i + 1, count, steep, done: count >= s.need || !!steep?.done, pays: steep?.done ? STEEP_TREATS : STOP_TREATS, how: steep?.done ? steep.text : s.text}; }); // how: what cleared it
     const done = stops.filter(s => s.done).length;
-    return {...ch, stops, done, complete: done === stops.length, open: stops.filter(s => !s.done).slice(0, OPEN_STOPS)};
+    return {...ch, stops, done, complete: done >= CHAPTER_STOPS, open: stops.filter(s => !s.done).slice(0, OPEN_STOPS)};
   });
   const current = chapters.find(c => !c.complete) || chapters[chapters.length - 1];
   return {chapters, current, fresh: chapters.every(c => c.done === 0)};
 }
 
-// A win reported by a game (juice.js passes every "nt:progress" on): counts it toward the open chapter's stop for that game when
+// The chapters whose stops can still move: the current one and every one before it.
+const openChapters = store => { const st = roadState(store); return st.chapters.slice(0, st.chapters.indexOf(st.current) + 1); };
+
+// A win reported by a game (juice.js passes every "nt:progress" on): counts it toward that game's stop in the open chapter, and in
+// any earlier chapter where it was left as a bonus, when
 // the win was the feat it asks for, the gentle way, the steep one or both. A chapter opens once the one before it is paid on the map. Returns the stop it moved (up: whether it was on the steep way), or null.
 export function recordFeat({event, game, params = {}}, store = localStorage) {
-  const g = game === "tinker2" ? "tinker" : game, road = readRoad(store), ch = roadState(store).current;
-  if (ch.n > 1 && !road.paid[ch.n - 1]) return null;
-  const whole = event === "daily_pack" && params.kind === "complete", s = ch.stops.find(s => whole ? s.pack : s.game === g && !s.pack); if (!s || s.done) return null; // the last puzzle of a pack can be any game's
-  const win = event === "level_complete", up = !!(win && s.steep?.feat(params)), on = whole || (s.daily ? event === "daily_pack" && params.kind === "solve" : !!(win && s.feat?.(params))); if (!on && !up) return null;
-  if (on) road.feats[s.id] = s.count + 1; if (up) road.feats[s.id + "-s"] = s.steep.count + 1; writeRoad(road, store);
-  return {...roadState(store).chapters[ch.n - 1].stops[s.n - 1], up};
+  const g = game === "tinker2" ? "tinker" : game, road = readRoad(store), whole = event === "daily_pack" && params.kind === "complete"; let moved = null;
+  for (const ch of openChapters(store)) {
+    if (ch.n > 1 && !road.paid[ch.n - 1]) continue;
+    const s = ch.stops.find(s => whole ? s.pack : s.game === g && !s.pack); if (!s || s.done) continue; // the last puzzle of a pack can be any game's
+    const win = event === "level_complete", up = !!(win && s.steep?.feat(params)), on = whole || (s.daily ? event === "daily_pack" && params.kind === "solve" : !!(win && s.feat?.(params))); if (!on && !up) continue;
+    if (on) road.feats[s.id] = s.count + 1; if (up) road.feats[s.id + "-s"] = s.steep.count + 1; writeRoad(road, store);
+    moved = {...roadState(store).chapters[ch.n - 1].stops[s.n - 1], up};
+  }
+  return moved;
 }
 
 // A Daily Pack stop also counts puzzles solved earlier the same day, before its chapter opened: nobody has to wait for tomorrow's pack.
@@ -291,7 +301,7 @@ export function recordFeat({event, game, params = {}}, store = localStorage) {
 // road. A stop that ends its chapter opens the next one, so that chapter's Daily Pack stop is looked at too. Returns whether anything moved.
 export function creditPack(won, all, store = localStorage) {
   for (let moved = false; ; moved = true) {
-    const s = roadState(store).current.stops.find(s => !s.done && (s.daily ? won[s.game] : s.pack && all)); if (!s) return moved;
+    const s = openChapters(store).flatMap(ch => ch.stops).find(s => !s.done && (s.daily ? won[s.game] : s.pack && all)); if (!s) return moved;
     const road = readRoad(store); road.feats[s.id] = s.need; writeRoad(road, store); if (!(readRoad(store).feats[s.id] >= s.need)) return moved; // storage is full or blocked
   }
 }

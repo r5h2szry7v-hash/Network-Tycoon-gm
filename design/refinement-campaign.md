@@ -8,7 +8,7 @@ The portfolio has strong art, plenty of levels and good tests. This campaign add
 - Existing saves keep working. Nothing earned is ever taken away.
 - Reuse analytics events and params. A new one needs the full checklist in `CLAUDE.md`.
 - Smooth motion, the game's own Reduce motion setting, and the page size limits.
-- Glossy, chunky toon look; no flat vector or emoji as main art. Gary paints the pictures from numbered briefs (the next batch is 27), with a decent code-drawn stand-in until they land.
+- Glossy, chunky toon look; no flat vector or emoji as main art. Gary paints the pictures from numbered briefs (the next batch is 28), with a decent code-drawn stand-in until they land.
 - Short, warm words for all ages. Remove rather than add: no new currency, shop, daily mode or story text.
 - Leave alone: Paws' edge-to-edge maze on phones, Network Tycoon 2's rules and level order, the finished home story, the retired games.
 - Never fake players, scores or activity.
@@ -74,7 +74,10 @@ Play each game from a clean start, a mid-game save, and after a week away. Score
 - **Dec 25 2026, Phase 2 (items 1 to 4 and 6).** One PR:
   - Home's Today card: one suggested puzzle a tap away (`today.mjs` `suggest`), the streak, and the Town of the Day (`/tycoon2/?today`) and Wild Sky (`/starlight/?wild`) once unlocked.
   - Any one Daily Pack puzzle keeps the streak; the rest day stays. A test replays 400 made-up old saves under both rules: none got shorter.
-  - The Daily Pack page: a monthly stamp page (`stamps.mjs`, 20 stamps give one missed holiday piece) and the player's own scores (`scores.mjs`) in place of the invented leaderboard. Stamps are stand-ins until batch 27.
+  - The Daily Pack page: a monthly stamp page (`stamps.mjs`, 20 stamps give one missed holiday piece) and the player's own scores (`scores.mjs`) in place of the invented leaderboard.
   - Win cards name one near goal (`road.js` `nearGoal`; in the pack, how many are left for the full pack).
   - The Daily page's size limit went from 115 to 119 KB for the stamp page.
-- **Dec 25 2026, Phase 2 item 5 (6 of 8 stops): proposed to Gary, not built.** Saves at 6 or 7 stops would finish that chapter on the next visit home; chapters 1 to 3 count all wins, so up to three could finish at once; nobody loses anything. The story would take about 390 wins instead of about 585.
+- **Dec 25 2026, Phase 2 item 5: a chapter finishes at 6 of its 8 stops (Gary: "Yes, 6 of 8, last two a bonus").** `CHAPTER_STOPS` in `road.js`.
+  - The last two stops stay open and pay as usual whenever they are cleared; one win counts for every open chapter's stop at once.
+  - Saves at 6 or 7 stops finish that chapter on the next visit home; chapters 1 to 3 count all wins, so up to three can finish together. Nothing earned is lost. The whole story takes about 390 wins, not 585.
+  - Gary's painted stamps (batch 27) are in. The stop card is centered on the Daily Pack page, where it ran off the right edge. Home's unused styles from the old intro and header are gone (2 KB).

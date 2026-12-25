@@ -4,12 +4,13 @@
 // stars, confetti and a chime go off. Then two choices: "Back to the map" (home, where the Treats are paid and Mack
 // and Pooch walk on) or "Keep playing". Each stop cheers once (localStorage nt-road-cheered). Never in the Daily Pack.
 import {NEIGHBORS, SAYS, neighbors} from "./story-lines.js";
-import {FAVOR_TREATS, roadState, readRoad, GAME_NAMES, CHAPTER_TREATS} from "./road.js";
+import {CHAPTER_STOPS, FAVOR_TREATS, roadState, readRoad, GAME_NAMES, CHAPTER_TREATS} from "./road.js";
 
 const KEY = "nt-road-cheered";
-const CSS = `.nt-stop{position:fixed;inset:0;z-index:2147482500;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 50% 42%,#3a215e99,#12082acc);font-family:'DM Sans',system-ui,sans-serif;animation:nt-stop-in .3s ease-out both}
+const CSS = `.nt-stop{position:fixed;inset:0;z-index:2147482500;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:16px;background:radial-gradient(circle at 50% 42%,#3a215e99,#12082acc);font-family:'DM Sans',system-ui,sans-serif;animation:nt-stop-in .3s ease-out both}
 .nt-stop-rays{position:absolute;left:50%;top:38%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;background:repeating-conic-gradient(from 0deg,#ffe58a40 0 9deg,#0000 9deg 20deg);-webkit-mask:radial-gradient(circle,#000 0,#0000 55%);mask:radial-gradient(circle,#000 0,#0000 55%);animation:nt-stop-spin 14s linear infinite,nt-stop-in .8s ease-out both;pointer-events:none}
-.nt-stop-card{position:relative;width:min(92vw,400px);padding:96px 20px 20px;border:4px solid #fff;border-radius:32px;background:linear-gradient(180deg,#fffdf6,#ffeccb);box-shadow:inset 0 -6px 0 #e8b86a,0 18px 40px #0009;text-align:center;color:#4a2c0c;animation:nt-stop-pop .55s cubic-bezier(.3,1.5,.5,1) .1s both}
+.nt-stop,.nt-stop *{box-sizing:border-box}
+.nt-stop-card{position:relative;width:min(100%,400px);padding:96px 20px 20px;border:4px solid #fff;border-radius:32px;background:linear-gradient(180deg,#fffdf6,#ffeccb);box-shadow:inset 0 -6px 0 #e8b86a,0 18px 40px #0009;text-align:center;color:#4a2c0c;animation:nt-stop-pop .55s cubic-bezier(.3,1.5,.5,1) .1s both}
 .nt-stop-house{position:absolute;left:50%;top:-92px;height:170px;margin-left:-60px;width:120px;object-fit:contain;filter:drop-shadow(0 12px 12px #2a1a0a66) saturate(.6) brightness(.85);animation:nt-stop-drop .7s cubic-bezier(.3,1.4,.5,1) .25s both,nt-stop-lit .5s ease-out .95s forwards}
 .nt-stop-ribbon{position:relative;display:inline-block;margin:0 0 6px;padding:8px 22px 10px;border:3px solid #fff;border-radius:16px;background:linear-gradient(180deg,#ffb347,#f07a1a);color:#fff;font:400 clamp(1.4rem,6.4vw,1.9rem)/1.05 'Lilita One',Outfit,system-ui,sans-serif;text-shadow:0 2px 0 #a8460a;box-shadow:inset 0 -4px 0 #c45a10,0 6px 14px #2a1a0a40;animation:nt-stop-pop .45s cubic-bezier(.3,1.6,.5,1) .55s both}
 .nt-stop.is-chapter .nt-stop-ribbon{background:linear-gradient(180deg,#8ef06a,#2fbf4a);text-shadow:0 2px 0 #0d5a1f;box-shadow:inset 0 -4px 0 #16802c,0 6px 14px #2a1a0a40}
@@ -40,9 +41,10 @@ export function check(game) {
   const state = roadState(), road = readRoad(), cheered = readCheered(), fresh = s => s.game === game && s.done && !road.paid[s.id] && !cheered[s.id];
   const ch = state.chapters.slice(0, state.chapters.indexOf(state.current) + 1).find(c => c.stops.some(fresh)), stop = ch?.stops.find(fresh);
   if (!stop) return false;
+  const whole = ch.complete && !road.paid[ch.n] && !cheered["c" + ch.n]; if (whole) cheered["c" + ch.n] = 1; // the stop that finishes the chapter; the ones after it are a bonus
   cheered[stop.id] = 1; try { localStorage.setItem(KEY, JSON.stringify(cheered)); } catch {}
   // Story three's lines are in their own file, fetched only once somebody is there.
-  (ch.n > 14 ? import("./story-three.js").then(m => m.SAYS_THREE) : Promise.resolve(SAYS)).catch(() => ({})).then(says => show(ch, stop, says[ch.n]?.[stop.game]));
+  (ch.n > 14 ? import("./story-three.js").then(m => m.SAYS_THREE) : Promise.resolve(SAYS)).catch(() => ({})).then(says => show(ch, stop, whole, says[ch.n]?.[stop.game]));
   return true;
 }
 
@@ -67,15 +69,15 @@ function note(html, ms = 3800) {
 }
 
 // Plays the celebration for `stop` of chapter `ch`.
-function show(ch, stop, says) {
+function show(ch, stop, whole, says) {
   const J = window.NTJuice, style = document.createElement("style"); style.textContent = CSS; document.head.append(style);
-  const who = neighbors(ch)[stop.game], next = ch.stops.find(s => !s.done), whole = ch.complete;
+  const who = neighbors(ch)[stop.game], next = !ch.complete && ch.stops.find(s => !s.done), left = ch.stops.length - ch.done;
   const wrap = document.createElement("div"); wrap.className = "nt-stop" + (whole ? " is-chapter" : "");
   wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-labelledby", "nt-stop-title");
   wrap.innerHTML = `<div class="nt-stop-rays" aria-hidden="true"></div><div class="nt-stop-card"><img class="nt-stop-house" src="/images/${ch.place || "town"}/thumb/${stop.game}-on.webp" alt="" width="120" height="170">
-<h2 class="nt-stop-ribbon" id="nt-stop-title">${whole ? `Chapter ${ch.n} complete!` : `Stop ${stop.n} cleared!`}</h2>
-${stop.steep?.done ? `<p class="nt-stop-steep">The steep path!</p>` : ""}<p class="nt-stop-goal">${stop.how}</p><div class="nt-stop-dots" aria-label="${ch.done} of ${ch.stops.length} stops in chapter ${ch.n}">${ch.stops.map(s => `<i class="${s.done ? "on" : ""}${s.id === stop.id ? " new" : ""}"></i>`).join("")}</div>${says ? `<p class="nt-stop-say"><img src="${who.img}" alt=""><span><b>${who.name}</b>${says}</span></p>` : ""}
-<p class="nt-stop-note" role="status"><b>+${stop.pays + (whole ? CHAPTER_TREATS : 0)} biscuits</b> waiting on the map.${whole ? ` ${ch.prize}!` : next ? ` Next stop: ${GAME_NAMES[next.game]}.` : ""}</p>
+<h2 class="nt-stop-ribbon" id="nt-stop-title">${whole ? `Chapter ${ch.n} complete!` : ch.complete ? "Bonus stop cleared!" : `Stop ${stop.n} cleared!`}</h2>
+${stop.steep?.done ? `<p class="nt-stop-steep">The steep path!</p>` : ""}<p class="nt-stop-goal">${stop.how}</p><div class="nt-stop-dots" aria-label="${ch.done} stops done in chapter ${ch.n}, ${CHAPTER_STOPS} finish it">${ch.stops.map(s => `<i class="${s.done ? "on" : ""}${s.id === stop.id ? " new" : ""}"></i>`).join("")}</div>${says ? `<p class="nt-stop-say"><img src="${who.img}" alt=""><span><b>${who.name}</b>${says}</span></p>` : ""}
+<p class="nt-stop-note" role="status"><b>+${stop.pays + (whole ? CHAPTER_TREATS : 0)} biscuits</b> waiting on the map.${whole ? ` ${ch.prize}!${left ? ` ${left === 1 ? "One bonus stop stays" : left + " bonus stops stay"} open.` : ""}` : next ? ` Next stop: ${GAME_NAMES[next.game]}.` : ""}</p>
 <div class="nt-stop-row"><a class="nt-candy green" href="/" id="nt-stop-map">Back to the map</a><button class="nt-candy cream" type="button" id="nt-stop-stay">Keep playing</button></div></div>`;
   document.body.append(wrap);
   const card = wrap.querySelector(".nt-stop-card"), house = wrap.querySelector(".nt-stop-house"), stay = wrap.querySelector("#nt-stop-stay");

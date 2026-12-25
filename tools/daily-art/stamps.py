@@ -1,53 +1,25 @@
-"""Stand-in art for the Daily Pack's stamp page, until Gary's painted stamps (batch 27) replace the files.
-Draws two wax-seal stamps with a raised paw, public/daily/art/stamp-paw.webp and stamp-full.webp (160x160).
-Run: python3 tools/daily-art/stamps.py"""
+"""Cut Gary's painted stamp sheet (batch 27: orange seal on the left, gold on the right, on white) into the Daily Pack's
+two stamps, 160 x 160 with a clear background.
+Run: git show origin/art/p3-og-painted-previews:toon-stamps/sheet.webp > /tmp/sheet.webp
+     python3 tools/daily-art/stamps.py /tmp/sheet.webp"""
+import sys
 from pathlib import Path
-import math
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 OUT = Path(__file__).resolve().parents[2] / "public/daily/art"
-N = 640  # drawn at 4x
-
-
-def mask(draw_fn, blur=0):
-    im = Image.new("L", (N, N), 0)
-    draw_fn(ImageDraw.Draw(im))
-    return np.asarray(im.filter(ImageFilter.GaussianBlur(blur)) if blur else im, dtype=np.float32) / 255
-
-
-def paw(d):
-    d.ellipse((222, 318, 418, 474), fill=255)
-    for x, y, w, h in ((176, 262, 40, 54), (262, 196, 44, 60), (378, 196, 44, 60), (464, 262, 40, 54)):
-        d.ellipse((x - w, y - h, x + w, y + h), fill=255)
-
-
-def seal(d, bumps):
-    pts = []
-    for i in range(720):
-        a = i * math.pi / 360
-        r = 292 + 10 * math.cos(a * bumps)
-        pts.append((320 + r * math.cos(a), 312 + r * math.sin(a)))
-    d.polygon(pts, fill=255)
-
-
-def build(name, base, bumps):
-    body = mask(lambda d: seal(d, bumps), 1.5)
-    # Height: a thick rim, a pressed-in middle and a raised paw; the light comes from the top left.
-    height = mask(lambda d: seal(d, bumps), 16) * 60
-    height -= mask(lambda d: d.ellipse((92, 84, 548, 540), fill=255), 12) * 34
-    height += mask(paw, 9) * 46
-    gy, gx = np.gradient(height)
-    nz = 1 / np.sqrt(gx ** 2 + gy ** 2 + 1)
-    nx, ny = -gx * nz, -gy * nz
-    light = np.clip(nx * -.42 + ny * -.62 + nz * .66, 0, 1)
-    shine = np.clip(nx * -.32 + ny * -.5 + nz * .8, 0, 1) ** 34
-    y = np.linspace(1.1, .86, N)[:, None]
-    rgb = np.array(base, dtype=np.float32)[None, None] * (.34 + light * 1.0)[..., None] * y[..., None]
-    rgb = rgb * (1 - shine[..., None] * .55) + 255 * shine[..., None] * .55
-    im = Image.fromarray(np.dstack([np.clip(rgb, 0, 255), body * 255]).astype(np.uint8), "RGBA")
-    im.resize((160, 160), Image.LANCZOS).save(OUT / f"{name}.webp", quality=88, method=6)
-
-
-build("stamp-paw", (240, 122, 58), 14)
-build("stamp-full", (250, 190, 44), 22)
+sheet = Image.open(sys.argv[1]).convert("RGB")
+half = sheet.width // 2
+for i, name in enumerate(("stamp-paw", "stamp-full")):
+    seal = sheet.crop((i * half, 0, (i + 1) * half, sheet.height))
+    # Everything white that touches a corner is background; the edge comes in 2 px so no white fringe shows on dark mode.
+    flood, w, h = seal.copy(), half - 1, sheet.height - 1
+    for corner in ((0, 0), (w, 0), (0, h), (w, h)):
+        ImageDraw.floodfill(flood, corner, (0, 0, 255), thresh=60)
+    body = (np.array(flood) != (0, 0, 255)).any(axis=2)
+    mask = Image.fromarray((body * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.GaussianBlur(1.2))
+    x0, y0, x1, y1 = mask.getbbox()
+    cx, cy, r = (x0 + x1) // 2, (y0 + y1) // 2, int(max(x1 - x0, y1 - y0) / 2 * 1.03)
+    seal.putalpha(mask)
+    seal.crop((cx - r, cy - r, cx + r, cy + r)).resize((160, 160), Image.LANCZOS).save(OUT / f"{name}.webp", quality=90, method=6)
