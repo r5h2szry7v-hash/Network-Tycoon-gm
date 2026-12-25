@@ -112,3 +112,8 @@ test("Great Flow: few turns earn three stars, an old clear can be played again f
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+test("one top bar: a long place name never hides the level number", async () => {
+  const long = [["/flow/", {greatFlowExpedition: JSON.stringify({coins: 0, levelIndex: 253, unlockedLevel: 253, economyVersion: 3, claimedCookieRewards: []})}, /254$/], ["/rescue/", {"critterRescue.tutorialSeen": "yes", "critterRescue.play": JSON.stringify({mode: "trail", world: "moon", trail: 10}), "critterRescue.trails": JSON.stringify({v: 1, done: {moon: {9: {best: 9, gold: 0}}}, open: ["moon"]})}, /10$/]];
+  for (const [route, save, want] of long) { const {context, page} = await open(route, {...save, "nt-treats": JSON.stringify({v: 1, total: 1200, spent: 0, cleared: {}})}); try { await page.waitForTimeout(500); const [text, over] = await page.evaluate(() => { const e = document.querySelector(".portfolio-shell__sub"); return [e.textContent.trim(), e.scrollWidth - e.clientWidth]; }); assert.match(text, want, route); assert.ok(over <= 1, `${route}: "${text}" fits`); } finally { await context.close(); } }
+});
