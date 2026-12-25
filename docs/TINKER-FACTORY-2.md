@@ -51,6 +51,10 @@ other game in the portfolio has (Flow turns pipes, Tycoon 2 places lines).
 - `public/tinker2/game.js`, `index.html`: the page (canvas drawing, drag and snap, run, effects, win card).
 - Tests: `tests/tinker2-rules.test.mjs` (every answer wins and gets the bolt, no parts never wins, par is the true
   fewest, at most half the placements win, some bolts are off the easy path, runs repeat exactly) and play tests in `tests/play.test.mjs`.
+- `public/tinker2/build.mjs`: Build your own, loaded only for `/tinker2/?build`. The rules are in `rules.js`: `MAKE` (up to 5
+  parts of 7 kinds and 8 shelves), `packMachine()`/`readMachine()` (the code in a `?m=` link: positions and part kinds only,
+  never words; anything out of range is refused), `madeProblem()` (what a machine still needs before it can be shared).
+  The wall is kept in `localStorage["nt-tinker2-mine"]`. A friend's machine pays no biscuits, saves nothing and sends no events.
 
 ## Analytics
 
@@ -65,3 +69,4 @@ from the `/tinker2/` path, so they report as game `tinker2`. No GTM change.
 4. Swapped in (Dec 18 2026): home, town, road and links open `/tinker2/`; the old page stays only for the Daily Pack (`/tinker/?pack=`, or `?classic`); old players get 50 biscuits once. Dec 18: the Daily Pack plays a daily machine here (`rules.js` `daily()`: Monday easy to Sunday hard from `DAILY_POOLS`, plus one spare part the level doesn't need), and the old page is off the site (firebase.json ignore + redirect).
 5. Juice pass (Dec 18): slow-motion zoom on the catch, Pooch's double hop with a landing squash, paper confetti, squash and stretch on placed parts, a streak behind a fast ball, and a WebAudio voice per part (`part()` in game.js: boing, ding, clunk, clack, tick, whirr, puff, creak, rattle).
 6. Level workbench (`/tinker2/editor.html`, unlinked): draw planks, spots, the ball, bowl, bolt and bumpers; pick the parts in the box; Check it runs the real solver; Play it opens the game on that level (`/tinker2/?try`, no biscuits, no save); Copy level gives the line for `tools/tinker2/levels.src.mjs`.
+7. More real choices (Dec 25 2026): 20 levels from workshop 3 on got one more spot and one or two more parts (17 of them a golden bolt that asks for another route), found by a solver search that kept each level's old answer winning and its par the same. Placements went from 11 to 27 a level to 55 to 199; the levels that teach a part are as they were.

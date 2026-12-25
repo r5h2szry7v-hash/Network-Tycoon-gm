@@ -10,8 +10,12 @@
   const daily = window.NTDaily || null, ALL = window.TinkerLevels || [];
   // ?try plays the level being made in the level workbench (/tinker2/editor.html), with a save of its own.
   const trying = !daily && /[?&]try\b/.test(location.search) ? (() => { try { const v = JSON.parse(localStorage.getItem("nt-tinker2-try") || "null"); return v?.segs && v.slots ? v : null; } catch { return null; } })() : null;
-  const T = window.TinkerRules, LEVELS = daily && ALL.length ? [T.daily(ALL, daily.tier, daily.random("level")(), daily.random("spare")())] : trying ? [trying] : ALL, J = () => window.NTJuice, doc = document.documentElement, $ = id => document.getElementById(id);
-  const KEY = daily ? daily.storage("tinkerFactory2") : trying ? "nt-tinker2-try-save" : "tinkerFactory2", track = (e, p) => { if (trying) return; try { window.ntTrack?.(e, p); } catch {} }; // a workbench test play reports nothing and pays nothing
+  // Build your own (build.mjs, loaded only when asked for): ?build is the player's own wall, and ?m=CODE is a machine a friend shared. Both report and pay
+  // nothing, like the workbench. A link that is not a machine that works opens the game as usual, with a word about it.
+  const T = window.TinkerRules, MINE = "nt-tinker2-mine", query = new URLSearchParams(location.search), code = !daily && !trying ? query.get("m") : null, friend = code ? T.readMachine(code) : null, shared = friend && !T.madeProblem(friend) ? T.makeLevel(friend) : null;
+  const making = !daily && !trying && !shared && query.has("build") ? {level: null} : null, guest = trying || shared || making;
+  const LEVELS = daily && ALL.length ? [T.daily(ALL, daily.tier, daily.random("level")(), daily.random("spare")())] : trying ? [trying] : shared ? [shared] : making ? [making.level = T.makeLevel({start: {x: 70, y: 190, vx: 90}, goal: {x: 480, y: 790}, pooch: "left", bolt: null, segs: [], parts: []})] : ALL, J = () => window.NTJuice, doc = document.documentElement, $ = id => document.getElementById(id);
+  const KEY = daily ? daily.storage("tinkerFactory2") : guest ? "nt-tinker2-try-save" : "tinkerFactory2", track = (e, p) => { if (guest) return; try { window.ntTrack?.(e, p); } catch {} }; // a workbench test play reports nothing and pays nothing
   const reduced = () => !!J()?.reduced?.() || doc.classList.contains("pref-reduced-motion");
   const sfx = (n, k) => J()?.play?.(n, k);
   // The workshop's own sounds (juice pass, Dec 2026): one small WebAudio voice per kind of part, through the shared mixer
@@ -373,7 +377,7 @@
 
   // ---- Play: Go, the end of a run, the win. ----
   function go() {
-    if (phase === "win") return daily ? daily.back() : trying ? location.assign("/tinker2/editor.html") : next();
+    if (phase === "win") return daily ? daily.back() : trying ? location.assign("/tinker2/editor.html") : making ? making.wall() : shared ? location.assign("/tinker2/?build") : next();
     if (phase === "run") { phase = "build"; mach = null; render(); return; }
     phase = "run"; tries++; daily?.begin(); mach = T.machine(L, place); acc = 0; mark = null; hint = null; sfx("whoosh"); talk("Here it goes!"); render();
   }
@@ -384,7 +388,7 @@
       const first = !save.stars[id]; save.stars[id] = Math.max(save.stars[id] || 0, n); if (r.bolt) save.bolts[id] = 1; save.last = Math.min(LEVELS.length - 1, li + 1); store();
       sfx("win"); confetti(L.goal.x, L.goal.y - 40); J()?.ring?.(pointOf(L.goal.x, L.goal.y - 20)); if (!reduced()) shake = Math.max(shake, .3); puff(L.goal.x, L.goal.y - 30, 28, "#ffd23a", 260); puff(L.goal.x, L.goal.y - 30, 18, "#7fe0c8", 220); talk("Pooch got a biscuit!");
       track("level_complete", {level: li + 1, moves: r.parts, seconds: Math.max(0, Math.round((Date.now() - shownAt) / 1000)), kind: first ? "first" : "replay", how: hintsUsed ? "hint" : "solo", attempts: tries});
-      daily?.report(true, hintsUsed * 110); setTimeout(() => winCard(n, r), reduced() ? 400 : 1300);
+      daily?.report(true, hintsUsed * 110); setTimeout(() => making ? making.won() : winCard(n, r), reduced() ? 400 : 1300);
     } else {
       phase = "fail"; mark = {x: Math.max(30, Math.min(T.W - 30, st.at.x)), y: Math.min(820, st.at.y)}; sfx("miss"); track("level_fail", {level: li + 1}); daily?.report(false);
       talk({fell: "The ball fell off here. Something needs to catch it.", stopped: "The ball ran out of push here.", slow: "Close! It never settled in the bowl. Try another way.", floated: "The balloon floated away with the ball. Pop it first!", stuck: "The balloon is stuck up there with the ball. Pop it!"}[st.reason] || "Not quite. Try another way.");
@@ -397,11 +401,11 @@
   function winCard(n, r) {
     const bolt = r.bolt || !L.bolt, quick = r.tries <= T.TRIES, room = (ROOMS[L.room || 1] || ROOMS[1]).name;
     const line = !bolt ? "Grab the golden bolt for another star." : !quick ? `Solve it in ${T.TRIES} tries for another star.` : `Solved in ${r.tries} ${r.tries === 1 ? "try" : "tries"}.`;
-    sheet(`<div class="tk-cheer nt-wc-art"><img src="/tinker2/art/pooch-catch.webp" alt="Pooch with the biscuit"></div><p class="tk-kick nt-wc-kicker">${daily ? "Daily machine" : `${room} · Level ${inRoom(L)[0]}`}</p><h2 class="nt-wc-title" id="panel-title">${n === 3 ? "Perfect machine!" : "Machine works!"}</h2><div class="tk-stars nt-wc-stars" role="img" aria-label="${n} of 3 stars">${[true, bolt, quick].map((ok, i) => `<svg class="${ok ? "got" : ""}" style="--d:${i * .18}s" viewBox="0 0 24 24"><use href="#i-star"/></svg>`).join("")}</div><p class="nt-wc-line">${line}</p>
-      <div class="tk-row nt-wc-actions">${daily ? "" : `<button class="tk-btn nt-candy cream" id="w-again">Play again</button>`}${daily ? `<button class="tk-btn go nt-candy green" id="w-daily">Daily Pack</button>` : trying ? `<button class="tk-btn go nt-candy green" id="w-bench">Workbench</button>` : li < LEVELS.length - 1 ? `<button class="tk-btn go nt-candy green" id="w-next">Next level</button>` : `<button class="tk-btn go nt-candy green" id="w-levels">All levels</button>`}</div>`, true);
+    sheet(`<div class="tk-cheer nt-wc-art"><img src="/tinker2/art/pooch-catch.webp" alt="Pooch with the biscuit"></div><p class="tk-kick nt-wc-kicker">${daily ? "Daily machine" : shared ? "A friend's machine" : `${room} · Level ${inRoom(L)[0]}`}</p><h2 class="nt-wc-title" id="panel-title">${n === 3 ? "Perfect machine!" : "Machine works!"}</h2><div class="tk-stars nt-wc-stars" role="img" aria-label="${n} of 3 stars">${[true, bolt, quick].map((ok, i) => `<svg class="${ok ? "got" : ""}" style="--d:${i * .18}s" viewBox="0 0 24 24"><use href="#i-star"/></svg>`).join("")}</div><p class="nt-wc-line">${line}</p>
+      <div class="tk-row nt-wc-actions">${daily ? "" : `<button class="tk-btn nt-candy cream" id="w-again">Play again</button>`}${daily ? `<button class="tk-btn go nt-candy green" id="w-daily">Daily Pack</button>` : trying ? `<button class="tk-btn go nt-candy green" id="w-bench">Workbench</button>` : shared ? `<button class="tk-btn go nt-candy green" id="w-build">Build your own</button>` : li < LEVELS.length - 1 ? `<button class="tk-btn go nt-candy green" id="w-next">Next level</button>` : `<button class="tk-btn go nt-candy green" id="w-levels">All levels</button>`}</div>`, true);
     for (let k = 0; k < n; k++) setTimeout(() => sfx("star", k), 300 + k * 180);
-    ($("w-again") || {}).onclick = () => { closeSheet(); load(li); }; ($("w-next") || {}).onclick = () => { closeSheet(); next(); }; ($("w-levels") || {}).onclick = () => levels(); ($("w-daily") || {}).onclick = () => daily.back(); ($("w-bench") || {}).onclick = () => location.assign("/tinker2/editor.html");
-    ($("w-daily") || $("w-bench") || $("w-next") || $("w-levels")).focus();
+    ($("w-again") || {}).onclick = () => { closeSheet(); load(li); }; ($("w-next") || {}).onclick = () => { closeSheet(); next(); }; ($("w-levels") || {}).onclick = () => levels(); ($("w-daily") || {}).onclick = () => daily.back(); ($("w-bench") || {}).onclick = () => location.assign("/tinker2/editor.html"); ($("w-build") || {}).onclick = () => location.assign("/tinker2/?build");
+    ($("w-daily") || $("w-bench") || $("w-build") || $("w-next") || $("w-levels")).focus();
   }
   const next = () => load(Math.min(LEVELS.length - 1, li + 1));
   // The sheet's content is replaced each time, so the save control goes back to its hidden park first.
@@ -413,8 +417,8 @@
   const inRoom = (v, i) => [LEVELS.filter(o => (o.room || 1) === (v.room || 1)).indexOf(v) + 1, LEVELS.filter(o => (o.room || 1) === (v.room || 1)).length];
   function levels() {
     const rooms = [...new Set(LEVELS.map(v => v.room || 1))];
-    sheet(`<h2 id="panel-title">Workshops</h2>${rooms.map(rm => `<p class="tk-kick">Workshop ${rm} · ${(ROOMS[rm] || ROOMS[1]).name}</p><div class="tk-lv">${LEVELS.map((v, i) => (v.room || 1) !== rm ? "" : `<button data-i="${i}" ${open(i) ? "" : "disabled"} class="${i === li ? "here" : ""}" aria-label="${(ROOMS[rm] || ROOMS[1]).name} level ${inRoom(v)[0]}"><b>${inRoom(v)[0]}</b><i>${[0, 1, 2].map(k => `<em class="${(save.stars[v.id] || 0) > k ? "got" : ""}"></em>`).join("")}</i></button>`).join("")}</div>`).join("")}<div class="tk-row"><button class="tk-btn" id="lv-close">Close</button></div>`);
-    $("panel").querySelectorAll("[data-i]").forEach(b => b.onclick = () => { closeSheet(); load(+b.dataset.i); }); $("lv-close").onclick = closeSheet; const sy = $("tk-sync"); if (sy) $("panel").querySelector(".tk-lv").after(sy);
+    sheet(`<h2 id="panel-title">Workshops</h2>${rooms.map(rm => `<p class="tk-kick">Workshop ${rm} · ${(ROOMS[rm] || ROOMS[1]).name}</p><div class="tk-lv">${LEVELS.map((v, i) => (v.room || 1) !== rm ? "" : `<button data-i="${i}" ${open(i) ? "" : "disabled"} class="${i === li ? "here" : ""}" aria-label="${(ROOMS[rm] || ROOMS[1]).name} level ${inRoom(v)[0]}"><b>${inRoom(v)[0]}</b><i>${[0, 1, 2].map(k => `<em class="${(save.stars[v.id] || 0) > k ? "got" : ""}"></em>`).join("")}</i></button>`).join("")}</div>`).join("")}<div class="tk-row"><button class="tk-btn go" id="lv-build">Build your own</button><button class="tk-btn" id="lv-close">Close</button></div>`);
+    $("panel").querySelectorAll("[data-i]").forEach(b => b.onclick = () => { closeSheet(); load(+b.dataset.i); }); $("lv-close").onclick = closeSheet; $("lv-build").onclick = () => location.assign("/tinker2/?build"); const sy = $("tk-sync"); if (sy) $("panel").querySelector(".tk-lv").after(sy);
   }
 
   // ---- The hand and the slots. ----
@@ -437,10 +441,10 @@
     handEl.querySelectorAll(".tk-card").forEach(b => { const k = b.dataset.type; b.setAttribute("aria-pressed", String(pick === k)); b.disabled = left(k) <= 0 || phase === "run"; b.querySelector("i").textContent = left(k); });
     slotsEl.querySelectorAll(".tk-slot").forEach(b => { const i = +b.dataset.i, p = place[i]; b.disabled = phase === "run"; b.setAttribute("aria-label", `Spot ${i + 1}: ${p ? T.PARTS[p.type].name + (T.PARTS[p.type].flips ? (p.flip ? ", facing left" : ", facing right") : "") : "empty"}`); });
     placeSlotButtons();
-    goBtn.textContent = {run: "Stop", fail: "Try again", win: daily || trying ? "Done" : "Next"}[phase] || "Go!"; goBtn.classList.toggle("long", phase === "fail"); goBtn.classList.toggle("ready", phase === "build" && place.some(Boolean));
+    goBtn.textContent = {run: "Stop", fail: "Try again", win: daily || guest ? "Done" : "Next"}[phase] || "Go!"; goBtn.classList.toggle("long", phase === "fail"); goBtn.classList.toggle("ready", phase === "build" && place.some(Boolean));
     $("tries").textContent = Math.min(tries, 99); $("tries-pill").classList.toggle("over", tries > T.TRIES || (tries === T.TRIES && phase === "fail"));
     $("bolt-chip").hidden = !L.bolt; $("bolt-chip").classList.toggle("got", !!save.bolts[L.id]);
-    $("btn-clear").disabled = phase === "run" || !place.some(Boolean); $("btn-hint").disabled = phase === "run";
+    $("btn-clear").disabled = phase === "run" || !place.some(Boolean); $("btn-hint").disabled = phase === "run"; making?.render?.();
   }
   // Back to building after a run (parts stay where they are).
   const toBuild = () => { if (phase === "fail" || phase === "win") { phase = "build"; mach = null; mark = null; finale = 0; won = null; } };
@@ -483,12 +487,12 @@
   function load(i) {
     { const R0 = ROOMS[LEVELS[i]?.room || 1] || ROOMS[1]; if (R0.art) loadArt([R0.art, R0.art + "-night"]); }
     li = Math.max(0, Math.min(LEVELS.length - 1, i)); L = LEVELS[li]; place = Array(L.slots.length).fill(null); phase = "build"; mach = null; trail = []; mark = null; hint = null; hintsUsed = 0; won = null; finale = 0; pick = null; tries = 0; fx = []; zoom = zoomTo = 1; shownAt = Date.now();
-    $("level-name").textContent = L.name; const [ri, rn] = inRoom(L); $("room-name").textContent = room().name; $("level-n").textContent = daily ? "Daily machine" : trying ? "Your machine" : `Level ${ri} of ${rn}`; $("hint-n").textContent = "free"; $("btn-hint").setAttribute("aria-label", "Hint, free"); talk(daily ? `Today's machine. One part in the box is a spare you won't need. ${L.tip}` : L.tip); bg = null; buildControls(); layout(); render(); save.last = li; store();
+    $("level-name").textContent = making ? "Build your own" : shared ? "Put the parts back" : L.name; const [ri, rn] = inRoom(L); $("room-name").textContent = shared || making ? "Workshop" : room().name; $("level-n").textContent = daily ? "Daily machine" : shared ? "A friend's machine" : trying || making ? "Your machine" : `Level ${ri} of ${rn}`; $("hint-n").textContent = "free"; $("btn-hint").setAttribute("aria-label", "Hint, free"); talk(daily ? `Today's machine. One part in the box is a spare you won't need. ${L.tip}` : L.tip); bg = null; buildControls(); layout(); render(); save.last = li; store();
     track("level_start", {level: li + 1}); guide();
   }
   // The first-level guide (shared NTCoach, shown once): drag the part here, then press Go.
   function guide() {
-    if (daily || trying || !window.NTCoach?.owns?.("tinker2") || li !== 0) return;
+    if (daily || guest || !window.NTCoach?.owns?.("tinker2") || li !== 0) return;
     window.NTCoach.run("tinker2", [
       {at: () => handEl.querySelector(".tk-card"), text: "Drag the ramp onto the glowing spot.", until: next => { onPlaced = () => { onPlaced = null; next(); }; return () => { onPlaced = null; }; }, to: () => slotsEl.children[0]},
       {at: () => goBtn, text: "Now press Go and watch your machine work!", until: "tap"}
@@ -496,11 +500,15 @@
   }
   // The tray pop-out (public/pop-out.js): a picked part springs out of its card.
   const popWatch = () => window.NTPopOut?.watch(handEl, ".tk-card", "canvas"); if (window.NTPopOut) popWatch(); else addEventListener("load", popWatch, {once: true});
-  goBtn.onclick = go; $("btn-clear").onclick = () => { toBuild(); place = place.map(() => null); sfx("tap"); talk("All parts back in the box."); render(); }; $("btn-hint").onclick = giveHint; $("btn-levels").onclick = levels; if (daily || trying) $("btn-levels").disabled = true;
+  goBtn.onclick = go; $("btn-clear").onclick = () => { toBuild(); place = place.map(() => null); sfx("tap"); talk("All parts back in the box."); render(); }; $("btn-hint").onclick = giveHint; $("btn-levels").onclick = levels; if (daily || trying) $("btn-levels").disabled = true; if (shared || making) $("btn-levels").onclick = () => location.assign("/tinker2/");
   $("sheet").addEventListener("click", e => { if (e.target.id === "sheet" && phase !== "win") closeSheet(); }); addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheet").hidden && phase !== "win") closeSheet(); });
   new ResizeObserver(() => { layout(); if (L) draw(last / 1000); }).observe(stage); /* resizing clears the canvas, so paint it again at once: no blank flash */ new MutationObserver(() => { bg = null; }).observe(doc, {attributes: true, attributeFilter: ["class"]});
   document.fonts?.ready?.then(() => { bg = null; });
-  load(Math.min(save.last || 0, LEVELS.length - 1)); track("game_start", {}); requestAnimationFrame(frame);
+  load(guest ? 0 : Math.min(save.last || 0, LEVELS.length - 1)); if (code && !shared) talk("That machine link is broken. Here is one of Mack's instead."); track("game_start", {}); requestAnimationFrame(frame);
+  // What the builder needs from this page: the drawing, the wall's layout and the run.
+  if (making) import("/tinker2/build.mjs").then(m => m.startBuilding({T, KEY: MINE, making, stage, slotsEl, handEl, goBtn, view: () => view, toScreen, toWorld, drawPart, plank: (c, ...a) => plank(c, ...a, WOOD), drawBolt, sfx, talk, sheet, closeSheet, puff, phase: () => phase, toBuild,
+    // Put the player's machine on the wall as the level, its parts in place.
+    show(L1) { L = LEVELS[0] = L1; place = L1.answer.map(p => ({...p})); trail = []; mark = null; won = null; finale = 0; bg = null; render(); }, repaint() { bg = null; }}));
   // Test hooks (Playwright): place a part, run, read the state.
   window.Tinker2 = {put: (i, type, flip = false) => { putPart(i, type, flip); }, go, load, state: () => ({li, phase, place: place.slice(), win: mach?.st.win, reason: mach?.st.reason}), level: () => L, levels: LEVELS, at: pointOf};
 })();

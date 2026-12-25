@@ -261,6 +261,25 @@
   function daily(levels, tier, rnd, rnd2) { const ids = DAILY_POOLS[Math.max(0, Math.min(6, tier | 0))], pool = levels.filter(L => ids.includes(L.id)), L0 = pool[Math.floor(rnd * pool.length) % pool.length];
     const spare = ORDER.filter(k => !L0.hand[k]), extra = spare[Math.floor(rnd2 * spare.length) % spare.length], hand = {...L0.hand}; if (extra) hand[extra] = 1;
     return {...L0, hand, from: L0.id, id: "daily", spare: extra}; }
-  const api = {W, H, R, SLOT, DT, PARTS, ORDER, KD, KS, TS, DH, FA, FAN, BUP, BR, BT, LK, LD, GR, GS, GK, BELT, BASE, FOOT, rot, arc, partShape, seesawSeg, seesawSegs, dominoSeg, build, machine, run, stars, placements, solve, TRIES, DAILY_POOLS, daily};
+  // Build your own (Dec 2026, public/tinker2/build.mjs): a player's machine is shelves, up to MAKE.parts parts, and maybe a golden bolt. A friend gets
+  // it with the parts back in the box. The link holds positions and part kinds only, no words: "1_ball_bowl_bolt_shelves_parts", whole numbers in
+  // tens of pixels with dots between them and dashes between things. Which way each part faced is in it too, so a link can prove its machine works.
+  const MAKE = {parts: 5, shelves: 8, gap: 96, kinds: ["ramp", "curve", "bumper", "spring", "trampoline", "fan", "conveyor"]}, SITS = ["left", "right", "behind"];
+  // A player's machine {start, goal, pooch, segs, bolt, parts: [{type, flip, x, y}]} as a level.
+  const makeLevel = m => { const hand = {}; for (const p of m.parts) hand[p.type] = (hand[p.type] || 0) + 1; return {id: "made", name: "A friend's machine", tip: "A friend built this one. Can you put the parts back?", room: 1, start: m.start, goal: m.goal, pooch: m.pooch, ...(m.bolt ? {bolt: m.bolt} : {}), segs: m.segs, slots: m.parts.map(p => [p.x, p.y]), hand, answer: m.parts.map(({type, flip}) => ({type, flip: !!flip}))}; };
+  const packMachine = m => { const t = v => Math.round(v / 10); return ["1", [t(m.start.x), t(m.start.y), (Math.sign(m.start.vx) + 1)].join("."), [t(m.goal.x), t(m.goal.y), SITS.indexOf(m.pooch)].join("."), m.bolt ? t(m.bolt.x) + "." + t(m.bolt.y) : "", m.segs.map(s => s.map(t).join(".")).join("-"), m.parts.map(p => [MAKE.kinds.indexOf(p.type), t(p.x), t(p.y), p.flip ? 1 : 0].join(".")).join("-")].join("_"); };
+  // Reads a link's machine, or null when anything in it is not a machine the builder could have made.
+  function readMachine(code, any = false) { // any: a machine still being built, with no parts yet, is fine
+    if (typeof code !== "string" || code.length > 400 || !/^1(_[\d.-]*){5}$/.test(code)) return null; const [, a, b, c, d, e] = code.split("_");
+    const nums = (s, n) => { const v = s.split("."); return v.length === n && v.every(q => /^\d{1,2}$/.test(q)) ? v.map(Number) : null; }, list = (s, n) => s ? s.split("-").map(q => nums(q, n)) : [], inside = (x, y) => x >= 2 && x <= 58 && y >= 9 && y <= 83;
+    const st = nums(a, 3), go = nums(b, 3), bo = c ? nums(c, 2) : [], segs = list(d, 4), parts = list(e, 4);
+    if (!st || !go || !bo || segs.some(s => !s) || parts.some(p => !p) || (!parts.length && !any) || parts.length > MAKE.parts || segs.length > MAKE.shelves || st[2] > 2 || go[2] > 2) return null;
+    if (![st, go, ...(c ? [bo] : [])].every(p => inside(p[0], p[1])) || segs.some(s => !inside(s[0], s[1]) || !inside(s[2], s[3]) || Math.hypot(s[0] - s[2], s[1] - s[3]) < 4) || parts.some(p => !MAKE.kinds[p[0]] || p[3] > 1 || !inside(p[1], p[2]))) return null;
+    if (parts.some((p, i) => parts.some((q, j) => j < i && Math.hypot(p[1] - q[1], p[2] - q[2]) * 10 < MAKE.gap))) return null;
+    return {start: {x: st[0] * 10, y: st[1] * 10, vx: (st[2] - 1) * 90}, goal: {x: go[0] * 10, y: go[1] * 10}, pooch: SITS[go[2]], bolt: c ? {x: bo[0] * 10, y: bo[1] * 10} : null, segs: segs.map(s => s.map(v => v * 10)), parts: parts.map(([k, x, y, f]) => ({type: MAKE.kinds[k], x: x * 10, y: y * 10, flip: !!f}))};
+  }
+  // Is this machine ready to share? "" when it is, else what is missing: "parts", "easy" (it works with no parts), "fails" or "bolt" (never picked up).
+  function madeProblem(m) { if (!m.parts.length) return "parts"; const L = makeLevel(m), r = run(L, L.answer); return !r.win ? "fails" : L.bolt && !r.bolt ? "bolt" : run(L, L.slots.map(() => null)).win ? "easy" : ""; }
+  const api = {MAKE, makeLevel, packMachine, readMachine, madeProblem, W, H, R, SLOT, DT, PARTS, ORDER, KD, KS, TS, DH, FA, FAN, BUP, BR, BT, LK, LD, GR, GS, GK, BELT, BASE, FOOT, rot, arc, partShape, seesawSeg, seesawSegs, dominoSeg, build, machine, run, stars, placements, solve, TRIES, DAILY_POOLS, daily};
   if (typeof module === "object" && module.exports) module.exports = api; else root.TinkerRules = api;
 })(typeof window !== "undefined" ? window : globalThis);

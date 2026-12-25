@@ -94,3 +94,8 @@ Play each game from a clean start, a mid-game save, and after a week away. Score
   - Stars now count misses with a card already seen, not seconds. The +15 seconds helper sells two petals on careful levels, for the same price.
   - Win chance (`node tools/match/measure-garden.mjs`), forgetful / average / sharp. Before: 100% for everyone on levels 1 to 7, level 12: 93 / 100 / 100%. Now, level 3: 93 / 100 / 100%, 5: 54 / 99 / 100%, 9: 78 / 100 / 100%, 15: 69 / 99 / 100%, 17: 48 / 98 / 100%, 21: 34 / 97 / 100%. Calm levels cannot be lost.
   - `/match/` size limit 158 to 164 KB for the garden, after taking out 3 KB of unused styles.
+- **Dec 25 2026, Phase 3 item 2: Tinker Factory has more to choose from, and Build your own.**
+  - 20 levels in workshops 3 to 6 got an extra spot, an extra part or two and (17 of them) a golden bolt on another route. Old answers still win, pars are the same, stars already earned stay.
+  - Ways to fill the spots, before and after: 3-4 17 to 88, 3-5 17 to 199, 3-6 27 to 169, 3-8 27 to 103, 4-2 17 to 139, 4-3 17 to 73, 4-5 17 to 88, 4-6 17 to 139, 4-7 17 to 73, 5-3 to 5-5 11 to 88, 88 and 101, 5-6 21 to 81, 5-7 11 to 55, 6-1 19 to 112, 6-2 17 to 139, 6-3 17 to 88, 6-4 17 to 73, 6-5 17 to 139, 6-7 27 to 103. Between 2 and 13 in 100 win.
+  - Build your own is in the Workshops list: drag pieces onto a wall, press Go, and once it works with the parts needed, share a link. The link holds parts and positions only.
+
