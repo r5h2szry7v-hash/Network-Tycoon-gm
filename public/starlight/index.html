@@ -47,8 +47,8 @@ body:has(>.portfolio-shell){padding-top:0}:root{--bar-z:30;--bar-bg:linear-gradi
 .sl-board{position:relative;flex:none;width:min(100cqw,calc(100cqh - 136px),600px);aspect-ratio:1;border-radius:26px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;
  background:radial-gradient(60% 50% at 30% 25%,#3a2f8a66,transparent 70%),radial-gradient(55% 45% at 75% 80%,#1d6b9a55,transparent 70%),linear-gradient(160deg,var(--sky2),var(--sky) 70%);
  background-size:cover;box-shadow:0 0 0 2px #ffffff1a,0 18px 50px #0008,inset 0 0 60px #0007}
-.sl-board[data-bg]{background-image:var(--bg-art),linear-gradient(160deg,var(--sky2),var(--sky) 70%)}
 .sl-board{transform-origin:50% 0;transition:transform .55s cubic-bezier(.2,.9,.3,1)}.sl-say{transition:opacity .3s}body.won .sl-say{opacity:0}
+body.painted-sky,.painted-sky .sl-board{background:none;box-shadow:none}.painted-sky:before{content:"";position:fixed;inset:0;z-index:-1;background:var(--sky-art) var(--sky-at)/cover;will-change:transform}
 .sl-board canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #art{opacity:0;transition:opacity .9s ease}
 .sl-board.solved #art{opacity:.85}

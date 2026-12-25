@@ -117,3 +117,7 @@ Play each game from a clean start, a mid-game save, and after a week away. Score
   - Each region of 50 levels has its own pipes, from ivory and rope to ice and gold (`tools/flow/pipe-art.py` cuts them). Water runs in a glass channel down the middle. The old drawn pipes show until the pictures load, and offline. A bought board skin still wins.
   - Dark mode: seven regions have a painted night, tiles are slate blue and empty squares are dimmed. The other three regions were dark already.
   - Wide screens show the foot of the same painting edge to edge, in place of a blurred copy.
+- **Dec 25 2026, Phase 4 item 3: Starlight's sky fills the screen, with twelve new pictures.**
+  - The chapter's painted sky covers the whole page, a different stretch of it for each puzzle, and the board has no box around it.
+  - Puzzles 18, 23, 27 (chapter 2), 33, 38, 42 (3), 48, 54 (4), 63, 69 (5), 78 and 84 (6) are now pictures from batch 28: teapot, fox, lantern, whale, feather, acorn, otter, bell, owl, swan, mitten and harp. Their stars sit on the painting (`pictures.mjs` `SHAPES`), and the builder looks for inner lines and twists as hard as the sky they replace (within 0.1 of its trap rate). They keep their old ids, so grades already earned stay.
+  - Generated skies were called things like "The Silver Heron" with no heron to see. They now have names for a kind of path, such as "The Silver Crossing", and names repeat after 256 instead of 16. The page limit went from 159 to 161 KB for the new puzzles.

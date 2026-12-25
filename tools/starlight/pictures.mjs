@@ -71,3 +71,21 @@ export const FINALES = {
     art: [{d: "M180 60 A120 120 0 1 0 180.1 60 Z", fill: "#ffcf6d"}, {d: "M95 95 Q180 180 265 265 L250 280 Q165 195 80 110 Z", fill: "#ff6b6b"}],
     tip: "Every twist at once! Bright lines, comets and a wormhole."}
 };
+
+// Shapes for the twelve paintings of art batch 28 (Dec 25 2026), so chapters 2 to 6 have pictures between their
+// generated skies. nodes: the first `ring` go round the outline in order, the rest sit inside; the builder joins the
+// ring, then looks for inner lines and twists that make the slot as hard as it should be.
+export const SHAPES = {
+  teapot: {title: "Tea Under the Stars", ring: 8, nodes: [[177, 66], [240, 124], [308, 134], [288, 246], [240, 290], [112, 284], [44, 134], [122, 126], [180, 200]]},
+  fox: {title: "The Little Fox", ring: 9, nodes: [[77, 43], [146, 90], [216, 46], [231, 162], [298, 118], [314, 226], [226, 314], [82, 314], [46, 162], [124, 210]]},
+  lantern: {title: "A Lantern for the Night", ring: 8, nodes: [[178, 38], [178, 102], [280, 160], [246, 276], [178, 322], [110, 276], [76, 160], [128, 128], [178, 206]]},
+  whale: {title: "The Happy Whale", ring: 10, nodes: [[40, 190], [102, 114], [184, 148], [212, 74], [262, 100], [318, 78], [268, 204], [262, 272], [164, 294], [72, 272], [144, 214]]},
+  feather: {title: "The Lost Feather", ring: 7, nodes: [[294, 42], [195, 56], [118, 134], [70, 218], [68, 316], [172, 272], [278, 154], [210, 134], [144, 214]]},
+  acorn: {title: "The Acorn", ring: 7, nodes: [[232, 44], [142, 82], [66, 144], [72, 248], [134, 320], [238, 284], [294, 216], [180, 164]]},
+  otter: {title: "The Floating Otter", ring: 9, nodes: [[46, 134], [124, 72], [200, 114], [272, 170], [320, 208], [292, 270], [196, 288], [82, 226], [48, 184], [186, 212], [122, 150]]},
+  bell: {title: "The Ribbon Bell", ring: 8, nodes: [[66, 46], [176, 92], [294, 46], [318, 176], [288, 268], [176, 310], [70, 268], [42, 176], [176, 196]]},
+  owl: {title: "The Wise Owl", ring: 9, nodes: [[84, 42], [180, 62], [274, 42], [284, 134], [306, 206], [226, 314], [134, 314], [56, 206], [76, 134], [180, 154], [180, 236]]},
+  swan: {title: "The Swan", ring: 9, nodes: [[50, 144], [130, 42], [194, 94], [152, 180], [258, 142], [314, 222], [278, 308], [92, 308], [48, 226], [206, 236]]},
+  mitten: {title: "The Warm Mitten", ring: 10, nodes: [[150, 42], [78, 92], [60, 204], [78, 308], [242, 308], [248, 242], [304, 176], [280, 116], [226, 146], [220, 80], [150, 176]]},
+  harp: {title: "The Golden Harp", ring: 8, nodes: [[78, 46], [180, 102], [284, 118], [212, 238], [190, 308], [66, 308], [82, 240], [82, 142], [146, 190]]}
+};

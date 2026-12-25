@@ -15,7 +15,7 @@ const DAILY=window.NTDaily&&window.NTDaily.game==="starlight"?window.NTDaily:nul
    chapters: chapter ids, sky/<chapter id>.webp (square night sky behind the board)
    sky: true for your-sky.webp (the Your Sky backdrop, 1080 x 3240)
    sprites: true for sprites.webp (1536 x 256: star, spent star, glow, swirl, spark, gold glint, 256 px each) */
-const ART=Object.assign({pictures:["tent","kite","bow","fish","house","sailboat","envelope","star","paw","rocket","pooch","mack","bone","pooch-kite","doghouse","ball"],chapters:["first-light","bright-nebula","comet-trail","wormhole-way","deep-sky","starfall","wild-sky"],sky:true,sprites:true},window.StarlightArtTest||{});// StarlightArtTest: tests try paintings
+const ART=Object.assign({pictures:["tent","kite","bow","fish","house","sailboat","envelope","star","paw","rocket","pooch","mack","bone","pooch-kite","doghouse","ball","teapot","fox","lantern","whale","feather","acorn","otter","bell","owl","swan","mitten","harp"],chapters:["first-light","bright-nebula","comet-trail","wormhole-way","deep-sky","starfall","wild-sky"],sky:true,sprites:true},window.StarlightArtTest||{});// StarlightArtTest: tests try paintings
 const PUZ=LV.puzzles,IDS=PUZ.map(p=>p.id),CH=LV.chapters,HIT=26,NEAR_NO=18,LAST=PUZ.length;
 // The Daily sky wears the chapter sky of its difficulty (Monday First Light to Sunday Starfall).
 const TIERS=["Easy","Gentle","Steady","Tricky","Tough","Expert","Maximum"],DAILY_PUZ=DAILY&&(SKY.daily(DAILY.seed("sky"),DAILY.tier,LV.wild)||PUZ[Math.min(LAST-1,DAILY.tier*14)]),DAILY_CH=DAILY&&Object.assign({},CH[Math.min(CH.length-1,DAILY.tier)],{name:"Daily Pack",first:1,last:1});
@@ -81,12 +81,14 @@ new ResizeObserver(resize).observe(board);
 // starfall gold), or its painting once it lands.
 const TINT={1:"#2a4aa8",2:"#6a3cc0",3:"#147a86",4:"#6b2fb0",5:"#2f3a9e",6:"#a8782a",7:"#5a3aa8"},skyImg={};
 function chapterSky(ch){if(ART.chapters.indexOf(ch.id)<0)return null;if(!skyImg[ch.id]){const img=new Image();img.src="/images/starlight/sky/"+ch.id+".webp";skyImg[ch.id]=img;if(img.decode)img.decode().then(()=>calmly(()=>{if(chapterOf(num)===ch)drawBg()})).catch(()=>{})}const i=skyImg[ch.id];return i.complete&&i.naturalWidth?i:null}
-function drawBg(){bgX.clearRect(0,0,360,360);const ch=chapterOf(num),img=chapterSky(ch);
- if(img)bgX.drawImage(img,0,0,360,360);else{const g=bgX.createRadialGradient(180,150,10,180,180,260);g.addColorStop(0,TINT[ch.n]+"88");g.addColorStop(1,TINT[ch.n]+"00");bgX.fillStyle=g;bgX.fillRect(0,0,360,360)}
+// A painted sky fills the whole page behind the board, a different stretch of it for each puzzle; the board itself is clear.
+function drawBg(){bgX.clearRect(0,0,360,360);const ch=chapterOf(num),img=chapterSky(ch),page=D.body;page.classList.toggle("painted-sky",!!img);
+ if(img){page.style.setProperty("--sky-art",'url("'+img.src+'")');page.style.setProperty("--sky-at",num*37%101+"% 50%");return}
+ const g=bgX.createRadialGradient(180,150,10,180,180,260);g.addColorStop(0,TINT[ch.n]+"88");g.addColorStop(1,TINT[ch.n]+"00");bgX.fillStyle=g;bgX.fillRect(0,0,360,360);
  const rand=R.seeded(num*97+13);for(let i=0;i<90;i++){const x=rand()*360,y=rand()*360,r=.35+rand()*1.1;bgX.globalAlpha=.15+rand()*.55;bgX.fillStyle=rand()<.2?"#ffe7a8":"#dfe9ff";bgX.beginPath();bgX.arc(x,y,r,0,7);bgX.fill()}bgX.globalAlpha=1}
 /* The solved picture behind the lines: a painted image when one exists (decoded ahead), else the level's soft layers. */
 const artImg={};
-function loadArt(p){if(!p||ART.pictures.indexOf(p.id)<0||artImg[p.id])return;const img=new Image();img.src="/images/starlight/constellations/"+p.id+".webp";artImg[p.id]=img;if(img.decode)img.decode().then(()=>calmly(()=>{if(p===puzzle)drawArt()})).catch(()=>{})}
+function loadArt(p){if(!p||ART.pictures.indexOf(p.pic||p.id)<0||artImg[p.id])return;const img=new Image();img.src="/images/starlight/constellations/"+(p.pic||p.id)+".webp";artImg[p.id]=img;if(img.decode)img.decode().then(()=>calmly(()=>{if(p===puzzle)drawArt()})).catch(()=>{})}
 function drawArt(){artX.clearRect(0,0,360,360);if(!puzzle)return;const img=artImg[puzzle.id];if(img&&img.complete&&img.naturalWidth){artX.drawImage(img,0,0,360,360);return}
  (puzzle.art||[]).forEach(a=>{const p=new Path2D(a.d);artX.globalAlpha=.55;if(a.fill){artX.fillStyle=a.fill;artX.fill(p)}if(a.stroke){artX.strokeStyle=a.stroke;artX.lineWidth=a.width||4;artX.lineCap="round";artX.stroke(p)}});artX.globalAlpha=1}
 
