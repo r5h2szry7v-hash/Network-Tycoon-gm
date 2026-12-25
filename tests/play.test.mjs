@@ -3110,3 +3110,19 @@ test("Tinker Factory: build a machine, share it by link and solve it as a friend
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+// Two pups, one maze (Dec 2026): the fence stays shut until a pup waits on its pad, Swap (button, E or a tap on the pup) changes who runs, and the maze is won as a pair.
+test("Pawprint Pursuit: one pup holds the pad, the other runs through the fence and wins", {timeout: 60000}, async () => {
+  const width = 13, height = 15, grid = Array.from({length: height}, (_, y) => Array.from({length: width}, (_, x) => (y === 1 && x > 0 && x < 12) || (x === 11 && y < 4 && y > 0) || (y === 13 && x === 1) ? 0 : 1));
+  const savedRun = {version: 2, level: 8, width, height, start: {x: 1, y: 1}, grid, player: {x: 1, y: 1}, exit: {x: 11, y: 3}, cats: [{x: 1, y: 13, id: 0, role: "chaser", name: "Kitty", home: {x: 1, y: 13}, lastX: 1, lastY: 13, stunnedRemaining: 6e5, nextMoveDelay: 6e5}], items: [["10,1", "treat"], ["7,1", "treat"]], objective: "treats", required: 2, collected: 0, lives: 3, parMs: 60000, gates: [], houses: [], hasKey: true, duo: {mate: {x: 2, y: 1}, pads: [{x: 4, y: 1, gate: {x: 9, y: 1}, cells: ["10,1"]}], lead: true, held: []}};
+  const {context, page, errors} = await open("/paws/", {pawprintPursuit: JSON.stringify({level: 8, best: 7, dog: "tan", savedRun})}, {viewport: {width: 393, height: 659}, isMobile: true, hasTouch: true});
+  const run = async (key, n) => { for (let i = 0; i < n; i++) { await page.keyboard.press(key); await page.waitForTimeout(170); } }, at = () => page.evaluate(() => ["dog", "waiting"].map(k => { const m = document.querySelector("#maze"), a = [...m.querySelectorAll(".actor.dog")].find(n => n.classList.contains("waiting") === (k === "waiting")), t = m.querySelector(".tile"); return Math.round(new DOMMatrix(a.style.transform).m41 / t.offsetWidth); }));
+  try {
+    const go = page.locator("#continue-button"); if (await go.isVisible()) await go.click(); await page.locator("#swap-button").waitFor(); assert.deepEqual(await at(), [1, 2]);
+    await run("ArrowRight", 9); assert.equal((await at())[0], 8, "the fence is shut"); assert.match(await page.textContent("#status-message"), /paw pad/);
+    await run("ArrowLeft", 4); assert.equal(await page.locator(".tile.pen.open").count(), 1); assert.match(await page.textContent("#status-message"), /Pooch holds the fence open/);
+    await page.locator("#swap-button").tap(); assert.deepEqual(await at(), [2, 4]); assert.match(await page.textContent("#status-message"), /Mack/);
+    await page.keyboard.press("e"); assert.deepEqual(await at(), [4, 2]); const pup = await page.locator(".actor.dog.waiting").boundingBox(); await page.touchscreen.tap(pup.x + pup.width / 2, pup.y + pup.height / 2); assert.deepEqual(await at(), [2, 4], "a tap on the waiting pup swaps too");
+    await run("ArrowRight", 9); await run("ArrowDown", 2); await page.locator("#result-dialog.won").waitFor({timeout: 20000}); assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});

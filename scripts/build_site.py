@@ -145,7 +145,7 @@ def stage_tycoon(out, channel):
 
 
 # Game code kept readable in the repo and minified in dist/ (names kept): big modules and shared rules files.
-MINIFIED = ["flow/game.mjs", "tinker/game.mjs", "match/rules.js", "match/garden.mjs", "rescue/rules.js", "rescue/levels.js", "rescue/map.js", "rescue/trail.js", "starlight/rules.js", "starlight/game.js", "tycoon2/game.js"]
+MINIFIED = ["flow/game.mjs", "tinker/game.mjs", "match/rules.js", "match/garden.mjs", "paws/engine.mjs", "rescue/rules.js", "rescue/levels.js", "rescue/map.js", "rescue/trail.js", "starlight/rules.js", "starlight/game.js", "tycoon2/game.js"]
 
 
 def minify_modules(out, channel):
