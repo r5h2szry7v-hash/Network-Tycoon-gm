@@ -930,13 +930,22 @@ html[data-flow-region="07-jungle"]{--flow-region:url("/flow/assets/toon/region-0
 html[data-flow-region="08-icefalls"]{--flow-region:url("/flow/assets/toon/region-08-icefalls.webp");--flow-ground:url("/flow/assets/toon/ground-08.webp")}
 html[data-flow-region="09-canyon"]{--flow-region:url("/flow/assets/toon/region-09-canyon.webp");--flow-ground:url("/flow/assets/toon/ground-09.webp")}
 html[data-flow-region="10-crown"]{--flow-region:url("/flow/assets/toon/region-10-crown.webp");--flow-ground:url("/flow/assets/toon/ground-10.webp")}
+/* After dark, the seven daylight regions have a painted night of their own (art batch 28); marsh, caverns and crown are dark already. */
+html.dark-mode[data-flow-region="01-gardens"]{--flow-region:url("/flow/assets/toon/region-01-gardens-night.webp")}
+html.dark-mode[data-flow-region="02-harbor"]{--flow-region:url("/flow/assets/toon/region-02-harbor-night.webp")}
+html.dark-mode[data-flow-region="04-mill"]{--flow-region:url("/flow/assets/toon/region-04-mill-night.webp")}
+html.dark-mode[data-flow-region="05-clouds"]{--flow-region:url("/flow/assets/toon/region-05-clouds-night.webp")}
+html.dark-mode[data-flow-region="07-jungle"]{--flow-region:url("/flow/assets/toon/region-07-jungle-night.webp")}
+html.dark-mode[data-flow-region="08-icefalls"]{--flow-region:url("/flow/assets/toon/region-08-icefalls-night.webp")}
+html.dark-mode[data-flow-region="09-canyon"]{--flow-region:url("/flow/assets/toon/region-09-canyon-night.webp")}
 #flow-app{position:relative;isolation:isolate}
 #flow-app:before,#flow-app:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--flow-shade),var(--flow-region,none) center/cover no-repeat #8fd6c8}
 /* Gary (Dec 14): a soft dark fade at the foot of the screen so the timer, hearts, helpers and Flow! read over busy art. */
 #flow-app{--flow-shade:linear-gradient(0deg,#0a1b26c4 0,#0a1b2699 13%,#0a1b2640 25%,#0a1b2600 36%)}
 #timer-bottom,.board-actions .lives{background:linear-gradient(180deg,#fffef6,#f3ead2)!important;border-color:#00000059!important}
 #flow-app:after{display:none}
-@media(min-aspect-ratio:4/5){#flow-app:before{filter:blur(18px) saturate(1.1);transform:scale(1.1)}#flow-app:after{display:block;background-size:100% 100%,auto 100%;background-color:transparent}}
+/* Wide screens get the foot of the same painting, edge to edge. */
+@media(min-aspect-ratio:4/5){html[data-flow-region^="01"]{--flow-region:url("/flow/assets/toon/wide-01.webp")!important}html[data-flow-region^="02"]{--flow-region:url("/flow/assets/toon/wide-02.webp")!important}html[data-flow-region^="03"]{--flow-region:url("/flow/assets/toon/wide-03.webp")!important}html[data-flow-region^="04"]{--flow-region:url("/flow/assets/toon/wide-04.webp")!important}html[data-flow-region^="05"]{--flow-region:url("/flow/assets/toon/wide-05.webp")!important}html[data-flow-region^="06"]{--flow-region:url("/flow/assets/toon/wide-06.webp")!important}html[data-flow-region^="07"]{--flow-region:url("/flow/assets/toon/wide-07.webp")!important}html[data-flow-region^="08"]{--flow-region:url("/flow/assets/toon/wide-08.webp")!important}html[data-flow-region^="09"]{--flow-region:url("/flow/assets/toon/wide-09.webp")!important}html[data-flow-region^="10"]{--flow-region:url("/flow/assets/toon/wide-10.webp")!important}html.dark-mode[data-flow-region^="01"]{--flow-region:url("/flow/assets/toon/wide-01-night.webp")!important}html.dark-mode[data-flow-region^="02"]{--flow-region:url("/flow/assets/toon/wide-02-night.webp")!important}html.dark-mode[data-flow-region^="04"]{--flow-region:url("/flow/assets/toon/wide-04-night.webp")!important}html.dark-mode[data-flow-region^="05"]{--flow-region:url("/flow/assets/toon/wide-05-night.webp")!important}html.dark-mode[data-flow-region^="07"]{--flow-region:url("/flow/assets/toon/wide-07-night.webp")!important}html.dark-mode[data-flow-region^="08"]{--flow-region:url("/flow/assets/toon/wide-08-night.webp")!important}html.dark-mode[data-flow-region^="09"]{--flow-region:url("/flow/assets/toon/wide-09-night.webp")!important}}
 html[data-flow-region] .board-panel{background:none!important;border-color:transparent!important;box-shadow:none!important}
 html[data-flow-region] .hero-scene{background:none!important;border-color:transparent!important;box-shadow:none!important}
 /* Gary (Dec 14): the pup strip took too much room on phones, so it is gone and the board gets the space. */
@@ -994,6 +1003,11 @@ html.dark-mode #cookie-shop-modal .cookie-shop-card .shop-price{color:#8a5a00}
 #pipe-grid .source-outlet-water,#pipe-grid .finish-inlet-water{stroke-width:17}
 #pipe-grid .tile.source .source-outlet-water,#pipe-grid .tile.source.water-running .source-outlet-water{stroke-width:17}
 html.dark-mode #pipe-grid .pipe-shadow{stroke:#020d0c}
+/* Painted pipes, one kind per region (art batch 28), with the water in a glass channel down the middle. A bought board skin still wins. */
+.pipe-art.lying{transform:rotate(-90deg);transform-origin:50px 50px}.pipe-art{display:none}#pipe-grid.painted:not([class*="skin-"]) .pipe-art{display:inline}
+#pipe-grid.painted:not([class*="skin-"]) :is(.pipe-base,.pipe-shade,.pipe-glint){display:none}#pipe-grid.painted:not([class*="skin-"]) .pipe-shadow{stroke:#2b1710;stroke-width:43!important}#pipe-grid.painted:not([class*="skin-"]) :is(.pipe-core,.bridge-core){stroke:#0a2030a8;stroke-width:11!important}
+html.dark-mode #pipe-grid:not([class*="skin-"]) .tile.pipe:not(.bolted,.pot-tile){background:linear-gradient(160deg,#4a5a78,#35425e 55%,#2a3550)}
+html.dark-mode[data-flow-region] #pipe-grid:not([class*="skin-"]) .tile.empty{background:linear-gradient(#0b1430a6,#0b1430a6),var(--flow-ground) center/116% no-repeat}
 /* The star goal (Dec 2026): how many turns still earn the stars that glow. */
 .star-goal{justify-self:end;display:grid;place-content:center;justify-items:center;gap:1px;box-sizing:border-box;width:78px;height:48px;border:2.5px solid #00000026;border-radius:15px;background:linear-gradient(180deg,#fff7d8,#ffdf9e);box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #0000001c,0 3px 0 #0000001a;color:#7a4a12}
 .star-goal i{color:#f0a81c;font:18px/1 system-ui;text-shadow:0 1.5px 0 #b87812;transition:color .3s,transform .3s}.star-goal[data-stars="2"] i:nth-child(n+3),.star-goal[data-stars="1"] i:nth-child(n+2){color:#7a4a1240;text-shadow:none;transform:scale(.85)}.star-goal b{font:400 14px/1 'Lilita One',Outfit,system-ui,sans-serif}

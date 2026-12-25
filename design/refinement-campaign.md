@@ -113,3 +113,7 @@ Play each game from a clean start, a mid-game save, and after a week away. Score
   - Levels ending in 0 and 5 (not 500): breathers, with no valves, gates or leaks and only three spare pipes.
   - Ways the water could run to its star, before and after (`--measure`): 1 on every kind of level before. Pots boards now have 8 (levels 251 to 375) and 13 (376 to 500), of which about one waters the pots in order. Spare pipes on breathers went from 10 to 3.
   - 15 more seconds with wheels, 30 with pots, because there is more to think about. Hints, the pressure test and the star goal count wheel taps. A run saved on an old layout starts fresh.
+- **Dec 25 2026, Phase 4 items 2 and 6 for Great Flow: painted pipes, nights and desktop scenery** (batch 28).
+  - Each region of 50 levels has its own pipes, from ivory and rope to ice and gold (`tools/flow/pipe-art.py` cuts them). Water runs in a glass channel down the middle. The old drawn pipes show until the pictures load, and offline. A bought board skin still wins.
+  - Dark mode: seven regions have a painted night, tiles are slate blue and empty squares are dimmed. The other three regions were dark already.
+  - Wide screens show the foot of the same painting edge to edge, in place of a blurred copy.

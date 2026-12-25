@@ -2008,6 +2008,11 @@ test("Great Flow: the board never covers the timer on phones", {timeout: 90000},
 test("Great Flow: chunky toy pipes, a Shop button and a clean Garden shop heading", async () => {
   const {context, page, errors} = await openFlowLevel(3);
   try {
+    // Region 1's painted pipes take over once they load; the drawn ones stand in until then.
+    await page.locator("#pipe-grid.painted").waitFor();
+    assert.deepEqual(await page.evaluate(() => [".pipe-art", ".pipe-base"].map(e => getComputedStyle(document.querySelector("#pipe-grid " + e)).display)), ["inline", "none"]);
+    assert.match(await page.locator("#pipe-grid .pipe-art").first().getAttribute("href"), /pipe-01-[set]\.webp$/);
+    await page.evaluate(() => document.getElementById("pipe-grid").classList.remove("painted"));
     const look = await page.evaluate(() => { const w = e => parseFloat(getComputedStyle(document.querySelector("#pipe-grid " + e)).strokeWidth);
       return {base: w(".pipe-base"), outline: w(".pipe-shadow"), shade: !!document.querySelector("#pipe-grid .pipe-shade"), shop: document.querySelector("#cookie-wallet .shop-label").textContent, count: getComputedStyle(document.getElementById("coin-count")).display}; });
     assert.deepEqual(look, {base: 34, outline: 41, shade: true, shop: "Shop", count: "none"});
