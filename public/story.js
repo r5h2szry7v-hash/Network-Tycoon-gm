@@ -61,86 +61,86 @@ const STORIES = {
       {title: "A whistle in the night", text: "The music fades. A train whistles in the distance. “They saw our star!” cries Pip. “They’ve brought everybody! I hope Mum made enough sandwiches.”", on: [FEST + "train.webp", FEST + "pip-cheer.webp"]},
       {title: "Two empty seats", text: "Two window seats are free on the morning train to the harbor. Mack turns to ask Pooch about the trip. Pooch is already packing biscuits. That settles it.", on: [PUP + "mack-explain.webp", FEST + "train.webp", PUP + "pooch-cheer.webp"]}
     ]},
-  8: {tale: "The harbor train pulls in, and nobody can see a thing. Fog has covered Pip’s town for weeks. Every stop lifts it from one more house.",
+  8: {tale: "The harbor train is right on time, as far as anyone can see, which isn’t far. Every stop lifts the fog from another house.",
     open: [
-      {title: "Next stop, the harbor", text: "The train slows down, and Pooch presses a nose to the window. Everything outside is white. “Is it snow again?” It isn’t snow.", on: [PUP + "mack-explain.webp", FEST + "train.webp", PUP + "pooch-explain.webp"]},
-      {title: "Home, somewhere", text: "“Mum! Dad!” shouts Pip. Four penguins waddle out of the fog. “We heard the train,” says Pip’s dad. “We couldn’t see it. We can’t see anything.”", on: [FEST + "pip-cheer.webp", BAY + "pals/penguin-family.webp"]},
-      {title: "The harbor master", text: "“It rolled in weeks ago,” says Marlow. “No lights, no boats, no chips.” A gull looks up. “We had chips?”", on: [H.tycoon2.img, H.paws.img]},
-      {title: "One house at a time", text: "Mack knows what to do about dark windows. Every stop you clear lifts the fog from one house and turns its lights on. New town, new neighbors, same good dogs.", on: [PUP + "mack-cheer.webp", BAY + "thumb/starlight-on.webp", PUP + "pooch-cheer.webp"]}
+      {title: "Next stop, the harbor", text: "Pooch presses a nose to the train window. Everything outside is white. “More snow?” Mack sniffs. “Only if it’s snowing fish.”", on: [PUP + "mack-explain.webp", FEST + "train.webp", PUP + "pooch-explain.webp"]},
+      {title: "Home, somewhere", text: "“Mum! Dad!” Pip hugs a lamppost by mistake. Four penguins waddle out of the fog. “We made sandwiches,” says Mum. “We just can’t find them.”", on: [FEST + "pip-cheer.webp", BAY + "pals/penguin-family.webp"]},
+      {title: "The harbor master", text: "“The fog rolled in weeks ago,” says Marlow. “No lights, no boats, no chips.” A gull’s head pops up. “Who said chips?”", on: [H.tycoon2.img, H.paws.img]},
+      {title: "One house at a time", text: "“We know a thing or two about dark windows,” says Mack. Each stop you clear lifts the fog from one house and turns its lights on. Six will clear the view.", on: [PUP + "mack-cheer.webp", BAY + "thumb/starlight-on.webp", PUP + "pooch-cheer.webp"]}
     ],
     end: [
-      {title: "There’s the sea!", text: "The last of the fog slides off the rooftops, and everybody stops to look. The bay is blue all the way to the edge.", on: [PUP + "mack-cheer.webp", BAY + "pals/penguin-family.webp", PUP + "pooch-cheer.webp"]},
-      {title: "An empty bay", text: "Marlow takes off the captain’s hat. “There should be eight boats out there. They left before the fog came in. They won’t know the way home.”", on: [H.tycoon2.img, H.starlight.img]},
-      {title: "Put a light on", text: "Coral holds up a lantern. Then seven more. “How many do we need?” Mack looks down the long, dark pier. “All of them,” says Mack.", on: [H.tangle.img, PUP + "mack-explain.webp", PUP + "pooch-explain.webp"]}
+      {title: "There’s the sea!", text: "The last of the fog slides off the rooftops. “The bay’s bigger than I remember,” says Marlow. “Who left the tap on?” asks Percy.", on: [PUP + "mack-cheer.webp", BAY + "pals/penguin-family.webp", PUP + "pooch-cheer.webp"]},
+      {title: "An empty bay", text: "Marlow counts the boats in the bay. It doesn’t take long. “Eight went out before the fog. How will they find their way home?”", on: [H.tycoon2.img, H.starlight.img]},
+      {title: "Put a light on", text: "Coral holds up a lantern, then seven more. “How many do we need?” Mack looks down the long, dark pier. “How many arms have you got?”", on: [H.tangle.img, PUP + "mack-explain.webp", PUP + "pooch-explain.webp"]}
     ]},
-  9: {tale: "Eight little boats are still out past the fog. The neighbors hang lanterns along the pier, and one by one the boats find their way in.",
+  9: {tale: "Eight little boats are still out past the fog. As lanterns go up along the pier, the captains sail home, insisting they were never lost.",
     open: [
-      {title: "Lanterns on the pier", text: "By evening there’s a lantern on every post. Far out on the water, something small blinks back.", on: [H.tangle.img, BAY + "boats/row.webp"]},
-      {title: "Everybody helps", text: "Nell has the charts. Dot has a hammer. Gus will fly out and look, and has asked twice whether there will be chips.", on: [H.starlight.img, H.tinker.img, H.paws.img]},
-      {title: "Eight boats to bring home", text: "Each stop you clear guides another boat into the bay. The goals are a little trickier now, and somebody out there is counting on you.", on: [PUP + "mack-explain.webp", BAY + "boats/sail.webp", PUP + "pooch-explain.webp"]}
+      {title: "Lanterns on the pier", text: "There’s a lantern on every post. Far out on the water, something small blinks back. “Ahoy!” shouts Pooch.", on: [H.tangle.img, BAY + "boats/row.webp"]},
+      {title: "Everybody helps", text: "Nell brings charts and Dot brings a hammer. Gus offers to fly out and look. “Purely to help,” says Gus. “Are they fishing boats?”", on: [H.starlight.img, H.tinker.img, H.paws.img]},
+      {title: "Eight boats to bring home", text: "Each stop you clear guides another boat into the bay. The goals are a little trickier now, but take your time. The captains will keep circling.", on: [PUP + "mack-explain.webp", BAY + "boats/sail.webp", PUP + "pooch-explain.webp"]}
     ],
     end: [
-      {title: "All eight home", text: "The last boat bumps against the pier, and the whole harbor cheers. There are hugs, there is hot soup, and at last there are chips.", on: [PUP + "mack-cheer.webp", BAY + "boats/fishing.webp", PUP + "pooch-cheer.webp"]},
-      {title: "What the captain saw", text: "“We nearly missed you,” says the tugboat captain. “There used to be a great big light on the point. Whatever happened to the lighthouse?”", on: [BAY + "boats/tug.webp", BAY + "pals/badger.webp"]},
-      {title: "Nobody says anything", text: "Marlow looks at the floor. Tilda polishes her glasses. Out past the bay, one last bank of fog hasn’t moved at all.", on: [H.tycoon2.img, H.rescue.img, PUP + "pooch-explain.webp"]}
+      {title: "All eight home", text: "The last boat bumps the pier and the harbor cheers. There are hugs, hot soup and, at long last, chips. Gus makes a short, crunchy speech.", on: [PUP + "mack-cheer.webp", BAY + "boats/fishing.webp", PUP + "pooch-cheer.webp"]},
+      {title: "What the captain saw", text: "“We nearly sailed right past you,” says the tugboat captain. “Wasn’t there a great big light on the point? How do you lose a lighthouse?”", on: [BAY + "boats/tug.webp", BAY + "pals/badger.webp"]},
+      {title: "Nobody says anything", text: "Marlow studies the planks. Tilda polishes her glasses, then everyone else’s. Out past the bay, one last bank of fog hasn’t moved at all.", on: [H.tycoon2.img, H.rescue.img, PUP + "pooch-explain.webp"]}
     ]},
-  10: {tale: "Behind the last of the fog stands a lighthouse with no light, and its keeper is hiding inside. Every stop puts one more piece of it back.",
+  10: {tale: "Behind the last of the fog stands a lighthouse with no light and a keeper who’d rather not discuss it. Every stop rebuilds a piece.",
     open: [
-      {title: "Behind the last fog", text: "Mack and Pooch take the little blue boat out to the point. The fog thins, and there it is: a big grey rock and a pile of fallen stones.", on: [PUP + "mack-explain.webp", BAY + "lighthouse/1.webp", PUP + "pooch-explain.webp"]},
-      {title: "Somebody’s home", text: "The blanket behind the stones sneezes. “Hello,” it says. “I’m Wick. I’m the lighthouse keeper. I’m also a bit scared of the dark.”", on: [BAY + "pals/bat.webp", PUP + "pooch-explain.webp"]},
-      {title: "The night it went out", text: "“One night the lamp broke, and it was so dark that I hid,” says Wick. “Then the fog came. I thought everybody would be cross with me.”", on: [BAY + "pals/bat.webp", H.tycoon2.img]},
-      {title: "Nobody’s cross", text: "“We thought you wanted to be left alone,” says Marlow. Pooch has already picked up a stone. Every stop you clear puts another piece of the lighthouse back.", on: [H.tycoon2.img, BAY + "pals/bat.webp", PUP + "pooch-cheer.webp"]}
+      {title: "Behind the last fog", text: "Mack and Pooch take the little blue boat out to the point. The fog thins around a big gray rock and a pile of stones. “Found the lighthouse,” says Pooch.", on: [PUP + "mack-explain.webp", BAY + "lighthouse/1.webp", PUP + "pooch-explain.webp"]},
+      {title: "Somebody’s home", text: "The blanket behind the stones sneezes. “Nobody’s here,” it says. “All right, I’m Wick, the lighthouse keeper. I’m a bit scared of the dark.”", on: [BAY + "pals/bat.webp", PUP + "pooch-explain.webp"]},
+      {title: "The night it went out", text: "“When the lamp broke, it got so dark that I hid,” says Wick. “Then the fog came, and I thought everyone would be cross. So I hid harder.”", on: [BAY + "pals/bat.webp", H.tycoon2.img]},
+      {title: "Nobody’s cross", text: "“We thought you wanted to be left alone,” says Marlow. “I thought you did,” says Wick. Pooch picks up a stone. Each stop puts back another piece.", on: [H.tycoon2.img, BAY + "pals/bat.webp", PUP + "pooch-cheer.webp"]}
     ],
     end: [
-      {title: "Ready when you are", text: "The last ball of gold goes on top. Everybody looks at the switch, and then everybody looks at Wick. Mack holds out a paw.", on: [PUP + "mack-explain.webp", BAY + "lighthouse/8.webp", BAY + "pals/bat.webp"]},
-      {title: "Click", text: "The light swings out over the rooftops, over the pier, and all the way to the edge of the sea. “Oh,” says Wick. “It isn’t dark at all.”", on: [PUP + "mack-cheer.webp", BAY + "lighthouse/lit.webp", PUP + "pooch-cheer.webp"]},
-      {title: "Somebody saw it", text: "By morning there are sails on the horizon. Lots of sails. The tugboat captain comes in first, waving a yellow hat. “Is it true? Is the harbor open?”", on: [BAY + "boats/tug.webp", BAY + "pals/badger.webp"]}
+      {title: "Ready when you are", text: "Everybody looks at the switch, then at Wick. “What if I’m still scared?” Mack holds out a paw. “Then hold on to this.”", on: [PUP + "mack-explain.webp", BAY + "lighthouse/8.webp", BAY + "pals/bat.webp"]},
+      {title: "Click", text: "Light sweeps over the rooftops, along the pier and out to the edge of the sea. “Oh,” says Wick, forgetting to hold on. “That’s where everybody was.”", on: [PUP + "mack-cheer.webp", BAY + "lighthouse/lit.webp", PUP + "pooch-cheer.webp"]},
+      {title: "Somebody saw it", text: "By morning the horizon is full of sails. The tugboat captain leads the way, waving a yellow hat. “Please say the harbor’s open. They’re all following me.”", on: [BAY + "boats/tug.webp", BAY + "pals/badger.webp"]}
     ]},
-  11: {tale: "The light is back, so the traders are too. Every stop opens one more stall on the pier, and somebody has to ring that very loud bell.",
+  11: {tale: "The light is back, and so are the traders. Every stop opens another stall. Pooch has already asked who gets to ring the bell.",
     open: [
-      {title: "Open for business", text: "Captain Bristle’s tugboat is so full that it’s sitting low in the water. “Fruit, ribbons, toys, cakes! Where do you want it?”", on: [BAY + "pals/badger.webp", BAY + "boats/tug.webp"]},
-      {title: "And chips?", text: "“And chips,” says the captain. Gus has to sit down. Gus would like a moment, please.", on: [BAY + "pals/badger.webp", BAY + "stalls/paws.webp", H.paws.img]},
-      {title: "Eight stalls to open", text: "Each stop you clear opens a stall, and each neighbor is minding one. When enough are ready, somebody gets to ring the market bell.", on: [PUP + "mack-explain.webp", BAY + "bell.webp", PUP + "pooch-explain.webp"]}
+      {title: "Open for business", text: "Captain Bristle’s tugboat is piled so high that only the hat shows. “I’ve got fruit, ribbons, toys and cakes! Who’s good at catching?”", on: [BAY + "pals/badger.webp", BAY + "boats/tug.webp"]},
+      {title: "And chips?", text: "“And chips,” says the captain. Gus sits down very suddenly. “Could you say that again, but slower?”", on: [BAY + "pals/badger.webp", BAY + "stalls/paws.webp", H.paws.img]},
+      {title: "Eight stalls to open", text: "Each stop you clear opens a stall with a neighbor to mind it. Once six are ready, somebody rings the bell. Pooch is already stretching.", on: [PUP + "mack-explain.webp", BAY + "bell.webp", PUP + "pooch-explain.webp"]}
     ],
     end: [
-      {title: "Ring it!", text: "Pooch takes the rope in both paws. It’s the loudest bell anyone has ever heard. A cake falls over. Everybody cheers.", on: [PUP + "mack-cheer.webp", BAY + "bell.webp", PUP + "pooch-cheer.webp"]},
-      {title: "The last of the chips", text: "At sunset Gus slides the last cone across to Wick. “You have it,” says Gus. Nobody in the harbor has ever seen this happen before.", on: [H.paws.img, BAY + "stalls/paws.webp", BAY + "pals/bat.webp"]},
-      {title: "Under the pier", text: "When the lamps go out, the water doesn’t go dark. It glows, blue as a summer sky. And far below, something very big hums a little tune.", on: [PUP + "mack-explain.webp", H.tangle.img, PUP + "pooch-explain.webp"]}
+      {title: "Ring it!", text: "Pooch takes the rope in both paws and pulls. A cake falls over. “I’ll take care of that,” says Marlow, producing a fork.", on: [PUP + "mack-cheer.webp", BAY + "bell.webp", PUP + "pooch-cheer.webp"]},
+      {title: "The last of the chips", text: "At sunset Gus slides the last cone of chips to Wick. The whole harbor stares. “What? I’m full,” says Gus, who has never once been full.", on: [H.paws.img, BAY + "stalls/paws.webp", BAY + "pals/bat.webp"]},
+      {title: "Under the pier", text: "The lamps go out, but the water keeps glowing, blue as a summer sky. Far below, something very big is humming. Pooch hums back. It harmonizes.", on: [PUP + "mack-explain.webp", H.tangle.img, PUP + "pooch-explain.webp"]}
     ]},
-  12: {tale: "The sea is glowing, and somebody very big is humming down there. Every stop grows one more piece of a coral garden to bring her closer.",
+  12: {tale: "Somebody very big is humming under the harbor, and she takes requests. Every stop grows another piece of coral to bring her closer.",
     open: [
-      {title: "The humming", text: "Every night the water glows, and every night the hum comes back. It’s a nice tune. It sounds a little bit lonely.", on: [PUP + "mack-explain.webp", BAY + "coral/coral-6.webp", PUP + "pooch-explain.webp"]},
-      {title: "What Tilda knows", text: "“That’s a whale,” says Tilda. “They used to come for the coral garden. But the coral faded in the fog, and so they stopped.”", on: [H.rescue.img, H.match.img]},
-      {title: "Plant a garden", text: "Sandy has already found a bucket. Each stop you clear grows one new piece of glowing coral. Eight pieces should be bright enough to see from the deep.", on: [H.match.img, BAY + "coral/coral-1.webp", PUP + "pooch-cheer.webp"]}
+      {title: "The humming", text: "Every night the hum comes back. It’s a lovely tune, with little gaps where somebody else ought to join in.", on: [PUP + "mack-explain.webp", BAY + "coral/coral-6.webp", PUP + "pooch-explain.webp"]},
+      {title: "What Tilda knows", text: "“That’s a whale, dear,” says Tilda. “They used to visit the coral garden. When it faded in the fog, they were too polite to say so.”", on: [H.rescue.img, H.match.img]},
+      {title: "Plant a garden", text: "“I’ve got a bucket!” says Sandy, who always has. Each stop you clear grows another piece of glowing coral. Six will be bright enough to see from the deep.", on: [H.match.img, BAY + "coral/coral-1.webp", PUP + "pooch-cheer.webp"]}
     ],
     end: [
-      {title: "Oh. Hello.", text: "The whole bay lights up blue. The water bulges, and bulges some more, and then there’s a face as big as a house. It’s wearing a bow.", on: [PUP + "mack-cheer.webp", BAY + "pals/whale.webp", PUP + "pooch-cheer.webp"]},
-      {title: "Melody’s song", text: "“I’m Melody,” says the whale. “I hummed all through the fog, so that your boats would know where the rocks were. Did it help?”", on: [BAY + "pals/whale.webp", BAY + "pals/badger.webp"]},
-      {title: "It helped", text: "All eight captains take off their hats. Then Marlow goes very quiet. “There’s something in my shed,” he says. “I think it’s time you saw it.”", on: [BAY + "pals/badger.webp", H.tycoon2.img]}
+      {title: "Oh. Hello.", text: "The whole bay lights up blue. The water bulges, thinks it over and bulges again. Up comes an enormous face, wearing a bow. “Am I early?”", on: [PUP + "mack-cheer.webp", BAY + "pals/whale.webp", PUP + "pooch-cheer.webp"]},
+      {title: "Melody’s song", text: "“I’m Melody,” says the whale. “I hummed all through the fog so your boats could miss the rocks. I hope I didn’t keep anyone up.”", on: [BAY + "pals/whale.webp", BAY + "pals/badger.webp"]},
+      {title: "It helped", text: "All eight captains take off their hats. “We thought that was the engine.” Marlow goes quiet. “There’s something in my shed you should see.”", on: [BAY + "pals/badger.webp", H.tycoon2.img]}
     ]},
-  13: {tale: "Marlow has kept the ribs of a sailing ship in the shed for thirty years. Every stop adds a part, until she’s ready for the sea.",
+  13: {tale: "Marlow has been building a ship in the shed for thirty years, and it’s nearly started. Every stop adds another part.",
     open: [
-      {title: "In the shed", text: "Marlow pulls off a dusty sheet. Underneath are the wooden ribs of a ship. “I started her when I was young,” he says. “Then I got busy.”", on: [H.tycoon2.img, BAY + "ship/1.webp", PUP + "pooch-explain.webp"]},
-      {title: "What’s she called?", text: "“She never had a name,” says Marlow. Mack thinks. Pooch thinks. They both have the same idea, and it’s about biscuits.", on: [PUP + "mack-explain.webp", H.tycoon2.img, PUP + "pooch-explain.webp"]},
-      {title: "All paws on deck", text: "The market moves over to make room. Dot has the hammer, Coral has the ropes, and each stop you clear adds the next part of the Golden Biscuit.", on: [H.tinker.img, BAY + "ship/2.webp", H.tangle.img]}
+      {title: "In the shed", text: "Marlow pulls a sheet off the wooden ribs of a ship. “I started her when I was young, and stopped for lunch.” “Which lunch?” asks Pooch.", on: [H.tycoon2.img, BAY + "ship/1.webp", PUP + "pooch-explain.webp"]},
+      {title: "What’s she called?", text: "“I never named her,” says Marlow. “Something grand,” says Mack. “Something golden,” says Pooch. They look at each other. “Biscuit!”", on: [PUP + "mack-explain.webp", H.tycoon2.img, PUP + "pooch-explain.webp"]},
+      {title: "All paws on deck", text: "The market scoots over to make room. Dot brings the hammer, and the ropes bring Coral. Each stop you clear adds the next part of the Golden Biscuit.", on: [H.tinker.img, BAY + "ship/2.webp", H.tangle.img]}
     ],
     end: [
-      {title: "Nobody eat the front", text: "The last piece is a big golden biscuit, right on the front of the ship. Pooch is asked not to lick it. Pooch has already licked it.", on: [BAY + "ship/8.webp", PUP + "pooch-cheer.webp"]},
-      {title: "Down to the water", text: "Everybody pushes. Melody pulls. The ship slides, splashes, wobbles once, and floats. Marlow doesn’t say a word, but the moustache is shaking.", on: [H.tycoon2.img, BAY + "ship/sailing.webp", BAY + "pals/whale.webp"]},
-      {title: "One more thing", text: "“A ship, eight boats, a light and a whale,” says Captain Bristle. “You know what that sounds like to me? It sounds like a race.”", on: [BAY + "pals/badger.webp", BAY + "pals/bat.webp", PUP + "mack-cheer.webp"]}
+      {title: "Nobody eat the front", text: "The last piece is a big golden biscuit for the front of the ship. “Please don’t lick it,” says Marlow. “From now on?” asks Pooch.", on: [BAY + "ship/8.webp", PUP + "pooch-cheer.webp"]},
+      {title: "Down to the water", text: "Everybody pushes and Melody pulls. The ship slides, splashes, wobbles once and floats. “There’s something in my eye,” says Marlow. “Probably the sea.”", on: [H.tycoon2.img, BAY + "ship/sailing.webp", BAY + "pals/whale.webp"]},
+      {title: "One more thing", text: "“A ship, eight boats, a light and a whale,” says Captain Bristle. “You know what that means?” “Extra chairs?” asks Pooch. “A race!”", on: [BAY + "pals/badger.webp", BAY + "pals/bat.webp", PUP + "mack-cheer.webp"]}
     ]},
-  14: {tale: "One lap of the bay, every boat, every lantern lit. Every stop builds a part of the finish line for the grandest night the harbor has ever had.",
+  14: {tale: "Every boat in the harbor is ready to race, and every captain is ready to win. With each stop, the finish line gets grander.",
     open: [
-      {title: "The Lantern Regatta", text: "“We used to hold it every year,” says Marlow. “Before the fog.” Tilda nods. “I still have my ribbon, dear. I came last. It was wonderful.”", on: [H.tycoon2.img, H.rescue.img]},
-      {title: "A light for every boat", text: "Coral is painting lanterns, four at a time. Wick will mind the big one. “In the dark,” says Wick, “on my own. I’ve been practicing.”", on: [H.tangle.img, BAY + "pals/bat.webp"]},
-      {title: "Build the finish line", text: "Each stop you clear adds a part to the arch. These are the hardest goals in the harbor, so take your time. The boats will wait for you.", on: [PUP + "mack-explain.webp", BAY + "arch/8.webp", PUP + "pooch-explain.webp"]}
+      {title: "The Lantern Regatta", text: "“We raced every year before the fog,” says Marlow. “I still have my ribbon,” says Tilda. “Did you win?” asks Mack. “I finished, dear. By breakfast.”", on: [H.tycoon2.img, H.rescue.img]},
+      {title: "A light for every boat", text: "Coral paints lanterns, four at a time. Wick will mind the big one. “All alone in the dark,” says Wick. “I’ve been practicing with my eyes shut.”", on: [H.tangle.img, BAY + "pals/bat.webp"]},
+      {title: "Build the finish line", text: "Each stop you clear adds to the arch, and six will hold it up. These are the harbor’s hardest goals, so take your time. Nobody can finish without you.", on: [PUP + "mack-explain.webp", BAY + "arch/8.webp", PUP + "pooch-explain.webp"]}
     ],
     end: [
-      {title: "And they’re off!", text: "Nine sets of lanterns go round the bay, with Melody humming in the middle. Nobody can tell who’s winning. Nobody minds.", on: [BAY + "boats/sail.webp", BAY + "ship/sailing.webp", BAY + "boats/tug.webp"]},
-      {title: "Harbor Hero", text: "The Golden Biscuit comes in first by a nose. By a biscuit, really. Marlow holds up a medal with a lighthouse on it. It’s for you.", on: [H.tycoon2.img, BAY + "medal.webp"]},
-      {title: "Captains", text: "There’s a hat each for Mack and Pooch, with real gold braid. Pip’s whole family salutes. The smallest one falls over and salutes from there.", on: [PUP + "mack-cheer.webp", BAY + "pals/penguin-family.webp", PUP + "pooch-cheer.webp"]},
-      {title: "Wait. Look up there.", text: "Wick sweeps the big light over the hills, just once, to say good night. Far away, near the top of a snowy mountain, a tiny light blinks back.", on: [BAY + "pals/bat.webp", BAY + "mountain.webp"]},
-      {title: "Somebody’s home", text: "Blink. Blink, blink. “That’s a hello,” says Wick. In a little hut in the snow, somebody very fluffy puts the kettle on.", on: [BAY + "pals/yak.webp"]}
+      {title: "And they’re off!", text: "Nine sets of lanterns circle the bay as Melody hums along. Nobody knows who’s ahead. Four captains are already waving to the crowd.", on: [BAY + "boats/sail.webp", BAY + "ship/sailing.webp", BAY + "boats/tug.webp"]},
+      {title: "Harbor Hero", text: "The Golden Biscuit wins by a biscuit. Marlow hands you a medal with a lighthouse on it. “I just ran the office. You found the harbor.”", on: [H.tycoon2.img, BAY + "medal.webp"]},
+      {title: "Captains", text: "Mack and Pooch get captain’s hats with real gold braid. Pip’s whole family salutes. The smallest one tips over and salutes from down there.", on: [PUP + "mack-cheer.webp", BAY + "pals/penguin-family.webp", PUP + "pooch-cheer.webp"]},
+      {title: "Wait. Look up there.", text: "Wick sweeps the big light over the hills to say good night. High on a snowy mountain, a tiny light blinks back. “Did that mountain wink?” asks Pooch.", on: [BAY + "pals/bat.webp", BAY + "mountain.webp"]},
+      {title: "Somebody’s home", text: "Blink. Blink, blink. “That means hello,” says Wick. In a snowy little hut, somebody very fluffy puts the kettle on and finds three cups.", on: [BAY + "pals/yak.webp"]}
     ]},
   ...TALES_THREE // chapters 15 on
 };
@@ -148,7 +148,7 @@ const STORIES = {
 const LOOKS = {snow: {dir: "snow/", grow: n => SNOW + "snowman-" + n + ".webp", bit: "sb-flake"}, spring: {dir: "spring/", grow: n => BED + "bed-" + n + ".webp", bit: "sb-flake sb-petal"}, parade: {dir: "parade/", grow: n => FLOAT + "float-" + n + ".webp", bit: "sb-flake sb-spark"}, festival: {dir: "spring/", night: "parade/", grow: n => FEST + "stage-" + n + ".webp", bit: "sb-flake sb-confetti"}, fog: {base: BAY, dir: "", bit: "sb-flake sb-mist"}, boats: {base: BAY, dir: "", grow: n => BAY + "boats/" + BOATS[n - 1] + ".webp", bit: "sb-flake sb-spark"}, lighthouse: {base: BAY, dir: "", grow: n => BAY + "lighthouse/" + (n > 7 ? "lit" : n) + ".webp", bit: "sb-flake sb-spark"}, market: {base: BAY, dir: "", grow: n => BAY + "stalls/" + CHAPTERS[10].stops[n - 1].game + ".webp", bit: "sb-flake sb-confetti"}, tide: {base: BAY, dir: "", grow: n => BAY + "coral/coral-" + n + ".webp", bit: "sb-flake sb-spark sb-tide"}, ship: {base: BAY, dir: "", grow: n => BAY + "ship/" + n + ".webp", bit: "sb-flake sb-spark"}, regatta: {base: BAY, dir: "", grow: n => BAY + "arch/" + n + ".webp", bit: "sb-flake sb-confetti"}, wake: {base: PEAK, dir: "", bit: "sb-flake"}, cable: {base: PEAK, dir: "", grow: n => PEAK + "station/" + n + ".webp", bit: "sb-flake"}, skate: {base: PEAK, dir: "", grow: n => PEAK + "ice/" + CHAPTERS[16].stops[n - 1].game + ".webp", bit: "sb-flake"}, ember: {base: PEAK, dir: "", grow: n => PEAK + "ember/quilt-" + n + ".webp", bit: "sb-flake"}, race: {base: PEAK, dir: "", grow: n => PEAK + "sled/" + CHAPTERS[18].stops[n - 1].game + ".webp", bit: "sb-flake"}, summit: {base: PEAK, dir: "", grow: n => PEAK + "beacon/" + n + ".webp", bit: "sb-flake sb-spark"}, lights: {base: PEAK, dir: "", grow: n => PEAK + "tree/" + n + ".webp", bit: "sb-flake"}}, lookOf = n => LOOKS[CHAPTERS[n - 1]?.scene];
 // The last page of the book, once every chapter is done.
 const MEDALS = {[TOWN_LAST]: [FEST + "medal.webp", "Town Hero"], 14: [BAY + "medal.webp", "Harbor Hero"], 21: [PEAK + "medal.webp", "Mountain Hero"]};
-const NEXT = {title: "The end, for now", text: "Three towns, one golden line, and every window lit. The train still runs to all three, day and night."};
+const NEXT = {title: "The end, for now", text: "Three places, one golden line and every window lit. The train runs day and night, and we’ve saved your seats. Back home, one neighbor a day has a small favor to ask."};
 
 // The scene the map owes the player: the open chapter's opening, or a finished chapter's ending. Automated browsers skip
 // scenes unless the page has ?story, so tests of the map stay undisturbed.

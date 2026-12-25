@@ -1,18 +1,18 @@
 {
   "/index.html": {
-    "total": 200,
+    "total": 201,
     "first": 57
   },
-  "/daily/index.html": 119,
+  "/daily/index.html": 120,
   "/tycoon/index.html": {
     "total": 480,
     "first": 394
   },
   "/flow/index.html": 250,
-  "/tinker/index.html": 197,
-  "/paws/index.html": 190,
-  "/starlight/index.html": 163,
-  "/rescue/index.html": 183,
+  "/tinker/index.html": 198,
+  "/paws/index.html": 191,
+  "/starlight/index.html": 164,
+  "/rescue/index.html": 184,
   "/match/index.html": 167,
   "/tangle/index.html": 215,
   "/play/great-flow-expedition/index.html": 30,

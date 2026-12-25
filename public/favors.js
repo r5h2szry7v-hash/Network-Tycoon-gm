@@ -7,44 +7,44 @@ import {readRoad, storyDone, writeRoad} from "./road.js";
 // Each neighbor's three favors: the goal, how a win must have gone (feat), what they ask on the map and what they say after.
 const FAVORS = {
   starlight: [
-    {text: "Solve a Starlight puzzle without a hint", feat: p => p.how === "clean", ask: "A new star turned up last night. Could you draw its picture for my chart?", thanks: "So that’s what it is! A teapot. I’d have guessed a goose."},
-    {text: "Solve a Starlight puzzle without an undo", feat: p => p.moves === 0, ask: "My ink pen doesn’t rub out. I need somebody with a steady paw.", thanks: "Not one blot. I’m hanging this one over my nest."},
-    {text: "Solve any 2 Starlight puzzles", need: 2, feat: () => true, ask: "I dozed off and missed two constellations. Would you catch them for me?", thanks: "Both of them! Please don’t tell anyone an owl fell asleep at night."}
+    {text: "Solve a Starlight puzzle without a hint", feat: p => p.how === "clean", ask: "There’s a new star over my roof. Could you draw its picture for my chart?", thanks: "It’s a teapot! I’d been telling everyone it was a goose."},
+    {text: "Solve a Starlight puzzle without an undo", feat: p => p.moves === 0, ask: "My chart’s in ink, and ink never forgets. Could I borrow your steady paw?", thanks: "Not one blot! I’m hanging it where visitors can’t miss it."},
+    {text: "Solve any 2 Starlight puzzles", need: 2, feat: () => true, ask: "I dozed off and missed two constellations. Could you catch them before anyone notices?", thanks: "You got both! Let’s not mention that an owl fell asleep at night."}
   ],
   paws: [
-    {text: "Finish a Pawprint Pursuit maze with all 3 hearts", feat: p => p.hearts >= 3, ask: "I’ve mislaid my good cushion. I would look for it, but I’m lying down.", thanks: "There it is. You may pat me once. Twice, if you’re quick."},
-    {text: "Earn 3 stars in a Pawprint Pursuit maze", feat: p => p.stars >= 3, ask: "My cousins say nobody can outrun them. Prove them wrong, would you?", thanks: "They’re sulking on the roof. It’s wonderful."},
-    {text: "Finish any 2 Pawprint Pursuit mazes", need: 2, feat: () => true, ask: "Somebody should patrol the hedges tonight. Somebody who isn’t me.", thanks: "All quiet. I supervised from the windowsill."}
+    {text: "Finish a Pawprint Pursuit maze with all 3 hearts", feat: p => p.hearts >= 3, ask: "I’ve lost my good cushion. I’d look for it, but this one’s so comfortable.", thanks: "There it is! You may pat me once. Oh, go on, twice."},
+    {text: "Earn 3 stars in a Pawprint Pursuit maze", feat: p => p.stars >= 3, ask: "My cousins say nobody can outrun them. Would you? I’ve just sat down.", thanks: "They’re sulking on the roof. How lovely!"},
+    {text: "Finish any 2 Pawprint Pursuit mazes", need: 2, feat: () => true, ask: "Somebody ought to patrol the hedges tonight. I’ve chosen you.", thanks: "All quiet! We make a wonderful team."}
   ],
   flow: [
-    {text: "Clear a Great Flow level with all 3 hearts", feat: p => p.hearts >= 3, ask: "The bath’s gone cold and the pipe’s gone wobbly. Can you give it a turn?", thanks: "Hot water! I’ll be in here until Thursday."},
-    {text: "Clear a Great Flow level in under a minute", feat: p => p.seconds < 60, ask: "Quick! The duck pond is nearly empty and the ducks are giving me looks.", thanks: "Full to the brim. The ducks have stopped looking at me."},
-    {text: "Clear any 2 Great Flow levels", need: 2, feat: () => true, ask: "I’m building a water slide. It needs two more bends. Maybe three.", thanks: "Best slide in town! You get the first go. Mind the second bend."}
+    {text: "Clear a Great Flow level with all 3 hearts", feat: p => p.hearts >= 3, ask: "My bath’s gone cold and I’m still in it. Could you give that pipe a turn?", thanks: "Hot water! I live here now."},
+    {text: "Clear a Great Flow level in under a minute", feat: p => p.seconds < 60, ask: "The duck pond’s nearly empty, and the ducks are in my kitchen. Can you hurry?", thanks: "Full to the brim! The ducks went home with my towels."},
+    {text: "Clear any 2 Great Flow levels", need: 2, feat: () => true, ask: "My water slide needs two more bends. Would three be showing off?", thanks: "It’s the best slide in town! You go first. I’ll hold your hat."}
   ],
   match: [
-    {text: "Match 3 pairs in a row in Match Garden", feat: p => p.run >= 3, ask: "The seed packets fell over and now they’re all mixed up. Have you got a minute?", thanks: "Peas with peas and beans with beans. That’s how it should be."},
-    {text: "Match 4 pairs in a row in Match Garden", feat: p => p.run >= 4, ask: "It’s laundry day, and not one sock knows where its partner is.", thanks: "Every sock found! There’s one left over. There’s always one left over."},
-    {text: "Win any 2 Match Garden rounds", need: 2, feat: () => true, ask: "I’ve got two flower beds to plant before lunch. Would you do them with me?", thanks: "Look at them grow! Take a carrot for the road."}
+    {text: "Match 3 pairs in a row in Match Garden", feat: p => p.run >= 3, ask: "I dropped the seed packets, and now the peas are in with the beans. Got a minute?", thanks: "Peas with peas and beans with beans! They’ve promised to write."},
+    {text: "Match 4 pairs in a row in Match Garden", feat: p => p.run >= 4, ask: "It’s laundry day, and every sock came out single. Could you introduce them?", thanks: "You matched every sock but one. There’s always one. I’ve named him."},
+    {text: "Win any 2 Match Garden rounds", need: 2, feat: () => true, ask: "Help me plant two flower beds before lunch, and there’s a carrot in it.", thanks: "Look at them grow! Here’s your carrot. I only nibbled it."}
   ],
   tinker: [
-    {text: "Solve a Tinker Factory puzzle without a hint", feat: p => p.how === "solo", ask: "I built a machine that butters toast. It butters everything else too.", thanks: "Just the toast! You’re a genius. Mind the floor."},
-    {text: "Solve a Tinker Factory puzzle on the first try", feat: p => p.attempts === 1, ask: "I’ve only got one spring left. It has to work the first time.", thanks: "First try! I’m framing that spring."},
-    {text: "Solve any 2 Tinker Factory puzzles", need: 2, feat: () => true, ask: "Two inventions, one afternoon, and I’ve lost my glasses.", thanks: "They both work! And my glasses were on my head."}
+    {text: "Solve a Tinker Factory puzzle without a hint", feat: p => p.how === "solo", ask: "I built a machine that butters toast. It also butters walls.", thanks: "It only butters toast now! Would you like forty slices?"},
+    {text: "Solve a Tinker Factory puzzle on the first try", feat: p => p.attempts === 1, ask: "This is my last spring, so it has to work first time. I can’t look.", thanks: "It worked? I’m framing that spring!"},
+    {text: "Solve any 2 Tinker Factory puzzles", need: 2, feat: () => true, ask: "I’ve got two inventions to finish and no glasses. Help!", thanks: "They both work! Were my glasses on my head?"}
   ],
   rescue: [
-    {text: "Win a gold paw in Critter Rescue", feat: p => p.how === "clean", ask: "One of the little ones went to look at a snail. That was an hour ago.", thanks: "Home safe, and so is the snail. We’re keeping the snail."},
-    {text: "Win a Critter Rescue trail in under 2 minutes", feat: p => p.seconds < 120, ask: "It’s nearly bedtime and three of them are still out playing. Can you hurry them home?", thanks: "Teeth brushed, tucked in, asleep. You’re very good at this."},
-    {text: "Win any 2 Critter Rescue trails", need: 2, feat: () => true, ask: "They’re playing hide and seek again, and I’ve been seeking since breakfast.", thanks: "Found, every one! Now they’d like you to hide."}
+    {text: "Win a gold paw in Critter Rescue", feat: p => p.how === "clean", ask: "One of the little ones followed a snail an hour ago. How far could they get?", thanks: "Home safe, and the snail came too. I’ve made it a bed."},
+    {text: "Win a Critter Rescue trail in under 2 minutes", feat: p => p.seconds < 120, ask: "It’s bedtime, and three of them are still out playing. They shout that they can’t hear me.", thanks: "They’re washed, tucked in and asleep. Are you busy tomorrow?"},
+    {text: "Win any 2 Critter Rescue trails", need: 2, feat: () => true, ask: "We’re playing hide and seek. I’ve been seeking since breakfast. Could you help?", thanks: "You found every one! Your turn to hide. Take a sandwich."}
   ],
   tangle: [
-    {text: "Light a Twinkle Tangle string without a hint", feat: p => p.how === "solo", ask: "I put the lights away tidy. I promise I did. Come and see them now.", thanks: "How do you do that? I’m tying my tail to a chair next time."},
-    {text: "Earn 3 paws on a Twinkle Tangle string", feat: p => p.paws >= 3, ask: "The porch needs new lights, and I want them just so.", thanks: "Perfect! People will walk past on purpose."},
-    {text: "Light any 2 Twinkle Tangle strings", need: 2, feat: () => true, ask: "I said I’d light both sides of the street. Then I saw the box.", thanks: "Both sides shining, and I only got stuck once!"}
+    {text: "Light a Twinkle Tangle string without a hint", feat: p => p.how === "solo", ask: "I put the lights away neatly, I promise. Come and see what they did in the box.", thanks: "How do you do that? I blinked, and you were done!"},
+    {text: "Earn 3 paws on a Twinkle Tangle string", feat: p => p.paws >= 3, ask: "I want my porch lights perfectly straight. That’s why I’m asking you.", thanks: "They’re perfect! I keep walking past to look."},
+    {text: "Light any 2 Twinkle Tangle strings", need: 2, feat: () => true, ask: "I promised to light both sides of the street. Then I opened the box. Help?", thanks: "Both sides are shining, and I only needed untying once!"}
   ],
   tycoon2: [
-    {text: "Clear a Network Tycoon 2 level in par", feat: p => p.kind === "par", ask: "I’ve got honey cakes in the oven and one lamp for the whole kitchen.", thanks: "I can see the cakes now! Oh. Those ones are burnt. These are for you."},
-    {text: "Clear a Network Tycoon 2 level without a hint", feat: p => p.how === "solo", ask: "A new family is moving in tonight. Let’s have their lights on when they get here.", thanks: "You should have seen their faces. Thank you, neighbor."},
-    {text: "Clear any 2 Network Tycoon 2 levels", need: 2, feat: () => true, ask: "The night bus can’t find our stop. Could you brighten up the road?", thanks: "Here it comes, right on time! The driver waved at you."}
+    {text: "Clear a Network Tycoon 2 level in par", feat: p => p.kind === "par", ask: "I’ve got honey cakes in the oven and one lamp for the kitchen. Any ideas?", thanks: "Now I can see the cakes! Oh. These are for you. Those are for the path."},
+    {text: "Clear a Network Tycoon 2 level without a hint", feat: p => p.how === "solo", ask: "A new family’s moving in tonight. Let’s have every light on when they turn the corner.", thanks: "You should have seen their faces! They’ve already borrowed sugar."},
+    {text: "Clear any 2 Network Tycoon 2 levels", need: 2, feat: () => true, ask: "The night bus keeps driving past our stop. Could you brighten up the road?", thanks: "Here it comes! Everyone on board since Tuesday says thank you."}
   ]
 };
 const ORDER = ["tangle", "match", "starlight", "tycoon2", "paws", "tinker", "flow", "rescue"];

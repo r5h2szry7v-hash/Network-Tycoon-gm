@@ -62,66 +62,66 @@ export const SAYS = {4: {
   tangle: "You finished a whole Daily Pack in one day? I hung one bulb. Look how straight it is, though.",
   tycoon2: "Every house, every lamp, every star is shining. I had a joke ready, but just look at that."
 }, 8: {
-  starlight: "There’s my telescope! I’ve been looking through a teacup since Tuesday.",
-  paws: "You can see the chip stand from here now. Not that I was looking. I would never look.",
-  flow: "All pumps running! I kept some fog in my beak as a souvenir. It got out.",
-  match: "My shells! I’ve been sorting them by feel. One of them was a biscuit.",
-  tinker: "I can see my hammer! I can also see where I’ve been hammering. Oh dear.",
-  rescue: "Everyone’s home, dear, and it only took all morning. That’s quick for us.",
-  tangle: "Eight arms, and I couldn’t see one of them. Turns out I was holding my own hand.",
-  tycoon2: "Harbor office, open for business. Thirty years at this desk, and I’ve missed that view."
+  starlight: "You found my telescope! I’ve been charting the sky through a teacup.",
+  paws: "I can see the chip stand from up here! That’s not why I sit here. It’s just convenient.",
+  flow: "All the pumps are running! I saved a beakful of fog, but it escaped when I said hello.",
+  match: "My shells are back in order! I’d been sorting them by feel. That explains the biscuit.",
+  tinker: "I can see my hammer! I can also see what I’ve been hammering. Is that Marlow’s door?",
+  rescue: "Everyone’s home, dear, and it only took all morning. What came over us?",
+  tangle: "I spent the whole fog holding somebody’s hand for comfort. It turns out it was mine.",
+  tycoon2: "The harbor office is open! After thirty years, I’d forgotten which way the window was."
 }, 9: {
-  starlight: "One sky, one chart, one boat home by morning. She followed your line the whole way in.",
-  paws: "I flew out and showed them the way. They gave me a chip. It was given. I have witnesses.",
-  flow: "High tide, right on time. That boat floated in like a duck in a bath.",
-  match: "Every rope has its ring and every boat has its spot. Oh, I do like a tidy harbor.",
-  tinker: "She had a leak, a squeak and a wobble. Now she only has the squeak. I like the squeak.",
-  rescue: "No rush, I told them. Slow and steady finds the harbor. And here they are.",
-  tangle: "Lanterns all along the pier, and only two of them are on me. The boats saw every one.",
-  tycoon2: "Eight boats out, eight boats in. I’ve waited a long time to write that in the book."
+  starlight: "Your chart brought that boat straight home! Mine would have given her a tour of the rocks.",
+  paws: "I showed them the way in, and they gave me a chip! Gave. I’d like that on the record.",
+  flow: "High tide, right on schedule! That boat floated in so gently that her captain’s still asleep.",
+  match: "Every rope has its ring and every boat its spot. Could we ask them never to leave?",
+  tinker: "That boat had a leak, a squeak and a wobble. The captain asked me to leave the squeak.",
+  rescue: "I swam in beside that boat, dear. It was neck and neck until I waved.",
+  tangle: "I’m wearing two lanterns so nobody misses the pier. One captain tried to tie his boat to me.",
+  tycoon2: "Eight boats out and eight boats home! I’ve waited weeks to write that. Careful, the ink’s still wet."
 }, 10: {
-  starlight: "I found the point on my oldest chart. Somebody had drawn a little sun there. It was the lamp.",
-  paws: "I carried a brick up. One brick. It was a very heavy brick and I’d like that written down.",
-  flow: "Every drop of rain runs off that tower now. Good pipes. You can’t see them. That’s how you know.",
-  match: "Red, white, red, white. I sorted every last stone, and I only pinched two of them.",
-  tinker: "The new lamp turns, it hums, and it hardly wobbles at all. I’m going to miss the wobble.",
-  rescue: "I sat with Wick a while. We didn’t say much. Sometimes that’s the whole job, dear.",
-  tangle: "I wired the lamp room! Then I wired myself to the lamp room. But then I wired the lamp room!",
-  tycoon2: "I should have knocked on that door years ago. I’ve knocked now, and I’ve brought soup."
+  starlight: "The lighthouse was on my oldest chart all along! Somebody had drawn a little sun. I thought it was jam.",
+  paws: "I carried a brick all the way up! Only the one, but wait until you hear me tell it.",
+  flow: "You can’t see my new pipes, which is how you know they’re good. Shall I point them out?",
+  match: "You sorted every stone! I only pinched two. I’m a crab, so it counts as a hug.",
+  tinker: "The new lamp turns, hums and hardly wobbles. I can put the wobble back if Wick misses it.",
+  rescue: "I sat with Wick a while, dear. Neither of us spoke. It was a lovely conversation.",
+  tangle: "I wired the whole lamp room! I also wired myself to it. Could everyone stay away from the switch?",
+  tycoon2: "I should have knocked on that door years ago. I’ve brought enough soup to say sorry twice."
 }, 11: {
-  starlight: "Oranges! I haven’t seen an orange since the fog. I’m going to look at this one a bit longer.",
-  paws: "A whole stall of chips. And they’ve asked ME to guard it. I’d like everyone to stay calm.",
-  flow: "Pink lemonade, straight from the tap. I plumbed it myself. No, the sea is still regular.",
-  match: "My own stall! The big pink one isn’t for sale. None of them are, really. But do look.",
-  tinker: "The boat floats, the top spins, and the robot walks into the sea. We’re working on the robot.",
-  rescue: "A cactus only needs water once a month. Finally, a plant that keeps my hours.",
-  tangle: "Four ribbons, eight arms. It took no time at all to get stuck. Could somebody hold the blue end?",
-  tycoon2: "I’ve inspected the cakes. All of them. Harbor rules. I’ll need to inspect them again at four."
+  starlight: "Oranges! I haven’t seen one since the fog. I’m enjoying the view too much to peel it.",
+  paws: "They’ve asked ME to guard the chips! Quick, shake my wing before somebody thinks it through.",
+  flow: "Pink lemonade, straight from the tap! The sea’s still salt water. I wish I hadn’t checked.",
+  match: "Welcome to my shell stall! Nothing’s for sale. I just wanted everyone to see them.",
+  tinker: "The boat floats and the top spins! The robot keeps walking into the sea. It must be jealous.",
+  rescue: "A cactus only drinks once a month, dear. At last, somebody who keeps my hours.",
+  tangle: "Four ribbons, eight arms and one small emergency. Could you pull the blue end? The other blue end!",
+  tycoon2: "I’ve inspected every cake on the pier, and they all passed. I’ll be back at four to make sure."
 }, 12: {
-  starlight: "Stars above, stars below. I’ve had to turn my chart upside down, and it still works.",
-  paws: "She waved at me. The whale. I waved back. It’s possible that we’re best friends now.",
-  flow: "I checked every pipe. It isn’t a leak. The sea is just doing that. I’ve decided to allow it.",
-  match: "Pink, purple, turquoise, orange! I’ve sorted the coral by color. The coral was very patient.",
-  tinker: "I built her a harmonica. It’s the size of a door. She says it tickles.",
-  rescue: "I knew a whale once, when I was young. Same bow. I wonder, dear. I do wonder.",
-  tangle: "The seaweed glows, so now I can see exactly how tangled I am. Thank you. I think.",
-  tycoon2: "I’ve looked it up. There’s no mooring fee for whales. She can stay as long as she likes."
+  starlight: "The sea’s so full of lights that I charted it by mistake. It’s my best one yet.",
+  paws: "The whale waved at me! I waved back. Are we best friends now, or is there a form?",
+  flow: "I’ve checked every pipe, and that glow isn’t one of mine. I’d love to say it was.",
+  match: "I’ve sorted the coral by color! Pink, purple, turquoise, orange. It’s so good at sitting still.",
+  tinker: "I built her a harmonica as big as a door! If Marlow asks, I’m out.",
+  rescue: "I knew a whale when I was young, dear. Same bow. Do you suppose she still has my scarf?",
+  tangle: "Now that the seaweed glows, I can see exactly how tangled I am. Could you turn it down?",
+  tycoon2: "I’ve checked, and there’s no mooring fee for whales. There’s no rope that size, either."
 }, 13: {
-  starlight: "Every ship needs a star to steer by. I’ve picked you a good one. It hardly ever moves.",
-  paws: "I’m the lookout. I sit at the very top and look out. So far I’ve seen the chip stall.",
-  flow: "Tap the hull. Hear that? Not one drop. I haven’t been this proud since the water wheel.",
-  match: "Forty brass buttons and every one of them shiny. Ships don’t need buttons? This one does.",
-  tinker: "I’ve fixed a hundred boats, but I never made one before. I may need a small sit-down.",
-  rescue: "She’s big, she’s slow, and she’ll get there in the end. My kind of ship.",
-  tangle: "They asked me to do the rigging. ALL the ropes. It’s the best day of my life.",
-  tycoon2: "Thirty years she waited in that shed. I kept saying next spring. I’m glad you two came first."
+  starlight: "Every ship needs a star to steer by. I picked you a good one. It hardly ever wanders off.",
+  paws: "I’m the lookout! I sit at the very top and watch for danger. So far I’ve spotted chips.",
+  flow: "Tap the hull! Not one drop. I’ve never been so proud of something that isn’t there.",
+  match: "I polished forty brass buttons! Dot says ships don’t need them. Then what holds up the sails?",
+  tinker: "I’ve fixed a hundred boats, but I’ve never built a new one. What do I do if nothing’s broken?",
+  rescue: "She’s big, she’s slow and she’s never been in a hurry. We’ll get along beautifully, dear.",
+  tangle: "They asked me to do the rigging! ALL the ropes! People usually ask me to put them down.",
+  tycoon2: "For thirty years I told her we’d sail next spring. You’d better tell her. She’s stopped believing me."
 }, 14: {
-  starlight: "One lap of the bay, and every lantern lit. From up here you can’t tell the boats from the stars.",
-  paws: "I didn’t win. I stopped to share my chips. I’d like it known that I’d do it again.",
-  flow: "I ordered a gentle tide and a breeze from behind. You’re welcome, everybody.",
-  match: "Red lantern, gold lantern, blue lantern, pink. I matched them all, and then I cried a bit.",
-  tinker: "Nothing fell off! Not one thing! I brought three spare rudders and I’m taking them all home.",
-  rescue: "I came last, dear, and I saw everything. That’s the best place to be in a race.",
-  tangle: "I held a lantern in every arm. Eight lanterns, no knots. Somebody please take a picture.",
-  tycoon2: "I’ve been harbor master for thirty years. Tonight I finally had a harbor to be master of."
+  starlight: "From up here I can’t tell the boats from the stars. I’ve just made a wish on Gus.",
+  paws: "I was winning until I stopped to share my chips. I’m as surprised as you are.",
+  flow: "I ordered a gentle tide and a tailwind. Now everyone thinks they’re a sailor.",
+  match: "You matched every lantern, red, gold, blue and pink! I’m not crying. I live in salt water.",
+  tinker: "Nothing fell off! I packed three spare rudders just in case. Would you like a rudder?",
+  rescue: "I came last again, dear, and I saw every lantern. The others went by much too fast.",
+  tangle: "I held eight lanterns without a single tangle! Somebody take a picture. My hands are full.",
+  tycoon2: "I’ve been harbor master for thirty years. It’s much easier to explain with a harbor."
 }};
