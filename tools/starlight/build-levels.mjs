@@ -7,7 +7,7 @@
 import {createRequire} from "node:module"; import {writeFileSync} from "node:fs";
 const R = createRequire(import.meta.url)("../../public/starlight/rules.js");
 const S = createRequire(import.meta.url)("../../public/starlight/sky.js");
-const {PICTURES, FINALES} = await import("./pictures.mjs");
+const {PICTURES, FINALES, SHAPES} = await import("./pictures.mjs");
 export const generate = S.generate;
 
 // Adds a star wherever two lines cross and splits both lines there (for star shapes drawn with crossing lines).
@@ -41,6 +41,32 @@ function pick(n, target, opts, tries = 160) {
   }
   if (!best) throw new Error("no sky for puzzle " + n);
   return {id: "sky-" + n, title: S.nameFor(n), ...best.p};
+}
+
+// A picture slot between the generated ones: the shape's outline, with inner lines and the slot's twists tried from a seed
+// until it is as hard as the slot asks. It keeps the slot's old id ("sky-23"), so a star earned there stays; pic names
+// the painting.
+function shape(n, name, target, opts, tries = 9000) {
+  const {title, ring, nodes} = SHAPES[name], rand = R.seeded(n * 7919 + 5), any = list => list.splice(Math.floor(rand() * list.length), 1)[0];
+  const fits = (edges, [a, b]) => !edges.some(e => (e[0] === a && e[1] === b) || (e[0] === b && e[1] === a) || R.crosses(nodes[a], nodes[b], nodes[e[0]], nodes[e[1]])) && !nodes.some((q, s) => s !== a && s !== b && R.segGap(q, nodes[a], nodes[b]) < R.CLEAR);
+  const pairs = []; nodes.forEach((_, a) => nodes.forEach((_, b) => { if (b > a) pairs.push([a, b]) }));
+  let best = null;
+  for (let t = 0; t < tries && !(best && best.score < .03); t++) {
+    let edges = Array.from({length: ring}, (_, i) => [i, (i + 1) % ring]);
+    const left = pairs.slice(), inner = 2 + Math.floor(rand() * 7);
+    while (left.length && edges.length < ring + inner) { const e = any(left); if (fits(edges, e)) edges.push(e) }
+    const free = edges.map((_, i) => i);
+    for (let i = 0; i < (opts.bright || 0) && free.length; i++) { const k = any(free); edges[k] = [edges[k][0], edges[k][1], "b"] }
+    let p = {nodes, edges};
+    if (opts.warp) { const far = pairs.filter(([a, b]) => Math.hypot(nodes[a][0] - nodes[b][0], nodes[a][1] - nodes[b][1]) > 130 && !edges.some(e => (e[0] === a && e[1] === b) || (e[0] === b && e[1] === a))); if (!far.length) continue; p.warps = [far[Math.floor(rand() * far.length)]] }
+    if (!R.solve(p)) continue;
+    if (opts.comet) { const comets = []; for (let i = 0; i < opts.comet && free.length; i++) { const e = edges[any(free)]; comets.push([e[0], e[1]]) } p = orient({...p, comets}) }
+    if (R.check(p).length || (p.warps && R.solve({nodes, edges: p.edges}))) continue; // a wormhole has to be needed
+    const d = R.difficulty(p, 150, n), score = Math.abs(d.trap - target) + (d.starts ? 0 : 9);
+    if (d.lines <= 30 && (!best || score < best.score)) best = {score, p};
+  }
+  if (!best) throw new Error("no lines fit " + name);
+  return {id: "sky-" + n, title, pic: name, ...best.p};
 }
 
 // Points a hand-made picture's comet lines (comets: [[a, b]...]) the way a real solution flows through them.
@@ -86,13 +112,15 @@ export const CHAPTERS = [
     G(.6, "m", all), G(.76, "w", all), G(.84, "l", all), G(.9, "x", all2), "finale"]}
 ];
 
+// Where the paintings of batch 28 go: two or three in each of chapters 2 to 6, on a slot that was a generated sky.
+const PAINTED = {18: "teapot", 23: "fox", 27: "lantern", 33: "whale", 38: "feather", 42: "acorn", 48: "otter", 54: "bell", 63: "owl", 69: "swan", 78: "mitten", 84: "harp"};
 const puzzles = [], report = [];
 for (const ch of CHAPTERS) ch.slots.forEach((slot, i) => {
   const n = puzzles.length + 1;
   let p;
   if (slot === "finale") p = orient({...FINALES[ch.n]});
   else if (typeof slot === "string") p = orient({...PICTURES.find(x => "pic:" + x.id === slot)});
-  else { const {gen, tip, ...opts} = slot; p = pick(n, gen, opts); if (tip) p.tip = tip; }
+  else { const {gen, tip, ...opts} = slot; p = PAINTED[n] ? shape(n, PAINTED[n], gen, opts) : pick(n, gen, opts); if (tip) p.tip = tip; }
   if (p.planar) { p = planar(p); delete p.planar; }
   const bad = R.check(p); if (bad.length) throw new Error(`puzzle ${n} (${p.id}): ${bad.join("; ")}`);
   const d = R.difficulty(p, 500, n);

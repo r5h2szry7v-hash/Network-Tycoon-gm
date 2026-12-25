@@ -36,10 +36,10 @@ function generate(seed,o){o=o||{};var cols=o.cols||4,rows=o.rows||4,density=o.de
   if(o.comet){var sol=R.solve(p);if(!sol)return null;var L=R.compile(p),seen={},at2=sol.start,flow={};sol.lines.forEach(function(k){var l=L[k],to=l.a===at2?l.b:l.a;if(!seen[k]){seen[k]=1;flow[k]=[at2,to]}at2=to});
   var es=p.edges.slice();pick.slice(0,o.comet).forEach(function(k){if(flow[k])es[k]=[flow[k][0],flow[k][1],"c"]});p={nodes:p.nodes,edges:es,warps:p.warps};if(!p.warps)delete p.warps}
  if(R.check(p).length)return null;return p}
-// The made-up names for generated skies ("The Silver Heron").
+// The made-up names for generated skies ("The Silver Crossing"): kinds of path, never a thing the lines don't look like.
 var NA=["Wandering","Sleepy","Silver","Hidden","Dancing","Quiet","Bright","Drifting","Lost","Golden","Frosty","Merry","Gentle","Twinkling","Velvet","Moonlit"];
-var NB=["Heron","Lantern","Comet","Teapot","Otter","Harp","Acorn","Mitten","Whale","Pinecone","Fox","Bell","Owl","Kettle","Swan","Feather"];
-function nameFor(n){return "The "+NA[(n*5)%NA.length]+" "+NB[(n*7+3)%NB.length]}
+var NB=["Drift","Crossing","Ramble","Tangle","Voyage","Passage","Shimmer","Detour","Glow","Weave","Current","Puzzle","Hush","Journey","Maze","Trail"];
+function nameFor(n){return "The "+NA[(n*5)%NA.length]+" "+NB[(n*7+3+Math.floor(n/16))%NB.length]}
 // Wild Sky (puzzle 91 on): every twist, mixed, on a sawtooth (each run of 5 opens easy). Never harder than the hardest
 // puzzle in chapter 6 (cap: {trap, lines} from levels.js). The first seed that fits is used, so it's the same everywhere.
 var WILD=[{bright:1,comet:1,cols:3,rows:3,density:.8,minLines:8,maxLines:14},{comet:2,warp:true,cols:3,rows:4,density:.75,minLines:10,maxLines:18},{bright:2,warp:true,cols:4,rows:3,density:.7,minLines:10,maxLines:18},{bright:1,comet:2,warp:true,cols:4,rows:4,density:.6,minLines:12,maxLines:22},{bright:2,comet:3,cols:4,rows:4,density:.6,minLines:12,maxLines:22}];

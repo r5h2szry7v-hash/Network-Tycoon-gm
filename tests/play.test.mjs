@@ -2770,7 +2770,7 @@ test("Starlight: painted art drops in by name: a chapter sky behind the board an
     await context.addInitScript(() => { window.StarlightArtTest = {pictures: ["tent"], chapters: ["first-light"]}; });
     await page.reload(); await page.waitForSelector("#keys button"); await page.waitForTimeout(600);
     const magenta = id => page.evaluate(id => { const c = document.getElementById(id), d = c.getContext("2d").getImageData(c.width / 2, c.height / 2, 1, 1).data; return d[0] > 200 && d[1] < 80 && d[2] > 200; }, id);
-    assert.ok(await magenta("bg"), "the chapter painting is behind the board");
+    assert.match(await page.evaluate(() => getComputedStyle(document.body, "::before").backgroundImage), /sky\/first-light\.webp/, "the chapter painting fills the page behind the board");
     await slTapSolve(context, page); await page.waitForSelector("#win.show", {timeout: 3000});
     assert.ok(await magenta("art"), "the painted picture is behind the solved lines");
     assert.deepEqual(errors, []);
