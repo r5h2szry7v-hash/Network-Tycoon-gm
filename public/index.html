@@ -373,7 +373,8 @@ if ("serviceWorker" in navigator) {
 <script type="module">
 // Home for returning players: today’s Daily Pack progress and streak on the Daily button.
 import {dayKey} from "/daily/puzzles.mjs";
-import {SAVE_KEY, dayTotals, gamesOn, liveStreak, readProgress, suggest} from "/daily/progress.mjs";
+import {SAVE_KEY, dayTotals, gamesOn, readProgress} from "/daily/progress.mjs";
+import {liveStreak, suggest} from "/daily/today.mjs";
 import {closetLive} from "/treats.js";
 import {LAST, creditPack, goalText, storyDone, visiting, GAME_NAMES, STOP_TREATS, gameWins, settleRoad, stopHref} from "/road.js";
   import {NEIGHBORS} from "/story-lines.js";

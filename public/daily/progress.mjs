@@ -139,29 +139,6 @@ export function packStreak(progress, date, {restStart = false} = {}) {
   return count;
 }
 
-// The streak to show today: through today once a puzzle is solved (safe), else the one a solve today would carry on.
-export function liveStreak(progress, today) {
-  const days = packStreak(progress, today);
-  return days ? {days, safe: true} : {days: packStreak(progress, offsetDay(today, -1), {restStart: true}), safe: false};
-}
-
-// The one puzzle to suggest today: unsolved, a different game to start with each day, and first of all one the player
-// has solved in a pack before. Nothing once the pack is done.
-export function suggest(progress, date) {
-  const games = gamesOn(date), start = Math.round(Date.parse(date + "T12:00:00Z") / 864e5) % games.length;
-  const open = [...games.slice(start), ...games.slice(0, start)].filter(({id}) => !progress.days[date]?.[id]?.won);
-  const known = new Set(Object.values(progress.days).flatMap(day => Object.keys(day || {}).filter(id => day[id]?.won)));
-  return open.find(({id}) => known.has(id)) ?? open[0];
-}
-
-// How a day before today went, for the week strip: "solved" (the whole pack), "part", "missed", or "" for days before
-// the player's first puzzle, which aren't theirs to miss.
-export function dayState(progress, date) {
-  const games = gamesOn(date), won = games.filter(({id}) => progress.days[date]?.[id]?.won).length;
-  if (won) return won === games.length ? "solved" : "part";
-  return Object.entries(progress.days).some(([day, results]) => day <= date && Object.keys(results || {}).length) ? "missed" : "";
-}
-
 export function dayTotals(day) {
   return GAMES.reduce((total, {id}) => {
     const result = day?.[id];
@@ -173,16 +150,4 @@ export function dayTotals(day) {
     total.biscuits += result.biscuits ?? (result.won ? PACK_SOLVE + (result.medal === "Gold" ? PACK_GOLD : 0) : 0);
     return total;
   }, {played: 0, won: 0, score: 0, biscuits: 0});
-}
-
-// The player's own scores, all from the saved days: today, the best day before today, this week and last week (Monday to
-// Sunday), and every medal won.
-export function records(progress, date) {
-  const total = day => dayTotals(progress.days[day]).score, monday = offsetDay(date, -dayTier(date));
-  const week = start => [0, 1, 2, 3, 4, 5, 6].reduce((sum, n) => sum + total(offsetDay(start, n)), 0);
-  const best = Object.keys(progress.days).filter(day => day < date).sort()
-    .reduce((top, day) => total(day) > top.score ? {date: day, score: total(day)} : top, {date: "", score: 0});
-  const medals = {Gold: 0, Silver: 0, Bronze: 0};
-  for (const day of Object.values(progress.days)) for (const result of Object.values(day || {})) if (result?.medal in medals) medals[result.medal]++;
-  return {today: total(date), best, week: week(monday), lastWeek: week(offsetDay(monday, -7)), medals};
 }

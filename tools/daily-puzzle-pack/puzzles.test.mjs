@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import {dayKey, dayTier, offsetDay, seededRandom} from "../../public/daily/puzzles.mjs";
-import {AVATARS, GAMES, dayState, dayTotals, fullPack, gamesOn, liveStreak, mergeProgress, packStreak, readProgress, recordResult, records, resultEvents, streak, suggest} from "../../public/daily/progress.mjs";
+import {AVATARS, GAMES, dayTotals, fullPack, gamesOn, mergeProgress, packStreak, readProgress, recordResult, resultEvents, streak} from "../../public/daily/progress.mjs";
+import {dayState, records} from "../../public/daily/scores.mjs";
+import {liveStreak, suggest} from "../../public/daily/today.mjs";
 import {flowFixture, matchFixture, nativeMode, pawsFixture, rescueFixture, tinkerFixture} from "./native-fixtures.mjs";
 
 const MONDAY = "2026-11-30";

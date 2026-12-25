@@ -1,5 +1,7 @@
 import {DAYS, TIERS, dayKey, dayTier, offsetDay} from "./puzzles.mjs";
-import {AVATARS, CLOUD_ID, SAVE_KEY, dayState, dayTotals, fullPack, gamesOn, liveStreak, packStreak, readProgress, records, streak} from "./progress.mjs";
+import {AVATARS, CLOUD_ID, SAVE_KEY, dayTotals, fullPack, gamesOn, packStreak, readProgress, streak} from "./progress.mjs";
+import {dayState, records} from "./scores.mjs";
+import {liveStreak} from "./today.mjs";
 
 const pack = document.querySelector("#daily-pack");
 const avatarDialog = pack.querySelector("#daily-avatar-dialog");

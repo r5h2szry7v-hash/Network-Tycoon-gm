@@ -5,6 +5,7 @@ import {SAVE_KEY, fullPack, gamesOn} from "./progress.mjs";
 import {ITEMS, giftNow, itemSrc, readCloset} from "../closet.js";
 
 export const STAMP_GOAL = 20;
+const STAMPS = {paw: "/daily/art/stamp-paw.webp", full: "/daily/art/stamp-full.webp"};
 const HOLIDAY = ITEMS.filter(item => item.month), pad = n => String(n).padStart(2, "0");
 
 // One month ("YYYY-MM") as its days: each with its date and stamp, "full", "paw" or "". lead is the number of empty
@@ -63,7 +64,7 @@ export async function showStamps(box, today, {load, save, turn = 0}) {
     !now ? `${page.count} stamp${page.count === 1 ? "" : "s"} in ${name}.` : prize ? `${left} more for the ${prize.name}.` : `${left} more to fill ${name}.`;
   box.hidden = false;
   box.innerHTML = `<div class="dp-month-head"><button type="button" data-turn="-1" aria-label="Earlier month"${index ? "" : " disabled"}>‹</button><h3 id="daily-month-title">${monthName(shown, {month: "long", year: "numeric"})}</h3><button type="button" data-turn="1" aria-label="Later month"${index < all.length - 1 ? "" : " disabled"}>›</button></div>
-    <div class="dp-month-grid" role="img" aria-label="${page.count} day${page.count === 1 ? "" : "s"} stamped in ${name}, ${full} of them full packs">${'<i class="is-empty"></i>'.repeat(page.lead)}${page.days.map(({date, stamp}) => `<i class="${stamp ? "is-stamped" : ""}${date === today ? " is-today" : ""}">${stamp ? `<img src="/daily/art/stamp-${stamp}.webp" alt="" width="40" height="40">` : Number(date.slice(8))}</i>`).join("")}</div>
+    <div class="dp-month-grid" role="img" aria-label="${page.count} day${page.count === 1 ? "" : "s"} stamped in ${name}, ${full} of them full packs">${'<i class="is-empty"></i>'.repeat(page.lead)}${page.days.map(({date, stamp}) => `<i class="${stamp ? "is-stamped" : ""}${date === today ? " is-today" : ""}">${stamp ? `<img src="${STAMPS[stamp]}" alt="" width="40" height="40">` : Number(date.slice(8))}</i>`).join("")}</div>
     <div class="dp-month-prize">${prize && (won || now) ? `<img src="${itemSrc(prize.id)}" alt="" width="75" height="45">` : ""}<p role="status"><b>${Math.min(page.count, STAMP_GOAL)} of ${STAMP_GOAL} stamps</b>${line}</p></div>`;
   box.querySelectorAll("[data-turn]").forEach(button => button.addEventListener("click", async () => {
     await showStamps(box, today, {load, save, turn: Number(button.dataset.turn)});
