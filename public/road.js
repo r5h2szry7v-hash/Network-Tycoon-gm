@@ -301,6 +301,13 @@ export const storyDone = (store = localStorage) => !!readRoad(store).paid[TOWN_L
 // Back for a visit in a place whose story is over ("town" or "harbor"), while the story goes on elsewhere (the train button, /?visit=town); "" otherwise.
 export const visiting = () => { const v = new URLSearchParams(location.search).get("visit"), n = Object.hasOwn(LAST, v || "") ? LAST[v] : 0; return n && readRoad().paid[n] && (roadState().current.place || "town") !== v ? v : ""; };
 // A stop's goals and counts as one line, both ways up when it has two: "Solve any 4 puzzles (1 of 4), or the steep path: … (0 of 2)".
+// The one near goal a win card names (treats-ui.js) after a win in `game`: what is left for this game's stop, or the next stop once it is done. "" when the story is over.
+export function nearGoal(game, store = localStorage) {
+  const g = game === "tinker2" ? "tinker" : game, ch = roadState(store).current; if (ch.complete) return "";
+  if (ch.n > 1 && !readRoad(store).paid[ch.n - 1]) return "Your next chapter is waiting on the map";
+  const s = ch.stops.find(s => s.game === g && !s.done); if (!s) return "Next stop: " + GAME_NAMES[ch.open[0].game];
+  return s.feat || s.daily || s.pack ? "Next: " + s.text + (s.count ? ` (${s.count} of ${s.need})` : "") : `${s.need - s.count} more for your next stop`;
+}
 export const goalText = s => { const of = (x, n) => x.text + (n > 1 ? ` (${Math.min(x.count || 0, n)} of ${n})` : ""); return of(s, s.need) + (s.steep ? `, or the steep path: ${of(s.steep, s.steep.need).replace(/^./, c => c.toLowerCase())}` : ""); };
 
 // Pays for stops, chapters and daily favors cleared since the last visit: Treats into the shared wallet, the stops marked paid, and

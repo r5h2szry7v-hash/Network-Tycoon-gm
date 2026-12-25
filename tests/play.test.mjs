@@ -2412,8 +2412,12 @@ test("Home: first visit welcome guide, Daily Pack first on return visits, trail 
     const {page, errors} = back;
     assert.equal(await page.getAttribute("#town", "data-lead"), "daily");
     assert.equal(await page.isVisible("#day-card"), true);
-    assert.equal(await page.getAttribute("#day-go", "href"), "/daily/?from=home");
-    assert.equal(await page.textContent("#day-go-text"), "Keep going: 5 left");
+    const [, pick] = /^\/(\w+)\/\?pack=([\d-]+)&from=home$/.exec(await page.getAttribute("#day-go", "href"));
+    assert.ok(["paws", "flow", "rescue", "tangle", "starlight"].includes(pick), "one tap opens a puzzle that isn't solved yet: " + pick);
+    assert.match(await page.textContent("#day-go-text"), /^Play (Pawprint|Great Flow|Critter|Twinkle|Starlight)/);
+    assert.equal(await page.getAttribute("#day-pack", "href"), "/daily/?from=home");
+    assert.equal(await page.textContent("#day-streak"), "🔥 1-day streak", "two solved today already count");
+    assert.equal(await page.isVisible("#day-fresh"), false, "nothing the player hasn't unlocked");
     assert.equal(await page.locator("#day-houses img.is-won").count(), 2);
     assert.match(await page.textContent("#road-go-text"), /^Continue your road: Starlight Tracer$/);
     const card = await page.locator("#day-card").boundingBox(), go = await page.locator("#day-go").boundingBox(), road = await page.locator("#road-go").boundingBox();
@@ -2431,6 +2435,49 @@ test("Home: first visit welcome guide, Daily Pack first on return visits, trail 
     assert.equal(await page.textContent("#road-go-text"), "Play Starlight Tracer");
     assert.deepEqual(errors, []);
   } finally { await done.context.close(); }
+});
+
+// The Today card's other new things (Dec 25 2026): only what the player has unlocked, each opened straight from home.
+test("Home: the Today card opens the Town of the Day and Wild Sky once they are unlocked, and one puzzle keeps the streak", async () => {
+  const now = new Date(), day = Math.floor((now.getTime() - now.getTimezoneOffset() * 6e4) / 864e5), eastern = n => new Date(Date.parse(new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York"}).format(now)) - n * 864e5).toISOString().slice(0, 10);
+  const best = Object.fromEntries(Array.from({length: 91}, (_, i) => [i < 90 ? "s" + i : "wild-91", 3]));
+  const {context, page, errors} = await open("/", {
+    "nt-visits-flow": JSON.stringify({first: day - 3, last: day - 1}), networkTycoon2: JSON.stringify({v: 2, stars: {"1-1": 3, "1-2": 3, "1-3": 3, "1-4": 3}}), starlightTracer: JSON.stringify({sky: {best}}),
+    "nt-daily-puzzle-pack-v1": JSON.stringify({avatar: "fox", days: Object.fromEntries([1, 2].map(n => [eastern(n), {rescue: {won: true, score: 900}}]))})
+  });
+  try {
+    assert.equal(await page.textContent("#day-streak"), "🔥 2-day streak");
+    assert.equal(await page.textContent("#day-sub"), "One puzzle keeps your streak");
+    assert.equal(await page.textContent("#day-go-text"), "Play Critter Rescue", "a game the player knows");
+    assert.equal(await page.isVisible("#fresh-town"), true); assert.equal(await page.isVisible("#fresh-sky"), true);
+    await page.goto(new URL(await page.getAttribute("#fresh-town", "href"), page.url()).href);
+    await page.waitForFunction(() => window.NT2?.state()?.L.day);
+    await page.goto(new URL("/starlight/?wild", page.url()).href);
+    await page.waitForFunction(() => window.StarlightGame?.state().num === 92);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+// The Daily Pack's stamp page (Dec 25 2026): saved days show as stamps, and 20 in a month put a holiday piece in the closet, once.
+test("Daily Pack: last month's 20 stamps give one closet piece, once, and the arrows turn the page", async () => {
+  const [year, month] = new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York"}).format(new Date()).split("-").map(Number), last = new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 8);
+  const days = Object.fromEntries(Array.from({length: 20}, (_, i) => [last + String(i + 1).padStart(2, "0"), {flow: {won: true, attempts: 1, score: 900, medal: "Gold"}}]));
+  const {context, page, errors} = await open("/daily/", {"nt-daily-puzzle-pack-v1": JSON.stringify({avatar: "fox", days})});
+  try {
+    await page.waitForSelector("#daily-month:not([hidden])");
+    assert.equal(await page.locator(".dp-month-grid .is-stamped").count(), 20);
+    assert.match(await page.textContent(".dp-month-prize"), /^20 of 20 stamps.+ filled! The .+ is in your closet\.$/);
+    const owned = () => page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("nt-closet")).owned));
+    assert.equal((await owned()).length, 1);
+    assert.equal(await page.evaluate(() => dataLayer.filter(e => e.event === "goal_reached" && /^stamps-\d+$/.test(e.nt_goal)).length), 1);
+    await page.click('#daily-month [data-turn="1"]');
+    await page.waitForFunction(() => /^0 of 20 stamps20 more for the/.test(document.querySelector(".dp-month-prize").textContent));
+    const box = await page.locator("#daily-month").boundingBox(), grid = await page.locator(".dp-month-grid").boundingBox();
+    assert.ok(grid.x >= box.x && grid.x + grid.width <= box.x + box.width, "the calendar fits its card");
+    await page.evaluate(() => dispatchEvent(new Event("daily:cloud-restore"))); await page.waitForTimeout(400); // drawn again
+    assert.equal((await owned()).length, 1, "given once");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
 });
 
 // Gary, Dec 22: chapter 4 asked for Critter Rescue in the Daily Pack after today's pack was already solved, and nothing could move it.

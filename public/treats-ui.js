@@ -51,6 +51,17 @@ const WIN_CARDS = {flow: "#result-dialog", paws: "#result-dialog", rescue: "#win
 // The visible card around a win card's content: the nearest box with rounded corners and a background of its own.
 const panel = el => { for (let n = el; n && n !== document.body; n = n.parentElement) { const cs = getComputedStyle(n); if (parseFloat(cs.borderTopLeftRadius) > 8 && (cs.backgroundImage !== "none" || !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(cs.backgroundColor))) return n; } return el; };
 
+// One near goal on the win card, above the biscuits: the home story's next stop, or in the Daily Pack how many are left
+// for the full pack. Its line is there from the start, so nothing moves when the words arrive.
+function nearGoal(card, strip) {
+  card.querySelectorAll(".nt-wc-goal").forEach(el => el.remove());
+  const line = document.createElement("p"), game = location.pathname.split("/")[1], day = window.NTDaily?.date;
+  line.className = "nt-wc-goal"; strip.before(line);
+  const words = day ? import("./daily/progress.mjs").then(m => { const p = m.readProgress(localStorage.getItem(m.SAVE_KEY)), left = m.gamesOn(day).filter(g => !p.days[day]?.[g.id]?.won).length; return left ? left + " more for today’s full pack" : "Today’s full pack is done!"; }) :
+    import("./road.js").then(m => m.nearGoal(game));
+  words.then(text => text ? line.textContent = text : line.remove()).catch(() => line.remove());
+}
+
 function showWinStrip(amount, win = {}) {
   const selector = WIN_CARDS[location.pathname.split("/").filter(Boolean)[0]];
   if (!selector) return;
@@ -66,6 +77,7 @@ function showWinStrip(amount, win = {}) {
     if (text) { const b = document.createElement("button"); b.type = "button"; b.className = "nt-win-share"; b.dataset.ntShare = ""; b.dataset.ntShareText = text; b.dataset.ntShareKind = "win"; b.setAttribute("aria-label", "Share this win"); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Share'; strip.append(b); }
     const actions = card.querySelector(".nt-wc-actions"); // a unified win card (juice.css): just above its buttons
     if (actions) actions.before(strip); else card.prepend(strip);
+    if (actions) nearGoal(card, strip);
     setTimeout(() => window.NTJuice?.spotlight(panel(card)), 280); // light rays and sparkle around the win card
     return true;
   };

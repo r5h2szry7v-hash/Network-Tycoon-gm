@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {existsSync, readFileSync} from "node:fs";
 import {PLACES, townProgress} from "../public/town.js";
-import {FAVOR_TREATS, CHAPTERS, creditPack, readRoad, recordFeat, roadState, settleRoad, writeRoad} from "../public/road.js";
+import {FAVOR_TREATS, CHAPTERS, creditPack, nearGoal, readRoad, recordFeat, roadState, settleRoad, writeRoad} from "../public/road.js";
 import {favorOn, favorToday, recordFavor} from "../public/favors.js";
 import {NEIGHBORS, SAYS, neighbors} from "../public/story-lines.js";
 import {sameMap} from "../public/story-save.js";
@@ -209,4 +209,21 @@ test("two ways up: a win counts toward both, the first finished clears the stop,
   assert.equal(stop("tangle").steep, undefined); assert.equal(win("tangle", {paws: 3}), null, "the Daily Pack stop has one way");
   const two = JSON.stringify(readRoad(st)); assert.equal(JSON.parse(two).feats["15-starlight-s"], 2); assert.equal(sameMap(two, two.replace('"15-starlight-s":2', '"15-starlight-s":1')), false);
   for (const c of CHAPTERS.filter(c => c.n > 14)) for (const s of c.stops) assert.ok(s.daily || s.pack || s.steep.need < s.need && s.steep.text && !s.steep.feat({}) && s.feat({}), c.n + s.game);
+});
+
+// The win card's near goal (Dec 25 2026): what is left for this game's stop, the next stop, or nothing once the story is over.
+test("a win card names one near goal from the open chapter", () => {
+  const data = {}, store = {getItem: k => data[k] ?? null, setItem: (k, v) => { data[k] = v; }};
+  const cleared = o => { data["nt-treats"] = JSON.stringify({total: 0, cleared: Object.fromEntries(Object.entries(o).flatMap(([g, n]) => Array.from({length: n}, (_, i) => [g + ":" + (i + 1), 1])))}); };
+  cleared({flow: 1});
+  assert.equal(nearGoal("flow", store), "1 more for your next stop");
+  cleared({flow: 2});
+  assert.equal(nearGoal("flow", store), "Next stop: Starlight Tracer");
+  assert.equal(nearGoal("tinker2", store), "1 more for your next stop", "the new Tinker counts for Tinker's stop");
+  const all = n => Object.fromEntries(["starlight", "paws", "flow", "match", "tinker2", "rescue", "tangle", "tycoon2"].map(g => [g, n]));
+  cleared(all(12));
+  writeRoad({v: 2, paid: {1: 1, 2: 1}, feats: {}, seen: {}}, store);
+  assert.equal(nearGoal("flow", store), "Your next chapter is waiting on the map");
+  writeRoad({v: 2, paid: {1: 1, 2: 1, 3: 1}, feats: {"4-flow": 1}, seen: {}}, store);
+  assert.equal(nearGoal("flow", store), "Next: Clear 3 Great Flow levels with all 3 hearts (1 of 3)");
 });

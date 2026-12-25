@@ -346,7 +346,8 @@ $("nextBtn").addEventListener("click",()=>DAILY?DAILY.back():show(num+1));if(DAI
 D.addEventListener("portfolio:settings",()=>{syncSettings();wake()});
 
 // Opens straight into play: the first unsolved puzzle (a first visit starts at puzzle 1).
-syncSettings();resize();show(startAt());
+// /starlight/?wild (home's Today card) opens the next Wild Sky puzzle, once Wild Sky has been played.
+syncSettings();resize();show(!DAILY&&/[?&]wild\b/.test(location.search)&&wildNext()>LAST+1?wildNext():startAt());
 // A first-time player gets the shared first-play guide (public/coach.js).
 if(firstVisit&&!AUTO&&!DAILY)window.NTCoach&&window.NTCoach.run("starlight",[{at:"#board",text:"Touch a star, then slide along the lines. Draw every line once, in one path!",until:"tap"}]);
 save();

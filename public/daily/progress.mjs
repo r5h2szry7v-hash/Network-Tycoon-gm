@@ -1,4 +1,4 @@
-import {dayTier, offsetDay, seededRandom, shuffled} from "./puzzles.mjs";
+import {dayTier, offsetDay} from "./puzzles.mjs";
 // What a pack solve pays in biscuits; must match PACK_SOLVE and PACK_GOLD in public/treats.js (not imported: that module
 // would start paying wins on this page too). tests/treats.test.mjs checks they match.
 export const PACK_SOLVE = 10, PACK_GOLD = 5;
@@ -35,14 +35,6 @@ export const AVATARS = [
   {id: "hedgehog", name: "Hedgehog", icon: "🦔", image: "/daily/art/hedgehog.webp"}, {id: "raccoon", name: "Raccoon", icon: "🦝", image: "/match/art/cheer/raccoon.webp"},
   ...CAST
 ];
-// Guests: [name, emoji, painting]; the emoji shows if the painting can't load (offline before Match art is cached).
-const GUESTS = [
-  ["Luna Steps", "🌙", "/match/art/weather/moon.webp"], ["Bolt Button", "🔩", "/match/art/robots/bolt.webp"], ["Little Fern", "🌿", "/match/art/dinosaurs/fern.webp"], ["Nimbus", "☁️", "/match/art/weather/cloud.webp"],
-  ["Maple Dash", "🍁", "/daily/art/maple.webp"], ["Pebble Pie", "🪨", "/match/art/dinosaurs/boulder.webp"], ["Pocket Rocket", "🚀", "/match/art/space/rocket.webp"], ["Berry Scout", "🍓", "/match/art/garden/strawberry.webp"],
-  ["Bluebell", "🪻", "/daily/art/bluebell.webp"], ["Moon Moth", "🦋", "/match/art/woodland/butterfly.webp"], ["Acorn Ace", "🌰", "/match/art/dinosaurs/nut.webp"], ["Starling", "⭐", "/match/art/space/star.webp"],
-  ["River Skip", "🐟", "/match/art/ocean/fish.webp"], ["Tilly Treetop", "🦉", "/match/art/woodland/owl.webp"], ["Waffle Whisk", "🧇", "/match/art/treats/waffle.webp"], ["Sunny Button", "🌻", "/match/art/garden/sunflower.webp"]
-];
-
 export function readProgress(raw) {
   try {
     const value = JSON.parse(raw);
@@ -62,6 +54,8 @@ export function mergeProgress(device, account) {
   const merged = {avatar: useDeviceAvatar ? device.avatar : account.avatar, days: {}};
   const avatarTime = Math.max(deviceTime, accountTime);
   if (avatarTime) merged.avatarUpdatedAt = avatarTime;
+  // Closet pieces given for filled stamp months (stamps.mjs), so a second device doesn't give another.
+  if (device.gifts || account.gifts) merged.gifts = {...device.gifts, ...account.gifts};
   const dates = new Set([...Object.keys(device.days), ...Object.keys(account.days)]);
   for (const date of [...dates].sort()) {
     const day = {};
@@ -102,7 +96,7 @@ export function resultEvents(progress, date, game, result) {
   const events = [["daily_pack", {
     kind: result.won ? "solve" : "miss", level, attempts: result.attempts, how: result.medal?.toLowerCase()
   }]];
-  if (result.won && gamesOn(date).some(({id}) => id === game) && packStreak(progress, date) > 0) {
+  if (result.won && gamesOn(date).some(({id}) => id === game) && fullPack(progress, date)) {
     events.push(["daily_pack", {kind: "complete", level, streak: packStreak(progress, date)}]);
   }
   return events;
@@ -123,11 +117,17 @@ export function streak(progress, date, game) {
   return count;
 }
 
-// Days in a row with the whole pack solved. Each Monday-to-Sunday week allows one rest day: a missed day after a
-// solved day keeps the streak (it doesn't add to it). The first day counted must be solved, unless restStart is
-// set: callers pass yesterday with restStart while today's pack is unfinished, so yesterday may be the rest day.
+// Whether every puzzle in the pack on `date` is solved: the day's "full pack" bonus.
+export function fullPack(progress, date) {
+  return gamesOn(date).every(({id}) => progress.days[date]?.[id]?.won === true);
+}
+
+// Days in a row with at least one pack puzzle solved (until Dec 25 2026 it took the whole pack, so no streak got shorter).
+// Each Monday-to-Sunday week allows one rest day: a missed day after a solved day keeps the streak (it doesn't add to
+// it). The first day counted must be solved, unless restStart is set: liveStreak passes yesterday with restStart while
+// nothing is solved today, so yesterday may be the rest day.
 export function packStreak(progress, date, {restStart = false} = {}) {
-  const solved = day => gamesOn(day).every(({id}) => progress.days[day]?.[id]?.won === true);
+  const solved = day => gamesOn(day).some(({id}) => progress.days[day]?.[id]?.won === true);
   const week = day => offsetDay(day, -((new Date(day + "T12:00:00Z").getUTCDay() + 6) % 7));
   const rested = new Set();
   let count = 0;
@@ -137,14 +137,6 @@ export function packStreak(progress, date, {restStart = false} = {}) {
     rested.add(week(cursor));
   }
   return count;
-}
-
-// How a day before today went, for the week strip: "solved" (the whole pack), "part", "missed", or "" for days before
-// the player's first puzzle, which aren't theirs to miss.
-export function dayState(progress, date) {
-  const games = gamesOn(date), won = games.filter(({id}) => progress.days[date]?.[id]?.won).length;
-  if (won) return won === games.length ? "solved" : "part";
-  return Object.entries(progress.days).some(([day, results]) => day <= date && Object.keys(results || {}).length) ? "missed" : "";
 }
 
 export function dayTotals(day) {
@@ -158,25 +150,4 @@ export function dayTotals(day) {
     total.biscuits += result.biscuits ?? (result.won ? PACK_SOLVE + (result.medal === "Gold" ? PACK_GOLD : 0) : 0);
     return total;
   }, {played: 0, won: 0, score: 0, biscuits: 0});
-}
-
-export function leaderboard(progress, date) {
-  const random = seededRandom("nt-daily-rivals-v1:" + date);
-  const guests = shuffled(GUESTS, random).slice(0, 5)
-    .map(([name, icon, image]) => ({id: name, name, icon, image}));
-  const day = progress.days[date];
-  const avatar = AVATARS.find(entry => entry.id === progress.avatar) ?? AVATARS[0];
-  const rivals = [...CAST, ...guests].map((entry, index) => {
-    const ability = [0.86, 0.75, 0.79, 0.72, 0.68][index] ?? (0.37 + random() * 0.49);
-    let score = 0;
-    // Rivals finish the puzzles you have solved, so a missed attempt never costs you places.
-    for (const {id} of GAMES) {
-      const round = 0.75 + random() * 0.50;
-      if (day?.[id]?.won) score += Math.min(985, Math.round(1000 * ability * round));
-    }
-    return {...entry, score, cast: index < CAST.length, tie: random()};
-  });
-  return [...rivals, {...avatar, id: "you", name: "You", score: dayTotals(day).score, tie: 0.5}]
-    .sort((left, right) => right.score - left.score || right.tie - left.tie)
-    .map((entry, index) => ({...entry, rank: index + 1}));
 }

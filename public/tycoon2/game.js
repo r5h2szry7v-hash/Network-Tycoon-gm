@@ -1360,7 +1360,9 @@
   // ---------------------------------------------------------------- go
   requestAnimationFrame(frame);
   track("game_start", {});
-  startLevel(save.last && isOpen(save.last) ? save.last : firstOpen(), false);
+  // /tycoon2/?today (home's Today card) opens the Town of the Day once it is unlocked.
+  const begin = () => startLevel(save.last && isOpen(save.last) ? save.last : firstOpen(), false);
+  if (new URLSearchParams(location.search).has("today") && dailyOpen()) loadDaily().then(() => startLevel(dailyLevel(today())), begin); else begin();
   // Test hooks: the level and phase, put the piece in hand at a tile, and the rest of the loop.
   window.NT2 = {album, viewCard, townPicture, over: () => over, save: () => save, anim, party: () => party, move: t => moveGhost(t), gv: () => gv, put: (at, rot = 0) => { if (!ghost) return false; ghost.rot = rot; ghost.at = at; check(); return ghost.valid; }, state: () => s, phase: () => phase, ghost: () => ghost, D: () => D, pick, rotate, place: placeNow, undo: undoNow, restart, hint: showHint, demo: () => demo, start: startLevel, levels: () => LEVELS, daily: key => loadDaily().then(() => startLevel(dailyLevel(key || today()))), run, today, setTod: v => { tod = v; }, tileAt, P: (c, r) => P(TX(c), r + .5)};
 })();

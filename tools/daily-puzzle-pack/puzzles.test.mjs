@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import {dayKey, dayTier, offsetDay, seededRandom} from "../../public/daily/puzzles.mjs";
-import {AVATARS, GAMES, dayState, dayTotals, gamesOn, leaderboard, mergeProgress, packStreak, readProgress, recordResult, resultEvents, streak} from "../../public/daily/progress.mjs";
+import {AVATARS, GAMES, dayTotals, fullPack, gamesOn, mergeProgress, packStreak, readProgress, recordResult, resultEvents, streak} from "../../public/daily/progress.mjs";
+import {dayState, records} from "../../public/daily/scores.mjs";
+import {liveStreak, suggest} from "../../public/daily/today.mjs";
 import {flowFixture, matchFixture, nativeMode, pawsFixture, rescueFixture, tinkerFixture} from "./native-fixtures.mjs";
 
 const MONDAY = "2026-11-30";
@@ -115,16 +117,10 @@ test("native generators certify unique native decks, pipes, workbenches, mazes, 
   }
 });
 
-test("results award points once and retain independent streaks and cast", () => {
+test("results award points once and retain independent streaks", () => {
   const progress = readProgress("broken storage");
-  const place = () => leaderboard(progress, MONDAY).find(entry => entry.id === "you").rank;
-  const starting = place();
-  const scores = () => leaderboard(progress, MONDAY).map(entry => entry.score);
   assert.equal(recordResult(progress, MONDAY, "tinker", {won: false}).score, 0);
-  assert.equal(place(), starting, "a missed attempt costs no places");
-  assert.ok(scores().every(score => score === 0), "rivals score only on puzzles you have solved");
   const won = recordResult(progress, MONDAY, "tinker", {won: true, cost: 0});
-  assert.ok(place() < 11);
   assert.equal(won.medal, "Silver");
   assert.equal(won.attempts, 2);
   assert.deepEqual(recordResult(progress, MONDAY, "tinker", {won: true, cost: 0}), won);
@@ -136,36 +132,98 @@ test("results award points once and retain independent streaks and cast", () => 
   assert.equal(streak(progress, tuesday, "match"), 0);
   assert.equal(streak(progress, offsetDay(tuesday, 2), "tinker"), 0);
   assert.equal(AVATARS.length, 15);
-  const leaders = leaderboard({...progress, avatar: "westley"}, MONDAY);
-  assert.deepEqual(leaders.filter(entry => entry.cast).map(entry => entry.name).sort(), ["Kitty", "Kit’n", "Mack", "Pooch", "Westley"].sort());
-  assert.equal(leaders.filter(entry => !entry.cast && entry.id !== "you").length, 5);
 });
 
-test("full-pack streaks require every puzzle on consecutive days", () => {
+// Dec 25 2026: any one pack puzzle keeps the streak; until then it took the whole pack. This is the old rule, kept to
+// prove that no save's streak got shorter.
+function wholePackStreak(progress, date, {restStart = false} = {}) {
+  const solved = day => fullPack(progress, day), week = day => offsetDay(day, -((new Date(day + "T12:00:00Z").getUTCDay() + 6) % 7)), rested = new Set();
+  let count = 0;
+  for (let cursor = date, first = true; ; cursor = offsetDay(cursor, -1), first = false) {
+    if (solved(cursor)) { count++; continue; }
+    if ((first && !restStart) || rested.has(week(cursor)) || !solved(offsetDay(cursor, -1))) break;
+    rested.add(week(cursor));
+  }
+  return count;
+}
+
+test("any one puzzle keeps the streak; a try that isn't solved doesn't", () => {
+  const progress = readProgress(null), day = n => offsetDay(MONDAY, n), win = (date, id) => recordResult(progress, date, id, {won: true, cost: 0});
+  win(day(0), "flow"); win(day(1), "match"); recordResult(progress, day(2), "match", {won: false});
+  assert.equal(packStreak(progress, day(1)), 2);
+  assert.deepEqual(liveStreak(progress, day(1)), {days: 2, safe: true});
+  assert.deepEqual(liveStreak(progress, day(2)), {days: 2, safe: false}, "not solved yet today: the streak is waiting");
+  assert.deepEqual(liveStreak(progress, day(3)), {days: 2, safe: false}, "Wednesday can be the rest day");
+  assert.deepEqual(liveStreak(progress, day(4)), {days: 0, safe: false}, "two missed days in a row end it");
+  win(day(2), "match");
+  assert.equal(packStreak(progress, day(2)), 3);
+  assert.equal(fullPack(progress, day(2)), false);
+  for (const {id} of gamesOn(day(2))) win(day(2), id);
+  assert.equal(fullPack(progress, day(2)), true, "the full pack is a bonus on top");
+  assert.equal(packStreak(progress, day(2)), 3);
+});
+
+test("no saved streak is shorter than under the old whole-pack rule", () => {
+  const rng = seededRandom("old-saves");
+  let kept = 0;
+  for (let save = 0; save < 400; save++) {
+    const progress = readProgress(null), full = .4 + rng() * .6, last = offsetDay(MONDAY, 30);
+    for (let n = 0; n <= 30; n++) for (const {id} of gamesOn(offsetDay(MONDAY, n))) {
+      if (rng() < full || rng() < .8) (progress.days[offsetDay(MONDAY, n)] ??= {})[id] = {won: n % 7 === save % 7 ? rng() < .5 : rng() < .995, score: 1};
+    }
+    for (const options of [{}, {restStart: true}]) {
+      const before = wholePackStreak(progress, last, options);
+      kept += before > 1;
+      assert.ok(packStreak(progress, last, options) >= before);
+    }
+  }
+  assert.ok(kept > 20, "the saves tried include real streaks: " + kept);
+});
+
+test("Today's suggestion is unsolved, changes by the day, and starts with a game the player knows", () => {
+  const day = n => offsetDay("2026-12-25", n), empty = readProgress(null);
+  assert.equal(new Set([0, 1, 2, 3, 4, 5, 6].map(n => suggest(empty, day(n)).id)).size, GAMES.length);
   const progress = readProgress(null);
-  const sunday = offsetDay(MONDAY, 6);
-  const saturday = offsetDay(sunday, -1);
-  const friday = offsetDay(saturday, -1);
-  const match = GAMES.find(({id}) => id === "match");
-  const win = (date, games = GAMES) => {
-    for (const {id} of games) recordResult(progress, date, id, {won: true, cost: 0});
-  };
+  recordResult(progress, day(-2), "rescue", {won: true, cost: 0});
+  for (let n = 0; n < 7; n++) assert.equal(suggest(progress, day(n)).id, "rescue");
+  recordResult(progress, day(0), "rescue", {won: true, cost: 0});
+  assert.notEqual(suggest(progress, day(0)).id, "rescue");
+  for (const {id} of gamesOn(day(0))) recordResult(progress, day(0), id, {won: true, cost: 0});
+  assert.equal(suggest(progress, day(0)), undefined);
+});
 
-  win(friday);
-  win(saturday);
-  win(sunday, GAMES.filter(game => game !== match));
-  assert.equal(packStreak(progress, saturday), 2);
-  assert.equal(packStreak(progress, sunday), 0);
+test("the scores panel adds up only the player's own saved days", () => {
+  const progress = readProgress(null), day = n => offsetDay(MONDAY, n), win = (date, id, cost = 0) => recordResult(progress, date, id, {won: true, cost});
+  assert.deepEqual(records(progress, MONDAY), {today: 0, best: {date: "", score: 0}, week: 0, lastWeek: 0, medals: {Gold: 0, Silver: 0, Bronze: 0}});
+  win(day(1), "flow"); win(day(1), "match", 200); win(day(6), "flow"); win(day(7), "flow", 390); win(day(8), "flow");
+  assert.deepEqual(records(progress, day(8)), {today: 1000, best: {date: day(1), score: 1800}, week: 1610, lastWeek: 2800, medals: {Gold: 3, Silver: 1, Bronze: 1}});
+});
 
-  recordResult(progress, sunday, match.id, {won: false});
-  assert.equal(packStreak(progress, sunday), 0);
-  win(sunday, [match]);
-  assert.equal(packStreak(progress, sunday), 3);
-
-  // Monday is missed: that week's free rest day, so Tuesday carries the streak on.
-  const tuesday = offsetDay(sunday, 2);
-  win(tuesday);
-  assert.equal(packStreak(progress, tuesday), 4);
+test("the stamp page: a month from the saved days, and one missed holiday piece for 20 stamps, given once", async () => {
+  const {STAMP_GOAL, monthPage, months, prizeFor, settleStamps} = await import("../../public/daily/stamps.mjs");
+  const progress = readProgress(null), dec = n => `2026-12-${String(n).padStart(2, "0")}`, win = (date, id = "flow") => recordResult(progress, date, id, {won: true, cost: 0});
+  for (let n = 1; n < STAMP_GOAL; n++) win(dec(n));
+  for (const {id} of gamesOn(dec(3))) win(dec(3), id);
+  recordResult(progress, dec(25), "flow", {won: false});
+  win("2026-10-05");
+  const page = monthPage(progress, "2026-12");
+  assert.deepEqual([page.days.length, page.lead, page.count, page.days[2].stamp, page.days[3].stamp, page.days[24].stamp], [31, 1, 19, "full", "paw", ""]);
+  assert.deepEqual(months(progress, dec(25)), ["2026-10", "2026-12"]);
+  const given = [], give = id => given.push(id);
+  assert.deepEqual(settleStamps(progress, dec(25), {}, give), [], "19 stamps: not yet");
+  win(dec(25));
+  assert.equal(prizeFor("2026-12", {}).id, "scarf-harvest", "the piece just missed, not December's own free one");
+  assert.equal(prizeFor("2026-12", {"scarf-harvest": 1}).id, "collar-pumpkin");
+  assert.equal(settleStamps(progress, dec(25), {}, give).length, 1);
+  assert.deepEqual([given, progress.gifts], [["scarf-harvest"], {"2026-12": "scarf-harvest"}]);
+  assert.deepEqual(settleStamps(progress, dec(26), {}, give), [], "one piece a month");
+  // Another device that has the same days but not the gift takes it over with the account's save.
+  const other = readProgress(JSON.stringify({days: progress.days}));
+  assert.deepEqual(mergeProgress(other, progress).gifts, progress.gifts);
+  assert.equal(mergeProgress(other, other).gifts, undefined);
+  const all = Object.fromEntries(["scarf-newyear", "bowtie-hearts", "bandana-shamrock", "collar-blossom", "bandana-fireworks", "collar-pumpkin", "scarf-harvest", "collar-jingle"].map(id => [id, 1]));
+  assert.equal(prizeFor("2026-12", all), undefined);
+  assert.deepEqual(settleStamps(other, dec(25), all, give), [], "a player with every holiday piece just fills the page");
 });
 
 test("the week strip says solved, partly solved or missed, and nothing before the first puzzle", () => {
@@ -175,7 +233,7 @@ test("the week strip says solved, partly solved or missed, and nothing before th
     ["", "solved", "part", "missed", "missed"]);
 });
 
-test("one rest day a week keeps a pack streak; a second miss that week, or two in a row, ends it", () => {
+test("one rest day a week keeps a streak; a second miss that week, or two in a row, ends it", () => {
   const progress = readProgress(null);
   const day = n => offsetDay(MONDAY, n);
   const win = date => { for (const {id} of gamesOn(date)) recordResult(progress, date, id, {won: true, cost: 0}); };
@@ -203,7 +261,8 @@ test("a game added later does not break streaks from days before it joined", () 
     assert.equal(packStreak(progress, wednesday), 3);
     const thursday = offsetDay(wednesday, 1);
     for (const {id} of gamesOn(thursday).slice(0, -1)) recordResult(progress, thursday, id, {won: true, cost: 0});
-    assert.equal(packStreak(progress, thursday), 0, "from its first day the new game is part of the pack");
+    assert.equal(fullPack(progress, tuesday), true);
+    assert.equal(fullPack(progress, thursday), false, "from its first day the new game is part of the pack");
   } finally {
     GAMES.pop();
   }
@@ -241,7 +300,8 @@ test("Twinkle Tangle joins the pack on its start date without breaking streaks",
   assert.equal(packStreak(progress, tangle.since), 3);
   const next = offsetDay(tangle.since, 1);
   for (const {id} of gamesOn(next)) if (id !== "tangle") recordResult(progress, next, id, {won: true, cost: 0});
-  assert.equal(packStreak(progress, next), 0);
+  assert.equal(fullPack(progress, tangle.since), true);
+  assert.equal(fullPack(progress, next), false);
 });
 
 test("daily_pack events: a miss, a solve, and the solve that completes the pack", () => {

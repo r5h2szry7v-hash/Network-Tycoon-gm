@@ -71,3 +71,10 @@ Play each game from a clean start, a mid-game save, and after a week away. Score
   - The try-again card is `.nt-wc.oops`. Win cards read Play again, then Next, in every game.
   - Great Flow: stars by turns (3 within 2 of the fewest, 2 within half again plus 4), saved as `stars` in its save, and a level list for replays.
   - The Daily strip tells solved, partly solved and missed days apart (`dayState` in `public/daily/progress.mjs`).
+- **Dec 25 2026, Phase 2 (items 1 to 4 and 6).** One PR:
+  - Home's Today card: one suggested puzzle a tap away (`today.mjs` `suggest`), the streak, and the Town of the Day (`/tycoon2/?today`) and Wild Sky (`/starlight/?wild`) once unlocked.
+  - Any one Daily Pack puzzle keeps the streak; the rest day stays. A test replays 400 made-up old saves under both rules: none got shorter.
+  - The Daily Pack page: a monthly stamp page (`stamps.mjs`, 20 stamps give one missed holiday piece) and the player's own scores (`scores.mjs`) in place of the invented leaderboard. Stamps are stand-ins until batch 27.
+  - Win cards name one near goal (`road.js` `nearGoal`; in the pack, how many are left for the full pack).
+  - The Daily page's size limit went from 115 to 119 KB for the stamp page.
+- **Dec 25 2026, Phase 2 item 5 (6 of 8 stops): proposed to Gary, not built.** Saves at 6 or 7 stops would finish that chapter on the next visit home; chapters 1 to 3 count all wins, so up to three could finish at once; nobody loses anything. The story would take about 390 wins instead of about 585.
