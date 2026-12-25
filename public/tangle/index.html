@@ -51,6 +51,7 @@ button{font:inherit;color:inherit}
 .tt-icon{display:grid;place-items:center;flex:none;width:44px;height:44px;border:1px solid var(--tt-line);border-radius:14px;background:var(--tt-panel);color:var(--tt-ink);text-decoration:none;cursor:pointer;box-shadow:0 2px 6px #3b2a3f14}
 .tt-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .tt-icon:focus-visible,.tt-btn:focus-visible,.tt-level-btn:focus-visible,.tt-switch input:focus-visible+span{outline:3px solid var(--tt-accent);outline-offset:2px}
+body:has(>.portfolio-shell){padding-top:0}:root{--bar-z:15;--bar-bg:linear-gradient(180deg,var(--tt-panel),var(--tt-page));--bar-ink:var(--tt-ink);--bar-edge:var(--tt-line);--bar-name:var(--tt-accent)}
 .tt-title{flex:1;min-width:0;text-align:center;line-height:1.1}
 .tt-name{display:block;font:400 1.45em/1 'Bubblegum Sans','Outfit',system-ui,sans-serif;letter-spacing:.02em;color:var(--tt-accent)}
 .tt-level{display:block;margin-top:2px;font-size:.8em;font-weight:700;color:var(--tt-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -373,7 +374,7 @@ html[data-portfolio-motion=reduce] .nt-loader-cookie{animation:none!important}
 <!-- Google Tag Manager (noscript) -->
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TS2V39LR" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- End Google Tag Manager (noscript) -->
-<header class="tt-top">
+<header class="tt-top nt-late-bar">
  <a class="tt-icon" href="/" aria-label="All games" title="All games" data-daily-icon><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.8l8.5 6.7v8.2a1.4 1.4 0 0 1-1.4 1.4h-4.3v-6.3H9.2v6.3H4.9a1.4 1.4 0 0 1-1.4-1.4z"/></svg></a>
  <div class="tt-title"><h1 class="tt-name" style="margin:0;font-weight:400">Twinkle Tangle</h1><span class="tt-level" id="levelLabel">Spring</span></div>
  <button class="tt-icon" id="levelsBtn" type="button" aria-label="Festival map" title="Festival map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 3.8 6.6v13l5.2-2.1 6 2.1 5.2-2.1v-13L15 6.6z"/><path d="M9 4.5v13M15 6.6v13"/></svg><span class="tt-badge" id="mapBadge" hidden></span></button>
@@ -1152,7 +1153,7 @@ $("levelsBtn").addEventListener("click",openLevels);
 /* The Midnight Knot: opens once level 5 is lit; a red dot on the map button while tonight's is untied. */
 function dailyOpen(){return save.unlocked>R.DAILY.opensAfter}
 function dailyDone(){return save.daily.last===R.dayKey()}
-function updateBadge(){var on=dailyOpen()&&!dailyDone();$("mapBadge").hidden=!on;$("levelsBtn").setAttribute("aria-label","Festival map"+(on?" (tonight's Midnight Knot is ready)":""))}
+function updateBadge(){var on=dailyOpen()&&!dailyDone();$("mapBadge").hidden=!on;$("levelsBtn").title="Festival map"+(on?" (tonight's Midnight Knot is ready)":"")}
 function startDaily(key){
  key=key||R.dayKey();loadingTo=-1;$("levelLabel").textContent="Tying tonight's knot…";
  loadScript(R.DAILY.theme,function(){return!!(window.TangleThemes&&window.TangleThemes[R.DAILY.id])}).catch(function(){}).then(function(){
@@ -1265,7 +1266,7 @@ if(dressedUp())festival().then(function(){dressPups(false)},function(){});
 window.TwinkleTangle={state:function(){if(!L)return null;return{level:L.n,mode:mode,daily:L.daily||null,par:L.par,treats:save.treats,moves:moves,won:won,crossings:R.countCrossings(pos,edges,rules),knots:knots.slice(),pos:pos.map(function(p){return p.slice()})}}};
 })();
 </script>
-<script type="module">/* Shared settings and cloud save through the portfolio shell, without its top bar (this game keeps its own header). */if(!window.NTDaily)import("/portfolio-shell.js").then(({mountPortfolioShell})=>mountPortfolioShell({gameId:"twinkleTangle",title:"Twinkle Tangle",bar:false,storageKeys:["twinkleTangle"]})).catch(()=>{})</script>
+<script type="module">/* The shared top bar (Home, name and level, biscuits, menu), settings and cloud save through the portfolio shell. The page's own header shows only if the shell can't load. */import("/portfolio-shell.js").then(({mountPortfolioShell})=>mountPortfolioShell({daily:window.NTDaily,gameId:"twinkleTangle",title:"Twinkle Tangle",replace:".tt-top",sub:"#levelLabel",map:"#levelsBtn",menu:["#settingsBtn"],inlineSettings:false,storageKeys:["twinkleTangle"]})).catch(()=>{})</script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("/service-worker.js", { scope: "/" }).catch(() => {}));

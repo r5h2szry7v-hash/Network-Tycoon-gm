@@ -44,7 +44,7 @@
 
   // ---- Particles: one fixed canvas over the page. ----
   let cv = null, cx = null, parts = [], raf = 0, last = 0;
-  const canvas = () => { if (!cv) { cv = document.createElement("canvas"); cv.className = "nt-juice-canvas"; cv.setAttribute("aria-hidden", "true"); Object.assign(cv.style, {position: "fixed", inset: "0", width: "100vw", height: "100vh", pointerEvents: "none", zIndex: "2147483000"}); document.body.append(cv); cx = cv.getContext("2d"); } const d = Math.min(3, devicePixelRatio || 1), w = Math.round(innerWidth * d), h = Math.round(innerHeight * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } cx.setTransform(d, 0, 0, d, 0, 0); return cx; };
+  const canvas = () => { if (!cv) { cv = document.createElement("canvas"); cv.className = "nt-juice-canvas"; cv.setAttribute("aria-hidden", "true"); Object.assign(cv.style, {position: "fixed", inset: "0", width: "100vw", height: "100vh", pointerEvents: "none", zIndex: "2147483000"}); document.body.append(cv); cx = cv.getContext("2d"); } cv.style.display = ""; const d = Math.min(3, devicePixelRatio || 1), w = Math.round(innerWidth * d), h = Math.round(innerHeight * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } cx.setTransform(d, 0, 0, d, 0, 0); return cx; };
   // A glossy cartoon star: a warm gradient body, a dark outline and a white shine.
   const star = (c, r, hue) => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .48 : r; c.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } c.closePath(); const g = c.createRadialGradient(-r * .25, -r * .35, r * .1, 0, 0, r * 1.1); g.addColorStop(0, `hsl(${hue} 100% 86%)`); g.addColorStop(.55, `hsl(${hue} 98% 58%)`); g.addColorStop(1, `hsl(${hue - 14} 92% 42%)`); c.fillStyle = g; c.fill(); c.lineWidth = Math.max(1.2, r * .16); c.lineJoin = "round"; c.strokeStyle = `hsl(${hue - 20} 80% 24% / .9)`; c.stroke(); c.beginPath(); c.ellipse(-r * .22, -r * .38, r * .2, r * .1, -.5, 0, TAU); c.fillStyle = "#fffd"; c.fill(); };
   // A glossy dog-treat bone, the Treats icon in flight.
@@ -87,7 +87,7 @@
       else { p.vy += p.g * dt; p.vx *= p.drag; p.vy *= p.drag; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.spin * dt; p.flip += dt * 9; p.life -= dt; p.s = p.age < .12 ? .4 + p.age / .12 * .6 : p.s; if (p.life <= 0) return false; }
       draw(p); return true; });
     born.forEach(add);
-    if (parts.length) raf = requestAnimationFrame(tick); else { raf = 0; last = 0; c.clearRect(0, 0, innerWidth, innerHeight); } };
+    if (parts.length) raf = requestAnimationFrame(tick); else { raf = 0; last = 0; c.clearRect(0, 0, innerWidth, innerHeight); cv.style.display = "none"; } }; // an empty full-screen layer still costs every frame
   const run = () => { if (!raf) raf = requestAnimationFrame(tick); };
   const add = p => { parts.push(Object.assign({x: 0, y: 0, vx: 0, vy: 0, g: 900, drag: .985, rot: 0, spin: 0, flip: 0, s: .4, r: 10, life: 1, fade: .35, age: 0, delay: 0, hue: 46, color: "#ffd257"}, p)); };
   const CONFETTI = ["#ff5d73", "#ffb636", "#45c4ff", "#7ee06a", "#b57bff", "#ff8fd0"];

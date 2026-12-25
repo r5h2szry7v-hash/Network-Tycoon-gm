@@ -39,6 +39,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 html.dark-mode .t2-name{color:#4fe0c9}
 .t2-sub{display:block;margin-top:3px;font-size:.78em;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .t2-sub i{font-style:normal;padding:1px 7px;margin-left:4px;border-radius:99px;background:var(--gold);color:#5a3d00;font-size:.85em}
+body:has(>.portfolio-shell){padding-top:0}:root{--bar-z:30;--bar-bg:linear-gradient(180deg,var(--panel),var(--page));--bar-ink:var(--ink);--bar-edge:var(--line);--bar-name:var(--teal2)}html.dark-mode{--bar-name:#4fe0c9}
 .t2-status{display:flex;align-items:center;gap:8px;padding:5px 10px}
 .t2-pill{display:flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-weight:800;box-shadow:0 2px 6px var(--shadow);white-space:nowrap}
 .t2-pill small{font-weight:700;color:var(--muted);font-size:.78em}
@@ -117,6 +118,7 @@ html.pref-reduced-motion .t2-extra.can{animation:none}
 .t2-card canvas{width:100%;height:54px;display:block}.t2-art{display:block;width:100%}
 .t2-card b{font-size:.82em;font-weight:800;line-height:1}
 .t2-card small{display:block;font-size:.66em;color:var(--muted);font-weight:700;margin-top:1px}
+@media(max-height:700px){.t2-card small{display:none}}
 .t2-card[aria-pressed=true]{transform:translateY(-6px);border-color:var(--teal);box-shadow:0 0 0 3px #36d6c155,0 10px 0 var(--teal2),0 14px 18px var(--shadow)}
 .t2-card:disabled{opacity:.45;filter:grayscale(.8);cursor:default}
 .t2-card.deal{animation:t2-deal .5s cubic-bezier(.2,1.5,.4,1) both}
@@ -322,12 +324,11 @@ html[data-portfolio-motion=reduce] .nt-loader-cookie{animation:none!important}
   <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 3.2a5 5 0 0 0-5 6.6L3.4 16a2.2 2.2 0 0 0 3.1 3.1l6.3-6.3a5 5 0 0 0 6.6-5l-3 3-2.8-.6-.6-2.8z" fill="url(#g-wrench)" stroke="#9a5a10" stroke-width="1.2" stroke-linejoin="round"/></symbol>
  </defs>
 </svg>
-<header class="t2-top">
+<header class="t2-top nt-late-bar">
  <a class="t2-icon" href="/" aria-label="Back to all games"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
  <div class="t2-title"><span class="t2-name">Network Tycoon 2</span><span class="t2-sub"><span id="town-name">Maple Hollow</span></span></div>
  <button class="t2-icon" id="btn-help" aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6M12 17h.01"/></svg></button>
  <button class="t2-icon" id="btn-towns" aria-label="Towns"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 20V10l4-3 4 3v10M13 20v-7l3-2 3 2v7M8 13h2M8 16h2"/></svg></button>
- <button class="t2-icon" id="btn-sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></button>
 </header>
 <div class="t2-status">
  <div class="t2-pill t2-meter" aria-live="polite"><span class="home" id="lit-pill"><span id="lit">0</span><small>/<span id="total">0</span></small></span><span class="sr-only"> homes lit</span>
@@ -359,6 +360,6 @@ html[data-portfolio-motion=reduce] .nt-loader-cookie{animation:none!important}
 <div id="t2-sync-park" hidden><div class="nt-sync-slot t2-sync" id="t2-sync" data-cloud-slot></div></div>
 <div class="t2-sheet" id="sheet" hidden><div class="t2-panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title"></div></div>
 <script src="/pop-out.js"></script><script src="/tycoon2/game.js"></script>
-<script type="module">/* Shared settings and cloud save through the portfolio shell, without its top bar (this game keeps its own header). */import("/portfolio-shell.js").then(({mountPortfolioShell})=>mountPortfolioShell({gameId:"networkTycoon2",title:"Network Tycoon 2",bar:false,storageKeys:["networkTycoon2"]})).catch(()=>{})</script>
+<script type="module">/* The shared top bar (Home, name and level, biscuits, menu), settings and cloud save through the portfolio shell. The page's own header shows only if the shell can't load. */import("/portfolio-shell.js").then(({mountPortfolioShell})=>mountPortfolioShell({daily:window.NTDaily,gameId:"networkTycoon2",title:"Network Tycoon 2",replace:".t2-top",sub:"#town-name",map:"#btn-towns",menu:["#btn-help"],storageKeys:["networkTycoon2"]})).catch(()=>{})</script>
 </body>
 </html>

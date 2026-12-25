@@ -496,9 +496,8 @@
   }
   // The tray pop-out (public/pop-out.js): a picked part springs out of its card.
   const popWatch = () => window.NTPopOut?.watch(handEl, ".tk-card", "canvas"); if (window.NTPopOut) popWatch(); else addEventListener("load", popWatch, {once: true});
-  goBtn.onclick = go; $("btn-clear").onclick = () => { toBuild(); place = place.map(() => null); sfx("tap"); talk("All parts back in the box."); render(); }; $("btn-hint").onclick = giveHint; $("btn-levels").onclick = levels; if (daily || trying) $("btn-levels").style.display = "none"; if (daily || trying) { const tag = document.querySelector(".tk-sub i"); if (tag) tag.textContent = daily ? "Daily" : "Test"; }
+  goBtn.onclick = go; $("btn-clear").onclick = () => { toBuild(); place = place.map(() => null); sfx("tap"); talk("All parts back in the box."); render(); }; $("btn-hint").onclick = giveHint; $("btn-levels").onclick = levels; if (daily || trying) $("btn-levels").disabled = true;
   $("sheet").addEventListener("click", e => { if (e.target.id === "sheet" && phase !== "win") closeSheet(); }); addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheet").hidden && phase !== "win") closeSheet(); });
-  const soundBtn = $("btn-sound"), syncSound = () => soundBtn.setAttribute("aria-pressed", String(J()?.sound?.on?.() !== false)); soundBtn.onclick = () => { J()?.sound?.set?.(!(J()?.sound?.on?.())); syncSound(); }; addEventListener("nt:sound", syncSound); syncSound();
   new ResizeObserver(() => { layout(); if (L) draw(last / 1000); }).observe(stage); /* resizing clears the canvas, so paint it again at once: no blank flash */ new MutationObserver(() => { bg = null; }).observe(doc, {attributes: true, attributeFilter: ["class"]});
   document.fonts?.ready?.then(() => { bg = null; });
   load(Math.min(save.last || 0, LEVELS.length - 1)); track("game_start", {}); requestAnimationFrame(frame);

@@ -147,6 +147,14 @@ function greatFlowProgressLevel(payload) {
     );
   } catch { return -1; }
 }
+// The save that is further along wins; a level's stars are the best of both copies.
+function keepFlowStars(winner, other) {
+  try {
+    const save = JSON.parse(winner.greatFlowExpedition), stars = { ...save.stars };
+    for (const [level, n] of Object.entries(JSON.parse(other.greatFlowExpedition)?.stars || {})) stars[level] = Math.max(stars[level] || 0, Number(n) || 0);
+    return Object.keys(stars).length ? { ...winner, greatFlowExpedition: JSON.stringify({ ...save, stars }) } : winner;
+  } catch { return winner; }
+}
 function equalPayload(a, b) {
   const ak = Object.keys(a || {}).sort(), bk = Object.keys(b || {}).sort();
   return ak.length === bk.length && ak.every((key, i) => key === bk[i] && a[key] === b[key]);
@@ -548,8 +556,8 @@ async function syncGameInternal(uid, id) {
     const localLevel = greatFlowProgressLevel(local);
     const cloudLevel = greatFlowProgressLevel(cloud);
     if (localLevel !== cloudLevel) {
-      if (localLevel > cloudLevel) await writeCloud(uid, id, local);
-      else await restoreCloud(uid, id, cloud, cloudTime);
+      if (localLevel > cloudLevel) await writeCloud(uid, id, keepFlowStars(local, cloud));
+      else await restoreCloud(uid, id, keepFlowStars(cloud, local), cloudTime);
       return;
     }
   }
