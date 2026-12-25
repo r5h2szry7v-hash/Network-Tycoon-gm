@@ -26,41 +26,41 @@ const MOUNTAIN = {
 export const neighbors = ch => ch?.place === "harbor" ? HARBOR : ch?.place === "mountain" ? MOUNTAIN : NEIGHBORS;
 // What each says when their stop is cleared, chapters 4 to 14. From chapter 15 on: story-three.js.
 export const SAYS = {4: {
-  starlight: "Snow clouds hid the North Star, and you found it anyway. The sleigh will know its way home.",
-  paws: "You found every mitten. I was not sitting on them. I was keeping them warm.",
-  flow: "The pipes are thawed! First thing through them: hot cocoa for the whole street.",
-  match: "Every scarf has its pair again. I knitted a long one for somebody round and chilly.",
-  tinker: "The sled runs like a dream. I added a bell. Then I added six more bells.",
-  rescue: "All the little ones are in from the cold. They’re asleep in a pile by the fire.",
-  tangle: "Lights in every window, not a knot in sight. Now it looks like a snow day!",
-  tycoon2: "The whole street is warm, and we didn’t waste a wire. Come in, your paws are freezing."
+  starlight: "You found the North Star through those clouds! The sleigh team would appreciate it if we kept their little detour quiet.",
+  paws: "Yes, I was sitting on the mittens. Would you have preferred them cold?",
+  flow: "The pipes are thawed! I’ve got cocoa coming out of the hot tap. Bring a mug.",
+  match: "Every scarf has a match, and I’ve got yarn for one more. How big around is a snowman?",
+  tinker: "The sled runs beautifully! I added a bell so you’d hear it coming. Then I added six more.",
+  rescue: "The little ones are sound asleep by the fire. Careful where you step, dear. We don’t have a rug.",
+  tangle: "You lit every window without a single knot! I watched your paws and still missed the trick.",
+  tycoon2: "You warmed the whole street without wasting an inch of wire. Come in before the heat gets out!"
 }, 5: {
-  starlight: "Moonflowers only open for a steady paw. Yours never slipped once. Look at them glow.",
-  paws: "The bees are back in their hive, and nobody was stung. I supervised from a sunny spot.",
-  flow: "Every hose is running, and I only got wet on purpose. The tulips say thank you.",
-  match: "Each seed found its twin, two by two. I planted the carrots myself. For the guests, of course.",
-  tinker: "My watering machine works! It waters the roses, the path and me.",
-  rescue: "All the ducklings are across the garden, and not one petal squashed. They want to go again.",
-  tangle: "The vines were in a terrible knot. Now they climb the arch like they always meant to.",
-  tycoon2: "Lanterns by every flower bed, so the party can go on past bedtime. I baked honey cakes."
+  starlight: "Moonflowers need a steady paw. Yours opened right away. I had to apologize to mine.",
+  paws: "The bees are back in the hive and nobody got stung. I supervised through a closed window.",
+  flow: "All the hoses work! I only got soaked by accident once. The other eight times were on purpose.",
+  match: "You matched every seed! I planted the carrots myself. They’re for the guests, if they hurry.",
+  tinker: "My machine waters the roses beautifully! Now to teach it the difference between roses and visitors.",
+  rescue: "The ducklings crossed without squashing a single petal. They’ve voted unanimously to go again.",
+  tangle: "You’d never guess those vines were in such a knot. Now they’re climbing the arch like it was their idea.",
+  tycoon2: "These lanterns will keep the party going past bedtime. That’s when I bring out the honey cakes."
 }, 6: {
-  starlight: "I charted every star for the backdrop. Yours were perfect, so I painted those.",
-  paws: "I tested the stage for naps. Four stars. With a cushion it would be five.",
-  flow: "I washed the wagon and greased the wheels, and there was still sand in the timer.",
-  match: "Red bulb, red bulb. Blue bulb, blue bulb. Every light on the string has a friend.",
-  tinker: "The wheels turn! On the first try! I did a small dance. Nobody saw. You saw?",
-  rescue: "The little ones are riding up front. I counted them twice. All here, all buckled in.",
-  tangle: "Not one knot in the parade lights. I would like that written down somewhere.",
-  tycoon2: "Light for the whole route, and my star shines brightest of all. Thank you. Truly."
+  starlight: "I charted the stars for the backdrop. Yours looked better, so I’ve corrected the sky.",
+  paws: "I give the stage four stars for napping. A cushion and a little quiet would make it five.",
+  flow: "I washed the wagon and greased the wheels. Then I greased the road. Easy on that first turn!",
+  match: "You paired up all the bulbs, red with red and blue with blue. It’s practically a wedding!",
+  tinker: "The wheels turned on the first try! You didn’t see my little dance, did you? Even the twirl?",
+  rescue: "The little ones are buckled in up front. Counting them got easier once they stopped swapping seats.",
+  tangle: "No knots in the parade lights! Could I get that in writing? I’ve picked out a frame.",
+  tycoon2: "You lit the whole route, and my star shines brightest. Pass me a hanky, would you? It’s the glitter."
 }, 7: {
-  starlight: "Every star is in its place for tonight. I checked twice. I may have hooted.",
-  paws: "I found the best seat at the festival. It’s warm, it’s in front, and it’s mine. You may stand nearby.",
-  flow: "The fountains dance in time with the drum now! I practiced in the bath all week.",
-  match: "Everyone has a dancing partner, two by two. I saved you the first dance.",
-  tinker: "The curtain goes up, the curtain comes down, and nothing fell on anybody. A triumph!",
-  rescue: "The little ones have a song ready. It’s mostly squeaking. Please clap a lot.",
-  tangle: "A whole Daily Pack in one day! I hung every last bulb on the stage while you did it.",
-  tycoon2: "Every house, every lamp, every star, all shining at once. I never thought I’d see it."
+  starlight: "Every star is in place. That hoot you heard was my official seal of approval.",
+  paws: "I’ve found the warmest seat in the front row. You’re welcome to stand beside it.",
+  flow: "The fountains dance to the drumbeat! We rehearsed in my bathtub until the ducks quit.",
+  match: "I’ve paired up the dancers. If anyone falls in love tonight, I expect a wedding invitation.",
+  tinker: "The curtain went up and came down without flattening anyone! Shall we risk an encore?",
+  rescue: "The little ones’ song is mostly squeaking, but you’ll know the tune by the nineteenth verse.",
+  tangle: "You finished a whole Daily Pack in one day? I hung one bulb. Look how straight it is, though.",
+  tycoon2: "Every house, every lamp, every star is shining. I had a joke ready, but just look at that."
 }, 8: {
   starlight: "There’s my telescope! I’ve been looking through a teacup since Tuesday.",
   paws: "You can see the chip stand from here now. Not that I was looking. I would never look.",
