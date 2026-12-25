@@ -3180,3 +3180,23 @@ test("Pawprint Pursuit: one pup holds the pad, the other runs through the fence 
     await run("ArrowRight", 9); await run("ArrowDown", 2); await page.locator("#result-dialog.won").waitFor({timeout: 20000}); assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+// Refinement campaign, Phase 4: in dark mode Network Tycoon 2 is played at dusk, under the evening painting, and a home
+// with its lights off looks much darker than one that is lit.
+test("Network Tycoon 2 is played at dusk in dark mode, and lit homes stand out", {timeout: 90000}, async () => {
+  const look = async mode => {
+    const {context, page, errors} = await open("/tycoon2/", {"networkTycoon2": JSON.stringify({v: 2, stars: {"1-1": 3, "1-2": 3}, last: "1-3", tips: {guide: 1, more: 1, drag: 1, wish: 1}})}, {colorScheme: mode});
+    await page.waitForFunction(() => window.NT2?.state()?.L.id === "1-3");
+    const backdrops = () => page.evaluate(() => performance.getEntriesByType("resource").map(r => r.name).filter(n => /bg-maple-hollow/.test(n)).map(n => /dusk/.test(n) ? "dusk" : "day"));
+    await page.waitForFunction(() => performance.getEntriesByType("resource").some(r => /bg-maple-hollow/.test(r.name))); await page.waitForTimeout(1200);
+    // How bright the front of each home is: before any light is on, then for the homes the first piece lights.
+    const walls = () => page.evaluate(() => { const N = window.NT2, w = N.state().cols, c = document.getElementById("scene"), r = c.width / c.getBoundingClientRect().width; return N.state().tiles.map((t, i) => { if (!/[HSh]/.test(t)) return null; const [x, y, k] = N.P(i % w, Math.floor(i / w)), d = c.getContext("2d").getImageData((x - k * .25) * r, (y - k * .2) * r, k * .5 * r, k * .45 * r).data; let sum = 0; for (let j = 0; j < d.length; j += 4) sum += d[j] * .3 + d[j + 1] * .59 + d[j + 2] * .11; return sum / (d.length / 4); }); });
+    const before = await walls(), lit = await page.evaluate(async () => { const N = window.NT2; for (const [slot, rot, at] of N.state().L.sol) { if (N.D().score) break; N.pick(slot); N.put(at, rot); N.place(); await new Promise(r => setTimeout(r, 2600)); } return [...N.D().owned.keys()]; });
+    const after = await walls(), mean = a => lit.reduce((n, i) => n + a[i], 0) / lit.length, off = mean(before), on = mean(after); assert.ok(lit.length, "a home is lit");
+    const seen = await backdrops(); assert.deepEqual(errors, []); await context.close(); return {off, on, seen};
+  };
+  const [day, dusk] = [await look("light"), await look("dark")];
+  assert.ok(day.seen.includes("day") && !day.seen.includes("dusk"), "light mode keeps the day"); assert.ok(dusk.seen.includes("dusk"), "dark mode loads the evening painting");
+  assert.ok(dusk.off < day.off * .85, `a dark home is darker at dusk: ${dusk.off} and ${day.off}`);
+  for (const [n, v] of [["day", day], ["dusk", dusk]]) assert.ok(v.on > v.off * 1.25, `${n}: a lit home stands out: ${v.on} and ${v.off}`);
+});
