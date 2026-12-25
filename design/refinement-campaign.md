@@ -125,3 +125,7 @@ Play each game from a clean start, a mid-game save, and after a week away. Score
   - In dark mode each town is played in the evening, under its own evening painting (batch 28), with the board darkened to match. A win still runs on into the night. Light mode keeps the day.
   - Homes and landmarks with their lights off are now greyer, darker and bluer in both modes, so a lit one stands out. Safari ignored the old way of dimming them (a canvas filter), so iPhones showed almost no difference before.
   - Rules and level order are untouched.
+- **Dec 25 2026, Phase 4 item 5: soft music for the silent games.** Great Flow, Match Garden, Critter Rescue, Twinkle Tangle, Network Tycoon 2 and Tinker Factory each have a short song of their own (`public/game-music.js`), played live like the home tune, so nothing is downloaded but 3 KB of code after the first tap.
+  - Menu, Music turns it off for all six games and leaves the sound effects on. The Sound switch quiets both. It stops when the phone is locked or the player leaves the game.
+  - Rendered and measured: about two thirds as loud as the home tune. Every third time round the tune steps back and only the chords play.
+  - Page limits went up by 2 to 4 KB on the pages with the shared menu, because the build counts the song file on all of them.

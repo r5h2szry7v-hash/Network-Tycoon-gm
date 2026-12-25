@@ -3200,3 +3200,19 @@ test("Network Tycoon 2 is played at dusk in dark mode, and lit homes stand out",
   assert.ok(dusk.off < day.off * .85, `a dark home is darker at dusk: ${dusk.off} and ${day.off}`);
   for (const [n, v] of [["day", day], ["dusk", dusk]]) assert.ok(v.on > v.off * 1.25, `${n}: a lit home stands out: ${v.on} and ${v.off}`);
 });
+
+// Refinement campaign, Phase 4: the games that were silent have a soft loop each. It waits for the first tap, follows its
+// own Music switch and the Sound switch, and stops when the page is hidden.
+test("the silent games have music after the first tap, with a switch of its own", {timeout: 110000}, async () => {
+  const {SONGS} = await import("../public/game-music.js");
+  for (const [name, s] of Object.entries(SONGS)) { assert.equal(s.tune.length, 8, name); assert.equal(s.chords.split(" ").length, 8, name); assert.equal(s.pick.length, s.per, name); s.tune.forEach((b, i) => assert.equal(b.split(" ").length, s.per, `${name} bar ${i + 1}`)); }
+  await Promise.all(Object.keys(SONGS).map(async name => {
+    const {context, page, errors} = await open(`/${name}/?music`); await page.waitForSelector(".portfolio-shell select[aria-label=Music]", {state: "attached"});
+    const loaded = () => page.evaluate(() => performance.getEntriesByType("resource").find(r => /game-music/.test(r.name))?.name), playing = () => page.evaluate(async url => (await import(url)).playing(), url);
+    assert.ok(!(await loaded()), `${name}: nothing plays before a tap`); await page.evaluate(() => document.body.click());
+    await page.waitForFunction(() => performance.getEntriesByType("resource").some(r => /game-music/.test(r.name))); const url = await loaded(); await page.waitForTimeout(300); assert.equal(await playing(), true, `${name} plays`);
+    const pick = v => page.evaluate(v => { const s = document.querySelector(".portfolio-shell select[aria-label=Music]"); s.value = v; s.dispatchEvent(new Event("change")); }, v);
+    await pick("off"); await page.waitForTimeout(100); assert.equal(await playing(), false, `${name}: Music off`); assert.equal(await page.evaluate(() => window.NTJuice.sound.on()), true, "sound effects stay on"); await pick("on"); await page.waitForTimeout(300); assert.equal(await playing(), true, `${name}: Music on`);
+    await page.evaluate(() => window.NTJuice.sound.set(false)); await page.waitForTimeout(100); assert.equal(await playing(), false, `${name}: Sound off quiets it`); assert.deepEqual(errors, []); await context.close();
+  }));
+});
