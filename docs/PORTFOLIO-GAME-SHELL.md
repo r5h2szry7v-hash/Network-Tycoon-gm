@@ -22,9 +22,18 @@ Import mountPortfolioShell from ../portfolio-shell.js and call it during game st
 
 The shell starts the existing Firebase account/cloud-save flow and exposes getSettings(), updateSettings(patch), and dispose(). Games may also listen for the portfolio:settings event.
 
-Every game uses the shell. Paws, Flow, Tinker and Rebuild show its top bar. Match Garden, Critter Rescue and Starlight Tracer keep their own headers and mount it with `bar: false`: no markup, just shared settings and cloud save:
+Every game shows the same top bar (Dec 2026): Home, the game's name over its level, biscuits, Menu, always 56 px tall. Options:
 
-    mountPortfolioShell({ gameId: "matchGarden", title: "Match Garden", bar: false });
+- `sub`: the element that holds the level line ("Maple Hollow · Level 1"). The shell moves it under the name; the game keeps writing to it.
+- `map`: the game's level-map button. It becomes the name block, so a tap on the level opens the map. Put a changing label in its `title`, not `aria-label`.
+- `menu`: what goes at the top of the menu: selectors of the game's own buttons (they keep their ids and handlers) or `{label, run}`.
+- `replace`: the page's old header, hidden once the bar is up. Give it the class `nt-late-bar` (`juice.css`), which holds its place meanwhile.
+- `daily`: `window.NTDaily`. Home then leads back to the Daily Pack and there is no level map.
+- `inlineSettings: false`: leave colour, motion, text and sound out of the menu, for games with their own settings sheet.
+
+Colour the bar with `--bar-bg`, `--bar-ink`, `--bar-edge`, `--bar-name`, `--bar-btn`, `--bar-btn-ink` and `--bar-btn-edge`. `bar: false` still mounts settings and cloud save with no markup.
+
+Win cards are `.nt-wc` and try-again cards `.nt-wc.oops`, both in `juice.css`: art, place and level, title, stars, one line, biscuits, then a cream button (Play again, or Home after a miss) and a green one (Next, or Try again).
 
 `storageKeys` is optional: without it the shell keeps the keys `public/cloud-save.js` already lists for the game.
 

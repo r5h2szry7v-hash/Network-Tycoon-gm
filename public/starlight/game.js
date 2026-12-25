@@ -36,7 +36,7 @@ const AUTO=!!navigator.webdriver;
 // The game keeps its own sounds, so the shared win and miss cheers (juice.js) skip theirs. The shared win spotlight
 // draws blurred rays over the whole screen every frame (too heavy for a phone at 120 Hz); Starlight lights its own win
 // on its board canvas instead, and stages its own win burst there (auto off).
-if(window.NTJuice){window.NTJuice.autoSound=false;window.NTJuice.auto=false;window.NTJuice.spotlight=()=>{}}
+if(window.NTJuice){window.NTJuice.autoSound=false;window.NTJuice.auto=false;window.NTJuice.spotlight=()=>{};window.NTJuice.fly=(from,to,o={})=>{setTimeout(()=>o.onDone?.(),1200)}}
 
 /* Save: localStorage "starlightTracer", repaired by rules.js loadSave (old tracing fields are kept as they are). */
 let state;try{state=R.loadSave(JSON.parse(localStorage.getItem(KEY)||"null"))}catch(e){state=R.loadSave(null)}
@@ -325,9 +325,8 @@ function yourSky(){if(!ART.sky)return null;if(!skyBack){skyBack=new Image();skyB
 $("skyMap").addEventListener("click",e=>{const r=e.currentTarget.getBoundingClientRect(),qx=e.clientX-r.left,qy=e.clientY-r.top;let best=null,bd=40;mapCells.forEach(m=>{const d=Math.hypot(m.cx-qx,m.cy-qy);if(m.open&&d<bd){bd=d;best=m}});if(best){closeSheets();show(best.n)}});
 
 /* Settings: Sound, Music, Haptics and the shared Reduce motion choice. */
-function syncSettings(){$("optSound").checked=!!state.sound;$("optMusic").checked=!!state.music;$("optHaptics").checked=!!state.haptics;$("optMotion").checked=reduced();$("soundBtn").setAttribute("aria-pressed",String(!!state.sound))}
+function syncSettings(){$("optSound").checked=!!state.sound;$("optMusic").checked=!!state.music;$("optHaptics").checked=!!state.haptics;$("optMotion").checked=reduced()}
 $("settingsBtn").addEventListener("click",()=>{syncSettings();openSheet("settingsSheet")});
-$("soundBtn").addEventListener("click",()=>{state.sound=!state.sound;save();syncSettings();music()});
 $("optSound").addEventListener("change",e=>{state.sound=e.target.checked;save();syncSettings();music()});
 $("optMusic").addEventListener("change",e=>{state.music=e.target.checked;save();music()});
 $("optHaptics").addEventListener("change",e=>{state.haptics=e.target.checked;save();if(state.haptics)buzz("tap")});

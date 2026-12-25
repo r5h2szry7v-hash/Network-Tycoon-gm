@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import {dayKey, dayTier, offsetDay, seededRandom} from "../../public/daily/puzzles.mjs";
-import {AVATARS, GAMES, dayTotals, gamesOn, leaderboard, mergeProgress, packStreak, readProgress, recordResult, resultEvents, streak} from "../../public/daily/progress.mjs";
+import {AVATARS, GAMES, dayState, dayTotals, gamesOn, leaderboard, mergeProgress, packStreak, readProgress, recordResult, resultEvents, streak} from "../../public/daily/progress.mjs";
 import {flowFixture, matchFixture, nativeMode, pawsFixture, rescueFixture, tinkerFixture} from "./native-fixtures.mjs";
 
 const MONDAY = "2026-11-30";
@@ -166,6 +166,13 @@ test("full-pack streaks require every puzzle on consecutive days", () => {
   const tuesday = offsetDay(sunday, 2);
   win(tuesday);
   assert.equal(packStreak(progress, tuesday), 4);
+});
+
+test("the week strip says solved, partly solved or missed, and nothing before the first puzzle", () => {
+  const all = Object.fromEntries(gamesOn("2026-12-22").map(({id}) => [id, {won: true}]));
+  const progress = {days: {"2026-12-22": all, "2026-12-23": {flow: {won: true}, match: {won: false}}, "2026-12-25": {flow: {won: false}}}};
+  assert.deepEqual(["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25"].map(day => dayState(progress, day)),
+    ["", "solved", "part", "missed", "missed"]);
 });
 
 test("one rest day a week keeps a pack streak; a second miss that week, or two in a row, ends it", () => {

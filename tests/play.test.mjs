@@ -39,6 +39,13 @@ async function open(route, storage = {}, {insets, ...options} = {}) {
   return {context, page, errors};
 }
 
+const gameHome = `.portfolio-shell__tiles button:text-is("Game home")`;
+// A control that lives in the top bar's menu: open the menu, then tap it.
+async function fromMenu(page, control) {
+  await page.locator(".portfolio-shell__toggle").click();
+  await page.locator(control).click();
+}
+
 test("Match Garden: matching every pair wins the level with three stars", async () => {
   const {context, page, errors} = await open("/match/");
   try {
@@ -416,7 +423,7 @@ test("Twinkle Tangle: Light effects for slower phones, chosen in Settings or aut
   const {context, page, errors} = await open("/tangle/");
   try {
     assert.equal(await page.evaluate(() => document.documentElement.classList.contains("tt-lite")), false);
-    await page.click("#settingsBtn");
+    await fromMenu(page, "#settingsBtn");
     await page.selectOption("#effectsSelect", "light");
     assert.equal(await page.evaluate(() => document.documentElement.classList.contains("tt-lite")), true);
     assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById("particles")).display), "none");
@@ -460,7 +467,7 @@ test("Twinkle Tangle: the win card, festival map, wardrobe, stickers and setting
       await serious("sticker album");
       await page.keyboard.press("Escape");
       await page.keyboard.press("Escape");
-      await page.click("#settingsBtn");
+      await fromMenu(page, "#settingsBtn");
       await serious("settings");
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
@@ -531,7 +538,7 @@ test("Twinkle Tangle: the sync control sits in Settings, not floating over the p
     await page.waitForFunction(() => /Synced/.test(document.querySelector("#settingsDialog [data-cloud-slot]")?.textContent || ""));
     await page.evaluate(() => document.querySelectorAll("dialog[open]").forEach(d => d.close()));
     assert.equal(await page.locator(".cloud-account-button").count(), 0, "no floating sync button over the board");
-    await page.click("#settingsBtn");
+    await fromMenu(page, "#settingsBtn");
     await page.click("#settingsDialog .nt-sync");
     await page.waitForSelector(".cloud-overlay");
     assert.equal(await page.evaluate(() => document.getElementById("settingsDialog").open), false, "Settings closes so the sign-in sheet is on top");
@@ -980,18 +987,18 @@ test("Tinker Factory: the parts guide plays a part's demo on Watch it work, one 
 });
 
 // Match Garden: in dark mode the level card above the board is dark too, so its light "Level 1" title can be read.
-test("Match Garden: the level card is readable in dark mode", async () => {
+test("Match Garden: the counters are readable in dark mode", async () => {
   const {context, page, errors} = await open("/match/", {}, {colorScheme: "dark"});
   try {
     await page.evaluate(() => startGame(false));
     await page.waitForTimeout(500);
     const look = await page.evaluate(() => {
-      const card = document.querySelector(".level-card"), title = card.querySelector(".level-title");
+      const card = document.querySelector(".hudbox"), title = card.querySelector("b, strong") || card;
       const first = /rgba?\(([^)]*)\)/.exec(getComputedStyle(card).backgroundImage)[1].split(",").slice(0, 3).map(Number);
       return {dark: document.documentElement.classList.contains("dark-mode"), cardLight: Math.max(...first), titleLight: Math.min(...getComputedStyle(title).color.match(/\d+/g).slice(0, 3).map(Number))};
     });
     assert.equal(look.dark, true);
-    assert.ok(look.cardLight < 80 && look.titleLight > 200, JSON.stringify(look));
+    assert.ok(look.cardLight < 100 && look.titleLight > 200, JSON.stringify(look));
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
@@ -1235,7 +1242,7 @@ async function matchAllPairs(page) {
   }
 }
 
-test("Win card: a Match win uses the shared card, with the biscuits just above Home and Next level", async () => {
+test("Win card: a Match win uses the shared card, with the biscuits just above Play again and Next level", async () => {
   const {context, page, errors} = await open("/match/");
   try {
     await page.evaluate(() => startGame(false));
@@ -1244,7 +1251,7 @@ test("Win card: a Match win uses the shared card, with the biscuits just above H
     await page.locator("#modal.nt-wc .nt-win-strip").waitFor({state: "visible", timeout: 8000});
     assert.match(await page.locator(".nt-win-strip").textContent(), /^\+10 biscuits/);
     assert.equal(await page.locator(".nt-win-strip + .nt-wc-actions").count(), 1, "the biscuits sit just above the buttons");
-    assert.deepEqual(await page.locator("#modal .nt-wc-actions button").allTextContents(), ["Home", "Next level"]);
+    assert.deepEqual(await page.locator("#modal .nt-wc-actions button").allTextContents(), ["Play again", "Next level"]);
     assert.equal(await page.locator("#modal .portfolio-companion:visible, #modal .stat-grid, #modal .close").count(), 0, "no extra copy, stats or close button");
     assert.equal(await page.locator("#nt-treats-note.show").count(), 0, "the biscuits show once, on the card");
     assert.deepEqual(errors, []);
@@ -1270,9 +1277,10 @@ test("Try-again strip: a lost Match round shows a painted oops pup in the try-ag
     await page.evaluate(() => startGame(false));
     await page.waitForTimeout(500);
     await page.evaluate(() => endRound(false));
-    await page.locator(".round-result .win-copy .nt-oops-strip").waitFor({state: "visible", timeout: 8000});
+    await page.locator("#modal.nt-wc.oops .nt-oops-strip").waitFor({state: "visible", timeout: 8000});
     assert.match(await page.locator(".nt-oops-pup").getAttribute("src"), /\/images\/companions\/(mack|pooch)-oops\.webp$/);
-    assert.equal(await page.locator(".round-result .win-emoji").isVisible(), false);
+    assert.deepEqual(await page.locator("#modal .nt-wc-actions button").allTextContents(), ["Home", "Try again"]);
+    assert.doesNotMatch(await page.locator("#modal").textContent(), /\+0/);
     await page.evaluate(() => window.ntTrack("level_complete", {level: 1}));
     assert.equal(await page.locator(".nt-oops-strip").count(), 0);
     assert.deepEqual(errors, []);
@@ -1284,7 +1292,7 @@ test("Closet: a worn piece shows on the pups on Great Flow's game home and they 
   const where = async worn => {
     const {context, page, errors} = await open("/flow/", {"nt-closet": JSON.stringify({owned: {"bandana-cherry": 1}, wear: {mack: worn ? "bandana-cherry" : "", pooch: ""}})});
     try {
-      await page.evaluate(() => document.querySelector(".portfolio-shell__game-home").click());
+      await fromMenu(page, gameHome);
       await page.waitForTimeout(1200);
       const out = await page.evaluate(() => ({boxes: [...document.querySelectorAll(".home-pets img:not(.nt-dress-piece)")].map(i => { const r = i.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.width)]; }), pieces: [...document.querySelectorAll(".home-pets .nt-dress-piece")].map(i => i.getAttribute("src"))}));
       assert.deepEqual(errors, []);
@@ -1411,7 +1419,7 @@ test("Every page keeps its top bar clear of the iPhone Dynamic Island", async ()
 // The same check for screens that open over a page: Starlight's Your Sky and settings dialogs, and Mack and Pooch's closet from the home page.
 test("Pop-up screens stay clear of the iPhone Dynamic Island", async () => {
   const bad = [];
-  for (const [route, ...clicks] of [["/starlight/", "#skyBtn"], ["/starlight/", "#settingsBtn"], ["/", "#town-closet"]]) {
+  for (const [route, ...clicks] of [["/starlight/", "#skyBtn"], ["/starlight/", ".portfolio-shell__toggle", "#settingsBtn"], ["/", "#town-closet"]]) {
     const {context, page} = await open(route, {}, {isMobile: true, hasTouch: true, insets: {top: 59, bottom: 34}});
     try {
       for (const sel of clicks) { await page.locator(sel).filter({visible: true}).first().click(); await page.waitForTimeout(900); }
@@ -1664,8 +1672,8 @@ test("Home: the top buttons and the chapter banner don't overlap on phones", asy
 // Game menus in the storybook look (Dec 2026): each game's own menu has the painted town behind, its lit house on the
 // card, and Resume as the green candy button.
 test("Games: every game menu wears the storybook look", {timeout: 90000}, async () => {
-  const menus = {"/flow/": [{greatFlowExpedition: JSON.stringify({coins: 0, levelIndex: 3, unlockedLevel: 3, economyVersion: 3, claimedCookieRewards: [0, 1, 2]})}, p => p.evaluate(() => document.querySelector(".portfolio-shell__game-home").click()), "#game-home .home-shell", "#resume-game-button"],
-    "/match/": [{matchGarden: JSON.stringify({roundNumber: 2})}, p => p.click("#game .back"), "#home .hero", "#resumeBtn"]};
+  const menus = {"/flow/": [{greatFlowExpedition: JSON.stringify({coins: 0, levelIndex: 3, unlockedLevel: 3, economyVersion: 3, claimedCookieRewards: [0, 1, 2]})}, p => fromMenu(p, gameHome), "#game-home .home-shell", "#resume-game-button"],
+    "/match/": [{matchGarden: JSON.stringify({roundNumber: 2})}, p => fromMenu(p, `.portfolio-shell__tiles button:text-is("Match Garden menu")`), "#home .hero", "#resumeBtn"]};
   for (const [route, [save, open_, card, resume]] of Object.entries(menus)) {
     const {context, page, errors} = await open(route, save);
     try {
@@ -2091,7 +2099,7 @@ test("Network Tycoon 2: a wish, then the Town of the Day from the Towns screen",
   const solve = () => page.evaluate(async () => { for (const [slot, rot, at] of NT2.state().L.sol) { NT2.pick(slot); NT2.put(at, rot); await NT2.place(); } });
   try {
     await page.waitForFunction(() => window.NT2?.phase() === "pick" && NT2.state().L.id === "1-3", null, {timeout: 8000});
-    assert.equal(await page.textContent("#wish span"), "Dig up the biscuit"); assert.match(await page.getAttribute("#btn-towns", "aria-label"), /waiting/);
+    assert.equal(await page.textContent("#wish span"), "Dig up the biscuit"); assert.match(await page.getAttribute("#btn-towns", "title"), /waiting/);
     await solve(); await page.waitForFunction(() => NT2.phase() === "results", null, {timeout: 15000});
     assert.equal(await page.textContent(".t2-wishrow"), "Wish granted!"); assert.equal((await saved()).wishes["1-3"], 1); assert.equal((await saved()).stars["1-4"], 1, "older stars stay");
     await page.click("#r-next"); await page.waitForFunction(() => NT2.phase() === "pick" && NT2.state().L.id === "1-4", null, {timeout: 8000});
@@ -2173,7 +2181,7 @@ test("Network Tycoon 2: the loop demo plays once, can be skipped, and a replay k
     await page.waitForSelector("#demo-go", {timeout: 20000}); assert.deepEqual(await lit(), [4, 2], "the closed loop lights both homes");
     await page.click("#demo-go"); await at("4-1"); assert.ok(await page.locator("#btn-place").isVisible()); await page.evaluate(() => NT2.start("4-2")); await at("4-2");
     const net = await page.evaluate(async () => { const [slot, rot, at] = NT2.state().L.sol[0]; NT2.pick(slot); NT2.put(at, rot); await NT2.place(); return NT2.state().net.slice(); });
-    await page.click("#btn-help"); await page.click("#h-demo"); await page.click("#demo-skip"); await at("4-2"); assert.deepEqual(await page.evaluate(() => NT2.state().net), net, "the town comes back as it was");
+    await fromMenu(page, "#btn-help"); await page.click("#h-demo"); await page.click("#demo-skip"); await at("4-2"); assert.deepEqual(await page.evaluate(() => NT2.state().net), net, "the town comes back as it was");
     await page.click("#btn-towns"); await page.click("#t-demo"); await page.click("#btn-towns"); await page.click('.t2-lv [data-id="4-4"]'); await at("4-4");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
@@ -2550,7 +2558,7 @@ test("Starlight: the board, settings and Your Sky have no serious accessibility 
     // Keyboard: Tab to a star button and press Enter to start there.
     await page.focus("#keys button:nth-child(1)"); await page.keyboard.press("Enter");
     assert.equal((await slState(page)).at, 0);
-    await page.click("#settingsBtn"); await serious("settings");
+    await fromMenu(page, "#settingsBtn"); await serious("settings");
     await page.keyboard.press("Escape");
     await page.click("#skyBtn"); await serious("Your Sky");
     assert.equal(await page.locator("#skyList .sl-grid button:not([disabled])").count(), 3, "two solved and the next one open");

@@ -44,7 +44,7 @@ test("every game page that offers account saving uses an ID the rules allow", ()
   const allowed = new Set([...rules.match(/gameId in \[([^\]]+)\]/)[1].matchAll(/'(\w+)'/g)].map(m => m[1])), offered = [];
   for (const dir of readdirSync(new URL("public/", root))) {
     const page = new URL(`public/${dir}/index.html`, root);
-    if (existsSync(page)) for (const m of readFileSync(page, "utf8").matchAll(/mountPortfolioShell\(\{\s*gameId:\s*"(\w+)"/g)) offered.push(m[1]);
+    if (existsSync(page)) for (const m of readFileSync(page, "utf8").matchAll(/mountPortfolioShell\(\{[^}]*?\bgameId:\s*"(\w+)"/g)) offered.push(m[1]);
   }
   assert.ok(offered.includes("networkTycoon2") && offered.includes("tinkerFactory2"), "the pages were read");
   assert.deepEqual(offered.filter(id => !allowed.has(id)), []);

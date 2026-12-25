@@ -139,6 +139,14 @@ export function packStreak(progress, date, {restStart = false} = {}) {
   return count;
 }
 
+// How a day before today went, for the week strip: "solved" (the whole pack), "part", "missed", or "" for days before
+// the player's first puzzle, which aren't theirs to miss.
+export function dayState(progress, date) {
+  const games = gamesOn(date), won = games.filter(({id}) => progress.days[date]?.[id]?.won).length;
+  if (won) return won === games.length ? "solved" : "part";
+  return Object.entries(progress.days).some(([day, results]) => day <= date && Object.keys(results || {}).length) ? "missed" : "";
+}
+
 export function dayTotals(day) {
   return GAMES.reduce((total, {id}) => {
     const result = day?.[id];

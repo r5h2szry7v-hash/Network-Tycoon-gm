@@ -1,0 +1,73 @@
+# Refinement campaign (from Dec 24 2026)
+
+The portfolio has strong art, plenty of levels and good tests. This campaign adds what is missing: consistency, depth in a few games, and one clear reason to come back tomorrow, without adding bloat. Gary's brief is the source. Every campaign PR updates the progress log at the end.
+
+## Rules
+- One PR per area. Merge once its checks pass, then carry on (Gary, Dec 24: "Merge and continue when appropriate: don't wait for my cue").
+- Phone screenshots at 390x844 and 393x659, light and dark, before and after. Add 1280x800 when a layout changes.
+- Existing saves keep working. Nothing earned is ever taken away.
+- Reuse analytics events and params. A new one needs the full checklist in `CLAUDE.md`.
+- Smooth motion, the game's own Reduce motion setting, and the page size limits.
+- Glossy, chunky toon look; no flat vector or emoji as main art. Gary paints the pictures from numbered briefs (the next batch is 27), with a decent code-drawn stand-in until they land.
+- Short, warm words for all ages. Remove rather than add: no new currency, shop, daily mode or story text.
+- Leave alone: Paws' edge-to-edge maze on phones, Network Tycoon 2's rules and level order, the finished home story, the retired games.
+- Never fake players, scores or activity.
+
+## Findings, re-checked on main at 4cbf5a0
+| Finding | Result |
+|---|---|
+| `/tycoon/` over its size limit (479.3 of 479 KB) | Not reproduced: 477.9 KB here, so it passes with about 1 KB spare. If it ever fails, raise its limit by 2 KB: the page is retired and not uploaded. |
+| Build, unit tests, lint | All pass (335 unit tests, 0 lint warnings). |
+| Match Garden and Critter Rescue scroll at 393x659 | Confirmed: pages 888 px and 1304 px tall. |
+| Two styles of top bar; Paws has no name on phones | Confirmed. |
+| Win cards differ; Great Flow has no grade; Match can say "+0 XP" | Confirmed. |
+| Tinker's "New" tag on every level | Confirmed. |
+| Great Flow's shop button shows a cookie | On the board it already shows a biscuit. The cookie was still on the game's home page button. |
+| Past days turn green in the Daily strip unplayed | Confirmed. |
+| The pack streak needs all 7 puzzles; the leaderboard's rivals are invented; a chapter needs all 8 stops | Confirmed in code; Phase 2. |
+| Six games have no music; repeated Match boards; Flow's last new idea at 201; Tinker's small choice of arrangements | As described in the review; re-check at the start of Phases 3 and 4. |
+
+## Phase 1: every game feels like one product
+1. **Play area first.** Critter Rescue and Match Garden: the whole board and its helpers fit 393x659 with no page scroll at every board size. One slim row of counters; journal, titles, progress and score move to the menu or the win card.
+2. **One top bar.** Same height and order everywhere: home, game name with level, biscuits, menu. Each game keeps its colours.
+3. **One win card and one try-again card**, from the kit in `public/juice.css`. Great Flow gets 1 to 3 stars for few turns; old clears keep their credit and can be replayed for stars.
+4. **Small fixes**: the clipped unlock message, "New", "+0 XP", the leftover cookie, emoji on main buttons.
+5. **Honest daily strip**: past days show solved, partly solved or missed.
+
+Done when `tests/one-product.test.mjs` proves the boards fit, all tests pass, and the top bars and win cards are shown side by side.
+
+## Phase 2: one reason to come back
+1. **A "Today" card on home**: one suggested puzzle, what else is fresh today, and the streak. Only things the player has unlocked, each opened directly.
+2. **A kinder streak.** Any one Daily Pack puzzle keeps it; all 7 is a bonus "full pack" stamp. Keep the free rest day. No current streak may get shorter.
+3. **A monthly stamp page** from the days already saved, with one closet piece for a well-filled month (reuse the holiday pieces).
+4. **Replace the invented leaderboard** with the player's own best day, last week and medals.
+5. **Home story choice.** Propose letting a chapter finish at 6 of 8 stops, the last two a bonus. Show how it affects existing saves before building it.
+6. **End with a next step**: the win card names one near goal ("2 more for your next stop").
+
+Done when a returning player reaches a fresh puzzle in one tap, and tests cover streaks across missed days, rest days and old saves.
+
+## Phase 3: give the thin games their own idea
+Each is first a small unlisted test (5 to 8 levels) for Gary to try on his phone, and rolls out only if he says it's fun. One game at a time, with difficulty numbers before and after.
+1. **Match Garden: a garden that remembers.** Each pair plants flowers in a garden around the board that stays between visits. At most three twists, one at a time: pairs that belong together (sun and moon), a breeze that visibly swaps two cards after a miss, vines that free a card once its neighbour is matched. Alternate harder boards with calm, untimed ones.
+2. **Tinker Factory: real choices, then your own machines.** 40 or more arrangements from workshop 3 on, except when a level teaches a new part. Then a simple "Build your own" from `public/tinker2/editor.html`: a machine is shared by link once its maker has solved it; links carry parts and positions only, no free text.
+3. **Pawprint Pursuit: two pups, one maze.** Tap to swap between Mack and Pooch; the one left behind can hold a gate or draw a cat away. Chapter finales become set pieces. Puppy mode stays easy.
+4. **Great Flow: two new ideas after level 250**, such as a wheel that turns four pipes and pots watered in order. Rework levels in place, keep their numbers, every fifth a breather, all passing `scripts/validate-flow-levels.js`.
+
+## Phase 4: art and sound
+1. **Paws**: a painted surround for each chapter to the screen edges, with toy-like controls.
+2. **Great Flow**: pipes and tiles for each of the 10 regions and a proper night version. A bought skin still wins.
+3. **Starlight**: the sky fills the screen; briefs for the plain stretches of chapters 2 to 6; rename puzzles whose shape doesn't look like the name.
+4. **Network Tycoon 2**: a dusk town for dark mode and a stronger difference between lit and unlit homes.
+5. **Music**: one short, soft WebAudio loop for each silent game (like `public/music.js`), after the first tap, with its own Music switch, paused in the background.
+6. **Desktop**: scenery around Match Garden and Great Flow instead of blank panels.
+
+## Phase 5: check it as a player
+Play each game from a clean start, a mid-game save, and after a week away. Score 1 to 5 on clarity, look, depth, reward and reason to return, each with a screenshot. Whatever is under 4 is the next round.
+
+## Progress log
+- **Dec 24 2026, Phases 0 and 1.** Baseline above. One PR:
+  - `portfolio-shell.js` draws the one top bar for all games (`sub`, `map`, `menu`, `replace`; see `docs/PORTFOLIO-GAME-SHELL.md`). A tap on the level opens a game's level map.
+  - Match Garden and Critter Rescue fit 393x659 at every board size. Rescue's 10x10 tiles are 34 px there, no smaller than before.
+  - The try-again card is `.nt-wc.oops`. Win cards read Play again, then Next, in every game.
+  - Great Flow: stars by turns (3 within 2 of the fewest, 2 within half again plus 4), saved as `stars` in its save, and a level list for replays.
+  - The Daily strip tells solved, partly solved and missed days apart (`dayState` in `public/daily/progress.mjs`).

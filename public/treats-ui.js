@@ -87,14 +87,12 @@ function shareLine({event, level, daily} = {}) {
   return `I just cleared level ${n} in ${game}! Mack and Pooch say it's your turn.`;
 }
 
-// Each game's own try-again card (the card shown after a missed level).
-const FAIL_CARDS = {flow: "#result-dialog", paws: "#result-dialog", rescue: "#hazardDialog .hazard-result", match: ".modal.round-result .win-copy"};
+// Each game's own try-again card (the card shown after a missed level), in the shared layout (juice.css .nt-wc.oops).
+const FAIL_CARDS = {flow: "#result-dialog.oops", paws: "#result-dialog.oops", rescue: "#hazardDialog .nt-wc", match: "#modal.oops"};
 const OOPS = [["Mack", "/images/companions/mack-oops.webp"], ["Pooch", "/images/companions/pooch-oops.webp"]];
-const OOPS_LINES = ["So close! The next try is the one.", "Shake it off. You've got this!", "Every try teaches you something.", "Deep breath. Let's go again!"];
-const OOPS_CSS = ".nt-oops-strip{display:flex;align-items:center;gap:10px;margin:0 auto 10px;padding:6px 14px 6px 6px;width:max-content;max-width:100%;border-radius:18px;background:radial-gradient(circle at 22% 40%,#f3f6ff,#dfe7fb 72%);box-shadow:inset 0 1px 0 #fffc,inset 0 -3px 0 #b9c7ea,0 6px 16px #2a3d7a1f;color:#2c3c66;text-align:left;font:800 14px/1.25 system-ui,sans-serif}.nt-oops-pup{width:62px;height:62px;flex:none;object-fit:contain;filter:drop-shadow(0 5px 5px #2a3d7a40);transform-origin:50% 100%;animation:ntPupOops .8s cubic-bezier(.3,1.4,.5,1) both}.nt-oops-strip span{max-width:21ch}@keyframes ntPupOops{0%{transform:translateY(14px) scale(.8);opacity:0}55%{transform:rotate(4deg);opacity:1}80%{transform:rotate(-2deg)}100%{transform:none}}html.dark-mode .nt-oops-strip{background:radial-gradient(circle at 22% 40%,#2e3a5c,#1f2842 72%);box-shadow:inset 0 1px 0 #ffffff1a,inset 0 -3px 0 #141b2e,0 6px 16px #0005;color:#dfe7ff}html[data-portfolio-motion=reduce] .nt-oops-pup{animation:none}.hazard-result:has(.nt-oops-strip) .hazard-sad,#result-dialog:has(.nt-oops-strip) .dialog-pets,.round-result:has(.nt-oops-strip) .win-emoji{display:none}";
+const OOPS_CSS = ".nt-oops-pup{transform-origin:50% 100%;animation:ntPupOops .8s cubic-bezier(.3,1.4,.5,1) both}@keyframes ntPupOops{0%{transform:translateY(14px) scale(.8);opacity:0}55%{transform:rotate(4deg);opacity:1}80%{transform:rotate(-2deg)}100%{transform:none}}html[data-portfolio-motion=reduce] .nt-oops-pup{animation:none}";
 
-// The shared try-again strip: a painted Mack or Pooch "oops" pose and one kind line, at the top of the game's own
-// try-again card. Misses are announced as the card opens, so it waits briefly for the card to show.
+// The shared try-again picture: a painted Mack or Pooch "oops" pose at the top of the game's own try-again card. Misses are announced as the card opens, so it waits briefly for the card to show.
 export function tryAgain() {
   const selector = FAIL_CARDS[location.pathname.split("/").filter(Boolean)[0]];
   if (!selector) return;
@@ -106,8 +104,8 @@ export function tryAgain() {
     card.querySelectorAll(".nt-win-strip,.nt-oops-strip").forEach(el => el.remove());
     const [name, src] = OOPS[Math.floor(Math.random() * OOPS.length)];
     const strip = document.createElement("div");
-    strip.className = "nt-oops-strip";
-    strip.innerHTML = `<img class="nt-oops-pup" src="${src}" width="800" height="800" alt="${name}, cheering you on"><span>${OOPS_LINES[Math.floor(Math.random() * OOPS_LINES.length)]}</span>`;
+    strip.className = "nt-oops-strip nt-wc-art";
+    strip.innerHTML = `<img class="nt-oops-pup" src="${src}" width="800" height="800" alt="${name}, cheering you on">`;
     card.prepend(strip);
     dress(strip);
     setTimeout(() => window.NTJuice?.soothe(panel(card)), 280); // a soft blue glow, never red

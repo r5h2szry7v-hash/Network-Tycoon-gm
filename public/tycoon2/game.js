@@ -1207,7 +1207,7 @@
   const levelNo = L => L.day ? 1000 + dayNo(L.day) : LEVELS.findIndex(l => l.id === L.id) + 1;
   const townFull = id => LEVELS.every(l => l.town !== id || save.stars[l.id]);
   // A small dot on the Towns button while today's town is waiting.
-  const townDot = () => { const on = dailyOpen() && !save.days[today()]?.s, b = $("btn-towns"); b.classList.toggle("dot", on); b.setAttribute("aria-label", on ? "Towns. Today\u2019s town is waiting" : "Towns"); };
+  const townDot = () => { const on = dailyOpen() && !save.days[today()]?.s, b = $("btn-towns"); b.classList.toggle("dot", on); b.title = on ? "Towns. Today\u2019s town is waiting" : "Towns"; };
 
   // The save-across-devices control lives in the Towns sheet; every other sheet puts it back in its hidden slot first.
   // `win` dresses the sheet as the shared win card (juice.css .nt-wc).
@@ -1355,8 +1355,6 @@
   $("btn-rotate").onclick = rotate; $("btn-place").onclick = () => { J()?.press?.($("btn-place")); placeNow(); };
   $("btn-undo").onclick = undoNow; $("btn-restart").onclick = restart; $("btn-hint").onclick = showHint; $("btn-towns").onclick = levels; $("wish").onclick = () => { const st = R.wishState(s); if (st) say(st === "met" ? "Wish granted! Now light the rest." : st === "lost" ? "The wish slipped by. Undo gets it back." : R.wishText(s.L).long, "pooch", st === "met" ? "folk" : ""); }; $("btn-help").onclick = help;
   $("sheet").addEventListener("click", e => { if (e.target === $("sheet") && phase !== "results") close(); });
-  const soundBtn = $("btn-sound"), syncSound = () => soundBtn.setAttribute("aria-pressed", J()?.sound?.on() !== false ? "true" : "false");
-  soundBtn.onclick = () => { J()?.sound?.set(!(J()?.sound?.on())); syncSound(); }; window.addEventListener("nt:sound", syncSound); syncSound();
   addEventListener("resize", () => { cam.set = false; layout(); }); if (window.ResizeObserver) new ResizeObserver(() => { cam.set = false; layout(); }).observe(canvas);
 
   // ---------------------------------------------------------------- go

@@ -1,5 +1,5 @@
 import {DAYS, TIERS, dayKey, dayTier, offsetDay} from "./puzzles.mjs";
-import {AVATARS, CLOUD_ID, SAVE_KEY, dayTotals, gamesOn, leaderboard, packStreak, readProgress, streak} from "./progress.mjs";
+import {AVATARS, CLOUD_ID, SAVE_KEY, dayState, dayTotals, gamesOn, leaderboard, packStreak, readProgress, streak} from "./progress.mjs";
 
 const pack = document.querySelector("#daily-pack");
 const avatarDialog = pack.querySelector("#daily-avatar-dialog");
@@ -79,8 +79,12 @@ function renderStatus(progress) {
   pack.querySelector("#daily-tagline").textContent = `${NUMBERS[games.length] ?? games.length} fresh puzzles every day.`;
   pack.querySelector("#daily-completion-title").textContent = `All ${games.length} puzzles solved`;
   pack.querySelector("#daily-date").textContent = `${DAYS[tier]}, ${label} · ${TIERS[tier]}`;
-  pack.querySelector("#daily-week").innerHTML = DAYS.map((day, index) =>
-    `<li class="${index < tier ? "is-past" : index === tier ? "is-today" : ""}" style="--step:${index}"><span>${day[0]}</span></li>`).join("");
+  // The week, told as it went: solved, partly solved or missed. Today and the days ahead have nothing to report yet.
+  pack.querySelector("#daily-week").innerHTML = DAYS.map((day, index) => {
+    const state = index < tier ? dayState(progress, offsetDay(date, index - tier)) : index === tier ? "today" : "";
+    const said = {solved: "solved", part: "partly solved", missed: "missed", today: "today"}[state] ?? (index < tier ? "before you joined" : "coming up");
+    return `<li class="${state && "is-" + state}"><span aria-hidden="true">${state === "solved" ? "✓" : day[0]}</span><span class="dp-sr">${day}: ${said}</span></li>`;
+  }).join("");
   shareButton.hidden = !Object.keys(progress.days[date] || {}).length;
   pack.querySelector("#daily-summary").textContent = `${totals.won}/${games.length} solved · ${totals.score.toLocaleString("en-US")} points · ${plural(totals.biscuits, "biscuit")}`;
 
