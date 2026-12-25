@@ -209,6 +209,13 @@ export async function mountPortfolioShell(options = {}) {
   const sub = showBar && pick(options.sub);
   if (sub) { sub.className = "portfolio-shell__sub"; sub.hidden = false; name.children[0].after(sub); }
   brand.append(name);
+  // A line too long for the bar loses its least useful words, never its level number: first "of 12", then the level's own
+  // name (its third part), then the word Level or Trail.
+  if (sub) {
+    const text = document.createRange(), wide = () => { text.selectNodeContents(sub); return text.getBoundingClientRect().width > sub.clientWidth - parseFloat(getComputedStyle(sub).paddingRight) + .5; };
+    const fit = () => { const part = sub.lastElementChild || sub; for (const [from, to] of [[/ of \d+$/, ""], [/^(.+? · .+?) · .+$/, "$1"], [/(^| · )(Level|Trail) (?=\d+$)/, "$1"]]) if (from.test(part.textContent) && wide()) part.textContent = part.textContent.replace(from, to); };
+    new MutationObserver(fit).observe(sub, { childList: true, characterData: true, subtree: true }); new ResizeObserver(fit).observe(sub);
+  }
   const settingsToggle = element("button", { className: "portfolio-shell__toggle", type: "button", "aria-label": "Open menu", "aria-expanded": "false", "aria-controls": "portfolio-shell-actions", title: "Menu" });
   settingsToggle.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>';
   const actions = element("div", { className: "portfolio-shell__actions top-actions", id: "portfolio-shell-actions", role: "region", "aria-label": "Menu" });

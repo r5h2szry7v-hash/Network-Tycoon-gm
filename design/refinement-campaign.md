@@ -133,3 +133,24 @@ Play each game from a clean start, a mid-game save, and after a week away. Score
   - Every plant now has a stem and leaves and stands in painted soil, in place of card pictures stuck on the lawn. Lavender is new. Gardens already planted keep every plant and its place.
   - A greenhouse, fruit trees and a picket fence stand behind the lawn: a tall painting for phones, a wide one edge to edge on desktop, by day and, in dark mode, by moonlight.
   - Vines are painted frames around the card, in two kinds, and the breeze is a painted gust.
+- **Dec 25 2026, Phase 5: every game played from a clean start, a mid-game save and after a week away.** Scores are Claude's own judgement from screenshots and automated play, 1 to 5, not player data.
+
+  | Game | Clear | Look | Depth | Reward | Reason to return |
+  |---|---|---|---|---|---|
+  | Starlight Tracer | 5 | 5 | 4 | 5 | 4 |
+  | Pawprint Pursuit | 4 | 5 | 4 | 4 | 4 |
+  | Great Flow | 4 | 5 | 4 | 4 | **3** |
+  | Match Garden | 5 | 5 | 4 | 5 | 5 |
+  | Tinker Factory | 5 | 5 | 5 | 4 | 4 |
+  | Critter Rescue | **3** | 4 | 4 | **3** | 4 |
+  | Twinkle Tangle | 4 | **3** | 4 | 4 | **3** |
+  | Network Tycoon 2 | 5 | 5 | 5 | 5 | 4 |
+  | Daily Pack | 4 | 4 | 4 | 4 | 5 |
+
+  - Fixed on the way: the bar cut off the level number after a long place name ("Lanternwick Heights · Level ..."). It now drops the least useful words and keeps the number.
+  - Next round, everything under 4 and what turned up besides:
+    1. Phones held sideways: Tinker and Network Tycoon 2 shrink the board to a stamp, Great Flow's Flow! button is cut off, and Match Garden shows one row of huge cards.
+    2. Critter Rescue: teach on the board like the other games, in place of four pop-up pages, and give a win its stars.
+    3. Twinkle Tangle: the season's painting should fill the page, as in the other games; now it is a framed picture on a plain page.
+    4. Great Flow and Twinkle Tangle: nothing changes between visits. Something that lasts, as Match Garden's garden does.
+    5. After a week away the home page looks the same as after a day.

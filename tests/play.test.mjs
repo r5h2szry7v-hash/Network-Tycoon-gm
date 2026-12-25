@@ -2923,10 +2923,11 @@ test("Critter Rescue: an old save carries over to the trail map, and a win clear
     assert.deepEqual(saved.paid, ["rescue:1", "rescue:2", "rescue:103"]);
     assert.deepEqual(saved.sent, [[103, "clean"]]);
     await page.click("#winNext");
-    assert.equal(await page.textContent("#trailChipTrail"), "Trail 4 of 12");
+    // The bar drops "of 12" once the biscuit count beside it needs the room; the trail number always stays.
+    assert.match(await page.textContent("#trailChipTrail"), /^Trail 4( of 12)?$/);
     await page.reload();
     await page.waitForTimeout(600);
-    assert.equal(await page.textContent("#trailChipTrail"), "Trail 4 of 12", "the next visit starts where this one stopped");
+    assert.match(await page.textContent("#trailChipTrail"), /^Trail 4( of 12)?$/, "the next visit starts where this one stopped");
     await page.click("#trailButton");
     const map = () => page.evaluate(() => ({done: document.querySelectorAll(".map-stone.done").length, gold: document.querySelectorAll(".map-stone.gold").length, open: document.querySelectorAll(".map-stone:enabled").length, all: document.querySelectorAll(".map-stone").length, side: document.querySelector("#mapDialog").scrollWidth > document.querySelector("#mapDialog").clientWidth}));
     assert.deepEqual(await map(), {done: 3, gold: 1, open: 4, all: 12, side: false});
