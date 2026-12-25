@@ -103,7 +103,7 @@
   // places with another face-down card, in plain sight) and "vines" (a wrapped card can't be turned until a card right beside it is matched).
 
   // What grows: pictures of the Sunny Garden deck that stand on their own leaves. A garden is saved as letters, a for the first, so only add to the end.
-  const FLOWERS = ["daisy", "tulip", "sunflower", "rose", "blossom", "hibiscus", "wildflower", "mushroom", "strawberry", "carrot", "blueberries", "pineapple", "melon", "seedling", "grapes"];
+  const FLOWERS = ["daisy", "tulip", "sunflower", "rose", "blossom", "hibiscus", "wildflower", "mushroom", "strawberry", "carrot", "blueberries", "pineapple", "melon", "seedling", "grapes", "lavender"];
   // Pairs that belong together: the two pictures (under /match/art/) and what to call them. No picture is in two pairs.
   const TOGETHER = [
     ["weather/sun", "weather/moon-face", "the sun and the moon"], ["woodland/bee", "treats/honey", "the bee and its honey"], ["woodland/bunny", "garden/carrot", "the bunny and its carrot"],

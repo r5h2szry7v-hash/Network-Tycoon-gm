@@ -129,3 +129,7 @@ Play each game from a clean start, a mid-game save, and after a week away. Score
   - Menu, Music turns it off for all six games and leaves the sound effects on. The Sound switch quiets both. It stops when the phone is locked or the player leaves the game.
   - Rendered and measured: about two thirds as loud as the home tune. Every third time round the tune steps back and only the chords play.
   - Page limits went up by 2 to 4 KB on the pages with the shared menu, because the build counts the song file on all of them.
+- **Dec 25 2026, Phase 4 item 6 for Match Garden: its own painted garden** (batch 28, cut by `tools/match/cut-garden.py` into `public/match/art/grown/`).
+  - Every plant now has a stem and leaves and stands in painted soil, in place of card pictures stuck on the lawn. Lavender is new. Gardens already planted keep every plant and its place.
+  - A greenhouse, fruit trees and a picket fence stand behind the lawn: a tall painting for phones, a wide one edge to edge on desktop, by day and, in dark mode, by moonlight.
+  - Vines are painted frames around the card, in two kinds, and the breeze is a painted gust.
