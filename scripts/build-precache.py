@@ -41,7 +41,7 @@ CORE_EXTRAS = [
     "/images/game-icons.svg",  # pages use it as <use href="...svg#id">, which REF does not see
     "/fonts/fonts.css", "/cloud-save.js", "/portfolio-shell.js", "/update-manager.js",
 ]
-SKIP_PREFIXES = ("/flow/assets/toon/region-", "/service-worker.js", "/version.json", "/paws/images/around/")
+SKIP_PREFIXES = ("/flow/assets/toon/region-", "/flow/assets/toon/wide-", "/service-worker.js", "/version.json", "/paws/images/around/")
 LIMIT_BYTES = 8 * 1024 * 1024
 REF = re.compile(r"""["'(]((?:\.{1,2}/|/)?[A-Za-z0-9_\-./]+\.(?:js|mjs|css|webp|png|svg|jpe?g|gif|woff2|json|webmanifest))(?:\?[^"')]*)?["')]""")
 
@@ -137,6 +137,8 @@ ON_DEMAND = {
     "/map-touch-pan.": "original Network Tycoon map panning; not uploaded",
     "/images/companions/mack-rig.svg": "original Network Tycoon companion rig; not uploaded",
     "/images/companions/pooch-rig.svg": "original Network Tycoon companion rig; not uploaded",
+    "/flow/assets/toon/wide-": "Great Flow's region scenes for wide screens (art batch 28); the browser caches the ones a player sees",
+    "/flow/assets/toon/pipe-": "Great Flow's painted pipes per region (art batch 28); game.mjs builds the paths, and the drawn pipes show until they load",
     "/paws/images/around/": "Pawprint Pursuit's painted world around the maze (art batch 28), a tall and a wide one per chapter; the browser caches the ones a player sees, a plain colour shows offline until then",
     "/paws/images/duo/finale-": "Pawprint Pursuit's finale pictures on the maze's opening card (art batch 28); the path is built from the chapter",
     "/match/art/": "Match Garden painted card faces, cheerleaders (art batch 14) and card back styles in backs/ (batch 15); built from rules.js `art` and the BACKS list, emoji show offline until each picture loads",

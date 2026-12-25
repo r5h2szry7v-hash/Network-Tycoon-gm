@@ -107,3 +107,13 @@ Play each game from a clean start, a mid-game save, and after a week away. Score
   - Each chapter has a tall and a wide painted scene behind the maze, out to the screen's edges (`images/around/`, 52 to 103 KB, loaded only for the chapter being played and not part of the offline download; without it the page keeps its plain colour). The maze's size and place are unchanged.
   - Round toy arrows, painted paw pads and gates (each gate has a dot in its pad's colour), and a picture for each finale on the opening card.
   - Dark mode dims the scene; the buttons and counters there have light letters now.
+- **Dec 25 2026, Phase 3 item 4: Great Flow has two new ideas after level 250.** `tools/flow/gen-ideas.mjs` reworked 149 of the 250 levels in place; numbers, names and stars already earned stay.
+  - Levels ending in 2 and 7: turning wheels. A red wheel turns the four pipes around it in one move; from the third one on, wheels share a pipe. One wheel at first, four by the end.
+  - Levels ending in 4 and 9: numbered pots, on a board nearly full of pipes. The water must reach pot 1 before pot 2. A Flow! that skips one says which pot is dry.
+  - Levels ending in 0 and 5 (not 500): breathers, with no valves, gates or leaks and only three spare pipes.
+  - Ways the water could run to its star, before and after (`--measure`): 1 on every kind of level before. Pots boards now have 8 (levels 251 to 375) and 13 (376 to 500), of which about one waters the pots in order. Spare pipes on breathers went from 10 to 3.
+  - 15 more seconds with wheels, 30 with pots, because there is more to think about. Hints, the pressure test and the star goal count wheel taps. A run saved on an old layout starts fresh.
+- **Dec 25 2026, Phase 4 items 2 and 6 for Great Flow: painted pipes, nights and desktop scenery** (batch 28).
+  - Each region of 50 levels has its own pipes, from ivory and rope to ice and gold (`tools/flow/pipe-art.py` cuts them). Water runs in a glass channel down the middle. The old drawn pipes show until the pictures load, and offline. A bought board skin still wins.
+  - Dark mode: seven regions have a painted night, tiles are slate blue and empty squares are dimmed. The other three regions were dark already.
+  - Wide screens show the foot of the same painting edge to edge, in place of a blurred copy.
