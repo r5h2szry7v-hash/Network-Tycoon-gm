@@ -213,6 +213,14 @@ function trackOpen() {
   window.ntTrack?.("daily_pack", {kind: "open", how, level: dayTier(calendarDate) + 1, streak});
 }
 
+// The month's stamp page (stamps.mjs), fetched after the puzzles are on screen.
+function renderMonth() {
+  import("./stamps.mjs").then(({showStamps}) => showStamps(pack.querySelector("#daily-month"), calendarDate, {
+    load: () => readProgress(local(SAVE_KEY)),
+    save: progress => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(progress)); } catch {} }
+  })).catch(() => {});
+}
+
 function render({consumeResult = false} = {}) {
   const progress = readProgress(local(SAVE_KEY));
   calendarDate = dayKey();
@@ -221,6 +229,7 @@ function render({consumeResult = false} = {}) {
   renderCompletion(progress);
   if (avatarDialog.open) renderAvatarChoices();
   renderScores(progress);
+  renderMonth();
   let latest;
   if (consumeResult) {
     try {

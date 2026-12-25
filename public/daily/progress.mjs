@@ -54,6 +54,8 @@ export function mergeProgress(device, account) {
   const merged = {avatar: useDeviceAvatar ? device.avatar : account.avatar, days: {}};
   const avatarTime = Math.max(deviceTime, accountTime);
   if (avatarTime) merged.avatarUpdatedAt = avatarTime;
+  // Closet pieces given for filled stamp months (stamps.mjs), so a second device doesn't give another.
+  if (device.gifts || account.gifts) merged.gifts = {...device.gifts, ...account.gifts};
   const dates = new Set([...Object.keys(device.days), ...Object.keys(account.days)]);
   for (const date of [...dates].sort()) {
     const day = {};

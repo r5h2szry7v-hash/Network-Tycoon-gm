@@ -197,6 +197,33 @@ test("the scores panel adds up only the player's own saved days", () => {
   assert.deepEqual(records(progress, day(8)), {today: 1000, best: {date: day(1), score: 1800}, week: 1610, lastWeek: 2800, medals: {Gold: 3, Silver: 1, Bronze: 1}});
 });
 
+test("the stamp page: a month from the saved days, and one missed holiday piece for 20 stamps, given once", async () => {
+  const {STAMP_GOAL, monthPage, months, prizeFor, settleStamps} = await import("../../public/daily/stamps.mjs");
+  const progress = readProgress(null), dec = n => `2026-12-${String(n).padStart(2, "0")}`, win = (date, id = "flow") => recordResult(progress, date, id, {won: true, cost: 0});
+  for (let n = 1; n < STAMP_GOAL; n++) win(dec(n));
+  for (const {id} of gamesOn(dec(3))) win(dec(3), id);
+  recordResult(progress, dec(25), "flow", {won: false});
+  win("2026-10-05");
+  const page = monthPage(progress, "2026-12");
+  assert.deepEqual([page.days.length, page.lead, page.count, page.days[2].stamp, page.days[3].stamp, page.days[24].stamp], [31, 1, 19, "full", "paw", ""]);
+  assert.deepEqual(months(progress, dec(25)), ["2026-10", "2026-12"]);
+  const given = [], give = id => given.push(id);
+  assert.deepEqual(settleStamps(progress, dec(25), {}, give), [], "19 stamps: not yet");
+  win(dec(25));
+  assert.equal(prizeFor("2026-12", {}).id, "scarf-harvest", "the piece just missed, not December's own free one");
+  assert.equal(prizeFor("2026-12", {"scarf-harvest": 1}).id, "collar-pumpkin");
+  assert.equal(settleStamps(progress, dec(25), {}, give).length, 1);
+  assert.deepEqual([given, progress.gifts], [["scarf-harvest"], {"2026-12": "scarf-harvest"}]);
+  assert.deepEqual(settleStamps(progress, dec(26), {}, give), [], "one piece a month");
+  // Another device that has the same days but not the gift takes it over with the account's save.
+  const other = readProgress(JSON.stringify({days: progress.days}));
+  assert.deepEqual(mergeProgress(other, progress).gifts, progress.gifts);
+  assert.equal(mergeProgress(other, other).gifts, undefined);
+  const all = Object.fromEntries(["scarf-newyear", "bowtie-hearts", "bandana-shamrock", "collar-blossom", "bandana-fireworks", "collar-pumpkin", "scarf-harvest", "collar-jingle"].map(id => [id, 1]));
+  assert.equal(prizeFor("2026-12", all), undefined);
+  assert.deepEqual(settleStamps(other, dec(25), all, give), [], "a player with every holiday piece just fills the page");
+});
+
 test("the week strip says solved, partly solved or missed, and nothing before the first puzzle", () => {
   const all = Object.fromEntries(gamesOn("2026-12-22").map(({id}) => [id, {won: true}]));
   const progress = {days: {"2026-12-22": all, "2026-12-23": {flow: {won: true}, match: {won: false}}, "2026-12-25": {flow: {won: false}}}};

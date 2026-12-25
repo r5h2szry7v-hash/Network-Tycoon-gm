@@ -2458,6 +2458,28 @@ test("Home: the Today card opens the Town of the Day and Wild Sky once they are 
   } finally { await context.close(); }
 });
 
+// The Daily Pack's stamp page (Dec 25 2026): saved days show as stamps, and 20 in a month put a holiday piece in the closet, once.
+test("Daily Pack: last month's 20 stamps give one closet piece, once, and the arrows turn the page", async () => {
+  const [year, month] = new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York"}).format(new Date()).split("-").map(Number), last = new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 8);
+  const days = Object.fromEntries(Array.from({length: 20}, (_, i) => [last + String(i + 1).padStart(2, "0"), {flow: {won: true, attempts: 1, score: 900, medal: "Gold"}}]));
+  const {context, page, errors} = await open("/daily/", {"nt-daily-puzzle-pack-v1": JSON.stringify({avatar: "fox", days})});
+  try {
+    await page.waitForSelector("#daily-month:not([hidden])");
+    assert.equal(await page.locator(".dp-month-grid .is-stamped").count(), 20);
+    assert.match(await page.textContent(".dp-month-prize"), /^20 of 20 stamps.+ filled! The .+ is in your closet\.$/);
+    const owned = () => page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("nt-closet")).owned));
+    assert.equal((await owned()).length, 1);
+    assert.equal(await page.evaluate(() => dataLayer.filter(e => e.event === "goal_reached" && /^stamps-\d+$/.test(e.nt_goal)).length), 1);
+    await page.click('#daily-month [data-turn="1"]');
+    await page.waitForFunction(() => /^0 of 20 stamps20 more for the/.test(document.querySelector(".dp-month-prize").textContent));
+    const box = await page.locator("#daily-month").boundingBox(), grid = await page.locator(".dp-month-grid").boundingBox();
+    assert.ok(grid.x >= box.x && grid.x + grid.width <= box.x + box.width, "the calendar fits its card");
+    await page.evaluate(() => dispatchEvent(new Event("daily:cloud-restore"))); await page.waitForTimeout(400); // drawn again
+    assert.equal((await owned()).length, 1, "given once");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Gary, Dec 22: chapter 4 asked for Critter Rescue in the Daily Pack after today's pack was already solved, and nothing could move it.
 test("Home story: a Daily Pack puzzle solved earlier today counts when its chapter asks for it", async () => {
   const today = new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York"}).format(new Date()), ids = ["match", "tinker", "paws", "flow", "rescue", "tangle", "starlight"];
