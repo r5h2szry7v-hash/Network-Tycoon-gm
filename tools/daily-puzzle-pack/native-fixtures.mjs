@@ -36,7 +36,7 @@ const flowContext = createContext({
 runInContext([
   section(flowSource, "const LEVELS=", "\nfunction buildPuzzle"),
   section(flowSource, "function buildPuzzle", "\nfunction levelTimeLimit"),
-  section(flowSource, "function pipePorts", "\nfunction svgFor"),
+  section(flowSource, "function wheelCells", "\nfunction svgFor"),
   `const directions=['N','E','S','W'],opposite={N:'S',E:'W',S:'N',W:'E'};
   let rows,cols,start,goal,goals,sourcePorts,goalPorts;
   function generate() {

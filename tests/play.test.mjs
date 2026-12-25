@@ -821,6 +821,55 @@ test("Great Flow: a failed Flow! on a timed level marks where water stops and ho
   } finally { await context.close(); }
 });
 
+// The turns that point a pipe along a route, read from the board's own saved run (an elbow starts as north and east).
+const routeTurns = (page, route) => page.evaluate(route => {
+  const tiles = JSON.parse(localStorage.getItem("greatFlowExpedition")).run.tiles, way = d => ({"-7": 0, 1: 1, 7: 2, "-1": 3})[d];
+  return route.slice(1, -1).map((cell, i) => {
+    const want = [way(route[i] - cell), way(route[i + 2] - cell)].sort().join(), base = tiles[cell].kind === "elbow" ? [0, 1] : [0, 2];
+    for (let n = 0; n < 4; n++) if (base.map(d => (d + tiles[cell].rot + n) % 4).sort().join() === want) return [cell, n];
+    throw new Error("No turn fits cell " + cell);
+  });
+}, route);
+
+test("Great Flow: a wheel turns its four pipes in one move, and a bolted pipe costs nothing", async () => {
+  const {context, page, errors} = await openFlowLevel(251);
+  const rots = () => page.evaluate(() => JSON.parse(localStorage.getItem("greatFlowExpedition")).run.tiles);
+  try {
+    assert.equal((await flowCheck(page)).coach, "Tap the red wheel. It turns all four pipes around it!");
+    const bolted = await page.$$eval(".tile.bolted", all => all.map(tile => tile.dataset.index)), before = await rots();
+    assert.equal(bolted.length, 4);
+    await page.click(`.pipe[data-index="${bolted[0]}"]`, {position: {x: 8, y: 8}});
+    assert.equal((await flowCheck(page)).coach, "This pipe is bolted on. Tap its red wheel!");
+    assert.equal(await page.textContent("#move-count"), "00");
+    await page.click(".turn-wheel");
+    const after = await rots();
+    assert.equal(await page.textContent("#move-count"), "01");
+    for (const cell of Object.keys(before)) assert.equal(after[cell].rot, (before[cell].rot + (bolted.includes(cell) ? 1 : 0)) % 4, "pipe " + cell);
+    // The lightbulb finishes the wheel, and leaves it right.
+    await page.click("#bulb-hint");
+    assert.ok(await page.locator(".turn-wheel.hint-lit").count());
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("Great Flow: a short cut past a numbered pot is not a win, and the way past both pots in order is", async () => {
+  const {context, page, errors} = await openFlowLevel(253);
+  const turn = async route => { for (const [cell, n] of await routeTurns(page, route)) for (let i = 0; i < n; i++) await page.click(`.pipe[data-index="${cell}"]`) };
+  try {
+    await turn([15, 16, 23, 24, 31, 32, 39, 38, 45]);
+    await page.click("#test-button");
+    await page.waitForTimeout(1800);
+    assert.equal((await flowCheck(page)).coach, "Pot 1 is still dry. Water the pots in order: 1, 2!");
+    assert.equal(await page.locator(".pot-tile.watered").count(), 0);
+    await turn([15, 16, 9, 8, 7, 14, 21, 22, 29, 30, 37, 38, 45]);
+    assert.equal(await page.locator(".pot-tile.watered").count(), 2);
+    await page.click("#test-button");
+    await page.waitForSelector("#result-modal:not([hidden])", {timeout: 15000});
+    assert.equal(await page.textContent("#result-title"), "Beautiful flow!");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 // Paws: on a phone, where the goal line is hidden, level 1 says how to play until the pup takes its first step.
 test("Paws: level 1 shows how to play on a phone until the first step", async () => {
   const {context, page, errors} = await open("/paws/");

@@ -19,7 +19,7 @@ const levels = vm.runInNewContext(campaignSource);
 const errors = [];
 
 const puzzleEnd = html.indexOf('\nfunction levelTimeLimit', setupEnd);
-const flowStart = html.indexOf('\nfunction pipePorts', puzzleEnd);
+const flowStart = html.indexOf('\nfunction wheelCells', puzzleEnd);
 const flowEnd = html.indexOf('\nfunction svgFor', flowStart);
 if (puzzleEnd < 0 || flowStart < 0 || flowEnd < 0) throw new Error('Could not find gameplay puzzle or flow functions');
 const runtimePuzzleSource = html.slice(setupEnd, puzzleEnd);
@@ -54,7 +54,11 @@ LEVELS.map((cfg, index) => {
   tiles = {};
   buildPuzzle(index);
   const initialGatesClosed = Object.values(tiles).filter(tile => tile.kind === 'gate').every(tile => tile.open === false);
-  for (const [cell, rotation] of Object.entries(cfg.solution || {})) if (tiles[cell]) tiles[cell].rot = rotation;
+  // Wheels: some taps on them, and only on them, must put their pipes right. Pots: the same water must pass them in order.
+  const taps = wheelTurns(), onWheel = wheelCells(), wheelsOk = !!taps && (!cfg.wheels?.length || taps.some(Boolean)) && [...onWheel].every(cell => tiles[cell] && !['bridge', 'gate'].includes(tiles[cell].kind));
+  (cfg.wheels || []).forEach((wheel, k) => wheel.cells.forEach(cell => { tiles[cell].rot = (tiles[cell].rot + (taps?.[k] || 0)) % 4; }));
+  for (const [cell, rotation] of Object.entries(cfg.solution || {})) if (tiles[cell] && !onWheel.has(Number(cell))) tiles[cell].rot = rotation;
+  const potsOk = !cfg.pots?.length || potsWatered(cfg.routes[0]) === cfg.pots.length && potsWatered([...cfg.routes[0]].reverse()) < cfg.pots.length;
   for (const tile of Object.values(tiles)) if (tile.kind === 'gate') tile.open = true;
   const flow = flowIsComplete();
   const legacyGateTiles = JSON.parse(JSON.stringify(tiles));
@@ -70,13 +74,15 @@ LEVELS.map((cfg, index) => {
     ? JSON.stringify(migrated[cell]) === JSON.stringify(savedTiles[cell])
     : migrated[cell].sealedRot === tile.sealedRot && migrated[cell].rot === savedTiles[cell].rot);
   const staleLayoutOk = JSON.stringify(migrateSavedRunTiles({ 999: { kind: 'elbow', rot: 1 } }, tiles)) === JSON.stringify(tiles);
-  return { levelNo: index + 1, title: cfg.title, complete: !!flow, migrationOk, initialGatesClosed, legacyGateMigrationOk, staleLayoutOk };
+  return { levelNo: index + 1, title: cfg.title, complete: !!flow, migrationOk, initialGatesClosed, legacyGateMigrationOk, staleLayoutOk, wheelsOk, potsOk };
 });
 `);
 for (const result of runtimeResults) {
   if (!result.initialGatesClosed) errors.push(`Level ${result.levelNo} (${result.title}): new sluice gates must start closed`);
   if (!result.legacyGateMigrationOk) errors.push(`Level ${result.levelNo} (${result.title}): old gate saves must remain passable`);
   if (!result.complete) errors.push(`Level ${result.levelNo} (${result.title}): actual gameplay engine cannot complete its generated solution`);
+  if (!result.wheelsOk) errors.push(`Level ${result.levelNo} (${result.title}): its wheels cannot put their four pipes right, or start solved`);
+  if (!result.potsOk) errors.push(`Level ${result.levelNo} (${result.title}): its numbered pots are not in order along the route`);
   if (!result.staleLayoutOk) errors.push(`Level ${result.levelNo} (${result.title}): a run saved on an older layout must restart on the current board`);
   if (!result.migrationOk) errors.push(`Level ${result.levelNo} (${result.title}): saved-run leak migration did not preserve player tile rotations`);
 }
@@ -303,8 +309,15 @@ checkRange(201, 212, level => level.prisms?.length > 0 && !level.gates?.length &
 checkRange(213, 224, level => level.prisms?.length > 0, 'a color-shifting prism with gate introductions');
 checkRange(225, 236, level => level.prisms?.length > 0, 'a color-shifting prism with leak introductions');
 checkRange(237, 250, level => level.sources?.length === 2 && level.bridges?.length > 0 && level.prisms?.length === 2, 'two prism-shifted colors and a shared crossing');
-checkRange(251, 375, level => level.rows === 7 && level.cols === 7 && level.time === 75, 'a 7x7 board with 75 seconds');
-checkRange(376, 500, level => level.rows === 8 && level.cols === 7 && level.time === 90, 'a 7-wide, 8-tall board with 90 seconds');
+const extraTime = level => level.pots.length ? 30 : level.wheels.length ? 15 : 0;
+for (let n = 251; n <= 500; n++) {
+  const level = levels[n - 1], ideas = [level.wheels.length > 0, level.pots.length > 1], last = n % 5;
+  if (ideas[0] !== (last === 2)) errors.push(`Level ${n} (${level.title}): turning wheels belong on levels ending in 2 and 7`);
+  if (ideas[1] !== (last === 4)) errors.push(`Level ${n} (${level.title}): numbered pots belong on levels ending in 4 and 9`);
+  if (last === 0 && n < 500 && (level.valves.length || level.gates.length || level.leaks.length)) errors.push(`Level ${n} (${level.title}): every fifth level is a breather, with no valves, gates or leaks`);
+}
+checkRange(251, 375, level => level.rows === 7 && level.cols === 7 && level.time === 75 + extraTime(level), 'a 7x7 board with 75 seconds (90 with wheels, 105 with pots)');
+checkRange(376, 500, level => level.rows === 8 && level.cols === 7 && level.time === 90 + extraTime(level), 'a 7-wide, 8-tall board with 90 seconds (105 with wheels, 120 with pots)');
 if (new Set(levels.map(level => level.title)).size < levels.length - 10) errors.push('Too many repeated level titles');
 if (levels.slice(212, 224).filter(level => level.gates?.length).length < 9) errors.push('Levels 213–224 must include at least nine prism-and-gate rounds with lighter rounds between them');
 if (levels.slice(224, 236).filter(level => level.leaks?.length).length < 9) errors.push('Levels 225–236 must include at least nine prism-and-leak rounds with lighter rounds between them');
