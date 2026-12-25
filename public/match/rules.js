@@ -95,9 +95,97 @@
     return {cols, rows, category, faces: mode.shuffle([...chosen, ...chosen], random), time: [120,120,115,105,95,90,80][mode.tier]};
   }
 
+  // ---- The garden (Dec 2026, design/refinement-campaign.md Phase 3) ----
+  // Every pair found plants a flower beside the board, and the garden stays between visits. Numbered levels have no clock. Calm levels
+  // (even ones, and level 1) can't be lost. Careful levels give a flower with `petals`: one falls only on a miss with a card that was
+  // already turned over earlier, so looking at new cards is always free and a level is won by remembering, not by speed.
+  // One twist at a time: "together" (two different pictures that belong together), "breeze" (after a miss, one of the two cards trades
+  // places with another face-down card, in plain sight) and "vines" (a wrapped card can't be turned until a card right beside it is matched).
+
+  // What grows: pictures of the Sunny Garden deck that stand on their own leaves. A garden is saved as letters, a for the first, so only add to the end.
+  const FLOWERS = ["daisy", "tulip", "sunflower", "rose", "blossom", "hibiscus", "wildflower", "mushroom", "strawberry", "carrot", "blueberries", "pineapple", "melon", "seedling", "grapes"];
+  // Pairs that belong together: the two pictures (under /match/art/) and what to call them. No picture is in two pairs.
+  const TOGETHER = [
+    ["weather/sun", "weather/moon-face", "the sun and the moon"], ["woodland/bee", "treats/honey", "the bee and its honey"], ["woodland/bunny", "garden/carrot", "the bunny and its carrot"],
+    ["woodland/caterpillar", "woodland/butterfly", "the caterpillar and the butterfly"], ["cozy/teapot", "cozy/tea-cup", "the teapot and the cup"], ["weather/rain", "weather/rainbow", "the rain and the rainbow"],
+    ["mythical/dragon", "mythical/castle", "the dragon and its castle"], ["cozy/soap", "cozy/sponge", "the soap and the sponge"], ["space/rocket", "space/ringed-planet", "the rocket and its planet"], ["cozy/teddy", "cozy/bed", "the teddy and its bed"],
+    ["art/palette", "art/paintbrush", "the paint and its brush"], ["dinosaurs/nest", "dinosaurs/dino-egg", "the nest and its egg"], ["camping/tent", "camping/campfire", "the tent and the campfire"], ["robots/plug", "robots/light-bulb", "the plug and the light"],
+    ["mythical/old-key", "wonders/chest", "the key and the treasure chest"], ["music/record", "music/headphones", "the record and the headphones"], ["roadtrip/cruise-ship", "ocean/anchor", "the ship and its anchor"], ["art/pencil", "art/notepad", "the pencil and the notepad"],
+    ["weather/snowflake", "camping/mittens", "the snow and the mittens"], ["woodland/squirrel", "dinosaurs/nut", "the squirrel and its nut"]
+  ];
+  // The twist of each level, in turns of eight; a level that introduces a deck has none, so the new deck is the news.
+  const TWISTS = [null, "together", "together", "breeze", "breeze", "vines", "vines", null];
+  const TWIST_NAMES = {together: "Better together", breeze: "A little breeze", vines: "Climbing vines"};
+  const TWIST_TIPS = {together: "Match what belongs together, like the sun and the moon.", breeze: "After a miss, the breeze swaps two cards. Watch where they land.", vines: "Match a card right beside a vine to set it free."};
+  // Petals for each pair on a careful level (rounded), tuned with tools/match/measure-garden.mjs.
+  const PETALS = {none: .44, together: .4, breeze: .92, vines: .45};
+  // A level's plan: {cols, rows, pairs, twist, vines, petals, slips}. `slips`: misses with a seen card that still earn three and two stars.
+  function levelPlan(n) {
+    const [cols, rows] = levelShape(n), pairs = pairsFor(cols, rows), twist = Object.values(unlockLevel).includes(n) ? null : TWISTS[(n - 1) % 8], careful = n > 2 && n % 2 === 1;
+    const petals = careful ? Math.max(3, Math.round(pairs * PETALS[twist || "none"])) : 0, base = pairs * (twist === "breeze" ? .35 : .18);
+    const three = petals ? Math.min(Math.round(base), petals - 2) : Math.round(base);
+    return {cols, rows, pairs, twist, vines: twist === "vines" ? Math.round(pairs * .5) : 0, petals, slips: [three, petals ? petals - 1 - (petals > 4) : Math.round(base * 2.2)]};
+  }
+  const slipStars = (slips, plan) => slips <= plan.slips[0] ? 3 : slips <= plan.slips[1] ? 2 : 1;
+  // The spots right beside a spot (up, down, left, right).
+  function beside(plan, at) {
+    const {cols, rows} = plan, x = at % cols, y = Math.floor(at / cols);
+    return [y > 0 && at - cols, y < rows - 1 && at + cols, x > 0 && at - 1, x < cols - 1 && at + 1].filter(n => n !== false);
+  }
+  // The vines that let go now: wrapped cards with a matched card right beside them.
+  const freed = (plan, cards) => cards.filter((c, at) => c.vine && beside(plan, at).some(n => cards[n].matched && !cards[n].wildflower));
+  // Vines let go only as cards are matched, so finding any open pair never hurts: match every open pair until none is left and see if the board is empty.
+  function solvable(plan, cards) {
+    const b = cards.map(c => ({...c}));
+    for (;;) {
+      const open = b.filter(c => !c.matched && !c.vine), one = open.find(c => open.some(d => d !== c && d.pair === c.pair));
+      if (!one) return b.every(c => c.matched);
+      b.forEach(c => { if (c.pair === one.pair) c.matched = true; }); freed(plan, b).forEach(c => { c.vine = false; });
+    }
+  }
+  // A level's cards in spot order: {id, value, pair, matched, vine, seen}, and `art` and `says` for pairs that belong together. Two cards match when their `pair` is the
+  // same. Boards with vines are dealt again until every card can be reached, whatever order the pairs are found in.
+  function gardenDeck(plan, items, random) {
+    for (;;) {
+      const faces = plan.twist === "together"
+        ? shuffle(shuffle(TOGETHER, random).slice(0, plan.pairs).flatMap(([a, b, says], pair) => [a, b].map(art => ({value: art, pair, art, says}))), random)
+        : levelFaces(items, plan.pairs, random).map(value => ({value, pair: value}));
+      const cards = layDeck(faces.map(f => f.value), plan.cols, plan.rows).map(c => ({...c, ...faces[c.id], vine: false, seen: false}));
+      if (plan.vines) shuffle(cards.filter(c => !c.wildflower), random).slice(0, plan.vines).forEach(c => { c.vine = true; });
+      if (!plan.vines || solvable(plan, cards)) return cards;
+    }
+  }
+  // Turn over two cards (spots a then b) and change the board. Says what happened: {hit, freed, slip (a miss with a card already seen), swap: [spot, spot]}.
+  function turn(plan, cards, a, b, random) {
+    const x = cards[a], y = cards[b], known = x.seen || y.seen; x.seen = y.seen = true;
+    if (x.pair === y.pair) { x.matched = y.matched = true; const open = freed(plan, cards); open.forEach(c => { c.vine = false; }); return {hit: true, freed: open, slip: false, swap: null}; }
+    let swap = null;
+    if (plan.twist === "breeze") {
+      const from = random() < .5 ? a : b, others = cards.map((c, i) => i).filter(i => i !== a && i !== b && !cards[i].matched);
+      if (others.length) { const to = others[Math.floor(random() * others.length)]; swap = [from, to]; [cards[from], cards[to]] = [cards[to], cards[from]]; }
+    }
+    return {hit: false, freed: [], slip: known, swap};
+  }
+
+  // The garden in the save: {f: one letter for each plant in planting order, d: [[first plant of that day, day], ...] for the last three planting days}.
+  // Each lawn holds GARDEN_SIZE plants; when it is full, a new lawn opens and the full one stays to visit.
+  const GARDEN_SIZE = 77;
+  function plantFlower(garden, flower, day) {
+    const last = garden.d[garden.d.length - 1]; if (!last || day > last[1]) { garden.d.push([garden.f.length, day]); garden.d.splice(0, garden.d.length - 3); }
+    garden.f += String.fromCharCode(97 + flower); return garden.f.length - 1;
+  }
+  // How grown plant `i` is: a fresh one is small, and it has grown a little more each day you come back, up to full size on the third.
+  function grown(garden, i, day) { let from = null; for (const [first, d] of garden.d) if (i >= first) from = d; return from === null ? 1 : Math.min(1, .72 + .14 * Math.max(0, day - from)); }
+  // The garden of a player from before the garden: a grown flower for every pair they have already found in cleared levels, up to three full lawns.
+  function firstGarden(completed) {
+    let pairs = 0; for (let n = 1; n <= completed && pairs < GARDEN_SIZE * 3; n++) { const [cols, rows] = levelShape(n); pairs += pairsFor(cols, rows); }
+    return {f: Array.from({length: Math.min(pairs, GARDEN_SIZE * 3)}, (_, i) => String.fromCharCode(97 + i * 7 % FLOWERS.length)).join(""), d: []};
+  }
+
   const MatchRules = {categories, unlockXp, unlockLevel, titles, HELPER_COSTS, ROUND_SECONDS, levelShape, pairsFor,
     starTargets, starsFor, pairScore, winReward, loseConsolation, dailyPenalty, rankName, decksUnlockedAtLevel,
-    decksUnlockedByXp, pickCategory, shuffle, levelFaces, layDeck, dailyMatchDeck};
+    decksUnlockedByXp, pickCategory, shuffle, levelFaces, layDeck, dailyMatchDeck,
+    FLOWERS, TOGETHER, TWIST_NAMES, TWIST_TIPS, GARDEN_SIZE, levelPlan, slipStars, beside, freed, solvable, gardenDeck, turn, plantFlower, grown, firstGarden};
   root.MatchRules = MatchRules;
   if (typeof module === "object" && module.exports) module.exports = MatchRules;
 })(typeof window === "undefined" ? globalThis : window);

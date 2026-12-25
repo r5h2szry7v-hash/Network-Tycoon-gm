@@ -8,7 +8,7 @@ The portfolio has strong art, plenty of levels and good tests. This campaign add
 - Existing saves keep working. Nothing earned is ever taken away.
 - Reuse analytics events and params. A new one needs the full checklist in `CLAUDE.md`.
 - Smooth motion, the game's own Reduce motion setting, and the page size limits.
-- Glossy, chunky toon look; no flat vector or emoji as main art. Gary paints the pictures from numbered briefs (the next batch is 28), with a decent code-drawn stand-in until they land.
+- Glossy, chunky toon look; no flat vector or emoji as main art. Gary paints the pictures from numbered briefs (the next batch is 29), with a decent code-drawn stand-in until they land.
 - Short, warm words for all ages. Remove rather than add: no new currency, shop, daily mode or story text.
 - Leave alone: Paws' edge-to-edge maze on phones, Network Tycoon 2's rules and level order, the finished home story, the retired games.
 - Never fake players, scores or activity.
@@ -87,3 +87,10 @@ Play each game from a clean start, a mid-game save, and after a week away. Score
   - Calm boards can't be lost. Careful ones have petals instead of a clock: a petal falls only on a miss with a card already seen, so new cards are free to look at.
   - Win chance with made-up players (`node tools/match/measure-garden.mjs`), forgetful / average / sharp. Today's levels 1 to 7: 100 / 100 / 100%, and level 12: 92 / 100 / 100%. Careful boards: 3 is 82 / 99 / 100%, 5 is 56 / 97 / 100%, 7 is 66 / 97 / 100%.
   - If it rolls out: painted flowers with stems, a garden backdrop and vines are the next art batch (28); the stand-ins are the Sunny Garden cards, a Network Tycoon 2 lawn and code-drawn vines.
+- **Dec 25 2026: Gary said "Go ahead and proceed through the remaining phases, merging as you go."** All the art for Phases 3 and 4 is one brief, `design/art/toon-repaint-batch28-campaign.md` (35 pictures); each part is built with stand-ins first.
+- **Dec 25 2026, Phase 3 item 1: the garden is in the real Match Garden.** The test page is gone (`/match/garden.html` leads to the game).
+  - Rules in `rules.js` (`levelPlan`, `gardenDeck`, `turn`, `plantFlower`), drawing in `garden.mjs`. Twists and calm or careful levels go in turns of eight; a level that brings a new deck has no twist. Level numbers, sizes, decks, card backs, XP and the Daily board (still timed) are as they were.
+  - A lawn holds 77 plants; a full one stays to visit and a new one opens. Players from before get a grown flower for every pair in the levels they had cleared, up to three lawns.
+  - Stars now count misses with a card already seen, not seconds. The +15 seconds helper sells two petals on careful levels, for the same price.
+  - Win chance (`node tools/match/measure-garden.mjs`), forgetful / average / sharp. Before: 100% for everyone on levels 1 to 7, level 12: 93 / 100 / 100%. Now, level 3: 93 / 100 / 100%, 5: 54 / 99 / 100%, 9: 78 / 100 / 100%, 15: 69 / 99 / 100%, 17: 48 / 98 / 100%, 21: 34 / 97 / 100%. Calm levels cannot be lost.
+  - `/match/` size limit 158 to 164 KB for the garden, after taking out 3 KB of unused styles.

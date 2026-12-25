@@ -53,7 +53,7 @@ test("Match Garden: every board size and the helpers fit a 393 x 659 phone with 
       await page.waitForTimeout(60);
       if (shapes.has(cards)) continue;
       shapes.add(cards);
-      assert.deepEqual(await offScreen(page, [".portfolio-shell", ".hud", ".card", ".helper"]), [], `level ${n}, ${cards} cards`);
+      assert.deepEqual(await offScreen(page, [".portfolio-shell", ".hud", ".card", ".helper:not([hidden])"]), [], `level ${n}, ${cards} cards`);
     }
     assert.ok(shapes.size >= 4, [...shapes].join());
     assert.deepEqual(errors, []);

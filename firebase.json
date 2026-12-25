@@ -4,6 +4,7 @@
     "redirects": [
       { "source": "/rebuild", "destination": "/tycoon2/", "type": 301 },
       { "source": "/rebuild/**", "destination": "/tycoon2/", "type": 301 },
+      { "source": "/match/garden.html", "destination": "/match/", "type": 302 },
       { "source": "/tycoon", "destination": "/tycoon2/", "type": 302 },
       { "source": "/tycoon/**", "destination": "/tycoon2/", "type": 302 },
       { "source": "/tinker", "destination": "/tinker2/", "type": 302 },
