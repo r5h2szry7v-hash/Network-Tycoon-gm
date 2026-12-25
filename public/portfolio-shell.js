@@ -247,6 +247,16 @@ export async function mountPortfolioShell(options = {}) {
     // Sound for pages with the shared feel kit (public/juice.js): on by default, one switch for the whole site.
     if (window.NTJuice) { const soundSelect = addSelect("Sound", "Sound effects", [["on", "Sound on"], ["off", "Sound off"]]); soundSelect.value = window.NTJuice.sound.on() ? "on" : "off"; soundSelect.addEventListener("change", () => window.NTJuice.sound.set(soundSelect.value === "on")); window.addEventListener("nt:sound", e => { soundSelect.value = e.detail?.on ? "on" : "off"; }); }
   }
+  // Music for the games that had none (public/game-music.js), with a switch of its own kept for the whole site
+  // ("nt-music"). It starts after the first tap, and stops with the Sound switch, in the background and on leaving.
+  // Automated test browsers skip it unless ?music.
+  const song = location.pathname.split("/")[1];
+  if (window.NTJuice && /^(flow|match|rescue|tangle|tycoon2|tinker2)$/.test(song)) {
+    const on = () => { try { return localStorage.getItem("nt-music") !== "off"; } catch { return true; } }, want = () => on() && window.NTJuice.sound.on() && !document.hidden && (!navigator.webdriver || location.search.includes("music"));
+    let music = null; const sync = () => { if (want()) (music ? Promise.resolve(music) : import("/game-music.js")).then(m => { music = m; if (want()) m.start(song); }).catch(() => {}); else music?.stop(document.hidden); };
+    const pick = addSelect("Music", "Music", [["on", "Music on"], ["off", "Music off"]]); pick.value = on() ? "on" : "off"; pick.addEventListener("change", () => { try { localStorage.setItem("nt-music", pick.value); } catch {} sync(); });
+    addEventListener("click", () => { setTimeout(sync, 60); window.addEventListener("nt:sound", sync); document.addEventListener("visibilitychange", sync); }, { once: true, capture: true }); addEventListener("pagehide", () => music?.stop(true));
+  }
   const status = element("span", { className: "portfolio-shell__status", role: "status", "aria-live": "polite" }, "Device settings");
   actions.append(status);
   const gameSlug = location.pathname.split("/").filter(Boolean)[0] || "home";
