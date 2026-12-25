@@ -17,6 +17,11 @@ const STEPS = Object.values(DIRS);
  *   fetch      – the toy goal becomes Fetch: carry each toy back to the basket at the start
  *   gate       – a fence guards the exit until the dog picks up the key
  *   stealth    – no chase rhythm: cats patrol and only chase when they see the dog
+ * Two pups, one maze (Dec 2026): each chapter's finale, and maze 4 from the Kitchen on, is played with both pups (DUO).
+ * One runs and the other waits. A pup waiting on a paw pad holds that pad's fence open; a pup waiting nearby draws a cat
+ * away for a while, and is never caught.
+ *   pens  – this many fenced yards, each opened by its own pad out in the maze
+ *   relay – the second yard's pad is inside the first yard, so the pups take turns
  */
 export const CHAPTERS = [
   { id: "backyard", name: "Backyard", newIdea: "Meet Kitty, the chaser",
@@ -46,6 +51,8 @@ export const CHAPTERS = [
     features: { bellsWake: true, doghouses: 2, fetch: true, gate: "even", stealth: true } },
 ];
 export const MAZES_PER_CHAPTER = 8;
+const DUO = { "backyard-8": { pens: 1 }, "kitchen-4": { pens: 1 }, "kitchen-8": { pens: 2 }, "park-4": { pens: 1 }, "park-8": { pens: 2, relay: true }, "rooftops-4": { pens: 2 }, "rooftops-8": { pens: 2, relay: true }, "night-4": { pens: 2 }, "night-8": { pens: 2, relay: true }, "endless-4": { pens: 2 }, "endless-8": { pens: 2, relay: true } };
+export const WATCH_MS = 6000, BORED_MS = 12000, SWAP_CALM_MS = 900, CALM_AGAIN_MS = 5000; // how long a waiting pup holds a cat's eye, how long that cat then ignores it, the head start after a swap beside a cat, and how long until that cat gives another
 export const ENDLESS = { id: "endless", name: "Endless", newIdea: "Every trick at once" };
 
 export const ROLE_NAMES = { chaser: "Kitty", interceptor: "Kit’n", shadow: "Westley" };
@@ -99,7 +106,7 @@ export function levelConfig(level, { phone = false, puppy = false } = {}) {
     objective, treatsOnPhone: Math.round(lerp(c.treats, t) * (boss ? 1.25 : 1)),
     prizes, prizeCount, varyCorners: !!c.corners,
     bellsWake: !!features.bellsWake, doghouses: features.doghouses || 0, fetch: objective === "fetch",
-    gate: !!features.gate, stealth: !!features.stealth,
+    gate: !!features.gate, stealth: !!features.stealth, duo: DUO[`${chapter.id}-${maze}`] || null,
   };
 }
 
@@ -177,8 +184,27 @@ export const isGoal = type => GOAL_TYPES.has(type);
 export function generateMaze(cfg, random = Math.random) {
   for (let attempt = 0; ; attempt++) {
     const m = tryMaze(cfg, random);
-    if (m || attempt >= 40) return m || tryMaze({ ...cfg, gate: false, doghouses: 0 }, random);
+    if (m || attempt >= 60) return m || tryMaze({ ...cfg, gate: false, doghouses: 0, duo: null }, random);
   }
+}
+
+/**
+ * Fenced yards for a two-pup maze: a corridor tile whose fence cuts off 5 to 20 tiles, with neither the start, the exit nor
+ * another yard inside. Returns { gate: {x, y}, cells: Set } or null.
+ */
+function findPen(grid, start, exit, taken, random) {
+  const found = [], open = distancesFrom(grid, start);
+  for (const k of open.keys()) {
+    const [x, y] = k.split(",").map(Number);
+    if (taken.has(k) || open.get(k) < 4 || Math.abs(x - exit.x) + Math.abs(y - exit.y) < 2 || STEPS.filter(([dx, dy]) => passable(grid, x + dx, y + dy)).length !== 2) continue;
+    const left = distancesFrom(grid, start, new Set([k]));
+    const size = open.size - left.size - 1;
+    if (size < 5 || size > 20 || !left.has(key(exit.x, exit.y))) continue;
+    const cells = new Set([...open.keys()].filter(c => c !== k && !left.has(c)));
+    if ([...cells].some(c => taken.has(c))) continue;
+    found.push({ gate: { x, y }, cells });
+  }
+  return found.length ? found[Math.floor(random() * found.length)] : null;
 }
 
 function tryMaze(cfg, random) {
@@ -201,11 +227,31 @@ function tryMaze(cfg, random) {
     ? Math.max(6, Math.round(cfg.treatsOnPhone * Math.pow(phoneArea / ((width - 2) * (height - 2)), 1.2)))
     : 3;
   const near = new Set([key(start.x, start.y), key(exit.x, exit.y), ...gateSet]);
+  // Two pups: the yards come first, so that everything but their treats stays out in the maze.
+  const pens = [], pads = [], yard = new Set();
+  if (cfg.duo) {
+    for (let i = 0; i < cfg.duo.pens; i++) {
+      const pen = findPen(grid, start, exit, new Set([...near, ...yard]), random);
+      if (!pen) return null;
+      pens.push(pen); yard.add(key(pen.gate.x, pen.gate.y)); for (const c of pen.cells) yard.add(c);
+    }
+  }
   for (const [dx, dy] of STEPS) near.add(key(start.x + dx, start.y + dy));
   const floors = [];
   for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
     const k = key(x, y);
-    if (!grid[y][x] && !near.has(k) && fromStart.has(k)) floors.push({ x, y });
+    if (!grid[y][x] && !near.has(k) && !yard.has(k) && fromStart.has(k)) floors.push({ x, y });
+  }
+  // Each yard's pad: a good walk from its fence, or for a relay inside the yard before it.
+  for (const [i, pen] of pens.entries()) {
+    const inside = cfg.duo.relay && i > 0, walk = distancesFrom(grid, pen.gate);
+    let spots = inside ? [...pens[i - 1].cells].map(k => { const [x, y] = k.split(",").map(Number); return { x, y }; }) : floors.filter(p => walk.get(key(p.x, p.y)) >= 5);
+    if (inside) { const deep = distancesFrom(grid, pens[i - 1].gate); spots = spots.filter(p => deep.get(key(p.x, p.y)) >= 2); }
+    if (!spots.length) return null;
+    const p = spots[rand(spots.length)];
+    pads.push({ ...p, gate: { ...pen.gate }, cells: [...pen.cells] });
+    if (inside) pens[i - 1].cells.delete(key(p.x, p.y));
+    if (!inside) floors.splice(floors.indexOf(p), 1);
   }
 
   // Doghouses: dead ends at least 4 steps from the start, spread apart.
@@ -221,7 +267,10 @@ function tryMaze(cfg, random) {
 
   const take = () => floors.splice(rand(floors.length), 1)[0];
   const goalType = cfg.objective === "treats" ? "treat" : cfg.objective === "bells" ? "bell" : "toy";
-  for (let i = 0; i < required && floors.length; i++) { const p = take(); items.set(key(p.x, p.y), goalType); }
+  // A quarter of a two-pup maze's treats (at least two) wait in each yard.
+  let share = 0;
+  for (const pen of pens) { const cells = [...pen.cells]; for (let i = 0, n = Math.min(cells.length, Math.max(2, Math.round(required / 4))); i < n; i++) { items.set(cells.splice(rand(cells.length), 1)[0], goalType); share++; } }
+  for (let i = share; i < required && floors.length; i++) { const p = take(); items.set(key(p.x, p.y), goalType); }
   if (cfg.gate) {
     // The key sits well away from the exit, so opening the gate is a trip of its own.
     const fromExit = distancesFrom(grid, exit), far = Math.max(...floors.map(p => fromExit.get(key(p.x, p.y)) || 0));
@@ -251,7 +300,38 @@ function tryMaze(cfg, random) {
   });
   // Too few open tiles left for every cat (a small phone maze full of treats): try another layout.
   if (cats.length < cfg.cats.length) return null;
-  return { grid, start, exit, items, required, cats, gates, doghouses, bed: cfg.fetch ? { ...start } : null };
+  return { grid, start, exit, items, required, cats, gates, doghouses, bed: cfg.fetch ? { ...start } : null, pads, mate: cfg.duo ? mateSpot(grid, start) : null };
+}
+
+/** The second pup waits beside the start. */
+export function mateSpot(grid, start) { const s = STEPS.map(([dx, dy]) => ({ x: start.x + dx, y: start.y + dy })).filter(p => passable(grid, p.x, p.y)); return s[s.length - 1]; }
+
+/** Fences still shut: each pad's gate opens while the waiting or the running pup is on the pad (Puppy mode: `held`, once pressed). */
+export function shutPens(pads, pups, held = new Set()) {
+  return new Set(pads.filter(p => !held.has(key(p.x, p.y)) && !pups.some(d => d.x === p.x && d.y === p.y)).map(p => key(p.gate.x, p.gate.y)));
+}
+
+/** Can the running pup's magnet reach this tile? Not through a shut fence. */
+export const fencedOff = (pads, shut, k) => pads.some(p => shut.has(key(p.gate.x, p.gate.y)) && p.cells.includes(k));
+
+/**
+ * A cat's step in a two-pup maze. ctx is chooseCatMove's, plus { waiting: the pup left behind, now: play time in ms }.
+ * A cat on the chase goes for the nearer pup. The one that waits is safe: one cat at a time sits and watches it for
+ * WATCH_MS, then loses interest for BORED_MS. Patrolling cats are drawn when they see the waiting pup.
+ */
+export function chooseDuoMove(cat, ctx) {
+  const { grid, player, waiting, now, blocked, phase } = ctx, still = { x: cat.x, y: cat.y, pace: 0.5, mode: "watch" };
+  const leave = () => { cat.watchUntil = 0; cat.drawn = false; return chooseCatMove(cat, ctx); };
+  if (!waiting || ctx.toyTarget || ctx.rush || phase === "scatter" || now < (cat.boredUntil || 0) || (ctx.others || []).some(o => o.drawn) || (blocked && blocked.has(key(waiting.x, waiting.y)))) return leave();
+  const beside = Math.abs(cat.x - waiting.x) + Math.abs(cat.y - waiting.y) <= 1;
+  if (cat.watchUntil && beside) { if (now < cat.watchUntil) return still; cat.boredUntil = now + BORED_MS; return leave(); }
+  let drawn = cat.drawn;
+  if (!drawn && phase === "patrol" && !ctx.spotted) drawn = canSee(grid, cat, waiting, blocked);
+  else if (phase !== "patrol") { const d = distancesFrom(grid, cat, blocked), far = p => d.get(key(p.x, p.y)) ?? Infinity; drawn = far(waiting) < (ctx.hidden ? Infinity : far(player)); }
+  if (!drawn) return leave();
+  cat.drawn = true;
+  if (beside) { cat.watchUntil = now + WATCH_MS; return still; }
+  return { ...stepToward(grid, cat, waiting, blocked), pace: ROLE_PACE[cat.role] ?? 1, mode: "decoy" };
 }
 
 /** Where the interceptor aims: up to INTERCEPT_LOOKAHEAD tiles ahead of the dog along its heading. */
@@ -379,6 +459,7 @@ export function parTime(m) {
   const keyCell = [...m.items].find(([, v]) => v === "key")?.[0];
   if (keyCell) { steps += distancesFrom(m.grid, at).get(keyCell) ?? 0; at = toPoint(keyCell); }
   steps += distancesFrom(m.grid, at).get(key(m.exit.x, m.exit.y)) ?? 0;
+  for (const p of m.pads || []) steps += (distancesFrom(m.grid, m.start).get(key(p.x, p.y)) ?? 0) * 1.2 + 8; // the other pup's walk to each pad
   return Math.ceil((steps * PLAYER_STEP_MS * PAR_SLACK + PAR_EXTRA_MS) / 1000) * 1000;
 }
 
