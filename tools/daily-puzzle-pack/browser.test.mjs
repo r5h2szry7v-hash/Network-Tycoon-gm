@@ -38,12 +38,6 @@ async function frame(browser, {viewport = desktop, reducedMotion = "no-preferenc
     if (!localStorage.getItem("network-tycoon-player-preferences-v1")) {
       localStorage.setItem("network-tycoon-player-preferences-v1", JSON.stringify({darkMode: dark}));
     }
-    window.rankAnimations = [];
-    const animate = Element.prototype.animate;
-    Element.prototype.animate = function (frames, timing) {
-      if (this.classList?.contains("dp-rival")) window.rankAnimations.push([this.dataset.player, timing.duration]);
-      return animate.call(this, frames, timing);
-    };
   }, {dark, date, reduce: reducedMotion === "reduce"});
   const page = await context.newPage();
   page.setDefaultTimeout(11000);
@@ -176,7 +170,7 @@ test("home tile opens the Daily Pack with 15 avatars and the native game routes"
     for (const label of ["Bear","Raccoon","Penguin","Hedgehog"]) await pop.getByRole("button",{name:label,exact:true}).waitFor();
     await pop.getByRole("button",{name:"Penguin",exact:true}).click();
     // Avatars are paintings now (the Match cheerleaders); the emoji is only the fallback.
-    await pop.waitForFunction(()=>document.querySelector('[data-player="you"] img')?.getAttribute("src")?.endsWith("/cheer/penguin.webp"));
+    await pop.waitForFunction(()=>document.querySelector('#daily-avatar img')?.getAttribute("src")?.endsWith("/cheer/penguin.webp"));
     await auditDashboard(pop,"dark phone dashboard");
     assert.match(await pop.locator("#daily-date").textContent(),/Sunday.*Maximum/);
     const hrefs = await pop.locator("#daily-games a").evaluateAll(links=>links.map(link=>link.getAttribute("href")));
@@ -184,7 +178,7 @@ test("home tile opens the Daily Pack with 15 avatars and the native game routes"
   } finally { await browser.close(); }
 });
 
-test("native win and loss results animate the leaderboard for 1.7 seconds and persist without campaign writes", {timeout:65000}, async () => {
+test("native win and loss results reach the scores panel and persist without campaign writes", {timeout:65000}, async () => {
   const browser = await launch();
   try {
     const {page} = await frame(browser,{dark:false,date:monday});
@@ -198,14 +192,14 @@ test("native win and loss results animate the leaderboard for 1.7 seconds and pe
     await page.locator("#btn-go").click();
     await page.waitForFunction(({key,date})=>JSON.parse(localStorage.getItem(key))?.days[date]?.tinker?.won===false,{key:SAVE_KEY,date:monday});
     await intoPack(page,page.getByRole("link",{name:"Back to Daily Pack"}));
-    assert.equal(await page.locator("#daily-rank").textContent(),"Solve a puzzle to place.");
-    assert.equal(await page.evaluate(()=>window.rankAnimations.length),0,"a missed attempt moves nobody");
+    assert.equal(await page.locator("#daily-score-line").textContent(),"Solve a puzzle to start today’s score.");
     assert.match(await page.locator("[data-game=tinker] .dp-game-detail").textContent(),/Retry available/);
     await choose(page,"match",monday);
     const faces = await winMatch(page);
     assert.equal(faces.length,16);
-    assert.match(await page.locator("#daily-rank").textContent(),/^Up/);
-    assert.ok((await page.evaluate(()=>window.rankAnimations)).some(([id,ms])=>id==="you"&&ms===1700));
+    assert.equal(await page.locator("#daily-score-line").textContent(),"Your first day of scores. Off to a good start!");
+    assert.match(await page.locator("#daily-scores").textContent(),/^Today[1-9]/);
+    assert.match(await page.locator("#daily-pack-streak").textContent(),/^1-day streak, safe for today/);
     assert.match(await page.locator("[data-game=match] .dp-streak").textContent(),/1-day/);
     assert.match(await page.locator(".dp-game.is-won[data-game=match] .dp-medal").textContent(),/Gold|Silver|Bronze/);
     assert.equal(await page.locator(".dp-game.is-next").getAttribute("data-game"),"tinker");
@@ -228,7 +222,6 @@ test("Sunday native engines retain dark mode, motion settings, and game-specific
     await choose(page,"match",sunday);
     assert.ok(await page.locator("html.dark-mode.pref-reduced-motion").count());
     assert.equal((await winMatch(page)).length,36);
-    assert.equal(await page.evaluate(()=>window.rankAnimations.length),0);
     await choose(page,"tinker",sunday);
     assert.ok(await page.locator('html[data-portfolio-color-mode="dark"][data-portfolio-motion="reduce"]').count());
     await winTinker(page);
@@ -395,7 +388,7 @@ test("Twinkle Tangle joins the pack: one Midnight Knot counts for the pack and t
     await intoPack(page, page.locator("#nextBtn"));
     const won = await result(page, date, "tangle");
     assert.ok(won.won && ["Gold", "Silver", "Bronze"].includes(won.medal));
-    assert.match(await page.locator("#daily-rank").textContent(), /^Up/);
+    assert.match(await page.locator("#daily-scores").textContent(), /^Today[1-9]/);
     assert.ok(await page.locator('.dp-game.is-won[data-game="tangle"]').count());
     const festival = await page.evaluate(() => JSON.parse(localStorage.getItem("twinkleTangle")));
     assert.deepEqual([festival.daily.last, festival.daily.streak, festival.level, festival.unlocked], [date, 1, 1, 1],
@@ -456,7 +449,7 @@ test("daily_pack analytics: open once per tab a day, start, solve and the comple
     await page.waitForTimeout(300);
     const medal = (await result(page, monday, "match")).medal.toLowerCase();
     assert.deepEqual(await events(), [
-      {event: "daily_pack", nt_game: "daily", nt_kind: "open", nt_level: 1, nt_streak: 1},
+      {event: "daily_pack", nt_game: "daily", nt_kind: "open", nt_level: 1, nt_streak: 2},
       {event: "daily_pack", nt_game: "match", nt_kind: "start", nt_level: 1},
       {event: "daily_pack", nt_game: "match", nt_kind: "solve", nt_level: 1, nt_attempts: 1, nt_how: medal},
       {event: "daily_pack", nt_game: "match", nt_kind: "complete", nt_level: 1, nt_streak: 2}

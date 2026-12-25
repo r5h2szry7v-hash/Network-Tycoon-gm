@@ -61,20 +61,15 @@
       if (reported) return;
       reported = true;
       resultPending = resultPending.then(async () => {
-        const {SAVE_KEY, leaderboard, readProgress, recordResult, resultEvents} = await import("/daily/progress.mjs");
+        const {SAVE_KEY, readProgress, recordResult, resultEvents} = await import("/daily/progress.mjs");
         const save = () => {
           const progress = readProgress(local(SAVE_KEY));
           if (progress.days[date]?.[game]?.won) return;
-          const before = leaderboard(progress, date);
           const result = recordResult(progress, date, game, {won, cost});
           try { localStorage.setItem(SAVE_KEY, JSON.stringify(progress)); } catch {}
           for (const [name, params] of resultEvents(progress, date, game, result)) window.ntTrack?.(name, params);
           try {
-            const key = "nt-daily-result";
-            const previous = JSON.parse(sessionStorage.getItem(key));
-            sessionStorage.setItem(key, JSON.stringify({
-              date, game, result, before: previous?.date === date ? previous.before : before
-            }));
+            sessionStorage.setItem("nt-daily-result", JSON.stringify({date, game, result}));
           } catch {}
         };
         if (navigator.locks) await navigator.locks.request(SAVE_KEY, save);
@@ -87,11 +82,12 @@
   root.classList.toggle("dark-mode", dark);
   import("/cloud-save.js?v=portfolio-cloud-v1")
     .then(({startCloudSync}) => startCloudSync("dailyPuzzlePack", {showAccount: false})).catch(() => {});
-  // daily_pack start: this pack game was opened and isn't solved yet (analytics.js loads after this file).
+  // daily_pack start: this pack game was opened and isn't solved yet (analytics.js loads after this file); how is "home"
+  // when the home screen's Today card opened it.
   document.addEventListener("DOMContentLoaded", () => {
     import("/daily/progress.mjs").then(({SAVE_KEY, readProgress}) => {
       if (!readProgress(local(SAVE_KEY)).days[date]?.[game]?.won) {
-        window.ntTrack?.("daily_pack", {kind: "start", level: window.NTDaily.tier + 1});
+        window.ntTrack?.("daily_pack", {kind: "start", level: window.NTDaily.tier + 1, how: new URLSearchParams(location.search).get("from") === "home" ? "home" : undefined});
       }
     }).catch(() => {});
   });

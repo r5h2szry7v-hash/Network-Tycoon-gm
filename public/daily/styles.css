@@ -47,7 +47,6 @@
 }
 .dp-week li.is-today { color: var(--dp-emphasis); }
 .dp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.dp-leaders-toggle { display: none; width: 100%; margin-top: 6px; min-height: 36px; font-size: .82rem; }
 .dp-settings { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 .dp-motion-setting { display: inline-flex; align-items: center; gap: 6px; color: var(--dp-muted); font-weight: 740; font-size: .83rem; }
 .dp-settings select {
@@ -119,32 +118,18 @@
   font-weight: 850;
   white-space: nowrap;
 }
-.dp-leaders {
+.dp-scores {
   background: var(--dp-card);
   border: 1px solid var(--dp-line);
   border-radius: 14px;
   padding: clamp(8px, 1.5vw, 13px);
 }
-.dp-leaders h3 { font-size: 1.03rem; line-height: 1; }
-.dp-leaders > p { font-size: .77rem; color: var(--dp-muted); line-height: 1.3; margin: 5px 0 8px; }
-.dp-leaders #daily-rank { color: var(--dp-ink); font-weight: 850; font-size: .85rem; }
-.dp-leaders ol { display: grid; margin: 0; padding: 0; gap: 4px; list-style: none; }
-.dp-rival {
-  display: grid;
-  grid-template-columns: 1.2em 31px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 5px;
-  background: var(--dp-paper);
-  border: 1px solid transparent;
-  color: var(--dp-ink);
-  border-radius: 8px;
-  padding: 3px 5px 3px 3px;
-  font-size: .76rem;
-  position: relative;
-}
-.dp-rival.dp-cast { border-color: var(--dp-line); }
-.dp-rival.is-you { background: var(--dp-primary); color: var(--dp-on-primary); border-color: var(--dp-primary); }
-.dp-position, .dp-points { font-variant-numeric: tabular-nums; text-align: right; }
+.dp-scores > p { color: var(--dp-ink); font-size: .85rem; font-weight: 750; line-height: 1.3; margin: 5px 0 9px; }
+.dp-scores dl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0; }
+.dp-scores dt { color: var(--dp-muted); font-size: .74rem; font-weight: 700; }
+.dp-scores dd { margin: 0; font-variant-numeric: tabular-nums; }
+.dp-medals { display: flex; justify-content: space-around; gap: 6px; margin: 11px 0 0; padding: 0; list-style: none; font-size: .85rem; font-weight: 750; }
+.dp-medals li { display: flex; align-items: center; gap: 5px; }
 .dp-avatar {
   display: inline-grid;
   place-items: center;
@@ -172,7 +157,7 @@
 .dp-result.is-loss { color: var(--dp-negative); background: var(--dp-negative-bg); }
 .dp-result h4 { font-size: 1.08rem; }
 .dp-result p { font-size: .82rem; line-height: 1.35; margin: 4px 0; }
-.dp-result-rank { font-weight: 900; }
+.dp-result-score { font-weight: 900; }
 .dp-result-copy { position: relative; z-index: 1; }
 .dp-result-mascot .dp-avatar { width: 47px; }
 .dp-result.is-win .dp-result-mascot { animation: dp-cheer .72s ease-out; }
@@ -209,8 +194,6 @@
   .dp-settings select { min-width: 0; max-width: 9.5em; }
   .dp-avatar-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .dp-avatar-short { display: inline; }
-  .dp-leaders:not(.is-expanded) .dp-rival.is-far { display: none; }
-  .dp-leaders-toggle:not([hidden]) { display: flex; }
 }
 @media (max-width: 390px) {
   .dp-game { padding: 6px; gap: 5px; }
@@ -229,7 +212,6 @@ html.dark-mode .dp-dashboard { background: #191526; color-scheme: dark; }
 .dp-dashboard .daily-pack { max-width: 980px; }
 .dp-dashboard .dp-topbar h2 { font-size: clamp(1.2rem, 3vw, 1.65rem); }
 .dp-dashboard .dp-game { min-height: 72px; }
-.dp-dashboard .dp-rival.is-you { z-index: 1; }
 .dp-dashboard :is(.cloud-card, .cloud-email-field) { box-sizing: border-box; }
 /* The sign-in card has its own light look; in dark mode it takes the pack's colours. */
 html.dark-mode .dp-dashboard .cloud-card { background: var(--dp-panel); border-color: var(--dp-line); color: var(--dp-ink); }

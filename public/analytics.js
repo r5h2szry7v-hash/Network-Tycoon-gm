@@ -12,8 +12,8 @@
                      on complete/replay also nt_moves, nt_seconds, nt_paws, nt_par
      daily_pack      Daily Puzzle Pack: open (the pack page, once per tab a day), start (an unsolved pack game opened), solve,
                      miss, complete (the solve that finished the pack). nt_kind, nt_level (pack difficulty 1-7); nt_game is
-                     "daily" on open, else the game; solve/miss: nt_attempts; solve: nt_how (gold, silver or bronze);
-                     open/complete: nt_streak (days in a row with the whole pack solved)
+                     "daily" on open, else the game; solve/miss: nt_attempts; solve: nt_how (gold, silver or bronze); start: nt_how home;
+                     open/complete: nt_streak (days in a row with a puzzle solved)
      outfit_bought   Twinkle Tangle wardrobe purchase                       nt_game, nt_kind (outfit id), nt_how (mack or pooch)
      session_end     the page is hidden or closed after play               nt_game, nt_session_seconds (visible seconds)
      return_visit    a player opens a game on a later calendar day         nt_game, nt_days_since_first, nt_days_since_last
