@@ -30,7 +30,7 @@ const SHARED_DIRS = new Set(["fonts", "icons", "images"]);
 // retired Network Tycoon's helpers and art (firebase.json leaves those off the website too).
 const SKIP = new Set(["service-worker.js", "offline.html", "404.html", "manifest.webmanifest", "robots.txt", "sitemap.xml",
   "tycoon-companions.js", "map-touch-pan.js", "images/tycoon", "images/key-art/tycoon.webp",
-  "images/companions/mack-rig.svg", "images/companions/pooch-rig.svg", "tinker2/editor.html"]);
+  "images/companions/mack-rig.svg", "images/companions/pooch-rig.svg", "tinker2/editor.html", "match/garden.html", "match/garden.mjs", "match/garden-rules.mjs"]);
 const TEXT = /\.(html|js|mjs|css|svg|json|webmanifest)$/;
 
 // The scripts every app page loads first (before color-mode.js reads any saved setting).

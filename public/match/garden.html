@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head><script src="/color-mode.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Match Garden · A garden that remembers (test)</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/juice.css">
+<style>/* A small, unlisted test of an idea for Match Garden (design/refinement-campaign.md, Phase 3). The garden is one canvas behind everything; the board's cards are buttons on top of it. */
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden}
+body{display:flex;flex-direction:column;height:100dvh;background:#7ccf3f;color:#3b2a10;font:600 16px/1.35 'DM Sans',system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html.dark-mode body{background:#16324a}
+#lawn,#scene{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+main{position:relative;z-index:1;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px max(8px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.say{display:flex;align-items:center;gap:10px;width:min(100%,460px);min-height:50px;padding:5px 14px 8px;border:3px solid #fff;border-radius:20px;background:linear-gradient(180deg,#fffdf6,#ffeccb);box-shadow:inset 0 -4px 0 #e8b86a,0 6px 14px #2a1a0a40;font-size:15px;line-height:1.25}
+.say p{flex:1;margin:0;text-align:center}
+.say canvas{flex:none;width:52px;height:52px;margin:-8px -6px -8px 0}
+html.dark-mode .say{border-color:#ffffff59;background:linear-gradient(180deg,#3d3656,#29233a);box-shadow:inset 0 -4px 0 #15111f,0 6px 14px #0008;color:#fff1da}
+#space{flex:1;min-height:0;width:100%;position:relative}
+#board{position:absolute;transition:opacity .35s,scale .45s;perspective:900px}#board.away{opacity:0;scale:.9;pointer-events:none}
+.gc{position:absolute;left:0;top:0;width:var(--w);height:var(--h);padding:0;border:0;background:none;transform:translate(var(--x),var(--y));cursor:pointer;touch-action:manipulation}
+.gc:focus-visible{outline:4px solid #2f6fff;outline-offset:1px;border-radius:16%}
+.gc>span{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .32s cubic-bezier(.3,1.3,.5,1)}
+.gc.up>span{transform:rotateY(180deg)}
+.gc i{position:absolute;inset:0;border-radius:14%;box-shadow:0 4px 6px #1a2a0a66;background:var(--back) center/100% 100%;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.gc i+i{background-image:url(/match/art/card-front.webp);transform:rotateY(180deg);display:grid;place-items:center}
+.gc i img{width:80%;height:80%;object-fit:contain;pointer-events:none}
+.gc.gone{pointer-events:none}.gc.gone>span{opacity:0;transform:rotateY(180deg) scale(.4);transition:opacity .4s .12s,transform .45s .1s}
+.gc b{position:absolute;inset:-9%;background:var(--vine) center/100% 100%;pointer-events:none;filter:drop-shadow(0 3px 2px #0f260a80)}
+.gc.wrapped i{filter:brightness(.8) saturate(.8)}
+#wind{position:fixed;z-index:0;width:190px;height:190px;left:0;top:0;opacity:0;pointer-events:none}
+.fly{position:fixed;z-index:4;left:0;top:0;width:64px;height:64px;pointer-events:none}
+#pick{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(100%,460px)}
+#levels{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;width:100%}
+#levels button{position:relative;aspect-ratio:1;min-width:0;border:3px solid #fff;border-radius:50%;background:linear-gradient(180deg,#fffdf6,#ffe2ac);box-shadow:inset 0 -4px 0 #e0a94f,0 4px 8px #2a1a0a40;color:#6b3f0d;font:400 18px/1 'Lilita One',Outfit,sans-serif;cursor:pointer;padding:0}
+#levels button[aria-pressed=true]{background:linear-gradient(180deg,#ffd45e,#ff9d2e);box-shadow:inset 0 -4px 0 #c96f12,0 0 0 4px #ffffffa6,0 4px 8px #2a1a0a40;color:#fff;text-shadow:0 2px 0 #a3560a}
+#levels img{position:absolute;right:-7px;top:-9px;width:24px;height:24px}
+#go{width:100%;min-height:56px;font-size:21px}
+#cover{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:12px;background:#0f260a59}#cover[hidden]{display:none}
+[hidden]{display:none!important}
+</style>
+<script src="/update-manager.js" defer></script></head>
+<body>
+<header class="nt-late-bar" id="old-bar"></header><span id="where" hidden>Garden test</span>
+<canvas id="lawn" aria-hidden="true"></canvas><canvas id="scene" aria-hidden="true"></canvas>
+<main>
+ <div class="say"><p id="say" role="status" aria-live="polite">Find pairs and grow a garden.</p><canvas id="petals" width="156" height="156" role="img" aria-label="" hidden></canvas></div>
+ <div id="space"><div id="board" class="away" role="group" aria-label="Cards"></div></div>
+ <div id="pick"><div id="levels" role="group" aria-label="Boards"></div><button id="go" class="nt-candy green" type="button">Play</button></div>
+</main>
+<img id="wind" src="/match/art/weather/wind.webp" alt="">
+<div id="cover" hidden></div>
+<script src="/juice.js"></script>
+<script type="module" src="/match/garden.mjs"></script>
+<script type="module">import("/portfolio-shell.js").then(({mountPortfolioShell})=>mountPortfolioShell({gameId:"matchGarden",title:"Match Garden",sub:"#where",replace:".nt-late-bar",menu:[{label:"See the garden",run:()=>window.GardenTest.home()},{label:"Start this board over",run:()=>window.GardenTest.again()}]})).catch(()=>{})</script>
+</body>
+</html>

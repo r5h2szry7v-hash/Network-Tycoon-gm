@@ -81,3 +81,9 @@ Play each game from a clean start, a mid-game save, and after a week away. Score
   - The last two stops stay open and pay as usual whenever they are cleared; one win counts for every open chapter's stop at once.
   - Saves at 6 or 7 stops finish that chapter on the next visit home; chapters 1 to 3 count all wins, so up to three can finish together. Nothing earned is lost. The whole story takes about 390 wins, not 585.
   - Gary's painted stamps (batch 27) are in. The stop card is centered on the Daily Pack page, where it ran off the right edge. Home's unused styles from the old intro and header are gone (2 KB).
+- **Dec 25 2026, Phase 3 item 1: Match Garden's garden test, unlisted at `/match/garden.html`.** Eight boards, calm and careful in turn, waiting for Gary to say if it's fun.
+  - Every pair plants its flower around the board. The garden is saved, fills up over all eight boards (77 flowers) and grows for two days (`?grow=2` shows it grown).
+  - Twists, one at a time: pairs that belong together (boards 2 and 3), a breeze that swaps two cards in plain sight after a miss (4 and 5), vines (6 and 7).
+  - Calm boards can't be lost. Careful ones have petals instead of a clock: a petal falls only on a miss with a card already seen, so new cards are free to look at.
+  - Win chance with made-up players (`node tools/match/measure-garden.mjs`), forgetful / average / sharp. Today's levels 1 to 7: 100 / 100 / 100%, and level 12: 92 / 100 / 100%. Careful boards: 3 is 82 / 99 / 100%, 5 is 56 / 97 / 100%, 7 is 66 / 97 / 100%.
+  - If it rolls out: painted flowers with stems, a garden backdrop and vines are the next art batch (28); the stand-ins are the Sunny Garden cards, a Network Tycoon 2 lawn and code-drawn vines.
