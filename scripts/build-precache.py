@@ -123,7 +123,6 @@ for game, files in per_game.items():
 # the page loads it, or add it here with the reason it stays online-only.
 ON_DEMAND = {
     "/tinker2/editor.html": "Tinker Factory level workbench, a tool for making levels; not linked and online only",
-    "/match/garden": "Match Garden's unlisted garden test (Phase 3 of the refinement campaign); not linked and online only",
     "/tinker2/art/": "Tinker Factory painted pieces (art batch 10); game.js builds the paths from its ART list and draws code art until each one loads",
     "/images/tycoon2/": "Network Tycoon 2 painted pieces (art batches 8 and 9); game.js builds the paths from NT2_PAINTED and each town's backdrop, the browser caches them on first play",
     # The original Network Tycoon (Dec 2026): kept in the repo and the build for later development, but not on the site.

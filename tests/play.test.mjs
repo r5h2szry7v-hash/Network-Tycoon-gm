@@ -2,7 +2,7 @@
 // check it ends in a win with no page errors. The rules tests check the rules; this checks the page uses them.
 //
 //   node --test tests/play.test.mjs   (serves dist/, building it if missing)
-/* global startGame, deck, matches, moves, state, endRound, useHelper -- Match Garden's page globals, read in page.evaluate */
+/* global startGame, deck, matches, moves, state, endRound, useHelper, closeModal, level:writable, newRound, goHome, setScreen, petalsLeft, locked, scene -- Match Garden's page globals, read in page.evaluate */
 /* global TwinkleTangle, TangleRules, dataLayer -- Twinkle Tangle's page globals */
 /* global NT2, NT2Rules -- Network Tycoon 2's test hooks and rules */
 /* global Tinker2 -- the new Tinker Factory prototype's test hooks */
@@ -61,7 +61,7 @@ test("Match Garden: matching every pair wins the level with three stars", async 
       for (const id of pair) await page.evaluate(id => document.querySelector(`.card[data-id="${id}"]`).click(), id);
       await page.waitForTimeout(80);
     }
-    await page.waitForTimeout(1200);
+    await page.locator(".success-stars").waitFor({timeout: 8000});
     const result = await page.evaluate(() => ({matches, moves, completed: state.completed,
       stars: document.querySelector(".success-stars")?.getAttribute("aria-label")}));
     assert.deepEqual(result, {matches: pairs.length, moves: pairs.length, completed: 1, stars: "3 out of 3 stars"});
@@ -3065,23 +3065,25 @@ test("Road: the mountain village wakes, its cable car runs, Ember wakes up too, 
   }
 });
 
-// Match Garden's unlisted garden test (/match/garden.html): a whole board by touch, a garden that is still there on the next visit, and the three twists.
-test("Garden test: pairs plant a garden that stays, petals run out, vines hold and the breeze swaps two cards", {timeout: 90000}, async () => {
-  const {context, page, errors} = await open("/match/garden.html", {}, {isMobile: true, hasTouch: true, viewport: {width: 393, height: 659}});
-  const state = () => page.evaluate(() => window.GardenTest.state()), free = () => page.waitForFunction(() => !window.GardenTest.state().busy), tap = at => page.locator(`.gc[data-at="${at}"]`).tap();
-  const start = async n => { await page.evaluate(n => window.GardenTest.start(n), n); await page.waitForTimeout(900); };
-  const pair = (s, match) => { const o = s.cards.map((c, i) => i).filter(i => !s.cards[i].matched && !s.cards[i].vine); for (const i of o) { const j = o.find(j => j !== i && (s.cards[i].pair === s.cards[j].pair) === match); if (j !== undefined) return [i, j]; } };
-  const play = async match => { const p = pair(await state(), match); await tap(p[0]); await tap(p[1]); await free(); return p; };
+// The garden that remembers: pairs plant flowers that are still there on the next visit, petals run out, vines hold, pictures that belong together match and
+// the breeze swaps two cards. An older player finds a flower for every pair they had already found.
+test("Match Garden: pairs plant a garden that stays, and each twist plays by its rules", {timeout: 90000}, async () => {
+  const {context, page, errors} = await open("/match/", {"nt-coach-match": "1"}, {isMobile: true, hasTouch: true, viewport: {width: 393, height: 659}});
+  const go = async n => { await page.evaluate(n => { closeModal(); setScreen("game"); level = n; newRound(); return level; }, n); await page.waitForTimeout(900); }, tap = id => page.locator(`.card[data-id="${id}"]`).tap(), free = () => page.waitForFunction(() => !locked);
+  const two = match => page.evaluate(match => { const o = deck.filter(c => !c.matched && !c.vine); for (const c of o) { const m = o.find(d => d !== c && (d.pair === c.pair) === match); if (m) return [c.id, m.id]; } }, match);
+  const flowers = () => page.evaluate(() => JSON.parse(localStorage.getItem("matchGarden")).garden.f.length), order = () => page.evaluate(() => deck.map(c => c.id));
   try {
-    await page.waitForFunction(() => window.GardenTest); await page.locator("#go").tap(); await page.waitForTimeout(900);
-    const fits = await page.evaluate(() => [...document.querySelectorAll(".gc")].every(c => { const r = c.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top > 100 && r.bottom < innerHeight && r.width >= 44; })); assert.ok(fits, "the whole board is on screen, with cards big enough to tap");
-    for (let k = 0; k < 6; k++) await play(true);
-    await page.waitForSelector(".nt-wc", {timeout: 8000}); assert.match(await page.textContent(".nt-wc-title"), /garden grew/);
-    await page.reload({waitUntil: "load"}); await page.waitForFunction(() => window.GardenTest); assert.equal(Object.keys((await state()).garden.plants).length, 6); assert.match(await page.textContent("#say"), /^6 of 77 flowers/); assert.equal((await state()).level, 2);
-    await start(6); let s = await state(); const held = s.cards.findIndex(c => c.vine); await tap(held); assert.match(await page.textContent("#say"), /vines hold/); assert.equal(await page.locator(".gc.up").count(), 0);
-    await start(4); s = await state(); await play(false); const now = await state(); assert.equal(now.cards.filter((c, i) => c.id !== s.cards[i].id).length, 2); assert.equal(await page.evaluate(() => [...document.querySelectorAll(".gc")].filter(e => window.GardenTest.state().cards[e.dataset.at].art !== e.querySelector("i img").getAttribute("src").slice(11, -5)).length), 0, "each card on screen is the card in the rules");
-    await start(3); s = await state(); const [a, b] = pair(s, false); for (let k = 0; k < 4; k++) { await tap(a); await tap(b); if (k < 3) await free(); }
-    await page.waitForSelector(".nt-wc.oops", {timeout: 8000}); assert.match(await page.textContent(".nt-wc-title"), /last petal/); await page.locator(".nt-wc .green").tap(); await page.waitForTimeout(600); s = await state(); assert.deepEqual([s.playing, s.petals, s.level], [true, 3, 3]);
+    await page.waitForFunction(() => scene); await go(1); assert.equal(await page.locator("#helperMore").isVisible(), false, "a calm level sells no petals");
+    for (let k = 0; k < 8; k++) for (const id of await two(true)) await tap(id);
+    await page.locator("#modal.nt-wc").waitFor({timeout: 8000}); assert.match(await page.textContent(".nt-wc-line"), /^8 new flowers/); assert.equal(await flowers(), 8);
+    await page.reload({waitUntil: "load"}); await page.evaluate(() => goHome()); assert.match(await page.textContent("#gardenLine"), /^8 of 77/); assert.equal(await flowers(), 8);
+    await go(2); const pair = await two(true); for (const id of pair) await tap(id); assert.equal(await page.evaluate(() => matches), 1); assert.match(await page.textContent("#toast"), /^The .+ and .+!$/);
+    await go(4); const was = await order(); for (const id of await two(false)) await tap(id); await free(); const now = await order(); assert.equal(now.filter((id, i) => id !== was[i]).length, 2); assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#board .card")].map(e => Number(e.dataset.id))), now, "the cards on screen are where the rules say");
+    await go(6); const held = await page.evaluate(() => deck.find(c => c.vine).id); await tap(held); assert.match(await page.textContent("#toast"), /vines hold/); assert.equal(await page.locator(".card.flipped:not(.wildflower)").count(), 0);
+    await go(3); const miss = await two(false), petals = await page.evaluate(() => petalsLeft()); for (const id of miss) await tap(id); await free(); assert.equal(await page.evaluate(() => petalsLeft()), petals, "a first look is free");
+    for (let k = 0; k < petals; k++) { for (const id of miss) await tap(id); if (k < petals - 1) await free(); }
+    await page.locator("#modal.nt-wc.oops").waitFor({timeout: 8000}); assert.match(await page.textContent("#winTitle"), /last petal/); assert.equal(await flowers(), 9, "a lost level keeps its flowers");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
+  const old = await open("/match/", {matchGarden: JSON.stringify({completed: 3, roundNumber: 4})}); try { await old.page.evaluate(() => goHome()); assert.match(await old.page.textContent("#gardenLine"), /^26 of 77/); } finally { await old.context.close(); }
 });
