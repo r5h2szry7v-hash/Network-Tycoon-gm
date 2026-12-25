@@ -41,7 +41,7 @@ CORE_EXTRAS = [
     "/images/game-icons.svg",  # pages use it as <use href="...svg#id">, which REF does not see
     "/fonts/fonts.css", "/cloud-save.js", "/portfolio-shell.js", "/update-manager.js",
 ]
-SKIP_PREFIXES = ("/flow/assets/toon/region-", "/service-worker.js", "/version.json")
+SKIP_PREFIXES = ("/flow/assets/toon/region-", "/service-worker.js", "/version.json", "/paws/images/around/")
 LIMIT_BYTES = 8 * 1024 * 1024
 REF = re.compile(r"""["'(]((?:\.{1,2}/|/)?[A-Za-z0-9_\-./]+\.(?:js|mjs|css|webp|png|svg|jpe?g|gif|woff2|json|webmanifest))(?:\?[^"')]*)?["')]""")
 
@@ -137,6 +137,8 @@ ON_DEMAND = {
     "/map-touch-pan.": "original Network Tycoon map panning; not uploaded",
     "/images/companions/mack-rig.svg": "original Network Tycoon companion rig; not uploaded",
     "/images/companions/pooch-rig.svg": "original Network Tycoon companion rig; not uploaded",
+    "/paws/images/around/": "Pawprint Pursuit's painted world around the maze (art batch 28), a tall and a wide one per chapter; the browser caches the ones a player sees, a plain colour shows offline until then",
+    "/paws/images/duo/finale-": "Pawprint Pursuit's finale pictures on the maze's opening card (art batch 28); the path is built from the chapter",
     "/match/art/": "Match Garden painted card faces, cheerleaders (art batch 14) and card back styles in backs/ (batch 15); built from rules.js `art` and the BACKS list, emoji show offline until each picture loads",
     "/tangle/art/": "Twinkle Tangle painted seasons (polish pass); listed per season in TANGLE_PAINTED, cached on first play",
     "/images/starlight/": "Starlight Tracer paintings (art batch 12, about 2 MB); game.js builds the paths from its ART list and draws code art until each one loads",
