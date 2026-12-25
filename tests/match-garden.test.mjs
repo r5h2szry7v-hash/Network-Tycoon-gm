@@ -3,6 +3,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {existsSync} from "node:fs";
+import {play, PLAYERS} from "../tools/match/measure-garden.mjs";
 const R = createRequire(import.meta.url)("../public/match/rules.js"), items = R.categories[0].items, deal = n => R.gardenDeck(R.levelPlan(n), items, Math.random);
 
 test("garden: calm and careful levels take turns, each with at most one twist, and every picture exists", () => {
@@ -24,11 +25,18 @@ test("garden: every deal has its pairs and can be finished, vines and all", () =
   const p = {cols: 2, rows: 2}; assert.equal(R.solvable(p, [{pair: 0, vine: true}, {pair: 0}, {pair: 1}, {pair: 1}]), true); assert.equal(R.solvable(p, [{pair: 0, vine: true}, {pair: 1}, {pair: 0}, {pair: 1, vine: true}]), false);
 });
 
-test("garden: a first look is free, a miss with a card already seen is a slip, and the breeze moves one missed card", () => {
-  const p = R.levelPlan(5), cards = deal(5), start = cards.findIndex(c => !c.wildflower), other = i => cards.findIndex((c, j) => j !== i && !c.matched && c.pair !== cards[i].pair && !c.seen), order = cards.slice();
-  const b = other(start), first = R.turn(p, cards, start, b, Math.random); assert.deepEqual([first.hit, first.slip], [false, false]);
-  const [from, to] = first.swap; assert.ok(from === start || from === b); assert.ok(to !== start && to !== b && !cards[from].matched); assert.equal(cards[to], order[from]); assert.equal(cards[from], order[to]); assert.equal(cards.filter((c, i) => c !== order[i]).length, 2);
-  const seen = cards.findIndex(c => c.seen); assert.equal(R.turn(p, cards, seen, other(seen), Math.random).slip, true);
+test("garden: a first look is free, a miss with a card already seen is a slip, and the wind swaps a missed card with its neighbor on every third miss", () => {
+  for (let k = 0; k < 40; k++) {
+    const p = R.levelPlan(5), cards = R.gardenDeck(p, items, Math.random), miss = seen => { const a = cards.findIndex(c => !c.wildflower && c.seen === seen), b = cards.findIndex((c, j) => j !== a && !c.matched && c.pair !== cards[a].pair && c.seen === seen); return [a, b, R.turn(p, cards, a, b, Math.random)]; };
+    for (const slip of [false, true]) { const [, , r] = miss(slip); assert.deepEqual([r.hit, r.slip, r.swap], [false, slip, null], "calm air on the first two misses"); }
+    const order = cards.slice(), [a, b, third] = miss(false), [from, to] = third.swap; assert.equal(third.slip, false); assert.ok([a, b].includes(from) && ![a, b].includes(to) && R.beside(p, from).includes(to) && !cards[from].matched);
+    assert.equal(cards[to], order[from]); assert.equal(cards[from], order[to]); assert.equal(cards.filter((c, i) => c !== order[i]).length, 2); assert.deepEqual([cards[from].seen, cards[to].seen], [false, false], "both are free to look at again");
+  }
+});
+
+// Forgetful people can win too (a player's report, Dec 25 2026: the wind levels were nearly impossible). The made-up players are in tools/match/measure-garden.mjs.
+test("garden: careful levels leave room for a forgetful player, more so with Pooch's petals", () => {
+  const who = PLAYERS[0][1]; for (const n of [3, 5, 9, 17, 21]) { const p = R.levelPlan(n), runs = Array.from({length: 400}, () => { const q = {...p}; return play(q, R.gardenDeck(q, items, Math.random), who).slips; }), won = petals => runs.filter(s => s < petals).length / 400; assert.ok(won(p.petals) > .3 && won(p.petals + p.more) > .6, `level ${n}: ${won(p.petals)}, ${won(p.petals + p.more)}`); }
 });
 
 test("garden: a match frees the vines right beside it and no others", () => {
