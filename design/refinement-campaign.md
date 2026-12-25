@@ -154,3 +154,12 @@ Play each game from a clean start, a mid-game save, and after a week away. Score
     3. Twinkle Tangle: the season's painting should fill the page, as in the other games; now it is a framed picture on a plain page.
     4. Great Flow and Twinkle Tangle: nothing changes between visits. Something that lasts, as Match Garden's garden does.
     5. After a week away the home page looks the same as after a day.
+
+## After Phase 5: player feedback
+
+- **Match Garden's wind levels (Gary, Dec 25 2026: "nearly impossible to solve").** The measuring tool said an average player won 98% of them. It was wrong: its players always knew which cards had been turned, and could hold a whole board in mind. With players who hold 4, 6 or 10 cards, the old level 21 was won by about 1% of forgetful and 48% of average players.
+  - The rule itself was unfair too: the wind blew on every miss, to any spot, and a card it had moved still counted as seen, so a first look at a spot could cost a petal.
+  - Now the wind blows on every third miss, only between neighbors, and both cards are free to look at again.
+  - Every careful level has more petals (8, 12, 18, 26 by board size), because the plain ones measured nearly as hard. Level 21 is now about 48% and 99%.
+  - When the last petal falls, Pooch brings half as many again and the same board goes on: free once a level, then 6 biscuits. The petal helper sells the same amount, up from two.
+  - Stars still ask for a sharp memory, so there is something left to play for. `/match/` budget 167 to 169 KB for the card.

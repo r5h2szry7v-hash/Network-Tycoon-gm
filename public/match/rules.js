@@ -99,8 +99,8 @@
   // Every pair found plants a flower beside the board, and the garden stays between visits. Numbered levels have no clock. Calm levels
   // (even ones, and level 1) can't be lost. Careful levels give a flower with `petals`: one falls only on a miss with a card that was
   // already turned over earlier, so looking at new cards is always free and a level is won by remembering, not by speed.
-  // One twist at a time: "together" (two different pictures that belong together), "breeze" (after a miss, one of the two cards trades
-  // places with another face-down card, in plain sight) and "vines" (a wrapped card can't be turned until a card right beside it is matched).
+  // One twist at a time: "together" (two different pictures that belong together), "breeze" (on every third miss, one of the two cards trades
+  // places with a face-down card right beside it, in plain sight, and both are free to look at again) and "vines" (a wrapped card can't be turned until a card right beside it is matched).
 
   // What grows: pictures of the Sunny Garden deck that stand on their own leaves. A garden is saved as letters, a for the first, so only add to the end.
   const FLOWERS = ["daisy", "tulip", "sunflower", "rose", "blossom", "hibiscus", "wildflower", "mushroom", "strawberry", "carrot", "blueberries", "pineapple", "melon", "seedling", "grapes", "lavender"];
@@ -116,15 +116,16 @@
   // The twist of each level, in turns of eight; a level that introduces a deck has none, so the new deck is the news.
   const TWISTS = [null, "together", "together", "breeze", "breeze", "vines", "vines", null];
   const TWIST_NAMES = {together: "Better together", breeze: "A little breeze", vines: "Climbing vines"};
-  const TWIST_TIPS = {together: "Match what belongs together, like the sun and the moon.", breeze: "After a miss, the breeze swaps two cards. Watch where they land.", vines: "Match a card right beside a vine to set it free."};
-  // Petals for each pair on a careful level (rounded), tuned with tools/match/measure-garden.mjs.
-  const PETALS = {none: .44, together: .4, breeze: .92, vines: .45};
-  // A level's plan: {cols, rows, pairs, twist, vines, petals, slips}. `slips`: misses with a seen card that still earn three and two stars.
+  const TWIST_TIPS = {together: "Match what belongs together, like the sun and the moon.", breeze: "Every third miss, the wind swaps two neighbors. Both are free to look at again.", vines: "Match a card right beside a vine to set it free."};
+  // Petals on a careful level: 8, 12, 18 and 26 for the four board sizes. A bigger board is harder to hold in mind, so petals grow faster than pairs do. Tuned with
+  // tools/match/measure-garden.mjs so that even a forgetful player wins about half the time, and most of the time with
+  // the petals Pooch brings; the stars are what a sharper memory plays for. The twists cost about the same, so they share the numbers.
+  const petalsFor = pairs => Math.round(pairs * pairs / 12.5);
+  // A level's plan: {cols, rows, pairs, twist, vines, petals, more, slips}. `more`: how many petals the helper adds, and Pooch brings when the last one falls (free once a level). `slips`: misses with a seen card that still earn three and two stars.
   function levelPlan(n) {
     const [cols, rows] = levelShape(n), pairs = pairsFor(cols, rows), twist = Object.values(unlockLevel).includes(n) ? null : TWISTS[(n - 1) % 8], careful = n > 2 && n % 2 === 1;
-    const petals = careful ? Math.max(3, Math.round(pairs * PETALS[twist || "none"])) : 0, base = pairs * (twist === "breeze" ? .35 : .18);
-    const three = petals ? Math.min(Math.round(base), petals - 2) : Math.round(base);
-    return {cols, rows, pairs, twist, vines: twist === "vines" ? Math.round(pairs * .5) : 0, petals, slips: [three, petals ? petals - 1 - (petals > 4) : Math.round(base * 2.2)]};
+    const size = petalsFor(pairs), petals = careful ? size : 0;
+    return {cols, rows, pairs, twist, vines: twist === "vines" ? Math.round(pairs * .5) : 0, petals, more: Math.round(petals / 2), slips: [Math.max(1, Math.round(pairs * pairs / 45)), Math.round(pairs * pairs / 23)]};
   }
   const slipStars = (slips, plan) => slips <= plan.slips[0] ? 3 : slips <= plan.slips[1] ? 2 : 1;
   // The spots right beside a spot (up, down, left, right).
@@ -155,14 +156,17 @@
       if (!plan.vines || solvable(plan, cards)) return cards;
     }
   }
+  // The wind blows on every third miss. It used to blow on every miss and to any spot, and a card it had moved still cost a petal, which made these levels close to
+  // impossible for a person: a first look at a spot could cost a petal because of what the wind had put there.
+  const GUST = 3;
   // Turn over two cards (spots a then b) and change the board. Says what happened: {hit, freed, slip (a miss with a card already seen), swap: [spot, spot]}.
   function turn(plan, cards, a, b, random) {
     const x = cards[a], y = cards[b], known = x.seen || y.seen; x.seen = y.seen = true;
     if (x.pair === y.pair) { x.matched = y.matched = true; const open = freed(plan, cards); open.forEach(c => { c.vine = false; }); return {hit: true, freed: open, slip: false, swap: null}; }
     let swap = null;
-    if (plan.twist === "breeze") {
-      const from = random() < .5 ? a : b, others = cards.map((c, i) => i).filter(i => i !== a && i !== b && !cards[i].matched);
-      if (others.length) { const to = others[Math.floor(random() * others.length)]; swap = [from, to]; [cards[from], cards[to]] = [cards[to], cards[from]]; }
+    if (plan.twist === "breeze" && (plan.misses = (plan.misses || 0) + 1) % GUST === 0) {
+      const near = [a, b].flatMap(from => beside(plan, from).filter(to => to !== a && to !== b && !cards[to].matched).map(to => [from, to]));
+      if (near.length) { swap = near[Math.floor(random() * near.length)]; const [from, to] = swap; [cards[from], cards[to]] = [cards[to], cards[from]]; cards[from].seen = cards[to].seen = false; }
     }
     return {hit: false, freed: [], slip: known, swap};
   }
@@ -185,7 +189,7 @@
   const MatchRules = {categories, unlockXp, unlockLevel, titles, HELPER_COSTS, ROUND_SECONDS, levelShape, pairsFor,
     starTargets, starsFor, pairScore, winReward, loseConsolation, dailyPenalty, rankName, decksUnlockedAtLevel,
     decksUnlockedByXp, pickCategory, shuffle, levelFaces, layDeck, dailyMatchDeck,
-    FLOWERS, TOGETHER, TWIST_NAMES, TWIST_TIPS, GARDEN_SIZE, levelPlan, slipStars, beside, freed, solvable, gardenDeck, turn, plantFlower, grown, firstGarden};
+    FLOWERS, TOGETHER, TWIST_NAMES, TWIST_TIPS, GUST, GARDEN_SIZE, levelPlan, slipStars, beside, freed, solvable, gardenDeck, turn, plantFlower, grown, firstGarden};
   root.MatchRules = MatchRules;
   if (typeof module === "object" && module.exports) module.exports = MatchRules;
 })(typeof window === "undefined" ? globalThis : window);
