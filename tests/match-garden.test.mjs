@@ -11,7 +11,7 @@ test("garden: calm and careful levels take turns, each with at most one twist, a
     if (p.petals) assert.ok(p.slips[1] < p.petals && p.petals >= 3, `level ${n}`); if (p.twist === "together") assert.ok(p.pairs <= R.TOGETHER.length, `level ${n}`);
   }
   for (const n of Object.values(R.unlockLevel)) assert.equal(R.levelPlan(n).twist, null, "a new deck gets a level of its own");
-  for (const art of [...R.FLOWERS.map(f => "garden/" + f), ...R.TOGETHER.flatMap(t => t.slice(0, 2))]) assert.ok(existsSync(new URL(`../public/match/art/${art}.webp`, import.meta.url)), art);
+  for (const art of [...R.FLOWERS.map(f => "grown/" + f), ...R.TOGETHER.flatMap(t => t.slice(0, 2))]) assert.ok(existsSync(new URL(`../public/match/art/${art}.webp`, import.meta.url)), art);
   assert.equal(new Set(R.TOGETHER.flatMap(t => t.slice(0, 2))).size, R.TOGETHER.length * 2, "no picture belongs to two pairs");
 });
 
