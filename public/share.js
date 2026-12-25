@@ -52,9 +52,12 @@
     return true;
   };
 
-  // `custom` (optional) replaces the pitch, e.g. a win: "I just cleared level 3 in Match Garden!"; `kind` tags the share.
-  const share = async (custom, kind) => {
-    const url = shareUrl();
+  // `custom` (optional) replaces the pitch, e.g. a win: "I just cleared level 3 in Match Garden!"; `kind` tags the share;
+  // `extra` adds to the link, e.g. "m=..." for a machine built in Tinker Factory.
+  const share = async (custom, kind, extra) => {
+    const link = new URL(shareUrl());
+    for (const [key, value] of new URLSearchParams(extra || "")) link.searchParams.set(key, value);
+    const url = link.toString();
     const title = meta("og:title") || document.title;
     const text = custom || meta("og:description") || "Free puzzle games you play in your browser.";
     shareKind = kind || "";
@@ -86,6 +89,6 @@
     const trigger = event.target.closest?.("[data-nt-share]");
     if (!trigger) return;
     event.preventDefault();
-    share(trigger.dataset.ntShareText, trigger.dataset.ntShareKind);
+    share(trigger.dataset.ntShareText, trigger.dataset.ntShareKind, trigger.dataset.ntShareExtra);
   });
 })();

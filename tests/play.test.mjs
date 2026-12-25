@@ -3087,3 +3087,26 @@ test("Match Garden: pairs plant a garden that stays, and each twist plays by its
   } finally { await context.close(); }
   const old = await open("/match/", {matchGarden: JSON.stringify({completed: 3, roundNumber: 4})}); try { await old.page.evaluate(() => goHome()); assert.match(await old.page.textContent("#gardenLine"), /^26 of 77/); } finally { await old.context.close(); }
 });
+
+// Tinker Factory's Build your own: pieces come out of the box and move by finger and by key, a machine that works makes a link, and the friend who opens it
+// gets the parts back in the box. Nothing is paid or counted, and a broken link opens the game with a word about it.
+test("Tinker Factory: build a machine, share it by link and solve it as a friend", {timeout: 90000}, async () => {
+  const {context, page, errors} = await open("/tinker2/", {}, {isMobile: true, hasTouch: true, viewport: {width: 393, height: 659}});
+  const machine = () => page.evaluate(() => window.TinkerBuild.machine()), at = (x, y) => page.evaluate(([x, y]) => window.Tinker2.at(x, y), [x, y]);
+  const drag = async (from, to) => { const a = await at(...from), b = await at(...to); await page.mouse.move(a.x, a.y); await page.mouse.down(); await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, {steps: 4}); await page.mouse.move(b.x, b.y, {steps: 3}); await page.mouse.up(); };
+  try {
+    await page.evaluate(() => document.querySelector("#btn-levels").click()); await page.locator("#lv-build").tap(); await page.waitForFunction(() => window.TinkerBuild);
+    await page.locator('.mk-card[data-kind="ramp"]').tap(); let m = await machine(); assert.equal(m.parts.length, 1); await drag([m.parts[0].x, m.parts[0].y], [310, 470]); m = await machine(); assert.ok(Math.hypot(m.parts[0].x - 310, m.parts[0].y - 470) < 15, JSON.stringify(m.parts));
+    const grip = page.locator('.mk-grip[aria-label^="Ramp"]'); await grip.focus(); await page.keyboard.press("ArrowRight"); assert.equal((await machine()).parts[0].x, m.parts[0].x + 10); await page.locator("#btn-hint").tap(); assert.deepEqual(await machine(), m, "Undo");
+    await grip.tap(); assert.equal((await machine()).parts[0].flip, true, "a tap turns it"); await grip.tap();
+    await page.locator('.mk-card[data-kind="seg"]').tap(); assert.equal((await machine()).segs.length, 2); const s = (await machine()).segs[1]; await drag([(s[0] + s[2]) / 2, (s[1] + s[3]) / 2], [300, 960]); assert.equal((await machine()).segs.length, 1, "dropped on the box, it is put away");
+    await page.evaluate(() => { const m = window.TinkerBuild.machine(); m.goal = {x: 520, y: 790}; m.segs.push([570, 520, 570, 800]); m.parts[0] = {type: "ramp", flip: false, x: 310, y: 470}; window.TinkerBuild.set(m); });
+    await page.locator("#btn-go").tap(); await page.locator("#w-share").waitFor({timeout: 25000}); const extra = await page.locator("#w-share").getAttribute("data-nt-share-extra"); assert.match(extra, /^m=1_[\d._-]+$/);
+    await page.evaluate(() => { window.shared = null; Object.defineProperty(navigator, "share", {value: async d => { window.shared = d; }, configurable: true}); }); await page.locator("#w-share").tap(); await page.waitForFunction(() => window.shared); assert.ok((await page.evaluate(() => window.shared.url)).includes("/tinker2/?") && (await page.evaluate(() => window.shared.url)).includes(extra));
+    await page.reload({waitUntil: "load"}); await page.waitForFunction(() => window.TinkerBuild); assert.equal((await machine()).parts.length, 1, "the wall is kept for next time");
+    await page.goto(base + "/tinker2/?" + extra, {waitUntil: "load"}); assert.equal(await page.textContent("#level-name"), "Put the parts back"); assert.deepEqual((await page.evaluate(() => window.Tinker2.state())).place, [null]);
+    await page.evaluate(() => { window.Tinker2.put(0, "ramp"); window.Tinker2.go(); }); await page.locator("#w-build").waitFor({timeout: 25000}); assert.equal(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("nt-treats") || "{}").cleared || {}).length), 0, "a friend's machine pays nothing");
+    await page.goto(base + "/tinker2/?m=1_9", {waitUntil: "load"}); assert.match(await page.textContent("#say"), /link is broken/); assert.equal(await page.evaluate(() => window.Tinker2.levels.length), 48);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});

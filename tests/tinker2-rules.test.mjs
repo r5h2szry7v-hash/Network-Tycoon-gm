@@ -89,5 +89,22 @@ test("every lid has a gear in its teeth that pushes it clear of the bowl, tooth 
     assert.ok(g.dir > 0 ? q.s.ax > L.goal.x + 44 : q.s.bx < L.goal.x - 44, `${L.id}: the bowl is clear`); }
 });
 test("a gear that runs a belt turns the way the belt runs", () => {
-  for (const L of LEVELS.filter(v => v.belts)) { const m = T.machine(L, L.answer); while (!m.st.done) m.step(); assert.equal(m.st.world.gears.find(q => q.powers && q.powers !== q.id).spin, L.belts[0].dir, L.id); }
+  for (const L of LEVELS.filter(v => v.belts)) { const spins = T.solve(L).wins.map(w => { const m = T.machine(L, w.p); while (!m.st.done) m.step(); return m.st.world.gears.find(q => q.powers && q.powers !== q.id).spin; }).filter(Boolean); assert.ok(spins.length && spins.every(v => v === L.belts[0].dir), `${L.id}: ${spins}`); }
+});
+
+// Real choices (Dec 2026): from workshop 3 on, a level that isn't teaching a new part has at least 40 ways to fill its spots, and few of them win.
+const TEACHES = ["3-1", "3-2", "3-3", "4-1", "4-4", "5-1", "5-2"]; // spring, trampoline, fan, pin, lift, gear, belt
+test("from workshop 3 on, every level that isn't teaching a part offers 40 arrangements or more", () => {
+  for (const L of LEVELS.filter(v => (v.room || 1) >= 3 && !TEACHES.includes(v.id))) { const s = T.solve(L); assert.ok(s.total >= 40, `${L.id}: ${s.total}`); assert.ok(s.wins.length / s.total <= .13, `${L.id}: ${s.wins.length} of ${s.total} win`); }
+  for (const L of LEVELS) L.slots.forEach(([x, y], i) => L.slots.forEach(([a, b], j) => { if (j < i && !L.hand.gear) assert.ok(Math.hypot(x - a, y - b) >= 90, `${L.id}: spots ${j} and ${i} are far enough apart to tap`); }));
+});
+
+// Build your own: a link brings back the same machine, holds no words, and a link that was tampered with is refused.
+test("a shared machine survives the link, and only machines that work are ready to share", () => {
+  const m = {start: {x: 70, y: 190, vx: 90}, goal: {x: 520, y: 790}, pooch: "left", bolt: null, segs: [[40, 210, 200, 240], [570, 520, 570, 800]], parts: [{type: "ramp", x: 310, y: 470, flip: false}]}, code = T.packMachine(m);
+  assert.match(code, /^[\d._-]+$/); assert.deepEqual(T.readMachine(code), m); assert.equal(T.madeProblem(m), ""); const L = T.makeLevel(m); assert.ok(T.run(L, L.answer).win); assert.deepEqual(L.hand, {ramp: 1});
+  assert.equal(T.madeProblem({...m, parts: []}), "parts"); assert.equal(T.madeProblem({...m, parts: [{...m.parts[0], flip: true}]}), "fails"); assert.equal(T.madeProblem({...m, bolt: {x: 60, y: 700}}), "bolt");
+  assert.equal(T.madeProblem({...m, goal: {x: 90, y: 500}, segs: [], start: {x: 90, y: 190, vx: 0}, parts: [{type: "ramp", x: 500, y: 300, flip: false}]}), "easy");
+  const full = {...m, pooch: "behind", bolt: {x: 300, y: 560}, segs: Array(8).fill([20, 100, 580, 830]), parts: [0, 1, 2, 3, 4].map(i => ({type: T.MAKE.kinds[i], x: 100 + i * 100, y: 470, flip: i % 2 === 1}))}; assert.deepEqual(T.readMachine(T.packMachine(full)), full); assert.ok(T.packMachine(full).length < 300);
+  for (const bad of [null, "", "hello", code + "x", code.replace(/^1/, "2"), code.replace("0.31.47.0", "9.31.47.0"), code.replace("0.31.47.0", "0.99.47.0"), code.replace("0.31.47.0", "0.31.47.7"), code.replace("0.31.47.0", ""), code + "-0.32.47.0", code.replace("4.21.20.24", "4.21.4.21"), "1" + "_".repeat(5), "1_7.19.2_52.79.0__" + Array(9).fill("4.21.20.24").join("-") + "_0.31.47.0"]) assert.equal(T.readMachine(bad), null, String(bad));
 });
