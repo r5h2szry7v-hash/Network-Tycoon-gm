@@ -249,3 +249,13 @@ test("a win card names one near goal from the open chapter", () => {
   writeRoad({v: 2, paid: {1: 1, 2: 1, 3: 1}, feats: {"4-flow": 1}, seen: {}}, store);
   assert.equal(nearGoal("flow", store), "Next: Clear 3 Great Flow levels with all 3 hearts (1 of 3)");
 });
+
+// A chapter finishes at six of its eight stops (PR 350); the home town's openings used to say eight.
+test("the home town's story openings say six stops finish a chapter", async () => {
+  const {readFile} = await import("node:fs/promises"), {CHAPTER_STOPS} = await import("../public/road.js"), src = await readFile(new URL("../public/story.js", import.meta.url), "utf8");
+  assert.equal(CHAPTER_STOPS, 6);
+  for (const n of [4, 5, 6, 7]) {
+    const opening = src.split(`\n  ${n}: {tale: `)[1].split("\n    end: [")[0];
+    assert.match(opening, /\bSix\b/, `chapter ${n} says six`); assert.doesNotMatch(opening, /Eight (last )?stops/, `chapter ${n}`);
+  }
+});

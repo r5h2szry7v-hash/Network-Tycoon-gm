@@ -12,54 +12,54 @@ const PUP = "/images/companions/", PAL = "/match/art/cheer/", SNOW = "/images/to
 // Each chapter: a line for the book, its scenes (pages of text and who is on stage; bg is the picture behind them). What each neighbor says when
 // their stop is cleared is in story-lines.js.
 const STORIES = {
-  1: {tale: "Mack and Pooch wake up in a quiet town where every window is dark. One house at a time, they bring the lights back on."},
-  2: {tale: "With the lights on, the neighbors come out to say hello. Somebody finds a box of old flags, and the rooftops have never looked better."},
-  3: {tale: "The old festival poster turns up behind the tower: The Grand Festival, whole town welcome. The neighbors test the fireworks, just to be sure."},
-  4: {tale: "The first snow falls overnight, and the neighbors want one perfect snow day before the festival. Every stop adds a piece to the snowman in the square.",
+  1: {tale: "Mack and Pooch wake to find every window in town dark. “Somebody should do something,” says Mack. The whole town turns to look at them."},
+  2: {tale: "With the lights on, the neighbors can finally see each other. Most are pleased. Someone finds a box of old flags, and by noon even the weather vane is flying one."},
+  3: {tale: "An old poster behind the tower reads “The Grand Festival. Whole town welcome!” The neighbors test the fireworks for safety. The pretty ones need a second test."},
+  4: {tale: "The neighbors want one perfect snow day before the festival. With every stop, the snowman gets a little taller and a little better dressed than Pooch.",
     open: [
-      {title: "Snow day!", text: "Last night, the first snow fell on the town. Mack woke up with a cold nose. Pooch had already eaten some.", on: [PUP + "mack-cheer.webp", PUP + "pooch-cheer.webp"]},
-      {title: "All paws needed", text: "The pipes are frozen, the mittens are missing and the hill is perfect for sledding. Each neighbor needs a hand before the fun can start.", on: [NEIGHBORS.starlight.img, NEIGHBORS.flow.img, NEIGHBORS.tangle.img]},
-      {title: "Build the snowman", text: "Every stop now asks for something special, and every stop you clear adds a piece to the snowman. Eight stops, one very fine hat.", on: [PUP + "mack-explain.webp", SNOW + "snowman-3.webp", PUP + "pooch-explain.webp"]}
+      {title: "Snow day!", text: "After a night of snow, Mack wakes with a cold nose. Pooch has been clearing the porch since dawn, one mouthful at a time.", on: [PUP + "mack-cheer.webp", PUP + "pooch-cheer.webp"]},
+      {title: "All paws needed", text: "The hill is perfect for sledding, but the neighbors need help thawing pipes and tracking down runaway mittens.", on: [NEIGHBORS.starlight.img, NEIGHBORS.flow.img, NEIGHBORS.tangle.img]},
+      {title: "Build the snowman", text: "Meet each stop’s special goal to add a piece to the snowman. Six stops will do it. Clearing all eight is showing off, which we encourage.", on: [PUP + "mack-explain.webp", SNOW + "snowman-3.webp", PUP + "pooch-explain.webp"]}
     ],
     end: [
-      {title: "One very fine hat", text: "The last piece goes on, and the whole town cheers. High above the rooftops, the sky begins to glow green and pink.", on: [PUP + "mack-cheer.webp", SNOW + "snowman-8.webp", PUP + "pooch-cheer.webp"]},
-      {title: "A small visitor", text: "Someone waddles up to shake the snowman’s mitten. “I’m Pip! I followed your lights all the way from the harbor. Is this the Grand Festival?”", on: [PAL + "penguin.webp", SNOW + "snowman-8.webp"]},
-      {title: "Not yet, Pip", text: "“But soon,” says Mack. Pooch finds Pip a scarf and a warm spot by the window. There’s a garden to plant first.", on: [PUP + "mack-explain.webp", PAL + "penguin.webp", PUP + "pooch-explain.webp"]}
+      {title: "One very fine hat", text: "The town cheers as the hat goes on. The sky, feeling a little left out, turns green and pink.", on: [PUP + "mack-cheer.webp", SNOW + "snowman-8.webp", PUP + "pooch-cheer.webp"]},
+      {title: "A small visitor", text: "Someone waddles up and shakes the snowman’s mitten. “I’m Pip, from the harbor. I followed your lights. Is this the Grand Festival? He won’t say.”", on: [PAL + "penguin.webp", SNOW + "snowman-8.webp"]},
+      {title: "Not yet, Pip", text: "“Soon,” says Mack, hoping he’s right. “We’ve got a garden to plant first.” Pooch finds Pip a scarf and gives up the best seat by the window.", on: [PUP + "mack-explain.webp", PAL + "penguin.webp", PUP + "pooch-explain.webp"]}
     ]},
-  5: {tale: "The snow melts, and the trees burst into blossom. The neighbors plant a festival garden in the square, and every stop makes it bloom a little more.",
+  5: {tale: "As the snow melts, every tree in town bursts into blossom. The neighbors take that as a challenge. With each stop, their festival garden grows.",
     open: [
-      {title: "Something green", text: "Pip wakes up and the snow is gone. In the square, where the snowman stood, the ground is soft and full of tiny green sprouts.", on: [PAL + "penguin.webp", BED + "bed-1.webp"]},
-      {title: "A garden for everyone", text: "“A festival needs flowers,” says Bea. She has seeds. Rocky has a watering machine. Otto has already turned it on.", on: [NEIGHBORS.match.img, NEIGHBORS.tinker.img, NEIGHBORS.flow.img]},
-      {title: "Watch it bloom", text: "Every stop you clear plants something new in the square, and that neighbor’s house bursts into flower. Eight stops, one garden party.", on: [PUP + "mack-explain.webp", BED + "bed-5.webp", PUP + "pooch-explain.webp"]}
+      {title: "Something green", text: "Pip wakes to find the snow gone. Green shoots poke up where the snowman stood. His carrot nose is doing especially well.", on: [PAL + "penguin.webp", BED + "bed-1.webp"]},
+      {title: "A garden for everyone", text: "“A festival needs flowers,” says Bea, handing out seeds. “And flowers need water,” says Rocky. “Who turned on my machine?” Otto raises a dripping paw.", on: [NEIGHBORS.match.img, NEIGHBORS.tinker.img, NEIGHBORS.flow.img]},
+      {title: "Watch it bloom", text: "Each stop plants something in the square and brings that neighbor’s house into bloom. Six make a garden. Eight make other towns jealous.", on: [PUP + "mack-explain.webp", BED + "bed-5.webp", PUP + "pooch-explain.webp"]}
     ],
     end: [
-      {title: "The garden party", text: "The last flower opens, and everyone comes out with a plate. Garlands go up from roof to roof, and petals drift down into the lemonade.", on: [PUP + "mack-cheer.webp", BED + "bed-8.webp", PUP + "pooch-cheer.webp"]},
-      {title: "Under the roses", text: "Pooch digs one last hole and finds a long roll of paper. It’s a drawing of a parade float, with wheels, a stage and a great golden star.", on: [PUP + "pooch-explain.webp", BED + "bed-8.webp", PAL + "butterfly.webp"]},
-      {title: "Who drew this?", text: "“I did,” says Bruno, going pink. “A long time ago. We never got to build it.” Mack looks at Pooch. Pooch is already fetching a hammer.", on: [NEIGHBORS.tycoon2.img, PUP + "mack-cheer.webp", PUP + "pooch-cheer.webp"]}
+      {title: "The garden party", text: "Everyone brings a plate, mostly to see what everyone else brought. Garlands go up, petals drift down, and the lemonade now qualifies as salad.", on: [PUP + "mack-cheer.webp", BED + "bed-8.webp", PUP + "pooch-cheer.webp"]},
+      {title: "Under the roses", text: "Pooch digs one last, entirely unnecessary hole and finds a drawing of a parade float with wheels, a stage and a great golden star. The hole is declared necessary.", on: [PUP + "pooch-explain.webp", BED + "bed-8.webp", PAL + "butterfly.webp"]},
+      {title: "Who drew this?", text: "“I did, years ago,” says Bruno, blushing. “We meant to build it, but something always came up.” Mack looks at Pooch. Pooch already has the hammer.", on: [NEIGHBORS.tycoon2.img, PUP + "mack-cheer.webp", PUP + "pooch-cheer.webp"]}
     ]},
-  6: {tale: "Bruno drew a parade float long ago and never had the chance to build it. Now the whole street picks up a hammer, and every stop adds a piece.",
+  6: {tale: "Bruno filed his plans for a parade float somewhere safe, under the roses. Now the whole street is building it, one stop at a time.",
     open: [
-      {title: "Bruno’s float", text: "Bruno unrolls the old drawing and smooths out the corners. “It was going to have everything,” he says. “Even a star.” So far, it has a box.", on: [NEIGHBORS.tycoon2.img, FLOAT + "float-1.webp"]},
-      {title: "Every paw helps", text: "Finn has lights, only slightly tangled. Olive has a map of the whole sky. Westley will be in charge of lying down.", on: [NEIGHBORS.tangle.img, NEIGHBORS.starlight.img, NEIGHBORS.paws.img]},
-      {title: "Eight stops to a parade", text: "Each stop you clear adds a piece to the float and hangs stars on that neighbor’s house. These goals are trickier. You’re ready.", on: [PUP + "mack-explain.webp", FLOAT + "float-4.webp", PUP + "pooch-explain.webp"]}
+      {title: "Bruno’s float", text: "Bruno smooths out the drawing. “It was going to have a golden star on top.” Pooch pats a wooden box. “We’ve got the bottom.”", on: [NEIGHBORS.tycoon2.img, FLOAT + "float-1.webp"]},
+      {title: "Every paw helps", text: "Finn brings tangled lights and Olive brings a star chart. Westley volunteers to hold the drawing flat by sleeping on it.", on: [NEIGHBORS.tangle.img, NEIGHBORS.starlight.img, NEIGHBORS.paws.img]},
+      {title: "Six stops to a parade", text: "Each stop adds to the float and hangs stars on that neighbor’s house. The goals get trickier here, but six stops get the parade rolling. Eight earn you bragging rights.", on: [PUP + "mack-explain.webp", FLOAT + "float-4.webp", PUP + "pooch-explain.webp"]}
     ],
     end: [
-      {title: "It rolls!", text: "The star goes on top, the lanterns glow, and the float rolls out of the square. The whole town walks along behind it, waving at itself.", on: [PUP + "mack-cheer.webp", FLOAT + "float-8.webp", PUP + "pooch-cheer.webp"]},
-      {title: "As far as the harbor", text: "Pip waves until both flippers are tired. “They can see our star from the harbor,” says Pip. “I bet they’re packing already.”", on: [FEST + "pip-cheer.webp", FLOAT + "float-8.webp"]},
-      {title: "The last page", text: "Bruno turns the drawing over. On the back there is a stage, a band and a crowd too big to count. Across the top it says: The Grand Festival.", on: [NEIGHBORS.tycoon2.img, PUP + "mack-explain.webp", PUP + "pooch-cheer.webp"]}
+      {title: "It rolls!", text: "The star goes up, the lanterns glow and, to Rocky’s great surprise, the float rolls out of the square. The town follows, waving at itself.", on: [PUP + "mack-cheer.webp", FLOAT + "float-8.webp", PUP + "pooch-cheer.webp"]},
+      {title: "As far as the harbor", text: "Pip waves until both flippers ache. “They can see our star from the harbor! I bet Mum’s already making sandwiches.”", on: [FEST + "pip-cheer.webp", FLOAT + "float-8.webp"]},
+      {title: "The last page", text: "Bruno flips the drawing over. Beneath the words “The Grand Festival” are a stage, a band and a crowd so big the back rows are dots.", on: [NEIGHBORS.tycoon2.img, PUP + "mack-explain.webp", PUP + "pooch-cheer.webp"]}
     ]},
-  7: {tale: "The day on the poster is finally here. Every stop builds the festival stage, and every neighbor you help comes out to the square to dance.",
+  7: {tale: "The big day is here! Every stop adds to the festival stage, and every neighbor you help comes out to dance. Even Westley.",
     open: [
-      {title: "Today’s the day", text: "The old poster still hangs by the tower: The Grand Festival, whole town welcome. This morning, somebody wrote “TODAY” across it in big wobbly letters.", on: [FEST + "pip-wave.webp", FEST + "stage-1.webp"]},
-      {title: "One small problem", text: "There’s a parade, a garden and a very good float. There’s no stage. “I knew I forgot something,” says Bruno. Rocky is already holding a hammer.", on: [NEIGHBORS.tycoon2.img, NEIGHBORS.tinker.img, NEIGHBORS.match.img]},
-      {title: "Eight last stops", text: "Each stop adds a piece to the stage and brings that neighbor out to dance. These are the hardest goals of all, so take your time. The band will wait.", on: [PUP + "mack-explain.webp", FEST + "stage-5.webp", PUP + "pooch-explain.webp"]}
+      {title: "Today’s the day", text: "The poster by the tower still reads “The Grand Festival. Whole town welcome!” Someone’s added “TODAY” in big, wobbly letters. Pip hides two inky flippers.", on: [FEST + "pip-wave.webp", FEST + "stage-1.webp"]},
+      {title: "One small problem", text: "“We’ve got a parade, a garden and a float,” says Mack. “Where’s the stage?” Bruno winces. “I knew I’d forgotten something large.” Rocky starts hammering.", on: [NEIGHBORS.tycoon2.img, NEIGHBORS.tinker.img, NEIGHBORS.match.img]},
+      {title: "The last stops", text: "Each stop adds to the stage and brings a neighbor out to dance. Six make room for the band. These are the toughest goals yet, so take your time. The band’s still tuning up.", on: [PUP + "mack-explain.webp", FEST + "stage-5.webp", PUP + "pooch-explain.webp"]}
     ],
     end: [
-      {title: "The Grand Festival", text: "The band strikes up, and the whole town dances. Otto splashes. Olive hoots along. Westley dances lying down, which still counts.", on: [PUP + "mack-cheer.webp", FEST + "stage-8.webp", PUP + "pooch-cheer.webp"]},
-      {title: "Town Hero", text: "Bruno taps the microphone. “When this began, every window was dark. Somebody lit them all.” He holds up a medal with every house on it. It’s for you.", on: [NEIGHBORS.tycoon2.img, FEST + "medal.webp"]},
-      {title: "Marshals of the festival", text: "Mack and Pooch get something too: two golden marshal collars, made to match. They’re in the closet to keep, and they already refuse to take them off.", on: ["/images/closet/collar-marshal.webp", "/images/closet/collar-marshal-ruby.webp"]},
-      {title: "A whistle in the night", text: "The music stops. Far down the line, a whistle blows. “They came!” shouts Pip. “They saw our star, and everybody came!”", on: [FEST + "train.webp", FEST + "pip-cheer.webp"]},
-      {title: "Two empty seats", text: "The harbor train goes home in the morning, and there are two seats left by the window. Mack looks at Pooch. Pooch has already packed the biscuits.", on: [PUP + "mack-explain.webp", FEST + "train.webp", PUP + "pooch-cheer.webp"]}
+      {title: "The Grand Festival", text: "The band strikes up. Otto splashes in time, and Olive hoots more or less in tune. Westley dances lying down. Apparently it’s very modern.", on: [PUP + "mack-cheer.webp", FEST + "stage-8.webp", PUP + "pooch-cheer.webp"]},
+      {title: "Town Hero", text: "Bruno taps the microphone. “When every window was dark, Mack said somebody should do something.” He hands you a medal engraved with every house in town. “Turns out that somebody was you.”", on: [NEIGHBORS.tycoon2.img, FEST + "medal.webp"]},
+      {title: "Marshals of the festival", text: "Mack and Pooch get matching golden marshal collars. There’s a spot in the closet for them, should the marshals ever take them off.", on: ["/images/closet/collar-marshal.webp", "/images/closet/collar-marshal-ruby.webp"]},
+      {title: "A whistle in the night", text: "The music fades. A train whistles in the distance. “They saw our star!” cries Pip. “They’ve brought everybody! I hope Mum made enough sandwiches.”", on: [FEST + "train.webp", FEST + "pip-cheer.webp"]},
+      {title: "Two empty seats", text: "Two window seats are free on the morning train to the harbor. Mack turns to ask Pooch about the trip. Pooch is already packing biscuits. That settles it.", on: [PUP + "mack-explain.webp", FEST + "train.webp", PUP + "pooch-cheer.webp"]}
     ]},
   8: {tale: "The harbor train pulls in, and nobody can see a thing. Fog has covered Pip’s town for weeks. Every stop lifts it from one more house.",
     open: [
@@ -178,6 +178,7 @@ html.dark-mode .sb-card{border-color:#ffffff59;background:linear-gradient(180deg
 .sb-book .sb-card{width:min(100%,520px)}.sb-book .sb-stage{height:min(22vh,150px)}.sb-book .sb-cast img{height:min(17vh,112px)}.sb-book .sb-cast img[src*=snowman]{height:min(20vh,136px)}
 .sb-book .sb-body{padding:12px 16px 20px}.sb-book .sb-text{min-height:0;margin-bottom:12px;font-size:.96rem}
 .sb.is-lights .sb-card{width:min(100%,760px)}.sb-lights.sb-stage{height:auto;aspect-ratio:1200/640;max-height:62vh;background:#0b1748}.sb-lights :is(img,canvas){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.sb-cast img[src*=hat-bobble]{height:min(17vh,112px);max-width:32%;margin:0 -2px}.sb-cast img[src*=long-table]{max-width:94%;height:auto;max-height:34vh}.sb-cast img[src*='/tree/']{height:min(38vh,236px)}.sb-book .sb-cast img[src*='/tree/']{height:min(20vh,138px)}
+@media (max-height:600px){.sb-scene .sb-stage:not(.sb-lights){height:27vh}.sb-scene .sb-stage:not(.sb-lights) .sb-cast.sb-cast img{height:23vh}}
 .sb-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}.sb-nav>div{min-width:0}.sb-nav h2{margin:2px 0 6px}.sb-nav button{flex:none;width:46px;height:46px;border:3px solid #fff;border-radius:50%;background:linear-gradient(180deg,#7fd8ff,#2f8dff);box-shadow:inset 0 -4px 0 #1b62c4,0 3px 8px #0003;color:#fff;font:800 1.3rem/1 'DM Sans',system-ui,sans-serif;cursor:pointer}.sb-nav button:disabled{visibility:hidden}
 .sb-list{margin:0;padding:0;list-style:none;text-align:left}.sb-list a{display:flex;align-items:center;gap:10px;min-height:60px;margin:0 0 7px;padding:6px 12px 6px 8px;border-radius:18px;background:#fff;box-shadow:inset 0 -3px 0 #f0dcb4;color:inherit;text-decoration:none}html.dark-mode .sb-list a{background:#ffffff14;box-shadow:none}
 .sb-list img{width:48px;height:48px;object-fit:contain;flex:none}.sb-list span{flex:1;min-width:0;font:700 .93rem/1.3 'DM Sans',system-ui,sans-serif}.sb-list small{display:block;font:600 .8rem/1.35 'DM Sans',system-ui,sans-serif;color:#7d5426}html.dark-mode .sb-list small{color:#dccbb6}
