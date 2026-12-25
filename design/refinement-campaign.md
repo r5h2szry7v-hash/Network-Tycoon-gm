@@ -121,3 +121,7 @@ Play each game from a clean start, a mid-game save, and after a week away. Score
   - The chapter's painted sky covers the whole page, a different stretch of it for each puzzle, and the board has no box around it.
   - Puzzles 18, 23, 27 (chapter 2), 33, 38, 42 (3), 48, 54 (4), 63, 69 (5), 78 and 84 (6) are now pictures from batch 28: teapot, fox, lantern, whale, feather, acorn, otter, bell, owl, swan, mitten and harp. Their stars sit on the painting (`pictures.mjs` `SHAPES`), and the builder looks for inner lines and twists as hard as the sky they replace (within 0.1 of its trap rate). They keep their old ids, so grades already earned stay.
   - Generated skies were called things like "The Silver Heron" with no heron to see. They now have names for a kind of path, such as "The Silver Crossing", and names repeat after 256 instead of 16. The page limit went from 159 to 161 KB for the new puzzles.
+- **Dec 25 2026, Phase 4 item 4: Network Tycoon 2 at dusk.**
+  - In dark mode each town is played in the evening, under its own evening painting (batch 28), with the board darkened to match. A win still runs on into the night. Light mode keeps the day.
+  - Homes and landmarks with their lights off are now greyer, darker and bluer in both modes, so a lit one stands out. Safari ignored the old way of dimming them (a canvas filter), so iPhones showed almost no difference before.
+  - Rules and level order are untouched.

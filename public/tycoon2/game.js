@@ -38,7 +38,9 @@
   // The sky through a day: [time, sky top, horizon, how dark the world is]. 1 is night; 1.15 dawn; 1.3 wraps to 0.
   const SKY = [[0, "#2e82e4", "#b0dcf8", 0], [.55, "#3c80d6", "#cadcec", 0], [.75, "#42428e", "#ff8e5e", .18], [.9, "#1e1e52", "#724872", .6], [1, "#080c22", "#1a2046", .86], [1.15, "#3e62ac", "#fcaa7a", .3], [1.3, "#2e82e4", "#b0dcf8", 0]].map(([t, a, b, n]) => [t, hex(a), hex(b), n]);
   let tod = 0; // time of day
-  function sky() { const t = clamp(tod, 0, 1.3); let i = 0; while (i < SKY.length - 2 && SKY[i + 1][0] < t) i++; const a = SKY[i], b = SKY[i + 1], p = (t - a[0]) / (b[0] - a[0] || 1); return {top: mix(a[1], b[1], p), hor: mix(a[2], b[2], p), night: lerp(a[3], b[3], p)}; }
+  // In dark mode the town is played at dusk (.86): the day never comes, and a win still runs on into the night and back.
+  const dusk = () => !posing && document.documentElement.classList.contains("dark-mode");
+  function sky() { const t0 = clamp(tod, 0, 1.3), t = !dusk() ? t0 : t0 > 1 ? lerp(1, .86, (t0 - 1) / .3) : Math.max(t0, .86); let i = 0; while (i < SKY.length - 2 && SKY[i + 1][0] < t) i++; const a = SKY[i], b = SKY[i + 1], p = (t - a[0]) / (b[0] - a[0] || 1); return {top: mix(a[1], b[1], p), hor: mix(a[2], b[2], p), night: lerp(a[3], b[3], p)}; }
 
   // ---------------------------------------------------------------- layout and projection
   const canvas = $("scene"); let ctx = canvas.getContext("2d"); // (swapped while a postcard or a town picture is drawn)
@@ -121,10 +123,17 @@
     g.putImageData(d, 0, 0); c.naturalWidth = c.width; c.naturalHeight = c.height; return c; } // sized like the picture it copies
   // A picture in the current town's colours (or as painted where the town keeps them); null until it has loaded.
   const townArt = (n, table = TINT, im = art(n)) => { const t = s && table[s.L.town]; if (!im || !t) return im; const key = n + "@" + s.L.town + (table === TREE_TINT ? "t" : ""); return tints[key] || (tints[key] = tint(im, t)); };
+  // The lights-off picture of a home or landmark, made once: colours faded, a little darker and bluer, so a lit one stands
+  // out by day and at dusk. (A canvas filter would do it, but iPhones don't have those.)
+  const naps = {}; function asleep(n) { const im = art(n); if (!im || naps[n]) return naps[n] || im; const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext("2d", {willReadFrequently: true}); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height), px = d.data; for (let i = 0; i < px.length; i += 4) { if (!px[i + 3]) continue; const m = px[i] * .3 + px[i + 1] * .59 + px[i + 2] * .11; px[i] = (m + (px[i] - m) * .42) * .74; px[i + 1] = (m + (px[i + 1] - m) * .42) * .78; px[i + 2] = (m + (px[i + 2] - m) * .42) * .9; }
+    g.putImageData(d, 0, 0); c.naturalWidth = c.width; c.naturalHeight = c.height; return naps[n] = c; }
   // Each town's painted backdrop (sky, far scenery and meadow), loaded only when that town is played. grass: where
   // its plain meadow starts, as a share of its height; it is lined up just above the board.
   const BG = {1: ["maple-hollow", .25], 2: ["riverbend", .2], 3: ["tower-hill", .25], 4: ["lantern-ridge", .23], 5: ["zoomly-turf", .22], 6: ["cogwheel-meadow", .22]};
-  const bgArt = town => { const b = BG[town]; if (!b) return null; const n = "bg-" + b[0]; if (!ART[n]) { const im = new Image(); im.decoding = "async"; im.src = `/images/tycoon2/${n}.webp`; ART[n] = im; } const im = art(n); return im && [im, b[1]]; };
+  // Dark mode plays under the evening painting of the same place (art batch 28), and by the day one until that has loaded.
+  const bgName = town => { const n = "bg-" + BG[town][0]; return dusk() && art(n + "-dusk") ? n + "-dusk" : n; };
+  const bgArt = town => { const b = BG[town]; if (!b) return null; for (const n of dusk() ? ["bg-" + b[0] + "-dusk"] : ["bg-" + b[0]]) if (!ART[n]) { const im = new Image(); im.decoding = "async"; im.onerror = () => { if (n.endsWith("-dusk") && !ART["bg-" + b[0]]) { const day = new Image(); day.src = `/images/tycoon2/bg-${b[0]}.webp`; ART["bg-" + b[0]] = day; } }; im.src = `/images/tycoon2/${n}.webp`; ART[n] = im; } const im = art(bgName(town)); return im && [im, b[1]]; };
   // Where a painted picture lands for a tile point: its box on screen [left, top, width, height].
   const spot = (im, n, X, Zr, lift = 0) => { const {w, foot} = spec(n), [x, y, k] = P(X, Zr, lift), pw = w * k, ph = pw * im.naturalHeight / im.naturalWidth; return [x - pw / 2, y - ph * foot, pw, ph]; };
   const blit = (im, box, a = 1) => { if (a <= 0) return; ctx.globalAlpha = a; ctx.drawImage(im, box[0], box[1], box[2], box[3]); ctx.globalAlpha = 1; };
@@ -151,7 +160,7 @@
     // multiply pass darkens it; stars and the moon come out over its sky.
     // On wide screens it is not blown up past 1.8x the size that shows its whole sky: mirrored copies fill the sides
     // and its bottom edge is stretched down to the foot of the stage.
-    if (bg) { const [im0, gr] = bg, im = townArt("bg-" + BG[s.L.town][0], TINT, im0), iw = im0.naturalWidth, ih = im0.naturalHeight, k = Math.max(horizon / (gr * ih), Math.min(Math.max(W / iw, H / ih), horizon / (gr * ih) * 1.8)), w = iw * k, h = ih * k, y = horizon - gr * h, x0 = (W - w) / 2, n = Math.ceil(x0 / w);
+    if (bg) { const [im0, gr] = bg, im = townArt(bgName(s.L.town), TINT, im0), iw = im0.naturalWidth, ih = im0.naturalHeight, k = Math.max(horizon / (gr * ih), Math.min(Math.max(W / iw, H / ih), horizon / (gr * ih) * 1.8)), w = iw * k, h = ih * k, y = horizon - gr * h, x0 = (W - w) / 2, n = Math.ceil(x0 / w);
       for (let j = -n; j <= n; j++) { const x = x0 + j * w; ctx.save(); if (j % 2) { ctx.translate(x + w, 0); ctx.scale(-1, 1); } else ctx.translate(x, 0);
         ctx.drawImage(im, 0, y, w, h); if (y + h < H) ctx.drawImage(im, 0, ih - 4, iw, 4, 0, y + h - 1, w, H - y - h + 2); ctx.restore(); }
       if (sk.night > .2) { for (const [x, sy, p] of STARS) { const a = (sk.night - .2) * (.55 + .45 * Math.sin(t * 2 + p * 9)); ell(x * W, sy * horizon * .8, 1.1, 1.1, `rgba(255,255,240,${a})`); } }
@@ -354,12 +363,12 @@
     const base = shop && art("shop-off") ? "shop" : ["house-a", "house-b", "house-c"].filter(n => art(n + "-off"))[(i * 2654435761 >>> 7) % Math.max(1, ["house-a", "house-b", "house-c"].filter(n => art(n + "-off")).length)];
     const offI = base && art(base + "-off"), onI = base && art(base + "-on"); let wallAt = null, roofY = null;
     if (offI) { const box = spot(offI, base, cxw, r + .86, y0), g = 1 + sq * .08; box[1] -= box[3] * (g - 1); box[3] *= g;
-      // Unlit homes are a little washed out, so the moment they light up reads clearly.
-      if (on < 1) { ctx.filter = `saturate(${.45 + .55 * on}) brightness(.96)`; blit(offI, box); ctx.filter = "none"; } if (onI) blit(onI, box, on); else if (on >= 1) blit(offI, box);
+      // Unlit homes are asleep, so the moment they light up reads clearly.
+      if (on < 1) blit(asleep(base + "-off"), box); if (onI) blit(onI, box, on); else if (on >= 1) blit(offI, box);
       const pl = spec(base).plug || [.27, .7]; wallAt = [box[0] + box[2] * pl[0], box[1] + box[3] * pl[1]]; roofY = box[1] + box[3] * (spec(base).top ?? .18);
       if (lit && on >= 1 && spec(base).chim) smoke(i, box[0] + box[2] * spec(base).chim[0], box[1] + box[3] * spec(base).chim[1], k, (1 - sk.night * .45) * clamp((t - (lt ?? 0)) / 1.2));
       if (rival && on > .1) glow(box[0] + box[2] / 2, box[1] + box[3] * .55, k * .55, PURPLE, .35 * on);
-      if (on > .1) glow(box[0] + box[2] / 2, box[1] + box[3] * .6, k * .6, rival ? PURPLE : slow ? [210, 190, 140] : WARM, on * (.08 + sk.night * .4) * (slow ? .5 : 1)); }
+      if (on > .1) glow(box[0] + box[2] / 2, box[1] + box[3] * .6, k * .6, rival ? PURPLE : slow ? [210, 190, 140] : WARM, on * (.14 + sk.night * .42) * (slow ? .5 : 1)); }
     else {
       if (side !== null) { fill([P(side, z1, y0), P(side, z0, y0), P(side, z0, y0 + h), P(side, z1, y0 + h)], css(mul(wall, .7)));
         if (!shop) fill([P(side, z1, y0 + h), P(side, z0, y0 + h), P(side, (z0 + z1) / 2, y0 + h + rh)], css(mul(wall, .66))); }
@@ -429,7 +438,7 @@
   // Cross-fades a picture's "off" and "on" versions in place, with a squash and stretch as it changes.
   function swapArt(n, i, on, t0, t, foot = .97) {
     const off = art(n + "-off"), lit = art(n + "-on"); if (!off || !lit) return null; const p = !on ? 0 : t0 === undefined ? 1 : clamp((t - t0) / .55), sq = p > 0 && p < 1 ? Math.sin(p * Math.PI) : 0, box = spot(off, n, TX(R.col(i)), R.row(i) + foot - .06), g = 1 + sq * .16; box[1] -= box[3] * (g - 1); box[3] *= g;
-    if (p < 1) blit(off, box, 1); if (p > 0) blit(lit, box, clamp(p * 1.6)); return {p, box};
+    if (p < 1) blit(asleep(n + "-off"), box, 1); if (p > 0) blit(lit, box, clamp(p * 1.6)); return {p, box};
   }
   // A fireworks stand: rockets on the counter and gold arrows pointing along its row; lit, its bulbs shine and it sparkles.
   function drawStand(i, t) {
