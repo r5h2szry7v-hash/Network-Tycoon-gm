@@ -21,6 +21,7 @@
 .map-stone.done{background:radial-gradient(circle at 34% 24%,#ffffffb0,#fff0 42%),linear-gradient(180deg,#8fd4ff,#2f86e0);box-shadow:inset 0 -5px 0 #1c5aa3,0 4px 5px #0007;-webkit-text-stroke-color:#174a86}
 .map-stone.done.gold{background:radial-gradient(circle at 34% 24%,#ffffffd0,#fff0 42%),linear-gradient(180deg,#ffe477,#f5a80f);box-shadow:inset 0 -5px 0 #b86f04,0 4px 5px #0007;-webkit-text-stroke-color:#8a4c00}
 .map-stone i{position:absolute;left:50%;bottom:-13px;translate:-50% 0;display:flex;gap:1px;font:400 17px/1 system-ui,sans-serif;-webkit-text-stroke:3px #6b3d00;paint-order:stroke fill;filter:drop-shadow(0 2px 1px #0007)}.map-stone s{color:#ffd23c;text-decoration:none}.map-stone s:nth-child(2){translate:0 3px}.map-stone s.off{color:#cbb28c;-webkit-text-stroke-color:#5d4a33}
+.map-stone .map-paw{position:absolute;right:-9px;top:-10px;width:26px;height:26px;filter:drop-shadow(0 2px 1px #0007)}
 .map-stars{font-weight:900}
 .map-stone.here{z-index:2;animation:mapHere 1.5s ease-in-out infinite}
 .map-stone.here::after{content:"";position:absolute;inset:-9px;border:4px solid #ffe45c;border-radius:50%;box-shadow:0 0 12px #ffd54a}
