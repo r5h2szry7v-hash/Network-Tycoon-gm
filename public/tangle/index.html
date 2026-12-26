@@ -154,12 +154,22 @@ html.dark-mode #board.lit .dusk{opacity:.22}
 /* Floating particles (fireflies) drift in place and pulse. */
 .tt-float{animation:tt-float var(--d,9s) ease-in-out var(--delay,0s) infinite alternate}
 @keyframes tt-float{0%{transform:translate(var(--x0),var(--y0));opacity:.2}50%{opacity:1}100%{transform:translate(calc(var(--x0) + 18px),calc(var(--y0) - 26px));opacity:.35}}
-/* Painted backdrops are dusk scenes: a little darker and calmer in dark mode. */
-html.dark-mode #scenery .painted image{filter:brightness(.62) saturate(.9)}
+/* The season's painting fills the page behind the bar, the board and the pups. On a phone its plain middle stretches (a border-image, sized by fillPage) while the
+   sky keeps to the top and the flowers to the bottom, both undistorted. On a wide page it stands in the middle and fades into a soft, blurred copy of itself. A little
+   darker and calmer in dark mode; it dims for the light show. */
+#backdrop{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--tt-page)}
+#backdrop i{position:absolute;transition:transform .5s ease-out}#backdrop .art{border:0 solid transparent;box-sizing:border-box}
+#backdrop .soft{inset:-40px;background:var(--art) center/100% 100%;filter:blur(18px)}
+#backdrop.wide .art{-webkit-mask:linear-gradient(90deg,#0000,#000 16%,#000 84%,#0000);mask:linear-gradient(90deg,#0000,#000 16%,#000 84%,#0000)}#backdrop:not(.wide) .soft{display:none}
+#backdrop::after{content:"";position:absolute;inset:0;background:#1a1240;opacity:0;transition:opacity .9s ease}
+html.dark-mode #backdrop{filter:brightness(.62) saturate(.9)}
+body:has(#board.lit) #backdrop::after{opacity:.34}html.dark-mode body:has(#board.lit) #backdrop::after{opacity:.22}
+body.painted{background:none}.painted #board{border-radius:0;box-shadow:none;overflow:visible}.painted .dusk{display:none}
+.painted .tt-moves{padding:4px 12px;border-radius:14px;background:var(--tt-panel);border:1px solid var(--tt-line);box-shadow:0 2px 6px #3b2a3f12}
 /* Parallax: background layers shift a little, nearer ones more, while a lantern is dragged. */
 .layer{transition:transform .5s ease-out}
 /* A new season's scenery rises into place, far layers first. */
-#board.arriving .layer{animation:tt-arrive 1.2s cubic-bezier(.2,.8,.3,1) calc(var(--depth,0) * .35s) both}
+#board.arriving .layer,.painted:has(#board.arriving) #backdrop .art{animation:tt-arrive 1.2s cubic-bezier(.2,.8,.3,1) calc(var(--depth,0) * .35s) both}
 @keyframes tt-arrive{0%{transform:translateY(calc(70px * var(--depth,0)));opacity:calc(1 - var(--depth,0))}100%{transform:none;opacity:1}}
 #sceneDialog{text-align:center;width:min(340px,calc(100vw - 40px))}
 #sceneDialog::backdrop{background:#0a061433}
@@ -386,6 +396,7 @@ html[data-portfolio-motion=reduce] .nt-loader-cookie{animation:none!important}
  <div class="tt-moves"><span>Moves: <b id="movesNum">0</b></span><br><span>3 paws in <b id="parNum">1</b></span></div>
 </div>
 <p class="sr-only" id="announce" role="status" aria-live="polite"></p>
+<div id="backdrop" aria-hidden="true"><i class="soft"></i><i class="art"></i></div>
 <main class="tt-board-wrap" id="boardWrap">
  <svg id="board" viewBox="0 0 360 480" aria-labelledby="boardTitle" role="group">
   <title id="boardTitle">Festival lights. Drag a lantern, or focus it and use the arrow keys, until no strands cross. Bows can be tapped, or focused and pressed with Enter.</title>
@@ -537,13 +548,23 @@ function applyTheme(){
 }
 document.addEventListener("nt:color-mode",applyTheme);
 /* Painted art (Dec 2026 polish pass). A season listed here swaps its placeholder vector scenery for Gary's paintings
-   in /tangle/art/: "backdrop" is one dusk scene behind the board (dimmed in dark mode), and fountain, tree and gazebo
+   in /tangle/art/: "backdrop" is one dusk scene that fills the page (dimmed in dark mode), and fountain, tree and gazebo
    are the obstacles. Parts not listed keep the vector art, so each picture can land on its own. */
 var TANGLE_PAINTED={spring:["backdrop","fountain","tree","gazebo"],summer:["backdrop","fountain","tree","gazebo"],autumn:["backdrop","fountain","tree","gazebo"],winter:["backdrop","fountain","tree","gazebo"],midnight:["backdrop","fountain","tree","gazebo"]};
 function painted(part){var p=TANGLE_PAINTED[theme.id];return p&&p.indexOf(part)>=0?"/tangle/art/"+theme.id+"-"+part+".webp":""}
+/* Where each painting's plain middle starts and ends, from the top: the part that may stretch on a tall page. */
+var PLAIN={spring:[.37,.72],summer:[.38,.66],autumn:[.38,.57],winter:[.38,.58],midnight:[.25,.75]};
+/* Fits the painting to the page. Tall page: a bit wider than the page (so the middle stretches less), its top and bottom at their own shape. Wide page: full height, centered. */
+function fillPage(){
+ var bd=painted("backdrop"),box=$("backdrop"),art=box.lastElementChild,W=innerWidth,H=innerHeight,over=24,cover=(H+over*2)*.75,tall=cover>W,w=tall?Math.max(W+over*2,W+(cover-W)*.35):cover,h=w/.75,cut=PLAIN[theme.id];
+ document.body.classList.toggle("painted",!!bd);box.hidden=!bd;if(!bd)return;
+ box.classList.toggle("wide",!tall);box.style.setProperty("--art",'url("'+bd+'")');
+ art.style.cssText="left:"+Math.round((W-w)/2)+"px;top:"+-over+"px;width:"+Math.round(w)+"px;height:"+(H+over*2)+"px;--depth:.3;"+(tall?"border-width:"+Math.round(h*cut[0])+"px 0 "+Math.round(h*(1-cut[1]))+"px;border-image:var(--art) "+cut[0]*100+"% 0 "+(1-cut[1])*100+"% 0 fill/"+Math.round(h*cut[0])+"px 0 "+Math.round(h*(1-cut[1]))+"px 0 stretch":"background:var(--art) center/100% 100%");
+}
+addEventListener("resize",fillPage);
 function buildScenery(){
- var bd=painted("backdrop");
- if(bd)$("scenery").innerHTML='<g class="layer painted" data-layer="painted" data-depth=".3" style="--depth:.3"><image href="'+bd+'" x="-12" y="-12" width="384" height="504" preserveAspectRatio="xMidYMid slice"/></g>';
+ var bd=painted("backdrop");fillPage();
+ if(bd)$("scenery").innerHTML="";
  else $("scenery").innerHTML=theme.layers.map(function(l){return'<g class="layer" data-layer="'+l.id+'" data-depth="'+l.depth+'" style="--depth:'+l.depth+'">'+l.svg+"</g>"}).join("");
  var parts=$("particles"),pr=theme.particles,rand=R.rng(7),float=pr.motion==="float";parts.innerHTML="";
  for(var i=0;i<pr.count;i++){
@@ -571,14 +592,15 @@ function dressPups(fresh){
  });
 }
 function useTheme(t,fresh){
- if(t===theme&&$("scenery").firstChild)return;
+ if(t===theme&&($("scenery").firstChild||$("backdrop").style.cssText))return;
  theme=t;applyTheme();buildScenery();dressPups(fresh);
  if(fresh&&!reduced()){board.classList.remove("arriving");void board.getBoundingClientRect();board.classList.add("arriving");setTimeout(function(){board.classList.remove("arriving")},1800)}
 }
 /* Parallax while dragging: layers lean away from the lantern a few units, nearer layers more. */
 function parallax(p){
  if(lite())p=null;
- var layers=$("scenery").children;
+ var layers=$("scenery").children,art=$("backdrop").lastElementChild,lean=p&&!reduced();
+ art.style.transform=lean?"translate("+(-(p[0]-180)/180*6).toFixed(1)+"px,"+(-(p[1]-240)/240*4).toFixed(1)+"px)":"";
  for(var i=0;i<layers.length;i++){
   var d=+layers[i].getAttribute("data-depth")||0,on=p&&!reduced();
   layers[i].style.transform=on?"translate("+(-(p[0]-180)/180*7*d).toFixed(1)+"px,"+(-(p[1]-240)/240*4*d).toFixed(1)+"px)":"";
