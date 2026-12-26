@@ -41,7 +41,7 @@
  if(vars&&typeof vars==="object")for(var v in vars)if(/^--tt-[a-z0-9-]+$/.test(v)&&typeof vars[v]==="string")root.style.setProperty(v,vars[v]);
 })();
 </script>
-<style>
+<link rel="stylesheet" href="/tangle/map.css"><style>
 *{box-sizing:border-box}
 html{height:100%;background:var(--tt-page,#fff6ec);color:var(--tt-ink,#3b2a3f);-webkit-tap-highlight-color:transparent}
 body{margin:0;min-height:100%;height:100dvh;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--tt-page) 0%,var(--tt-page2) 100%);color:var(--tt-ink);
@@ -236,27 +236,8 @@ dialog::backdrop{background:#1a10264d}
 .tt-chip:disabled{cursor:default}
 .tt-chip:focus-visible,.tt-node:focus-visible,.tt-who-btn:focus-visible,.pup-poke:focus-visible{outline:3px solid var(--tt-accent);outline-offset:2px}
 .tt-map-scroll{flex:1;min-height:0;overflow:auto;margin:0 -14px;padding:0 12px 16px;overscroll-behavior:contain}
-.tt-region{--sea:#ffe6ee;--sea-edge:#e8a3bd;position:relative;margin:0 0 12px;border-radius:20px;background:var(--sea);border:1px solid var(--tt-line);overflow:hidden}
-.tt-region.summer{--sea:#fff0cc;--sea-edge:#e0b75a}.tt-region.autumn{--sea:#ffe5cf;--sea-edge:#d99460}.tt-region.winter{--sea:#e4eeff;--sea-edge:#8fa9d9}
-html.dark-mode .tt-region{--sea:#38202f;--sea-edge:#a0607a}html.dark-mode .tt-region.summer{--sea:#352b18;--sea-edge:#a08040}
-html.dark-mode .tt-region.autumn{--sea:#38241a;--sea-edge:#a06a40}html.dark-mode .tt-region.winter{--sea:#1a2440;--sea-edge:#5a75a8}
-.tt-season{margin:0;padding:10px 14px 0;display:flex;align-items:baseline;justify-content:space-between;gap:8px;font:400 1.3em/1.1 'Bubblegum Sans','Outfit',sans-serif;color:var(--tt-ink)}
-.tt-season small{font:700 .6em/1 'Outfit',sans-serif;color:var(--tt-ink);opacity:.85}
-.tt-trail{position:relative}
-.tt-trail .cord{position:absolute;inset:0;pointer-events:none;overflow:visible}
-.tt-trail .cord path{fill:none;stroke:var(--sea-edge);stroke-width:2.4;stroke-linecap:round}
-.tt-trail .cord .lit{stroke:#e0a82e}
 /* "You are here": Pooch's painted face (from her waving pose) rides on the current lantern, as on every game's map. */
 .nt-here-pup{position:absolute;top:-16px;right:-14px;width:30px;height:30px;border-radius:50%;background:#fff url(/images/companions/pooch-wave.webp) 38.6% 0/222% auto no-repeat;box-shadow:0 0 0 2px #fff,0 3px 8px #0004;pointer-events:none;animation:ntHerePup 1.4s ease-in-out infinite alternate}@keyframes ntHerePup{to{transform:translateY(-3px)}}html[data-portfolio-motion=reduce] .nt-here-pup{animation:none}
-.tt-node{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;padding:0;border-radius:50%;border:2px solid var(--sea-edge);background:var(--tt-panel);color:var(--tt-ink);font-weight:800;font-size:1.02em;display:grid;place-items:center;cursor:pointer;line-height:1}
-.tt-node small{position:absolute;top:calc(100% + 1px);left:50%;transform:translateX(-50%);font-size:.6em;letter-spacing:-1px;white-space:nowrap}
-.tt-node.lit{background:#ffd86b;border-color:#c98a12;color:#3b2a3f;box-shadow:0 0 0 4px #ffd86b4d,0 0 14px #ffcf5c}
-.tt-node:disabled{cursor:default;opacity:.55;background:transparent;border-style:dashed}
-.tt-node[aria-current=true]{outline:3px solid var(--tt-accent);outline-offset:3px;animation:tt-here 1.6s ease-in-out infinite}
-@keyframes tt-here{50%{outline-offset:6px}}
-.tt-node.gift{width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:18px}
-.tt-node.gift svg{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px)}
-.tt-node.gift .num{position:relative;z-index:1;margin-top:30px;padding:0 5px;border-radius:8px;background:var(--tt-panel);color:var(--tt-ink);font-size:.78em}
 /* Wardrobe and stickers */
 #wardrobeDialog,#stickersDialog{width:min(420px,calc(100vw - 16px))}
 .tt-who{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 12px}
@@ -431,6 +412,7 @@ html[data-portfolio-motion=reduce] .nt-loader-cookie{animation:none!important}
  <h2 class="nt-wc-title" id="winTitle">All untangled!</h2>
  <div class="tt-paws nt-wc-stars" id="winPaws" role="img" aria-label="3 out of 3 paws"></div>
  <p class="nt-wc-line" id="winText"></p>
+ <button class="tt-strip" id="winMap" type="button" hidden></button>
  <div class="tt-rewards" id="winRewards"></div>
  <div class="win-actions nt-wc-actions"><button class="tt-btn nt-candy cream" id="againBtn" type="button">Play again</button><button class="tt-btn primary nt-candy green" id="nextBtn" type="button">Next level</button></div>
 </section>
@@ -443,7 +425,7 @@ html[data-portfolio-motion=reduce] .nt-loader-cookie{animation:none!important}
    <button class="tt-chip" id="wardrobeBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12 6 9l-3 6h18l-3-6z" fill="#e85d8f"/><path d="M12 12V9.5A2 2 0 1 0 10 7.5" fill="none" stroke="#7a5a6a" stroke-width="1.8" stroke-linecap="round"/></svg>Wardrobe<small id="wardrobeNote"></small></button>
    <button class="tt-chip" id="stickersBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#4fb3e8"/><path d="M12 6.5l1.6 3.4 3.7.4-2.8 2.5.8 3.6-3.3-1.9-3.3 1.9.8-3.6-2.8-2.5 3.7-.4z" fill="#fff"/></svg>Stickers<small id="stickersNote"></small></button>
   </div>
-  <div class="tt-map-scroll" id="mapScroll"><div id="levelGrid"></div><p class="tt-note">Finish a level to light the next one. Every tenth lantern holds a gift.</p></div>
+  <div class="tt-map-scroll" id="mapScroll"><div id="levelGrid"></div><p class="tt-note">Solve a level to light its lantern. Every tenth one opens something new.</p></div>
  </div>
 </dialog>
 
@@ -1001,7 +983,7 @@ function lightAll(){
  lanternEls.forEach(function(g){g.classList.add("on")});
 }
 function flare(i){var g=lanternEls[i];g.classList.remove("flaring");void g.getBoundingClientRect();g.classList.add("flaring","on")}
-function celebrate(paws,reward){
+function celebrate(paws,reward,fresh){
  burst();
  var bloom=el("rect",{class:"bloom",x:-60,y:-60,width:480,height:600,fill:"url(#ttBloom)"},fxG);
  board.classList.add("twinkle");
@@ -1010,7 +992,7 @@ function celebrate(paws,reward){
  $("pups").classList.add("dance");
  if(window.TangleConfetti){var c=theme.win.confetti;window.TangleConfetti.burst(lite()?{colors:c.colors,shapes:c.shapes,count:Math.round(c.count*.4)}:c)}
  setTimeout(function(){bloom.remove()},1300);
- setTimeout(function(){showWin(paws,reward)},1500);
+ setTimeout(function(){showWin(paws,reward,fresh)},1500);
 }
 function win(){
  if(won)return;won=true;clearTimeout(idleTimer);
@@ -1032,7 +1014,7 @@ function win(){
  }
  if(reward.stickers.length)festival().catch(function(){});
  hintG.innerHTML="";var done=rules.obstacles||rules.stretch?LINES.clearAll:LINES.clear;say(done[0],done[1]);updateBadge();
- if(reduced()){sag=0;render();board.classList.add("lit");lightAll();$("pups").classList.add("dance");showWin(paws,reward);return}
+ if(reduced()){sag=0;render();board.classList.add("lit");lightAll();$("pups").classList.add("dance");showWin(paws,reward,firstTime);return}
  var t0=performance.now();
  (function pull(now){var t=Math.min(1,(now-t0)/380);sag=1-t*t*(3-2*t);render();if(t<1)requestAnimationFrame(pull);else runSpark()})(t0);
  function runSpark(){
@@ -1059,7 +1041,7 @@ function win(){
      if(at>=1){run.done=true;run.spark.remove();s.g.classList.add("lit");flare(run.b)}
     });
    });
-   if(current<waves.length)requestAnimationFrame(step);else{lightAll();celebrate(paws,reward)}
+   if(current<waves.length)requestAnimationFrame(step);else{lightAll();celebrate(paws,reward,firstTime)}
   })(start);
  }
 }
@@ -1085,7 +1067,7 @@ function showRewards(reward){
   festival().then(function(){s.insertAdjacentHTML("afterbegin",window.TangleFestival.sticker(id))},function(){});
  });
 }
-function showWin(paws,reward){
+function showWin(paws,reward,fresh){
  var n=L.n,daily=mode==="daily",last=!daily&&n>=levelTotal(),card=$("win"),milestone=!daily&&reward&&reward.stickers.indexOf("m"+n)>=0;
  $("winTitle").textContent=daily?"Midnight Knot untied!":milestone?"Milestone! "+n+" levels lit":paws===3?"Perfectly untangled!":"All untangled!";
  $("winPaws").innerHTML=winPaw(0,paws>=1)+winPaw(1,paws>=2)+winPaw(2,paws>=3);
@@ -1098,7 +1080,8 @@ function showWin(paws,reward){
  showRewards(reward);
  $("againBtn").hidden=!!pack;$("nextBtn").textContent=pack?"Daily Pack":daily?"Back to the festival":last?"Festival map":"Next level";
  card.querySelector(".portfolio-companion")&&card.querySelector(".portfolio-companion").remove();
- card.hidden=false;
+ card.hidden=false;$("winMap").hidden=true;
+ if(!daily)festivalMap().then(function(){if(card.hidden||L.n!==n)return;var season=R.seasonOf(n);if(milestone)$("winText").textContent=window.TangleMap.opens(season,n);window.TangleMap.drawWin($("winMap"),season,n,mapLevel,fresh,reduced())},function(){});
  setTimeout(function(){$("nextBtn").focus({preventScroll:true})},50);
  setTimeout(function(){$("pups").classList.remove("dance")},4000);
 }
@@ -1117,14 +1100,12 @@ document.querySelectorAll("[data-poke]").forEach(function(b){
  b.addEventListener("click",function(){var list=LINES.poke[b.dataset.poke],line=list[count++%list.length];say(line[0],line[1])});
 });
 
-/* Festival map: every season is a patch of ground with a string of lights winding through its levels,
-   five to a row; solved lanterns glow and the cord between two of them lights up. Every tenth lantern is
-   a gift (its sticker once won). Up top: the Midnight Knot, the wardrobe and the sticker album. */
-var COLS=5,ROW=74,TOP=34;
-var GIFT='<svg viewBox="0 0 50 50" aria-hidden="true"><rect x="9" y="20" width="32" height="24" rx="4" fill="#e85d8f"/><rect x="6" y="14" width="38" height="9" rx="3" fill="#ff8fab"/><path d="M25 14V44" stroke="#ffd166" stroke-width="6"/><path d="M25 14c-4-8-13-8-11-2 1 3 7 2 11 2zM25 14c4-8 13-8 11-2-1 3-7 2-11 2z" fill="#ffd166"/></svg>';
-function trailSpot(i,w){var r=Math.floor(i/COLS),c=i%COLS;if(r%2)c=COLS-1-c;return[w*(.1+.2*c),TOP+r*ROW]}
+/* The festival map (tangle/map.js, loaded when first needed): every season's painting, dark until its lanterns are lit, thirty
+   lanterns to a season and an attraction for every tenth. Up top: the Midnight Knot, the wardrobe and the sticker album. */
+function festivalMap(){return loadScript("/tangle/map.js",function(){return!!window.TangleMap})}
+function mapLevel(n){var best=save.best[n],F=window.TangleFestival,id="m"+n;return{paws:best?best.paws:0,open:n<=save.unlocked,here:!!L&&mode==="level"&&n===L.n,sticker:F&&save.stickers.indexOf(id)>=0?F.sticker(id):""}}
 function openLevels(){
- festival().catch(function(){}).then(function(){
+ Promise.all([festivalMap(),festival().catch(function(){})]).then(function(){
   // Open first, so the map is drawn to the width it really has.
   if(!$("mapDialog").open)$("mapDialog").showModal();
   renderMap();
@@ -1132,25 +1113,8 @@ function openLevels(){
  });
 }
 function renderMap(){
- var grid=$("levelGrid"),w=($("levelGrid").clientWidth||Math.min(416,window.innerWidth-40))-2;grid.innerHTML="";
- R.SEASONS.forEach(function(season){
-  var region=document.createElement("section"),head=document.createElement("h3"),got=0,count=season.to-season.from+1,rows=Math.ceil(count/COLS);
-  region.className="tt-region "+season.id;head.className="tt-season";
-  for(var k=season.from;k<=season.to;k++)got+=save.best[k]?save.best[k].paws:0;
-  head.innerHTML=season.name+"<small>"+got+" of "+count*3+" paws</small>";
-  var trail=document.createElement("div");trail.className="tt-trail";trail.style.height=(TOP+(rows-1)*ROW+42)+"px";
-  // The cord: a sagging line along a row, a loop round the end down to the next row.
-  var cord="",lit="";
-  for(var i=0;i+1<count;i++){
-   var a=trailSpot(i,w),b=trailSpot(i+1,w),seg;
-   if(a[1]===b[1])seg="M"+a[0].toFixed(1)+" "+a[1]+"Q"+((a[0]+b[0])/2).toFixed(1)+" "+(a[1]+14)+" "+b[0].toFixed(1)+" "+b[1];
-   else{var out=a[0]>w/2?34:-34;seg="M"+a[0].toFixed(1)+" "+a[1]+"C"+(a[0]+out).toFixed(1)+" "+a[1]+" "+(b[0]+out).toFixed(1)+" "+b[1]+" "+b[0].toFixed(1)+" "+b[1]}
-   if(save.best[season.from+i]&&save.best[season.from+i+1])lit+=seg;else cord+=seg;
-  }
-  trail.innerHTML='<svg class="cord" width="'+w+'" height="100%" aria-hidden="true"><path d="'+cord+'"/><path class="lit" d="'+lit+'"/></svg>';
-  for(var n=season.from;n<=season.to;n++){var b2=levelButton(n),p=trailSpot(n-season.from,w);b2.style.left=p[0].toFixed(1)+"px";b2.style.top=p[1]+"px";trail.appendChild(b2)}
-  region.appendChild(head);region.appendChild(trail);grid.appendChild(region);
- });
+ var grid=$("levelGrid"),w=grid.clientWidth||Math.min(416,window.innerWidth-40);grid.innerHTML="";
+ R.SEASONS.forEach(function(season){grid.appendChild(window.TangleMap.drawSeason(season,w,PLAIN[season.id],mapLevel))});
  // The chips above the map.
  $("mapTreats").innerHTML=BONE+bisc();$("mapTreats").setAttribute("aria-label",treatsText(bisc()));
  var streak=R.dailyStreak(save,R.dayKey()),open=dailyOpen();
@@ -1159,17 +1123,8 @@ function renderMap(){
  $("wardrobeNote").textContent=save.outfits.owned.length+" of "+R.OUTFITS.length;
  $("stickersNote").textContent=save.stickers.length+" of "+R.STICKERS.length;
 }
-function levelButton(n){
- var b=document.createElement("button"),best=save.best[n],open=n<=save.unlocked,gift=n%10===0,F=window.TangleFestival;
- b.type="button";b.className="tt-level-btn tt-node"+(best?" lit":"")+(gift?" gift":"");b.disabled=!open;b.dataset.n=n;
- if(gift)b.innerHTML=(save.stickers.indexOf("m"+n)>=0&&F?F.sticker("m"+n):GIFT)+'<span class="num">'+n+"</span>";
- else b.innerHTML=(open?n:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>')+"<small>"+(best?"🐾".repeat(best.paws):"")+"</small>";
- b.setAttribute("aria-label","Level "+n+(open?(best?", "+best.paws+(best.paws===1?" paw":" paws"):", not solved yet"):", locked")+(gift?(save.stickers.indexOf("m"+n)>=0?", sticker won":", a gift inside"):""));
- if(L&&mode==="level"&&n===L.n){b.setAttribute("aria-current","true");b.insertAdjacentHTML("beforeend",'<span class="nt-here-pup pooch" aria-hidden="true"></span>');}
- return b;
-}
 $("levelGrid").addEventListener("click",function(e){var b=e.target.closest("button");if(!b||b.disabled)return;$("mapDialog").close();loadLevel(+b.dataset.n,+b.dataset.n===save.level)});
-$("levelsBtn").addEventListener("click",openLevels);
+$("levelsBtn").addEventListener("click",openLevels);$("winMap").addEventListener("click",openLevels);
 
 /* The Midnight Knot: opens once level 5 is lit; a red dot on the map button while tonight's is untied. */
 function dailyOpen(){return save.unlocked>R.DAILY.opensAfter}
