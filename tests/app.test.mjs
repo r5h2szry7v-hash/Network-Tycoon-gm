@@ -39,7 +39,7 @@ const PLAY = {
   flow: {ready: "#pipe-grid", move: p => p.locator("#pipe-grid button, #pipe-grid [role=button], #pipe-grid > *").first().click({force: true})},
   match: {ready: "#board button", move: p => p.locator("#board button").first().click()},
   tinker2: {ready: ".tk-card", move: p => p.locator(".tk-slot").first().click({force: true})},
-  rescue: {ready: "#board", move: async p => { if (await p.locator("#tutorialDialog[open]").isVisible()) await p.keyboard.press("Escape"); await p.locator("#board button").first().click({force: true}); }},
+  rescue: {ready: "#board", move: async p => { await p.locator("#board button").first().click({force: true}); }},
   starlight: {ready: "#keys button", move: p => p.locator("#keys button").first().dispatchEvent("click")},
   tangle: {ready: "#board .lantern", move: p => p.locator("#board .lantern").first().click({force: true})},
   daily: {ready: "[data-game=match]", move: p => p.locator("[data-game=match]").first().click()},

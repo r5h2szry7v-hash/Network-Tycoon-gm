@@ -65,18 +65,21 @@
     return row ? {n: row[0], hazards: row[1], marks: row[2] || null} : null;
   }
 
-  // The saved trails: {v: 1, done: {moon: {"1": {best: seconds, gold: 1}}}, open: [worlds opened under the old two-win
+  // Stars for a win: three without help (a gold paw), two with one or two hints or scans, one with more. Never the clock.
+  const starsFor = helps => helps <= 0 ? 3 : helps <= 2 ? 2 : 1;
+
+  // The saved trails: {v: 1, done: {moon: {"1": {best: seconds, gold: 1, stars: 3}}}, open: [worlds opened under the old two-win
   // rule]}. Before Dec 2026 only a win count per world was saved (critterRescue.campaignWins): that many first trails
-  // count as cleared, and the worlds it had opened stay open.
+  // count as cleared, and the worlds it had opened stay open. Stars came on Dec 26 2026: an older win has three with its gold paw, two without.
   function readTrails(saved, wins) {
     const out = {v: 1, done: {}, open: []}, old = saved && saved.v === 1 ? saved : null, count = w => Math.min(COUNT, Math.max(0, Math.floor(Number(wins?.[w]) || 0)));
     for (const w of WORLDS) {
       out.done[w] = {};
       for (let t = 1; t <= COUNT; t++) {
         const d = old?.done?.[w]?.[t];
-        if (d && typeof d === "object") out.done[w][t] = {best: Math.max(0, Math.floor(Number(d.best) || 0)), gold: d.gold ? 1 : 0};
+        if (d && typeof d === "object") out.done[w][t] = {best: Math.max(0, Math.floor(Number(d.best) || 0)), gold: d.gold ? 1 : 0, stars: d.gold ? 3 : Math.min(3, Math.max(0, Math.floor(Number(d.stars) || 0))) || 2};
       }
-      for (let t = 1; t <= COUNT && cleared(out, w) < count(w); t++) out.done[w][t] ||= {best: 0, gold: 0};
+      for (let t = 1; t <= COUNT && cleared(out, w) < count(w); t++) out.done[w][t] ||= {best: 0, gold: 0, stars: 2};
     }
     if (old) out.open = WORLDS.filter(w => Array.isArray(old.open) && old.open.includes(w));
     else for (let i = 1; i < 4 && count(WORLDS[i - 1]) >= 2; i++) out.open.push(WORLDS[i]);
@@ -104,7 +107,7 @@
     return hit ? {world: hit[0], trail: hit[1]} : null;
   }
 
-  const api = {TRAILS, WORLDS, NEW_WORLDS, NEW_TWISTS, freeMarks, COUNT, OPEN_AT, levelNumber, trail, readTrails, cleared, worldOpen, trailOpen, nextTrail};
+  const api = {TRAILS, WORLDS, NEW_WORLDS, NEW_TWISTS, freeMarks, COUNT, OPEN_AT, levelNumber, trail, starsFor, readTrails, cleared, worldOpen, trailOpen, nextTrail};
   root.RescueLevels = api;
   if (typeof module === "object" && module.exports) module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);

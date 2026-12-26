@@ -20,7 +20,8 @@
 .map-stone:disabled{background:radial-gradient(circle at 34% 24%,#ffffff70,#fff0 42%),linear-gradient(180deg,#b9bfd0,#838ba3);box-shadow:inset 0 -5px 0 #5c637a,0 4px 5px #0006;-webkit-text-stroke-color:#464c60;opacity:.92;cursor:default}
 .map-stone.done{background:radial-gradient(circle at 34% 24%,#ffffffb0,#fff0 42%),linear-gradient(180deg,#8fd4ff,#2f86e0);box-shadow:inset 0 -5px 0 #1c5aa3,0 4px 5px #0007;-webkit-text-stroke-color:#174a86}
 .map-stone.done.gold{background:radial-gradient(circle at 34% 24%,#ffffffd0,#fff0 42%),linear-gradient(180deg,#ffe477,#f5a80f);box-shadow:inset 0 -5px 0 #b86f04,0 4px 5px #0007;-webkit-text-stroke-color:#8a4c00}
-.map-stone i{position:absolute;right:-8px;bottom:-7px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#fff;box-shadow:0 2px 3px #0006;font-size:19px;-webkit-text-stroke:0}
+.map-stone i{position:absolute;left:50%;bottom:-13px;translate:-50% 0;display:flex;gap:1px;font:400 17px/1 system-ui,sans-serif;-webkit-text-stroke:3px #6b3d00;paint-order:stroke fill;filter:drop-shadow(0 2px 1px #0007)}.map-stone s{color:#ffd23c;text-decoration:none}.map-stone s:nth-child(2){translate:0 3px}.map-stone s.off{color:#cbb28c;-webkit-text-stroke-color:#5d4a33}
+.map-stars{font-weight:900}
 .map-stone.here{z-index:2;animation:mapHere 1.5s ease-in-out infinite}
 .map-stone.here::after{content:"";position:absolute;inset:-9px;border:4px solid #ffe45c;border-radius:50%;box-shadow:0 0 12px #ffd54a}
 @keyframes mapHere{50%{scale:1.09}}
