@@ -283,8 +283,8 @@ test("Twinkle Tangle: a new season opens with its welcome and its own look, reme
     const look = await page.evaluate(() => ({page: getComputedStyle(document.documentElement).getPropertyValue("--tt-page").trim(),
       scene: document.querySelector("#backdrop").style.getPropertyValue("--art").match(/\/tangle[^")]+/)?.[0], paint: JSON.parse(localStorage.getItem("twinkleTangle.paint")).id}));
     assert.deepEqual(look, {page: TangleThemesColors.summer, scene: "/tangle/art/summer-backdrop.webp", paint: "summer"});
-    for (const size of [{width: 390, height: 844}, {width: 1280, height: 800}]) { // the painting reaches every edge of the page, tall or wide
-      await page.setViewportSize(size); await page.waitForTimeout(150); const r = await page.evaluate(() => { const b = document.querySelector("#backdrop"), r = b.querySelector(b.classList.contains("wide") ? ".soft" : ".art").getBoundingClientRect(); return [r.left, r.top, innerWidth - r.right, innerHeight - r.bottom]; }); assert.ok(r.every(gap => gap <= 0), JSON.stringify([size, r]));
+    for (const [size, art] of [[{width: 390, height: 844}, "summer-backdrop"], [{width: 820, height: 1000}, "summer-backdrop"], [{width: 1280, height: 800}, "summer-wide"]]) { // the painting reaches every edge of the page, tall or wide
+      await page.setViewportSize(size); await page.waitForTimeout(150); const r = await page.evaluate(() => { const r = document.querySelector("#backdrop .art").getBoundingClientRect(); return [r.left, r.top, innerWidth - r.right, innerHeight - r.bottom]; }); assert.ok(r.every(gap => gap <= 0), JSON.stringify([size, r])); assert.ok((await page.evaluate(() => document.querySelector("#backdrop").style.getPropertyValue("--art"))).includes(art), JSON.stringify(size));
     }
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("twinkleTangle")));
     assert.deepEqual(stored.seasonsSeen, ["spring", "summer"]);
