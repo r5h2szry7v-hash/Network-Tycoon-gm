@@ -1245,23 +1245,6 @@ test("Demo mode: Great Flow and Pawprint Pursuit play themselves to a win", {tim
   } finally { await context.close(); }
 });
 
-// Dark mode: Critter Rescue's first tutorial card keeps its title readable.
-test("Dark mode: the Rescue tutorial title is readable", async () => {
-  for (const [route, card, title] of [["/rescue/", ".tutorial-step", "#tutorialTitle"]]) {
-    const {context, page, errors} = await open(route, {}, {colorScheme: "dark"});
-    try {
-      const look = await page.evaluate(([card, title]) => {
-        const light = el => { const s = getComputedStyle(el), m = (s.backgroundImage.match(/rgba?\([^)]*\)/) || [s.backgroundColor])[0].match(/[\d.]+/g).slice(0, 3).map(Number); return m.reduce((a, b) => a + b) / 3; };
-        const ink = getComputedStyle(document.querySelector(title)).color.match(/\d+/g).slice(0, 3).map(Number).reduce((a, b) => a + b) / 3;
-        let el = document.querySelector(title); while (el && !el.matches(card)) el = el.parentElement;
-        return {card: light(el), ink};
-      }, [card, title]);
-      assert.ok(Math.abs(look.card - look.ink) > 100, route + " " + JSON.stringify(look));
-      assert.deepEqual(errors, []);
-    } finally { await context.close(); }
-  }
-});
-
 // Treats: a win reported by a game pays Treats once per level (then the repeat rate), the bar shows the total and a
 // note announces it, with analytics turned off too.
 test("Treats: a first win pays 10, a repeat pays 3, and the top bar shows the total", async () => {
@@ -1704,6 +1687,17 @@ test("Games: a new player gets the first-play guide once, and it moves on when t
     await page.reload({waitUntil: "load"}); await page.waitForTimeout(1200);
     assert.equal(await page.locator(".ntc").count(), 0, "shown once");
     assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+// Critter Rescue teaches by doing: the first tap always leaves a number that gives one danger away, and the player marks it themselves.
+test("Critter Rescue: a new player works out and marks a danger on the board", {timeout: 60000}, async () => {
+  const {context, page, errors} = await open("/rescue/?coach", {}, {isMobile: true, hasTouch: true, viewport: {width: 390, height: 844}});
+  const says = start => page.waitForFunction(s => document.querySelector(".ntc-text")?.textContent.startsWith(s), start, {timeout: 9000}), ring = () => page.evaluate(() => { const r = document.querySelector(".ntc-spot").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  try {
+    await says("Tap any tile"); await page.locator("#board .cell").nth(7).tap(); await says("This 1 touches just one covered tile"); await page.locator(".ntc-ok").tap();
+    await says("Switch to Mark danger"); await page.locator("#markMode").tap(); await says("Now tap that tile"); await page.waitForTimeout(700); await page.touchscreen.tap(...await ring());
+    await says("Well spotted"); assert.equal(await page.locator("#board .marked").count(), 1); await page.locator("#revealMode").tap(); await says("Find all three friends"); await page.locator(".ntc-ok").tap();
+    await page.waitForSelector(".ntc", {state: "detached", timeout: 6000}); assert.equal(await page.evaluate(() => localStorage.getItem("critterRescue.tutorialSeen")), "yes"); assert.equal(await page.locator("dialog[open]").count(), 0); assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
 // Home on an iPhone with a Dynamic Island (Gary, Dec 13): the named top buttons never overlap the chapter banner.
@@ -2916,9 +2910,9 @@ test("Critter Rescue: an old save carries over to the trail map, and a win clear
     assert.equal(await page.textContent("#trailChipTrail"), "Trail 3 of 12");
     assert.equal((await solveRescue(page)).won, true);
     assert.match(await page.textContent("#winWorld"), /Moonlight Meadow · Trail 3/);
-    assert.match(await page.textContent("#winTime"), /gold paw/);
+    assert.match(await page.textContent("#winTime"), /a gold paw!/); assert.equal(await page.getAttribute("#winStars", "aria-label"), "3 of 3 stars");
     const saved = await page.evaluate(() => ({trails: JSON.parse(localStorage.getItem("critterRescue.trails")), wins: JSON.parse(localStorage.getItem("critterRescue.campaignWins")), paid: Object.keys(JSON.parse(localStorage.getItem("nt-treats")).cleared), sent: dataLayer.filter(e => e.event === "level_complete").map(e => [e.nt_level, e.nt_how])}));
-    assert.equal(saved.trails.done.moon[3].gold, 1);
+    assert.deepEqual([1, 2, 3].map(t => [saved.trails.done.moon[t].gold, saved.trails.done.moon[t].stars]), [[0, 2], [0, 2], [1, 3]]);
     assert.deepEqual(saved.wins, {moon: 3, reef: 2, autumn: 2, cloud: 2});
     assert.deepEqual(saved.paid, ["rescue:1", "rescue:2", "rescue:103"]);
     assert.deepEqual(saved.sent, [[103, "clean"]]);
@@ -2930,7 +2924,7 @@ test("Critter Rescue: an old save carries over to the trail map, and a win clear
     assert.match(await page.textContent("#trailChipTrail"), /^Trail 4( of 12)?$/, "the next visit starts where this one stopped");
     await page.click("#trailButton");
     const map = () => page.evaluate(() => ({done: document.querySelectorAll(".map-stone.done").length, gold: document.querySelectorAll(".map-stone.gold").length, open: document.querySelectorAll(".map-stone:enabled").length, all: document.querySelectorAll(".map-stone").length, side: document.querySelector("#mapDialog").scrollWidth > document.querySelector("#mapDialog").clientWidth}));
-    assert.deepEqual(await map(), {done: 3, gold: 1, open: 4, all: 12, side: false});
+    assert.deepEqual(await map(), {done: 3, gold: 1, open: 4, all: 12, side: false}); assert.equal((await page.textContent(".map-stars")).trim(), "★ 7/36");
     for (let i = 0; i < 3; i++) await page.click('[data-turn="1"]');
     assert.equal(await page.textContent("#mapTitle"), "Cloudtop Grove");
     await page.click('.map-stone[data-trail="3"]');

@@ -163,3 +163,11 @@ Play each game from a clean start, a mid-game save, and after a week away. Score
   - Every careful level has more petals (8, 12, 18, 26 by board size), because the plain ones measured nearly as hard. Level 21 is now about 48% and 99%.
   - When the last petal falls, Pooch brings half as many again and the same board goes on: free once a level, then 6 biscuits. The petal helper sells the same amount, up from two.
   - Stars still ask for a sharp memory, so there is something left to play for. `/match/` budget 167 to 169 KB for the card.
+
+## Next round (Gary picked Critter Rescue and Twinkle Tangle first, Dec 25 2026)
+
+- **A correction to the Phase 5 table.** Critter Rescue lost points for "four pop-up pages". Real players have had the on-board guide since the first-play guide shipped; the pages only opened for automated browsers, which is how the scoring was done. The pages are gone now, so what a test sees is what a player sees.
+- **Critter Rescue**
+  - The on-board guide used to describe the rules. It now has the player do one real deduction: a number that touches just one covered tile, so that tile hides a danger; they mark it, then go on. The first board is dealt so that such a number always shows. Settings can run it again.
+  - Every win shows stars: three without help (the gold paw), two with one or two hints or scans, one with more. Never the clock. The map shows each trail's stars and the world's total out of 36.
+  - Old saves: a gold paw counts as three stars, any other cleared trail as two. The save and the analytics keep `gold` and `how` as they were, so the home story's gold paw goals still count.

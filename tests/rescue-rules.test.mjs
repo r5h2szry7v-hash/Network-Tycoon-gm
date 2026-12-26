@@ -202,3 +202,9 @@ test("trail numbers: the first eight keep their old numbers and no two trails sh
   assert.equal(L.levelNumber("moon", 3), 103);
   assert.equal(new Set(L.WORLDS.flatMap(w => Array.from({length: 12}, (_, i) => L.levelNumber(w, i + 1)))).size, 96);
 });
+
+test("stars: three without help, and older wins keep what they earned", () => {
+  assert.deepEqual([0, 1, 2, 3, 9].map(L.starsFor), [3, 2, 2, 1, 1]);
+  const read = L.readTrails({v: 1, done: {moon: {1: {best: 9, gold: 1}, 2: {best: 9, gold: 0}, 3: {best: 9, gold: 0, stars: 1}, 4: {best: 9, gold: 1, stars: 3}}}}, {});
+  assert.deepEqual([1, 2, 3, 4].map(t => read.done.moon[t].stars), [3, 2, 1, 3]);
+});

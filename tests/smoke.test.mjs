@@ -11,11 +11,6 @@ import {backgroundBrightness, launchBrowser, siteUrl} from "./helpers/site.mjs";
 
 const base = await siteUrl();
 
-async function closeRescueTutorial(page) {
-  const dialog = page.locator("#tutorialDialog[open]");
-  if (await dialog.isVisible()) await page.keyboard.press("Escape");
-}
-
 // start: steps from the page's first screen into play. ready: what must be visible once playing.
 // save: the localStorage key the game writes once a game has started (null if it keeps none).
 // savesOnLoad: the game writes its save as soon as it opens, so the save only has to exist.
@@ -31,7 +26,7 @@ const PAGES = [
   {route: "/match/", ready: "#board button", save: "matchGarden", savesOnLoad: true},
   {route: "/tinker/", ready: "#board .cell", save: "tinkerFactory", savesOnLoad: true},
   // Critter Rescue keeps no game in progress: it saves only when an animal is rescued.
-  {route: "/rescue/", start: [closeRescueTutorial, "#board button"], ready: "#board", save: null},
+  {route: "/rescue/", start: ["#board button"], ready: "#board", save: null},
   {route: "/starlight/", ready: "#board", save: "starlightTracer",
     savesOnLoad: true},
   // Twinkle Tangle opens straight onto its first level and saves it.

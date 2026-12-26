@@ -74,8 +74,6 @@ async function enterLegacy(page, host, mobile, assertions) {
       assert.match(await page.locator("#pause-button").textContent(), /Resume/);
     }
     if (route === "/rescue/") {
-      const dialog = page.locator("#tutorialDialog[open]");
-      if (await dialog.isVisible()) await page.keyboard.press("Escape");
       await field.locator("button").first().click();
       assert.ok((await page.locator("#status").textContent()).trim());
     }
