@@ -175,3 +175,5 @@ Play each game from a clean start, a mid-game save, and after a week away. Score
   - The season's painting fills the page. It used to sit in a frame behind the board, with plain color around it. On a phone the plain middle of the painting stretches and its sky and flowers keep their shape (`fillPage`, a border-image; `PLAIN` holds where each middle is). A wide page has its own wide painting for each season (art batch 29, delivered Dec 25).
   - The board and its rules are untouched. `/tangle/` budget 215 to 217 KB.
   - Still open from its scores: something that lasts between visits.
+
+**The gold paw (Gary, Dec 25: "I don't see a visual indicator to celebrate a gold paw was earned").** He was right: a win with no help only said so in the small result line. Now a gold paw medal (`tools/rescue/gold-paw.py` renders it) spins in and stamps onto a gold plaque on the win card, with a thump, a ring and a burst, and gold stones on the trail map wear it. The burst had been drawn behind the win card: anything opened with `showModal()` sits above the whole page, so `juice.js` now lifts its canvas over an open dialog.

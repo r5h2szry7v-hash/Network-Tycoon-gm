@@ -2913,7 +2913,10 @@ test("Critter Rescue: an old save carries over to the trail map, and a win clear
     assert.equal(await page.textContent("#trailChipTrail"), "Trail 3 of 12");
     assert.equal((await solveRescue(page)).won, true);
     assert.match(await page.textContent("#winWorld"), /Moonlight Meadow · Trail 3/);
-    assert.match(await page.textContent("#winTime"), /a gold paw!/); assert.equal(await page.getAttribute("#winStars", "aria-label"), "3 of 3 stars");
+    assert.match(await page.textContent("#winGold"), /Gold paw!/); assert.ok(!/gold paw/.test(await page.textContent("#winTime")));
+    // The gold paw is a moment of its own: the medal stamps onto its plaque, and its burst is drawn above the win card, not behind it.
+    await page.waitForSelector("#winGold.in", {timeout: 4000}); await page.waitForFunction(() => document.querySelector(".nt-juice-canvas")?.matches(":popover-open"), null, {timeout: 3000});
+    assert.ok(await page.evaluate(() => document.querySelector("#winGold img").naturalWidth > 100), "the medal picture loads"); assert.equal(await page.getAttribute("#winStars", "aria-label"), "3 of 3 stars");
     const saved = await page.evaluate(() => ({trails: JSON.parse(localStorage.getItem("critterRescue.trails")), wins: JSON.parse(localStorage.getItem("critterRescue.campaignWins")), paid: Object.keys(JSON.parse(localStorage.getItem("nt-treats")).cleared), sent: dataLayer.filter(e => e.event === "level_complete").map(e => [e.nt_level, e.nt_how])}));
     assert.deepEqual([1, 2, 3].map(t => [saved.trails.done.moon[t].gold, saved.trails.done.moon[t].stars]), [[0, 2], [0, 2], [1, 3]]);
     assert.deepEqual(saved.wins, {moon: 3, reef: 2, autumn: 2, cloud: 2});
@@ -2927,7 +2930,7 @@ test("Critter Rescue: an old save carries over to the trail map, and a win clear
     assert.match(await page.textContent("#trailChipTrail"), /^Trail 4( of 12)?$/, "the next visit starts where this one stopped");
     await page.click("#trailButton");
     const map = () => page.evaluate(() => ({done: document.querySelectorAll(".map-stone.done").length, gold: document.querySelectorAll(".map-stone.gold").length, open: document.querySelectorAll(".map-stone:enabled").length, all: document.querySelectorAll(".map-stone").length, side: document.querySelector("#mapDialog").scrollWidth > document.querySelector("#mapDialog").clientWidth}));
-    assert.deepEqual(await map(), {done: 3, gold: 1, open: 4, all: 12, side: false}); assert.equal((await page.textContent(".map-stars")).trim(), "★ 7/36");
+    assert.deepEqual(await map(), {done: 3, gold: 1, open: 4, all: 12, side: false}); assert.equal((await page.textContent(".map-stars")).trim(), "★ 7/36"); assert.equal(await page.locator(".map-stone.gold .map-paw").count(), 1, "a gold stone wears its gold paw"); assert.equal(await page.locator(".map-paw").count(), 1);
     for (let i = 0; i < 3; i++) await page.click('[data-turn="1"]');
     assert.equal(await page.textContent("#mapTitle"), "Cloudtop Grove");
     await page.click('.map-stone[data-trail="3"]');

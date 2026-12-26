@@ -15,11 +15,11 @@
   // Opens the map on `world`. `onTrail(world, number)` and `onFree(world)` start play once the map has closed.
   function open({dialog, worlds, twists, order, save, current, world, worldOpen, trailOpen, pic, onTrail, onFree}) {
     const L = root.RescueLevels, close = () => dialog.close();
-    // Each stone: its number, its stars once cleared (a gold stone for all three), or a lock look while it waits its turn.
+    // Each stone: its number, its stars once cleared (a gold stone with a gold paw for all three), or a lock look while it waits its turn.
     const stone = (w, t) => {
       const done = save.done[w][t], can = trailOpen(w, t), here = current?.world === w && current.trail === t, {x, y} = SPOTS[t - 1], {n} = L.trail(w, t);
-      const label = `Trail ${t}, ${n} by ${n}` + (done ? `, cleared with ${done.stars} of 3 stars${done.best ? `, best time ${time(done.best)}` : ""}` : can ? "" : ", locked") + (here ? ", you are here" : "");
-      return `<button type="button" class="map-stone${done ? " done" : ""}${done?.gold ? " gold" : ""}${here ? " here" : ""}" style="left:${x}%;top:${y}%" data-trail="${t}" aria-label="${label}"${can ? "" : " disabled"}><b>${t}</b>${done ? `<i aria-hidden="true">${[1, 2, 3].map(n => `<s${n <= done.stars ? "" : ' class="off"'}>★</s>`).join("")}</i>` : ""}</button>`;
+      const label = `Trail ${t}, ${n} by ${n}` + (done ? `, cleared with ${done.stars} of 3 stars${done.gold ? " and a gold paw" : ""}${done.best ? `, best time ${time(done.best)}` : ""}` : can ? "" : ", locked") + (here ? ", you are here" : "");
+      return `<button type="button" class="map-stone${done ? " done" : ""}${done?.gold ? " gold" : ""}${here ? " here" : ""}" style="left:${x}%;top:${y}%" data-trail="${t}" aria-label="${label}"${can ? "" : " disabled"}><b>${t}</b>${done?.gold ? '<img class="map-paw" src="/images/rescue/gold-paw.webp" alt="">' : ""}${done ? `<i aria-hidden="true">${[1, 2, 3].map(n => `<s${n <= done.stars ? "" : ' class="off"'}>★</s>`).join("")}</i>` : ""}</button>`;
     };
     function show(w) {
       const at = order.indexOf(w), info = worlds[w], isOpen = worldOpen(w), done = L.cleared(save, w), before = worlds[order[at - 1]], stars = Object.values(save.done[w]).reduce((n, d) => n + d.stars, 0);
