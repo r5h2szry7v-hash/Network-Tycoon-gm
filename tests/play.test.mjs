@@ -320,6 +320,8 @@ test("Twinkle Tangle: Mack's hints, the festival map, the wardrobe and the Midni
     assert.match(await page.textContent("#winTitle"), /Milestone! 10 levels lit/);
     assert.match(await page.textContent("#winRewards"), /New sticker: Blossom!/);
     await page.locator("#winRewards .sticker").waitFor();
+    // Every tenth level opens an attraction, on the win card first and on the map for good.
+    await page.locator("#winMap.big .tt-show.open").waitFor(); assert.equal(await page.textContent("#winText"), "The tulip carousel is open!");
     assert.ok((await events("hint_used")).every(e => e.kind === "lantern" && e.how === "level" && e.level === 10) && (await events("hint_used")).length >= 1);
     const won = await page.evaluate(() => JSON.parse(localStorage.getItem("twinkleTangle")));
     assert.ok(won.stickers.includes("m10"));
@@ -329,6 +331,9 @@ test("Twinkle Tangle: Mack's hints, the festival map, the wardrobe and the Midni
     assert.equal(await page.locator("#mapBadge:not([hidden])").count(), 1);
     await page.click("#levelsBtn");
     await page.locator('#mapDialog[open] [data-n="10"] .sticker').waitFor();
+    // The festival map keeps what was solved: ten lanterns lit, their attraction open, the rest dark, all of it wide enough to tap.
+    assert.deepEqual(await page.evaluate(() => { const g = document.querySelector("#levelGrid"), s = g.querySelector(".spring"), imgs = [...s.querySelectorAll("img")]; return {lit: g.querySelectorAll(".tt-node.lit").length, open: g.querySelectorAll(".tt-show.open").length, shows: g.querySelectorAll(".tt-show").length, words: s.querySelector("small").textContent.trim(), broken: imgs.filter(i => i.complete && !i.naturalWidth).length, side: g.scrollWidth > g.clientWidth, tap: Math.min(...[...g.querySelectorAll("button")].map(b => b.getBoundingClientRect().width)) >= 44, slid: [...g.children].some(r => r.scrollTop), light: s.querySelector(".day").style.maskImage.split("radial-gradient").length - 1}; }),
+      {lit: 10, open: 1, shows: 12, words: "10 of 30 lit 30", broken: 0, side: false, tap: true, slid: false, light: 12});
     assert.match(await page.textContent("#dailyNote"), /Ready/);
     // The wardrobe: buy the bandana for Pooch.
     await page.click("#wardrobeBtn");
@@ -3235,6 +3240,7 @@ test("Great Flow: wins bring the land back to life on the map, old wins count, a
     await page.waitForSelector("#result-map .fm-spot.here.pop", {timeout: 5000});
     assert.equal(await page.locator("#result-map .fm-spot.done").count(), 5, "the row of the map this level is on, all in bloom");
     assert.equal(await page.textContent("#result-copy"), "Every flower in The Gardens is in bloom!");
+    assert.doesNotMatch(await page.textContent("#result-map"), /\d/, "the strip is one button: screen readers and voice control get its label, not loose numbers");
     await page.click("#result-map"); await page.waitForSelector("#level-list[open]");
     const first = await land(); assert.deepEqual({...first, water: first.water === 1}, {name: "The Gardens", count: "All 50 flowers are in bloom!", bloom: 50, open: 50, water: true, art: "region-01"});
     await page.click("#level-list-on"); await page.waitForFunction(() => document.querySelector("#level-list-page").textContent === "The Harbor");

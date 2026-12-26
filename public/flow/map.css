@@ -18,6 +18,7 @@
 .fm-bloom,.fm-spot.done .fm-bud{visibility:hidden}.fm-spot.done .fm-bloom{visibility:visible}
 .fm-spot:not(.done,.here) .fm-bud{filter:grayscale(.75) brightness(.86) drop-shadow(0 3px 2px #0006)}.fm-spot:not(.done,.here) .fm-pipe{filter:saturate(.45) brightness(.86) drop-shadow(0 0 1px #2b1710) drop-shadow(0 0 1px #2b1710)}
 .fm-spot b{position:absolute;z-index:4;left:0;right:0;top:48%;text-align:center;font:400 calc(var(--sq)*.2)/1 'Lilita One',Outfit,system-ui,sans-serif;-webkit-text-stroke:3px #5a2410;paint-order:stroke fill}
+.fm-spot b::before{content:attr(data-n)}
 .fm-spot i{position:absolute;z-index:4;left:0;right:0;top:75%;text-align:center;color:#6f5a48;font:calc(var(--sq)*.185)/1 system-ui,sans-serif;-webkit-text-stroke:2.5px #3b2008;paint-order:stroke fill}.fm-spot u{color:#ffd23c;text-decoration:none}
 .fm-land .fm-spot.here::before{content:"";position:absolute;z-index:1;inset:4%;border-radius:50%;background:radial-gradient(circle,#fff7b8 30%,#ffd94a99 55%,#ffd94a00 71%);animation:fmGlow 1.6s ease-in-out infinite}
 .fm-land .fm-spot.here :is(.fm-bud,.fm-bloom){animation:fmNod 1.6s ease-in-out infinite}
