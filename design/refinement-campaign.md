@@ -171,3 +171,7 @@ Play each game from a clean start, a mid-game save, and after a week away. Score
   - The on-board guide used to describe the rules. It now has the player do one real deduction: a number that touches just one covered tile, so that tile hides a danger; they mark it, then go on. The first board is dealt so that such a number always shows. Settings can run it again.
   - Every win shows stars: three without help (the gold paw), two with one or two hints or scans, one with more. Never the clock. The map shows each trail's stars and the world's total out of 36.
   - Old saves: a gold paw counts as three stars, any other cleared trail as two. The save and the analytics keep `gold` and `how` as they were, so the home story's gold paw goals still count.
+- **Twinkle Tangle**
+  - The season's painting fills the page. It used to sit in a frame behind the board, with plain color around it. On a phone the plain middle of the painting stretches and its sky and flowers keep their shape (`fillPage`, a border-image; `PLAIN` holds where each middle is). On a wide page it stands in the middle and fades into a soft copy of itself. No new art; five wide paintings would make computers and sideways phones look as good as phones.
+  - The board and its rules are untouched. `/tangle/` budget 215 to 217 KB.
+  - Still open from its scores: something that lasts between visits.
