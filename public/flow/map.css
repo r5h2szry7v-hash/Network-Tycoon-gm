@@ -1,0 +1,29 @@
+/* Great Flow's expedition map and the win card's strip of it (map.mjs). One square is a fifth of the width. */
+.fm-land,.fm-strip{--sq:20cqw;position:relative;color:#fff}
+.fm-land{container-type:inline-size;width:100%;height:auto;flex:1 1 auto;min-height:0;overflow:hidden auto;overscroll-behavior:contain;border-radius:20px;background:#7f8a78;box-shadow:inset 0 0 0 3px #0003;scrollbar-width:none}
+.fm-land::-webkit-scrollbar{display:none}
+/* The painting's top and bottom keep their shape; its calm middle stretches to hold the ten rows. */
+.fm-paint{position:absolute;inset:0 0 auto;height:calc(234cqw + var(--foot)*1.5cqw - 2cqw);box-sizing:border-box;border:0 solid transparent;border-width:36cqw 0 calc(var(--foot)*1.5cqw);border-image:var(--art) 24% 0 calc(var(--foot)*1%) 0 fill/36cqw 0 calc(var(--foot)*1.5cqw) stretch}
+.fm-paint.dry{filter:grayscale(.72) sepia(.5) brightness(.86) contrast(.9)}
+.fm-paint.wet{-webkit-mask-image:linear-gradient(#000 calc(var(--wet) - 12cqw),#0000 calc(var(--wet) + 12cqw));mask-image:linear-gradient(#000 calc(var(--wet) - 12cqw),#0000 calc(var(--wet) + 12cqw))}
+.fm-grid{position:relative;display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:var(--sq)}
+.fm-land .fm-grid{margin:34cqw 0 calc(var(--foot)*1.5cqw - 2cqw)}
+.fm-spring{position:absolute;z-index:3;left:0;top:18cqw;width:20cqw}
+.fm-water{position:absolute;z-index:2;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none}.fm-water path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.fm-water .bed{stroke:#0a2030b0;stroke-width:15}.fm-water .run{stroke-dasharray:1 1;stroke-dashoffset:1}
+.fm-water .deep{stroke:#0b86d8;stroke-width:15}.fm-water .blue{stroke:#35c9ff;stroke-width:10}.fm-water .light{stroke:#d8fbff;stroke-width:3;translate:0 -2.5px}
+.fm-spot{position:relative;display:block;min-width:0;padding:0;border:0;border-radius:18px;background:none;color:#fff;font:inherit}button.fm-spot:enabled{cursor:pointer}
+.fm-spot img{position:absolute;pointer-events:none}.fm-pipe{inset:0;width:100%;height:100%;filter:drop-shadow(0 0 1px #2b1710) drop-shadow(0 0 1px #2b1710)}
+.fm-bud,.fm-bloom{z-index:3;left:9%;top:-5%;width:82%;height:82%;object-fit:contain;filter:drop-shadow(0 3px 2px #0006);transform-origin:50% 92%}
+.fm-bloom,.fm-spot.done .fm-bud{visibility:hidden}.fm-spot.done .fm-bloom{visibility:visible}
+.fm-spot:not(.done,.here) .fm-bud{filter:grayscale(.75) brightness(.86) drop-shadow(0 3px 2px #0006)}.fm-spot:not(.done,.here) .fm-pipe{filter:saturate(.45) brightness(.86) drop-shadow(0 0 1px #2b1710) drop-shadow(0 0 1px #2b1710)}
+.fm-spot b{position:absolute;z-index:4;left:0;right:0;top:48%;text-align:center;font:400 calc(var(--sq)*.2)/1 'Lilita One',Outfit,system-ui,sans-serif;-webkit-text-stroke:3px #5a2410;paint-order:stroke fill}
+.fm-spot i{position:absolute;z-index:4;left:0;right:0;top:75%;text-align:center;color:#6f5a48;font:calc(var(--sq)*.185)/1 system-ui,sans-serif;-webkit-text-stroke:2.5px #3b2008;paint-order:stroke fill}.fm-spot u{color:#ffd23c;text-decoration:none}
+.fm-land .fm-spot.here::before{content:"";position:absolute;z-index:1;inset:4%;border-radius:50%;background:radial-gradient(circle,#fff7b8 30%,#ffd94a99 55%,#ffd94a00 71%);animation:fmGlow 1.6s ease-in-out infinite}
+.fm-land .fm-spot.here :is(.fm-bud,.fm-bloom){animation:fmNod 1.6s ease-in-out infinite}
+button.fm-spot:focus-visible{outline:4px solid #fff;outline-offset:-4px}
+.fm-strip{container-type:inline-size;display:block;width:100%;max-width:330px;height:auto;padding:0;overflow:hidden;border:3px solid #fff;border-radius:18px;background:var(--art) 50% 48%/260% auto;box-shadow:0 0 0 2px #0002,0 4px 0 #0002;cursor:pointer}.fm-strip[hidden]{display:none}
+.fm-strip.running .run{transition:stroke-dashoffset .8s cubic-bezier(.45,.05,.4,1)}
+.fm-spot.pop .fm-bloom{animation:fmBloom .8s cubic-bezier(.2,1.5,.4,1)}
+@keyframes fmGlow{50%{transform:scale(1.14);opacity:.75}}@keyframes fmNod{50%{transform:rotate(-4deg) scale(1.05)}}@keyframes fmBloom{0%{transform:scale(.3,.2)}45%{transform:scale(1.35,1.5)}70%{transform:scale(.94,.88)}}
+html[data-portfolio-motion=reduce] :is(.fm-spot,.fm-spot *,.fm-spot::before,.fm-strip *){animation:none!important;transition:none!important}

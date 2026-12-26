@@ -1147,12 +1147,12 @@ function animateWin(flow){
  if(state.ended)return;
  daily?.report(true,Math.max(0,state.moves-(LEVELS[levelIndex].path.length-2))*9+Math.max(0,3-state.lives)*80);state.ended=true;state.won=true;state.runId++;if(timerInterval){window.clearInterval(timerInterval);timerInterval=0}const grid=document.getElementById("pipe-grid"),hero=document.getElementById("hero-scene");
  document.getElementById("test-button").disabled=true;
- window.ntTrack?.("level_complete",{level:levelIndex+1,moves:state.moves,seconds:Math.max(0,levelTimeLimit()-state.seconds),stars:starsFor(state.moves),hearts:state.lives});const reward=0;const stars=starsFor(state.moves);if(!daily)bestStars[levelIndex]=Math.max(bestStars[levelIndex]||0,stars);claimedCookieRewards.add(levelIndex);state.firstClear=true;unlockedLevel=Math.max(unlockedLevel,levelIndex);runAvailable=false;savedRun=null;save();
+ window.ntTrack?.("level_complete",{level:levelIndex+1,moves:state.moves,seconds:Math.max(0,levelTimeLimit()-state.seconds),stars:starsFor(state.moves),hearts:state.lives});const reward=0;const stars=starsFor(state.moves),fresh=!mapLevel(levelIndex).done;if(!daily)bestStars[levelIndex]=Math.max(bestStars[levelIndex]||0,stars);claimedCookieRewards.add(levelIndex);state.firstClear=true;unlockedLevel=Math.max(unlockedLevel,levelIndex);runAvailable=false;savedRun=null;save();
  const paths=flow.paths,reduced=root.dataset.portfolioMotion==="reduce",stepDelay=reduced?0:240,branchDelay=reduced?0:100;grid.querySelectorAll(".tile.flowing,.tile.water-running").forEach(cell=>cell.classList.remove("flowing","water-running"));let lastStep=0;
  paths.forEach((route,branch)=>route.forEach((index,step)=>{lastStep=Math.max(lastStep,step*stepDelay+branch*branchDelay);window.setTimeout(()=>{const cell=grid.children[index];if(cell){waterArrives(cell,step,goals.includes(index));cell.classList.remove("flowing");cell.classList.add("water-running","flow-color-"+(flow.pathCellColors?.[branch]?.[step]||flow.pathColors[branch]||"aqua"));if(tiles[index]?.kind==="bridge"){const axis=routeAxis(route,index),color=flow.pathCellColors?.[branch]?.[step]||flow.pathColors[branch]||"aqua";if(axis)cell.classList.add("flow-"+axis+"-"+color)}}},step*stepDelay+branch*branchDelay)}));
  playFlowRibbon(paths.flatMap((route,branch)=>route.slice(0,-1).map((from,step)=>({from,to:route[step+1],delay:step*stepDelay+branch*branchDelay,duration:stepDelay,color:flow.pathCellColors?.[branch]?.[step]||flow.pathColors[branch]||"aqua"}))));
  const flowFinish=lastStep+(reduced?60:520);
- window.setTimeout(()=>{hero.classList.add("world-awake");say("pooch",true);spawnConfetti();const revealAt=performance.now()+Math.max(0,2000-(reduced?60:520));(reward?animateCookieReward(reward):Promise.resolve().then(updateHud)).then(()=>window.setTimeout(()=>{startSuccessAnimalCelebration();showStars(stars);document.getElementById("result-dialog").classList.remove("oops");document.getElementById("result-kicker").textContent=levelName();document.getElementById("result-title").textContent=levelIndex===LEVELS.length-1?"Expedition complete!":"Beautiful flow!";document.getElementById("result-copy").textContent="Water home in "+state.moves+(state.moves===1?" turn.":" turns.")+(stars<3?" Get 3 stars with "+starTurns(3)+".":"");const button=document.getElementById("result-button"),again=document.getElementById("result-again");again.hidden=!!daily||levelIndex===LEVELS.length-1;again.textContent="Play again";again.onclick=replayCurrentLevel;button.textContent=daily?"Daily Pack":levelIndex===LEVELS.length-1?"Play again":"Next level";button.onclick=daily?()=>daily.back():levelIndex===LEVELS.length-1?replayCurrentLevel:advanceLevel;document.getElementById("result-modal").hidden=false;},Math.max(0,revealAt-performance.now())));},flowFinish);
+ window.setTimeout(()=>{hero.classList.add("world-awake");say("pooch",true);spawnConfetti();const revealAt=performance.now()+Math.max(0,2000-(reduced?60:520));(reward?animateCookieReward(reward):Promise.resolve().then(updateHud)).then(()=>window.setTimeout(()=>{startSuccessAnimalCelebration();showStars(stars);showWinStrip(fresh);document.getElementById("result-dialog").classList.remove("oops");document.getElementById("result-kicker").textContent=levelName();document.getElementById("result-title").textContent=levelIndex===LEVELS.length-1?"Expedition complete!":"Beautiful flow!";document.getElementById("result-copy").textContent="Water home in "+state.moves+(state.moves===1?" turn.":" turns.")+(stars<3?" Get 3 stars with "+starTurns(3)+".":"");const button=document.getElementById("result-button"),again=document.getElementById("result-again");again.hidden=!!daily||levelIndex===LEVELS.length-1;again.textContent="Play again";again.onclick=replayCurrentLevel;button.textContent=daily?"Daily Pack":levelIndex===LEVELS.length-1?"Play again":"Next level";button.onclick=daily?()=>daily.back():levelIndex===LEVELS.length-1?replayCurrentLevel:advanceLevel;document.getElementById("result-modal").hidden=false;},Math.max(0,revealAt-performance.now())));},flowFinish);
 }
 // The grade on the win card, with the same popping stars as the other games.
 function showStars(n){const row=document.getElementById("result-stars");row.hidden=!n;row.setAttribute("aria-label",n+" of 3 stars");row.innerHTML=[0,1,2].map(i=>'<span class="'+(i<n?"on":"off")+'" style="--i:'+i+'">★</span>').join("")}
@@ -1167,7 +1167,7 @@ function loseLife(message){
  window.setTimeout(()=>{
   if(state.runId!==lossRun||!state.awaitingRetry)return;
   const exhausted=state.lives===0;if(exhausted)daily?.report(false);if(exhausted){runAvailable=false;savedRun=null}save();
-  document.getElementById("dialog-pets").replaceChildren();showStars(0);
+  document.getElementById("dialog-pets").replaceChildren();showStars(0);document.getElementById("result-map").hidden=true;
   document.getElementById("result-kicker").textContent=levelName();
   document.getElementById("result-title").textContent=exhausted?"Out of hearts":"Try again";
   document.getElementById("result-dialog").classList.add("oops");document.getElementById("result-copy").textContent=exhausted?"Start this level fresh with all three hearts.":message+" You have "+state.lives+" "+(state.lives===1?"heart":"hearts")+" left.";
@@ -1253,17 +1253,23 @@ applyCookieBoardSkin();
 document.getElementById("tutorial-button").addEventListener("click",()=>document.getElementById("tutorial-modal").hidden=false);
 document.getElementById("tutorial-close").addEventListener("click",()=>document.getElementById("tutorial-modal").hidden=true);
 document.getElementById("tutorial-modal").addEventListener("click",event=>{if(event.target.id==="tutorial-modal")event.currentTarget.hidden=true});
-// The level list (a tap on the level's name in the top bar): every level reached so far, with its best stars, fifty to a
-// page, so an old level can be played again for a better grade.
-const levelList=document.getElementById("level-list");let listPage=0;
+// The expedition map (public/flow/map.mjs, fetched when first needed) is also the level list: a tap on the level's name in the top
+// bar, or on the win card's strip of it, opens the land being played. Any level reached so far can be played again for a better grade.
+const levelList=document.getElementById("level-list"),landGrid=document.getElementById("level-list-grid");let listPage=0;
+const flowMap=()=>import("/flow/map.mjs");
 function levelOpen(i){return i<=unlockedLevel||claimedCookieRewards.has(i)||!!bestStars[i]}
-function renderLevelList(){const from=listPage*50,last=Math.ceil(LEVELS.length/50)-1;
- document.getElementById("level-list-page").textContent="Levels "+(from+1)+" to "+Math.min(LEVELS.length,from+50);
- document.getElementById("level-list-back").disabled=!listPage;document.getElementById("level-list-on").disabled=listPage===last;
- document.getElementById("level-list-grid").innerHTML=LEVELS.slice(from,from+50).map((_,n)=>{const i=from+n,open=levelOpen(i),got=bestStars[i]||0;return '<button type="button" data-level="'+i+'"'+(open?"":" disabled")+(i===levelIndex?' aria-current="true"':"")+' aria-label="Level '+(i+1)+(open?got?", "+got+" of 3 stars":claimedCookieRewards.has(i)?", cleared, no stars yet":"":", locked")+'"><b>'+(i+1)+'</b><i aria-hidden="true"><u>'+"★".repeat(got)+"</u>"+"★".repeat(3-got)+"</i></button>"}).join("")}
-document.getElementById("flow-levels").addEventListener("click",()=>{listPage=Math.floor(levelIndex/50);renderLevelList();save();levelList.showModal();levelList.querySelector('[aria-current]')?.scrollIntoView({block:"center"})});
-document.getElementById("level-list-back").addEventListener("click",()=>{listPage--;renderLevelList()});document.getElementById("level-list-on").addEventListener("click",()=>{listPage++;renderLevelList()});
-document.getElementById("level-list-grid").addEventListener("click",event=>{const pick=event.target.closest("[data-level]");if(!pick)return;levelList.close();levelIndex=Number(pick.dataset.level);startLevel(true)});
+const mapLevel=i=>({done:claimedCookieRewards.has(i)||!!bestStars[i],stars:bestStars[i]||0,open:levelOpen(i),here:i===levelIndex});
+async function renderLevelList(){const m=await flowMap(),n=m.drawLand(landGrid,listPage,mapLevel);
+ document.getElementById("level-list-page").textContent=m.landName(listPage);
+ document.getElementById("level-list-count").textContent=n===m.LAND?"All "+n+" flowers are in bloom!":n+" of "+m.LAND+" flowers in bloom";
+ document.getElementById("level-list-back").disabled=!listPage;document.getElementById("level-list-on").disabled=listPage===Math.ceil(LEVELS.length/50)-1}
+async function openLevelList(){listPage=Math.floor(levelIndex/50);save();await renderLevelList();if(!levelList.open)levelList.showModal();levelList.querySelector("[aria-current]")?.scrollIntoView({block:"center"})}
+async function turnLevelList(by){listPage+=by;await renderLevelList();landGrid.scrollTop=0;landGrid.querySelector("[aria-current]")?.scrollIntoView({block:"center"})}
+// The win card's strip of the map: the water runs on to this level's flower the first time it is cleared.
+function showWinStrip(fresh){const strip=document.getElementById("result-map");strip.hidden=true;if(daily)return;flowMap().then(m=>m.drawStrip(strip,levelIndex,mapLevel,fresh,root.dataset.portfolioMotion==="reduce")===m.LAND&&fresh&&(document.getElementById("result-copy").textContent="Every flower in "+m.landName(Math.floor(levelIndex/50))+" is in bloom!")).catch(()=>{});}
+if(!daily){document.getElementById("flow-levels").addEventListener("click",openLevelList);document.getElementById("result-map").addEventListener("click",openLevelList)}
+document.getElementById("level-list-back").addEventListener("click",()=>turnLevelList(-1));document.getElementById("level-list-on").addEventListener("click",()=>turnLevelList(1));
+landGrid.addEventListener("click",event=>{const pick=event.target.closest("[data-level]");if(!pick)return;levelList.close();levelIndex=Number(pick.dataset.level);startLevel(true)});
 function showGameHome(){if(daily){daily.back();return}stopSuccessAnimalCelebration();if(timerInterval){clearInterval(timerInterval);timerInterval=0}state.started=false;state.awaitingRetry=false;document.getElementById("result-modal").hidden=true;save();document.getElementById("flow-app").hidden=true;document.getElementById("game-home").hidden=false;const r=document.getElementById("resume-game-button");(r.disabled?document.getElementById("new-game-button"):r).focus()}
 
 

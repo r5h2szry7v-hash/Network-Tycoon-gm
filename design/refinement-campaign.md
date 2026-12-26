@@ -177,3 +177,6 @@ Play each game from a clean start, a mid-game save, and after a week away. Score
   - Still open from its scores: something that lasts between visits.
 
 **The gold paw (Gary, Dec 25: "I don't see a visual indicator to celebrate a gold paw was earned").** He was right: a win with no help only said so in the small result line. Now a gold paw medal (`tools/rescue/gold-paw.py` renders it) spins in and stamps onto a gold plaque on the win card, with a thump, a ring and a burst, and gold stones on the trail map wear it. The burst had been drawn behind the win card: anything opened with `showModal()` sits above the whole page, so `juice.js` now lifts its canvas over an open dialog.
+
+## Lasting progress (Gary picked it Dec 26 2026)
+- **Great Flow: the expedition map** (`public/flow/map.mjs`). The numbered level list is now a map: each of the ten lands is its own painting, dry and faded, with one painted pipe winding down it and a thirsty flower at every level. A cleared level carries the water to its flower, which blooms for good, and the color returns as far as the water has reached. The win card shows this level's row and opens its flower. It is drawn from the levels already saved, so nothing new is stored and old wins count. No new art: the region paintings, pipes, bud, bloom and spring were all here.

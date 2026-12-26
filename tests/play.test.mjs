@@ -3221,3 +3221,27 @@ test("the silent games have music after the first tap, with a switch of its own"
     await page.evaluate(() => window.NTJuice.sound.set(false)); await page.waitForTimeout(100); assert.equal(await playing(), false, `${name}: Sound off quiets it`); assert.deepEqual(errors, []); await context.close();
   }));
 });
+
+// Great Flow's expedition map (Dec 26 2026): every cleared level is a flower in bloom on its land's painting, with the water and the
+// color reaching as far as the wins have. Old saves count, a first clear opens its flower on the win card, and the map stays.
+test("Great Flow: wins bring the land back to life on the map, old wins count, and a new win opens its flower", {timeout: 60000}, async () => {
+  const old = {economyVersion: 3, firstClear: true, levelIndex: 0, unlockedLevel: 60, claimedCookieRewards: Array.from({length: 60}, (_, i) => i).filter(i => i), stars: {59: 3}};
+  const {context, page, errors} = await open("/flow/", {"nt-coach-flow": "1", greatFlowExpedition: JSON.stringify(old)});
+  const land = () => page.evaluate(() => ({name: document.querySelector("#level-list-page").textContent, count: document.querySelector("#level-list-count").textContent, bloom: document.querySelectorAll("#level-list-grid .done").length, open: document.querySelectorAll("#level-list-grid button:enabled").length, water: 1 - Number(document.querySelector("#level-list-grid .run").style.strokeDashoffset), art: document.querySelector("#level-list-grid").style.getPropertyValue("--art").match(/region-\d\d/)[0]}));
+  try {
+    await page.click(".portfolio-shell__name"); await page.click("#level-list-back"); await page.click('[data-level="0"]'); // the game opens at level 61; back a land, to the one level left dry
+    for (const [cell, turns] of [[11, 1], [12, 2], [23, 1], [24, 3]]) for (let k = 0; k < turns; k++) await page.locator(`.pipe[data-index="${cell}"]`).click();
+    await page.click("#test-button"); await page.waitForSelector("#result-map:not([hidden])", {timeout: 15000});
+    await page.waitForSelector("#result-map .fm-spot.here.pop", {timeout: 5000});
+    assert.equal(await page.locator("#result-map .fm-spot.done").count(), 5, "the row of the map this level is on, all in bloom");
+    assert.equal(await page.textContent("#result-copy"), "Every flower in The Gardens is in bloom!");
+    await page.click("#result-map"); await page.waitForSelector("#level-list[open]");
+    const first = await land(); assert.deepEqual({...first, water: first.water === 1}, {name: "The Gardens", count: "All 50 flowers are in bloom!", bloom: 50, open: 50, water: true, art: "region-01"});
+    await page.click("#level-list-on"); await page.waitForFunction(() => document.querySelector("#level-list-page").textContent === "The Harbor");
+    const next = await land(); assert.deepEqual({...next, water: next.water > .15 && next.water < .25}, {name: "The Harbor", count: "10 of 50 flowers in bloom", bloom: 10, open: 11, water: true, art: "region-02"});
+    assert.equal(await page.getAttribute('[data-level="59"]', "aria-label"), "Level 60, 3 of 3 stars");
+    assert.ok(await page.evaluate(() => { const g = document.querySelector("#level-list-grid"); return g.scrollWidth <= g.clientWidth && Math.min(...[...g.querySelectorAll("button")].map(b => b.getBoundingClientRect().width)) >= 44; }), "every flower is big enough to tap");
+    await page.click('[data-level="59"]'); await page.waitForFunction(() => /Level 60$/.test(document.querySelector("#flow-where").textContent));
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
