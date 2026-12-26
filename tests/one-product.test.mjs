@@ -95,7 +95,7 @@ test("Great Flow: few turns earn three stars, an old clear can be played again f
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("greatFlowExpedition")));
   const solve = async () => { for (const [cell, turns] of [[11, 1], [12, 2], [23, 1], [24, 3]]) for (let k = 0; k < turns; k++) await page.locator(`.pipe[data-index="${cell}"]`).click(); await page.locator("#test-button").click(); await page.locator("#result-button").waitFor(); };
   try {
-    await page.locator(".portfolio-shell__name").click();
+    await page.locator(".portfolio-shell__name").click(); await page.locator("#level-list[open]").waitFor();
     assert.equal(await page.locator("#level-list-grid button:enabled").count(), 6);
     assert.match(await page.locator('[data-level="0"]').getAttribute("aria-label"), /cleared, no stars yet/);
     await page.locator('[data-level="0"]').click();
