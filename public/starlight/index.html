@@ -67,6 +67,8 @@ body.painted-sky,.painted-sky .sl-board{background:none;box-shadow:none}.painted
  background:linear-gradient(180deg,#26307a,#161d55);box-shadow:inset 0 -5px 0 #0c1240,0 14px 40px #000a;text-align:center;transform:translate(-50%,120%);opacity:0;transition:transform .5s cubic-bezier(.2,1.2,.4,1),opacity .3s;visibility:hidden}
 .sl-win.show{transform:translate(-50%,0);opacity:1;visibility:visible}
 @media (min-width:900px) and (min-aspect-ratio:5/4){.sl-win{left:auto;right:24px;top:50%;bottom:auto;width:340px;transform:translate(120%,-50%)}.sl-win.show{transform:translate(0,-50%)}}
+/* A phone held sideways: the board takes the whole height and everything else stands beside it. The win card comes in from the right and the board slides left to stay in view. */
+@media(orientation:landscape) and (max-height:499px){.sl-stage{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:0 12px;padding:2px 14px}.sl-board{width:calc(100cqh - 4px)}.sl-say{flex-direction:column;align-items:center;padding:0;max-width:220px;justify-self:center}.sl-bubble{flex:none;text-align:center}.sl-bubble::before{left:50%;bottom:auto;top:-7px;margin-left:-6px;transform:rotate(135deg)}.sl-controls{flex-direction:column;padding:0;width:150px;justify-self:center}.sl-win{left:auto;right:calc(10px + env(safe-area-inset-right));top:50%;bottom:auto;width:330px;max-height:calc(100dvh - 12px);overflow:hidden auto;transform:translate(120%,-50%)}.sl-win.show{transform:translate(0,-50%)}}
 .sl-kick{margin:0;font:400 .8em/1 'Lilita One',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .sl-win h2{margin:4px 0 6px;font:400 1.55em/1.1 'Lilita One','Outfit',sans-serif;color:#ffe7a8}
 .sl-grade{display:flex;justify-content:center;gap:8px;margin:2px 0 6px}

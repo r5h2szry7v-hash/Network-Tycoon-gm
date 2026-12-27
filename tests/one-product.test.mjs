@@ -117,3 +117,32 @@ test("one top bar: a long place name never hides the level number", async () => 
   const long = [["/flow/", {greatFlowExpedition: JSON.stringify({coins: 0, levelIndex: 253, unlockedLevel: 253, economyVersion: 3, claimedCookieRewards: []})}, /254$/], ["/rescue/", {"critterRescue.tutorialSeen": "yes", "critterRescue.play": JSON.stringify({mode: "trail", world: "moon", trail: 10}), "critterRescue.trails": JSON.stringify({v: 1, done: {moon: {9: {best: 9, gold: 0}}}, open: ["moon"]})}, /10$/]];
   for (const [route, save, want] of long) { const {context, page} = await open(route, {...save, "nt-treats": JSON.stringify({v: 1, total: 1200, spent: 0, cleared: {}})}); try { await page.waitForTimeout(500); const [text, over] = await page.evaluate(() => { const e = document.querySelector(".portfolio-shell__sub"); return [e.textContent.trim(), e.scrollWidth - e.clientWidth]; }); assert.match(text, want, route); assert.ok(over <= 1, `${route}: "${text}" fits`); } finally { await context.close(); } }
 });
+
+// Phones held sideways (refinement campaign, Dec 27): the board takes the height the bar leaves, everything else stands
+// beside it, and every button can be reached with no scroll. A normal phone and a small one with the browser's bars showing.
+const SIDEWAYS = {
+  flow: ["#pipe-grid", ["#test-button", ".board-actions button"]], match: ["#board", [".helper:not([hidden])"]], rescue: ["#board", [".board-actions button"]],
+  tinker2: ["#stage", [".tk-go", ".tk-tools button"]], tycoon2: ["#stage", [".t2-actions button", ".t2-card"]], tangle: ["#board", ["#restartBtn", "#hintBtn"]], starlight: ["#board", ["#undoBtn", "#restartBtn", "#hintBtn"]], paws: ["#maze", ["#pause-button"]],
+};
+for (const [width, height] of [[844, 390], [667, 320]]) test(`a phone held sideways (${width} x ${height}): every game's board is tall and every button is in reach`, {timeout: 90000}, async () => {
+  const found = await Promise.all(Object.entries(SIDEWAYS).map(async ([game, [board, buttons]]) => {
+    const {context, page, errors} = await open(`/${game}/`, {matchGarden: JSON.stringify({roundNumber: 21, completed: 20}), "critterRescue.tutorialSeen": "yes", tinker2: "{}"});
+    try {
+      await page.setViewportSize({width, height}); await page.reload({waitUntil: "load"}); await page.locator(".portfolio-shell__toggle").waitFor(); await page.locator(board).waitFor(); await page.waitForTimeout(1200);
+      const wrong = await page.evaluate(([board, buttons]) => {
+        document.querySelectorAll("dialog[open]").forEach(d => d.close());
+        const out = [], doc = document.scrollingElement, bar = document.querySelector(".portfolio-shell").getBoundingClientRect(), b = document.querySelector(board).getBoundingClientRect();
+        if (doc.scrollHeight > innerHeight + 1 || doc.scrollWidth > innerWidth + 1) out.push(`page is ${doc.scrollWidth} x ${doc.scrollHeight}`);
+        if (b.height < (innerHeight - bar.height) * .8) out.push(`board only ${Math.round(b.height)}px tall`);
+        if (b.top < bar.bottom - 1 || b.bottom > innerHeight + 1) out.push(`board from ${Math.round(b.top)} to ${Math.round(b.bottom)}`);
+        for (const q of buttons) {
+          const all = [...document.querySelectorAll(q)].filter(e => e.offsetWidth); if (!all.length) out.push(q + " missing");
+          for (const e of all) { const r = e.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (r.left < 0 || r.top < 0 || r.right > innerWidth + .5 || r.bottom > innerHeight + .5) out.push(`${q} at ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`); else if (!e.contains(top)) out.push(`${q} is under ${top?.id || top?.className}`); }
+        }
+        return out;
+      }, [board, buttons]);
+      return [game, ...wrong, ...errors];
+    } finally { await context.close(); }
+  }));
+  assert.deepEqual(found, Object.keys(SIDEWAYS).map(game => [game]));
+});

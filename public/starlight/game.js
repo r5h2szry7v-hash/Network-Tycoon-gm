@@ -286,6 +286,7 @@ function floatToSky(){if(!solved||!D.body.classList.contains("won"))return;const
  const dx=to.left+to.width/2-(from.left+from.width/2),dy=to.top+to.height/2-(from.top+from.height/2),sc=to.width/px;
  c.animate([{translate:"0 0",scale:"1",opacity:0},{translate:"0 0",scale:"1",opacity:1,offset:.2},{translate:dx+"px "+dy+"px",scale:String(sc),opacity:.9}],{duration:900,easing:"cubic-bezier(.5,0,.3,1)",fill:"forwards"}).finished.then(()=>{c.remove();btn.classList.add("got");setTimeout(()=>btn.classList.remove("got"),1200)}).catch(()=>c.remove())}
 function fit(){if(!D.body.classList.contains("won"))return;const card=$("win"),b=board.getBoundingClientRect(),h=card.offsetHeight,wide=matchMedia("(min-width:900px) and (min-aspect-ratio:5/4)").matches;board.style.transform="";if(wide)return;
+ if(matchMedia("(orientation:landscape) and (max-height:499px)").matches){const over=b.right-(innerWidth-card.offsetWidth-20);if(over>0)board.style.transform="translateX("+-Math.min(over,b.left-6)+"px)";return}
  const top=$("say").parentNode.getBoundingClientRect().top,bottom=innerHeight-h-18,room=bottom-top;if(b.bottom<=bottom||room<120)return;const sc=Math.min(1,room/b.height);board.style.transform="translateY("+(top-b.top+(room-b.height*sc)/2)+"px) scale("+sc+")"}
 addEventListener("resize",fit);new ResizeObserver(fit).observe($("win"));
 // Leaving a puzzle with lines drawn but not finished reports level_fail once.

@@ -264,6 +264,9 @@ html.dark-mode .t2-btn,html.dark-mode .t2-icon,html.dark-mode .t2-pill,html.dark
 html.dark-mode .t2-card{background:linear-gradient(180deg,#2a3452,#1f2740)}html.dark-mode .t2-card::before{background:linear-gradient(180deg,#ffffff22,#ffffff00)}
 html.dark-mode .t2-card[aria-pressed=true]{border-color:#3fe0ca;background:linear-gradient(180deg,#1f4a48,#173a3a);box-shadow:0 0 0 3px #36d6c166,0 10px 0 #14937f}
 html.pref-reduced-motion .t2-btn:active,html.pref-reduced-motion .t2-icon:active{transform:none}
+/* A phone held sideways: the board takes the whole height and everything else stands beside it. */
+@media(orientation:landscape) and (max-height:499px){body{display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) minmax(320px,42vw)}.portfolio-shell{grid-column:1/-1}.t2-stage{grid-area:2/1/4/2;margin:6px 0 6px 6px;border-radius:18px;overflow:hidden}.t2-status{grid-area:2/2}.t2-tray{grid-area:3/2;justify-content:space-between}.t2-wish.t2-wish{left:8px}.t2-say{padding:6px 11px;font-size:.86em}.t2-actions .t2-btn{padding-inline:4px}}
+@media(orientation:landscape) and (max-height:499px) and (max-width:760px){.t2-pups{display:none}.t2-say::before{display:none}.t2-actions{gap:5px;grid-template-columns:40px 40px 40px 1fr 1.25fr}.t2-actions .t2-btn{font-size:1em}}
 </style>
 <script src="/feedback-link.js" defer></script><script src="/share.js" defer></script><script src="/update-manager.js" defer></script></head>
 <body>

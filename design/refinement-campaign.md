@@ -184,3 +184,10 @@ Play each game from a clean start, a mid-game save, and after a week away. Score
 
 ## Welcome back (Gary picked it Dec 26 2026)
 - Phase 5 found that home looks the same after a week away as after a day. Now, after three or more days away, home opens with a welcome card (`public/welcome-back.js`): a painted scene of what the player built in the game they last played (their flowers, lanterns, lit houses, critters), Mack and Pooch waving in it, up to three counts from other games, and one green button to carry on. "Look around" closes it. It never mentions a missed day or a lost streak, comes once per return, and only reads the saves. No new art, currency or event.
+
+## Phones held sideways (the last item on the list, Dec 27 2026)
+- Turned sideways, most games kept their tall layout, so the board shrank to a strip and buttons fell off the screen. Now the board takes the whole height under a slimmer bar and everything else stands beside it, in all eight games. Paws already did this.
+- One rule everywhere: `@media(orientation:landscape) and (max-height:499px)`, so tall phones, tablets and computers are untouched. The bar is in `portfolio-shell.js`, the win and try-again cards in `juice.css` (picture and stars left, words and buttons right), and each game's own block carries the same comment, "A phone held sideways".
+- Match Garden deals a tall board on its side when a level starts sideways, before the cards go down, so the wind and vine rules still hold. Starlight's win card comes in from the right and the picture slides left to stay in view. Great Flow's map puts its buttons beside the painting.
+- `tests/one-product.test.mjs` checks every game at 844x390 and at 667x320 (a small phone with the browser's bars showing): no scroll, a tall board, and every button on screen with nothing over it.
+- The offline list was full, so the home story's train picture now loads when it is needed, like the places it travels to.

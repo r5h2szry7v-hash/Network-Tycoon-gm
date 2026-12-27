@@ -11,7 +11,7 @@ const CSS = `.nt-ride{position:fixed;inset:0;z-index:2147482600;overflow:hidden;
 @keyframes nt-ride-in{from{opacity:0}}@keyframes nt-ride-go{to{transform:translate(-110%,-92%)}}`;
 export function ride(href, title, to) {
   const J = window.NTJuice; if (!J || J.reduced()) return location.assign(href); if (document.querySelector(".nt-ride")) return;
-  const el = document.createElement("div"); el.className = "nt-ride"; el.setAttribute("role", "status"); el.style.setProperty("--tall", view(to, "tall")); el.style.setProperty("--wide", view(to, "wide")); el.innerHTML = `<style>${CSS}</style><p>${title}</p><img src="/images/town/festival/train.webp" alt="">`; document.body.append(el);
+  const el = document.createElement("div"); el.className = "nt-ride"; el.setAttribute("role", "status"); el.style.setProperty("--tall", view(to, "tall")); el.style.setProperty("--wide", view(to, "wide")); el.innerHTML = `<style>${CSS}</style><p>${title}</p><img src="${VIEW.town}festival/train.webp" alt="">`; document.body.append(el);
   J.play?.("shine"); setTimeout(() => location.assign(href), 1750);
 }
 const MAP = `.nt-stops{width:min(92vw,440px);max-height:88vh;overflow:auto;box-sizing:border-box;padding:20px;border:4px solid #fff;border-radius:30px;background:linear-gradient(180deg,#fffdf6,#ffeccb);box-shadow:inset 0 -6px 0 #e8b86a,0 18px 44px #000a;color:#4a2c0c;font-family:'DM Sans',system-ui,sans-serif;text-align:center}.nt-stops::backdrop{background:#0a0f2bb8}
