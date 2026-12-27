@@ -3270,6 +3270,7 @@ test("Home: after a few days away a welcome shows what was built and one game to
     assert.deepEqual(await page.evaluate(ks => Object.fromEntries(ks.map(k => [k, localStorage.getItem(k)])), Object.keys(built)), built, "the saves are only read");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
+  const asked = await open("/", {...away, "nt-home-last": String(day)}); try { await asked.page.goto(asked.page.url() + "?welcome"); await asked.page.waitForSelector("#wb[open]", {timeout: 15000}); } finally { await asked.context.close(); } // to look at it any time
   for (const [why, save] of [["shown already today", {...away, "nt-home-last": String(day)}], ["back after two days", {...away, "nt-visits-paws": seen(20, 2)}], ["nothing built yet", {"nt-visits-flow": seen(20, 9), "nt-home-last": String(day - 9)}], ["someone new", {}]]) {
     const other = await open("/", save); try { await other.page.reload(); await other.page.waitForFunction(d => localStorage.getItem("nt-home-last") === d, String(day)); await other.page.waitForTimeout(300); assert.equal(await other.page.locator("#wb").count(), 0, why); assert.deepEqual(other.errors, []); } finally { await other.context.close(); }
   }
