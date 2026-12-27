@@ -219,7 +219,7 @@ dialog::backdrop{background:#1a10264d}
 .dialog-head h2{margin:0;font:400 1.6em/1 'Bubblegum Sans','Outfit',sans-serif;color:var(--tt-accent)}
 #levelsDialog .dialog-head{position:sticky;top:0;z-index:1;margin:-16px -18px 8px;padding:16px 18px 8px;background:var(--tt-panel)}
 .tt-icon{position:relative}
-.tt-badge{position:absolute;top:-4px;right:-4px;width:15px;height:15px;border-radius:50%;background:var(--tt-hot);border:2px solid var(--tt-panel)}
+.tt-badge{position:absolute;top:-4px;right:-4px;width:15px;height:15px;border-radius:50%;background:var(--tt-hot);border:2px solid var(--tt-panel)}.portfolio-shell .tt-badge{top:26px;right:-15px;width:13px;height:13px}
 .tt-badge[hidden]{display:none}
 /* Festival map: each season a patch of ground with a string of lights running through its 30 lanterns. */
 #mapDialog{width:min(440px,calc(100vw - 16px));height:calc(100dvh - 24px);max-height:none}
@@ -287,6 +287,8 @@ dialog::backdrop{background:#1a10264d}
 @media(max-width:340px){.tt-chip{font-size:.7em;letter-spacing:-.2px}}
 @media(max-height:700px){.pup{width:58px;height:62px}.bubble{font-size:.8em;min-height:40px;padding:5px 9px}.tt-name{font-size:1.25em}}
 @media(min-width:700px){.tt-bottom{max-width:560px;margin:0 auto;width:100%}}
+/* A phone held sideways: the board takes the whole height and everything else stands beside it. */
+@media(orientation:landscape) and (max-height:499px){body.tangle-page{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) auto minmax(0,1fr);height:100dvh}.tangle-page>.portfolio-shell{grid-area:1/1/2/-1}.tangle-page>.tt-status{grid-area:2/1;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:12px;padding:10px 0 0 12px}.tangle-page>.tt-board-wrap{grid-area:2/2;width:calc((100dvh - 60px)*.75 + 16px)}.tangle-page>.tt-bottom{grid-area:2/3;position:relative;max-width:250px;margin:0;justify-self:end;align-self:stretch;flex-wrap:wrap;align-content:space-between;justify-content:space-around;padding:10px 12px 8px 0}.tangle-page .pups-mid{flex:1 0 100%;order:-1}}
 /* Light effects (slow phones): no drifting particles, breathing, shadows or glow filters. */
 html.tt-lite #particles,html.tt-lite .tt-petal,html.tt-lite .tt-float{display:none}
 html.tt-lite .pup-body{animation:none;filter:none}

@@ -78,6 +78,8 @@ html.dark-mode :is(.tk-card,.mk-card){border-color:#ffffff30;background:linear-g
 .tk-go.long{font-size:1.08em;line-height:1.05}
 .tk-go.ready{animation:tk-throb 1.3s ease-in-out infinite}
 .tk-go:active{transform:scale(.94)}
+/* A phone held sideways: the board takes the whole height and everything else stands beside it. */
+@media(orientation:landscape) and (max-height:499px){body{display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) minmax(290px,38vw)}.portfolio-shell{grid-column:1/-1}.tk-stage{grid-area:2/1/4/2;margin:6px 0 6px 6px;border-radius:18px;overflow:hidden}.tk-status{grid-area:2/2}.tk-tray{grid-area:3/2;justify-content:space-between;padding-bottom:8px}.tk-talk{align-items:center}.tk-hand{flex-wrap:wrap}.tk-go{align-self:end;height:104px}.tk-tools{justify-content:flex-end}}
 @keyframes tk-throb{50%{transform:scale(1.05)}}
 html.pref-reduced-motion .tk-go.long{font-size:1.08em;line-height:1.05}
 .tk-go.ready{animation:none}
