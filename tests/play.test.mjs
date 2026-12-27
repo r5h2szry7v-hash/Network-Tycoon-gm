@@ -1701,9 +1701,10 @@ test("Games: a new player gets the first-play guide once, and it moves on when t
 test("Critter Rescue: a new player works out and marks a danger on the board", {timeout: 60000}, async () => {
   const {context, page, errors} = await open("/rescue/?coach", {}, {isMobile: true, hasTouch: true, viewport: {width: 390, height: 844}});
   const says = start => page.waitForFunction(s => document.querySelector(".ntc-text")?.textContent.startsWith(s), start, {timeout: 9000}), ring = () => page.evaluate(() => { const r = document.querySelector(".ntc-spot").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  const settled = async () => { for (let last = "", now, same = 0; same < 3; last = now) { await page.waitForTimeout(120); now = String(await ring()); same = now === last && await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest("#board .cell"), now.split(",").map(Number)) ? same + 1 : 0; } }; // the ring glides from the button to the tile, slowly on a busy machine
   try {
     await says("Tap any tile"); await page.locator("#board .cell").nth(7).tap(); await says("This 1 touches just one covered tile"); await page.locator(".ntc-ok").tap();
-    await says("Switch to Mark danger"); await page.locator("#markMode").tap(); await says("Now tap that tile"); await page.waitForTimeout(700); await page.touchscreen.tap(...await ring());
+    await says("Switch to Mark danger"); await page.locator("#markMode").tap(); await says("Now tap that tile"); await settled(); await page.touchscreen.tap(...await ring());
     await says("Well spotted"); assert.equal(await page.locator("#board .marked").count(), 1); await page.locator("#revealMode").tap(); await says("Find all three friends"); await page.locator(".ntc-ok").tap();
     await page.waitForSelector(".ntc", {state: "detached", timeout: 6000}); assert.equal(await page.evaluate(() => localStorage.getItem("critterRescue.tutorialSeen")), "yes"); assert.equal(await page.locator("dialog[open]").count(), 0); assert.deepEqual(errors, []);
   } finally { await context.close(); }
@@ -2151,7 +2152,7 @@ test("Network Tycoon 2: Turn finds a fit, and homes light when their pulse arriv
 // Network Tycoon 2: a wish is granted and taken back by Undo, the Town of the Day opens from the Towns screen, is saved
 // under its date without touching the level the player was on, and a save from before wishes still loads.
 test("Network Tycoon 2: a wish, then the Town of the Day from the Towns screen", {timeout: 90000}, async () => {
-  const old = {v: 2, stars: {"1-1": 3, "1-2": 2, "1-3": 1, "1-4": 1}, last: "1-3", tips: {guide: 1, more: 1, drag: 1}};
+  const old = {v: 2, stars: {"1-1": 3, "1-2": 2, "1-3": 1, "1-4": 1}, last: "1-3", tips: {guide: 1, more: 1, drag: 1, loopdemo: 1}}; // some days' towns have a loop, and its demo plays first until seen
   const {context, page, errors} = await open("/tycoon2/", {networkTycoon2: JSON.stringify(old)}, {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("networkTycoon2")));
   const solve = () => page.evaluate(async () => { for (const [slot, rot, at] of NT2.state().L.sol) { NT2.pick(slot); NT2.put(at, rot); await NT2.place(); } });
