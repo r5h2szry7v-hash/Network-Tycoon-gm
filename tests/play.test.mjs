@@ -1701,9 +1701,10 @@ test("Games: a new player gets the first-play guide once, and it moves on when t
 test("Critter Rescue: a new player works out and marks a danger on the board", {timeout: 60000}, async () => {
   const {context, page, errors} = await open("/rescue/?coach", {}, {isMobile: true, hasTouch: true, viewport: {width: 390, height: 844}});
   const says = start => page.waitForFunction(s => document.querySelector(".ntc-text")?.textContent.startsWith(s), start, {timeout: 9000}), ring = () => page.evaluate(() => { const r = document.querySelector(".ntc-spot").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  const settled = async () => { for (let last = "", now, same = 0; same < 3; last = now) { await page.waitForTimeout(120); now = String(await ring()); same = now === last && await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest("#board .cell"), now.split(",").map(Number)) ? same + 1 : 0; } }; // the ring glides from the button to the tile, slowly on a busy machine
   try {
     await says("Tap any tile"); await page.locator("#board .cell").nth(7).tap(); await says("This 1 touches just one covered tile"); await page.locator(".ntc-ok").tap();
-    await says("Switch to Mark danger"); await page.locator("#markMode").tap(); await says("Now tap that tile"); await page.waitForTimeout(700); await page.touchscreen.tap(...await ring());
+    await says("Switch to Mark danger"); await page.locator("#markMode").tap(); await says("Now tap that tile"); await settled(); await page.touchscreen.tap(...await ring());
     await says("Well spotted"); assert.equal(await page.locator("#board .marked").count(), 1); await page.locator("#revealMode").tap(); await says("Find all three friends"); await page.locator(".ntc-ok").tap();
     await page.waitForSelector(".ntc", {state: "detached", timeout: 6000}); assert.equal(await page.evaluate(() => localStorage.getItem("critterRescue.tutorialSeen")), "yes"); assert.equal(await page.locator("dialog[open]").count(), 0); assert.deepEqual(errors, []);
   } finally { await context.close(); }
@@ -2151,7 +2152,7 @@ test("Network Tycoon 2: Turn finds a fit, and homes light when their pulse arriv
 // Network Tycoon 2: a wish is granted and taken back by Undo, the Town of the Day opens from the Towns screen, is saved
 // under its date without touching the level the player was on, and a save from before wishes still loads.
 test("Network Tycoon 2: a wish, then the Town of the Day from the Towns screen", {timeout: 90000}, async () => {
-  const old = {v: 2, stars: {"1-1": 3, "1-2": 2, "1-3": 1, "1-4": 1}, last: "1-3", tips: {guide: 1, more: 1, drag: 1}};
+  const old = {v: 2, stars: {"1-1": 3, "1-2": 2, "1-3": 1, "1-4": 1}, last: "1-3", tips: {guide: 1, more: 1, drag: 1, loopdemo: 1}}; // some days' towns have a loop, and its demo plays first until seen
   const {context, page, errors} = await open("/tycoon2/", {networkTycoon2: JSON.stringify(old)}, {viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("networkTycoon2")));
   const solve = () => page.evaluate(async () => { for (const [slot, rot, at] of NT2.state().L.sol) { NT2.pick(slot); NT2.put(at, rot); await NT2.place(); } });
@@ -2500,7 +2501,7 @@ test("Home: the Today card opens the Town of the Day and Wild Sky once they are 
   const now = new Date(), day = Math.floor((now.getTime() - now.getTimezoneOffset() * 6e4) / 864e5), eastern = n => new Date(Date.parse(new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York"}).format(now)) - n * 864e5).toISOString().slice(0, 10);
   const best = Object.fromEntries(Array.from({length: 91}, (_, i) => [i < 90 ? "s" + i : "wild-91", 3]));
   const {context, page, errors} = await open("/", {
-    "nt-visits-flow": JSON.stringify({first: day - 3, last: day - 1}), networkTycoon2: JSON.stringify({v: 2, stars: {"1-1": 3, "1-2": 3, "1-3": 3, "1-4": 3}}), starlightTracer: JSON.stringify({sky: {best}}),
+    "nt-visits-flow": JSON.stringify({first: day - 3, last: day - 1}), networkTycoon2: JSON.stringify({v: 2, stars: {"1-1": 3, "1-2": 3, "1-3": 3, "1-4": 3}, tips: {loopdemo: 1}}), starlightTracer: JSON.stringify({sky: {best}}), // some days' towns have a loop, and its demo plays first until seen
     "nt-daily-puzzle-pack-v1": JSON.stringify({avatar: "fox", days: Object.fromEntries([1, 2].map(n => [eastern(n), {rescue: {won: true, score: 900}}]))})
   });
   try {
@@ -3250,4 +3251,28 @@ test("Great Flow: wins bring the land back to life on the map, old wins count, a
     await page.click('[data-level="59"]'); await page.waitForFunction(() => /Level 60$/.test(document.querySelector("#flow-where").textContent));
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
+});
+
+// Welcome back (Dec 27 2026): three or more days away, home first shows what the player built and one button to carry on. Once per
+// return, never for someone new, with nothing built, or back within a day or two, and no save is touched.
+test("Home: after a few days away a welcome shows what was built and one game to go on with, once", {timeout: 90000}, async () => {
+  const now = new Date(), day = Math.floor((now.getTime() - now.getTimezoneOffset() * 6e4) / 864e5), seen = (first, last) => JSON.stringify({first: day - first, last: day - last});
+  const built = {matchGarden: JSON.stringify({roundNumber: 5, garden: {f: "abca", d: [[0, 1]]}}), twinkleTangle: JSON.stringify({v: 1, level: 12, unlocked: 12, best: Object.fromEntries(Array.from({length: 11}, (_, i) => [i + 1, {paws: 3, moves: 1}]))}), greatFlowExpedition: JSON.stringify({economyVersion: 3, claimedCookieRewards: [1, 2], firstClear: true, levelIndex: 3, unlockedLevel: 3})};
+  const away = {...built, "nt-visits-match": seen(20, 9), "nt-visits-tangle": seen(20, 5), "nt-visits-flow": seen(20, 7), "nt-last-game": JSON.stringify({game: "tangle", at: 1}), "nt-home-last": String(day - 9)};
+  const {context, page, errors} = await open("/", away); // open() closes any dialog, so look at the page as it loads again
+  try {
+    await page.reload(); await page.waitForSelector("#wb[open]", {timeout: 15000});
+    assert.deepEqual(await page.evaluate(() => ({line: document.querySelector("#wb .nt-wc-line").textContent, more: [...document.querySelectorAll("#wb .wb-more li")].map(l => l.textContent), go: document.querySelector("#wb a").textContent, href: document.querySelector("#wb a").getAttribute("href")})),
+      {line: "11 lanterns are glowing at your festival.", more: ["3blooms opened", "4flowers grown"], go: "Play Twinkle Tangle", href: "/tangle/"});
+    const card = await page.locator("#wb .nt-wc").boundingBox(); assert.ok(card.x >= 0 && card.y >= 0 && card.x + card.width <= 390 && card.y + card.height <= 844, "the card fits: " + JSON.stringify(card));
+    await page.setViewportSize({width: 844, height: 390}); const side = await page.locator("#wb .nt-wc").boundingBox(); assert.ok(side.y >= 0 && side.y + side.height <= 390, "and on a phone held sideways: " + JSON.stringify(side)); await page.setViewportSize({width: 390, height: 844});
+    await page.click("#wb button"); await page.waitForSelector("#wb", {state: "detached"});
+    assert.equal(await page.evaluate(() => localStorage.getItem("nt-home-last")), String(day));
+    assert.deepEqual(await page.evaluate(ks => Object.fromEntries(ks.map(k => [k, localStorage.getItem(k)])), Object.keys(built)), built, "the saves are only read");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+  const asked = await open("/", {...away, "nt-home-last": String(day)}); try { await asked.page.goto(asked.page.url() + "?welcome"); await asked.page.waitForSelector("#wb[open]", {timeout: 15000}); } finally { await asked.context.close(); } // to look at it any time
+  for (const [why, save] of [["shown already today", {...away, "nt-home-last": String(day)}], ["back after two days", {...away, "nt-visits-paws": seen(20, 2)}], ["nothing built yet", {"nt-visits-flow": seen(20, 9), "nt-home-last": String(day - 9)}], ["someone new", {}]]) {
+    const other = await open("/", save); try { await other.page.reload(); await other.page.waitForFunction(d => localStorage.getItem("nt-home-last") === d, String(day)); await other.page.waitForTimeout(300); assert.equal(await other.page.locator("#wb").count(), 0, why); assert.deepEqual(other.errors, []); } finally { await other.context.close(); }
+  }
 });

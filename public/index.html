@@ -367,6 +367,14 @@ import {CHAPTER_STOPS, LAST, creditPack, goalText, storyDone, visiting, GAME_NAM
 const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
 // The Daily button's calendar shows today's date.
 {const now = new Date(); const cal = document.getElementById("hud-cal"); cal.dataset.m = now.toLocaleString("en-US", {month: "short"}).toUpperCase(); cal.dataset.d = now.getDate();}
+// Back after a few days away (public/welcome-back.js): a card with what the player built and one Play button, once per return, after
+// the site intro and before any story scene. The day of this visit is noted once the card is closed or left through its button. /?welcome shows it any time.
+const welcomed = (async () => {
+  const day = d => Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5), note = () => { try { localStorage.setItem("nt-home-last", String(day(new Date()))); } catch {} };
+  let last = +read("nt-home-last") || 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("nt-visits-")) last = Math.max(last, +JSON.parse(localStorage.getItem(k))?.last || 0); } } catch {}
+  if (last && day(new Date()) - last >= 3 || /[?&]welcome/.test(location.search)) try { const m = await import("/welcome-back.js"), splash = document.getElementById("portfolio-splash"); addEventListener("pagehide", note, {once: true}); await m.welcomeBack((async () => { do await new Promise(r => setTimeout(r, 300)); while (splash && !splash.hidden || document.hidden); })()); } catch {}
+  note();
+})();
 // Mack and Pooch's closet (public/closet.js): the waving pup wears what was picked, and a button by the town opens it.
 if (closetLive()) {
   const btn = document.getElementById("town-closet");
@@ -418,6 +426,7 @@ if (closetLive()) {
   el("road-book").addEventListener("click", () => import("/story.js").then(m => m.openBook()).catch(() => {}));
   const tell = async () => {
     if (visit || ch.n < 4 && !result.state.chapters[3]?.complete) return; // chapters 1 to 3 have no scenes
+    await welcomed;
     try { const m = await import("/story.js"), splash = el("portfolio-splash"); for (let id = m.sceneDue(); id; id = m.sceneDue()) {
       // The next chapter is in another place than the one on screen: take the train there first.
       const to = result.state.current.place || "town"; if (id === result.state.current.n + "a" && el("town").dataset.place !== to && sessionStorage.getItem("nt-rode") !== to) { sessionStorage.setItem("nt-rode", to); (await import("/train.js")).ride(/[?&]story/.test(location.search) ? "/?story" : "/", "All aboard!", to); break; }
