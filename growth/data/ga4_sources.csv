@@ -28,3 +28,13 @@ week_start,game,source,medium,sessions,users
 2026-12-14,tangle,(direct),(none),2,2
 2026-12-14,tangle,/town.js:409,(not set),1,1
 2026-12-14,tangle,player_share,share,1,1
+2026-12-21,daily,/tangle/,(not set),3,1
+2026-12-21,daily,(direct),(none),1,1
+2026-12-21,flow,/tangle/,(not set),4,1
+2026-12-21,flow,(direct),(none),3,1
+2026-12-21,flow,tagassistant.google.com,referral,1,1
+2026-12-21,match,/tangle/,(not set),4,1
+2026-12-21,paws,/tangle/,(not set),3,1
+2026-12-21,paws,(direct),(none),1,1
+2026-12-21,rescue,/tangle/,(not set),5,1
+2026-12-21,tangle,/tangle/,(not set),2,1
