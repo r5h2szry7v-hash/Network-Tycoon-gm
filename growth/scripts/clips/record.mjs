@@ -20,7 +20,7 @@ import {ROOT, siteUrl} from "../../../tests/helpers/site.mjs";
 const PLAN = JSON.parse(readFileSync(join(ROOT, "growth/clips/plan.json"), "utf8"));
 const VIEW = {width: 432, height: 768, scale: 2.5}; // 1080x1920 device pixels
 const CHANNELS = {tiktok: "social", youtube: "video", instagram: "social"}; // utm_medium per video channel, as growth/channels.md
-const TAIL_MS = 3200, MAX_MS = 40000;
+const TAIL_MS = 3200, MAX_MS = 40000, MIN_CLIPS = 5; // fewer clips than MIN_CLIPS fails the week
 
 const args = process.argv.slice(2), opt = name => { const i = args.indexOf("--" + name); return i >= 0 ? args[i + 1] : undefined; };
 
@@ -125,15 +125,22 @@ async function main() {
   const base = (await siteUrl()).replace(/\/$/, ""), browser = await chromium.launch();
   try {
     await drawEndCard(browser, base, join(out, "endcard.png"));
-    const done = [];
+    const done = [], skipped = [];
     for (const clip of clips) {
       const dir = join(out, clip.id); mkdirSync(dir, {recursive: true});
       await drawHook(browser, base, clip.hook, join(dir, "hook.png"));
-      const took = await film(browser, base, clip, dir);
+      // A clip that never wins gets a second take (Paws mazes are new each time), then is left out, so the others still post.
+      let took = null;
+      for (let take = 1; take <= 2 && !took; take++) {
+        try { took = await film(browser, base, clip, dir); } catch (e) { console.warn(`::warning::take ${take} of 2 failed: ${e.message}`); }
+      }
+      if (!took) { rmSync(dir, {recursive: true, force: true}); skipped.push(clip.id); continue; }
       writeFileSync(join(dir, "clip.json"), JSON.stringify({...clip, ...took}, null, 2) + "\n");
       console.log(`${clip.id}: ${took.seconds}s, win at ${took.win_at}s, ${took.frames} frames${took.errors.length ? ", page errors: " + took.errors.join("; ") : ""}`);
       done.push({...clip, ...took});
     }
+    if (skipped.length) console.warn(`::warning::Left out after two takes: ${skipped.join(", ")}`);
+    if (done.length < Math.min(MIN_CLIPS, clips.length)) throw new Error(`only ${done.length} of ${clips.length} clips filmed`);
     writeFileSync(join(out, "clips.json"), JSON.stringify({week, clips: done}, null, 2) + "\n");
     console.log(`Filmed ${done.length} clips for ${week} in ${out}`);
   } finally { await browser.close(); }
