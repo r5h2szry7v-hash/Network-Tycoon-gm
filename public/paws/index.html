@@ -902,10 +902,13 @@ shell=await mountPortfolioShell({daily,gameId:GAME_ID,title:"Pawprint Pursuit",h
 // Demo mode (?demo=1&level=N, for gameplay clips; see public/color-mode.js): Puppy mode (no hearts) on the asked maze,
 // and an autopilot that takes the shortest path to each goal item, then the exit, keeping a step away from awake cats.
 function runPawsDemo(){prefs.puppyMode=true;prefs.showDpad=false;level=window.NTDemo.level;begin();const want={treats:"treat",toys:"toy",bells:"bell"}[objective]||"treat",steps={up:[0,-1],right:[1,0],down:[0,1],left:[-1,0]};
- const route=avoid=>{const goals=new Set();for(const [id,type] of items)if((collected<required&&type===want)||(type==="key"&&!hasKey&&gates.size))goals.add(id);if(!goals.size&&checkObjective())goals.add(key(exit.x,exit.y));const seen=new Map([[key(player.x,player.y),""]]),queue=[[player.x,player.y]];
+ const wanted=()=>{const goals=new Set();for(const [id,type] of items)if((collected<required&&type===want)||(type==="key"&&!hasKey&&gates.size))goals.add(id);if(!goals.size&&checkObjective())goals.add(key(exit.x,exit.y));return goals};
+ // Two-pup mazes: when nothing wanted can be reached, step on the pad of a fence that is still shut (Puppy mode keeps it open).
+ const shutPads=()=>new Set(pads.filter(q=>shut.has(key(q.gate.x,q.gate.y))).map(q=>key(q.x,q.y)));
+ const route=(avoid,goals=wanted())=>{const seen=new Map([[key(player.x,player.y),""]]),queue=[[player.x,player.y]];
   while(queue.length){const [x,y]=queue.shift(),here=key(x,y);if(goals.has(here)&&here!==key(player.x,player.y)){let id=here,dir="";while(seen.get(id)){const [d,from]=seen.get(id).split("|");dir=d;id=from}return dir}
    for(const [d,[dx,dy]] of Object.entries(steps)){const nx=x+dx,ny=y+dy,id=key(nx,ny);if(seen.has(id)||!dogCanEnter(nx,ny)||avoid.has(id))continue;seen.set(id,d+"|"+here);queue.push([nx,ny])}}return ""};
- const tick=()=>{if(running&&!paused&&gameNow()>=collisionLockUntil){const now=gameNow(),avoid=new Set();for(const cat of cats)if(now>=cat.stunnedUntil)for(const [dx,dy] of [[0,0],...Object.values(steps)])avoid.add(key(cat.x+dx,cat.y+dy));const dir=route(avoid)||route(new Set());if(dir)movePlayer(dir)}setTimeout(tick,150)};setTimeout(tick,1600)}
+ const tick=()=>{if(running&&!paused&&gameNow()>=collisionLockUntil){const now=gameNow(),avoid=new Set();for(const cat of cats)if(now>=cat.stunnedUntil)for(const [dx,dy] of [[0,0],...Object.values(steps)])avoid.add(key(cat.x+dx,cat.y+dy));const dir=route(avoid)||route(new Set())||route(avoid,shutPads())||route(new Set(),shutPads());if(dir)movePlayer(dir)}setTimeout(tick,150)};setTimeout(tick,1600)}
 if(window.NTDemo&&!daily)runPawsDemo();else if(daily){$("home-game-button").textContent="Daily Pack";$("pause-home").textContent="Daily Pack";begin()}else if(FIRST_VISIT)begin();else resumeGame();
 // Every visit lands in play (new look, Dec 2026); the menu is behind Pause. A new player gets the shared first-play guide
 // (public/coach.js) on maze 1: the goal, the exit, then the first step (the cats wait for it).

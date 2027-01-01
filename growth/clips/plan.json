@@ -23,14 +23,14 @@
       "route": "/match/",
       "landing": "/play/match-garden/",
       "pool": [
-        {"level": 2, "theme": "ocean", "hook": "Find every pair before the clock runs out!", "caption": "Flip two cards, find the twins. 🐠 Quick rounds, free to play."},
+        {"level": 2, "theme": "ocean", "hook": "Can you find every pair?", "caption": "Flip two cards, find the twins. 🐠 Quick rounds, free to play."},
         {"level": 3, "theme": "treats", "hook": "Memory test: how fast can you go?", "caption": "Sweet treats, sneaky pairs. Can you match them all? 🍪"},
         {"level": 4, "theme": "space", "hook": "Flip, find, match! 🚀", "caption": "A whole galaxy of pairs. One cozy minute of fun."},
-        {"level": 2, "theme": "critters", "hook": "No peeking… okay, one peek 👀", "caption": "Cute critters, quick rounds. Beat the clock in Match Garden."},
+        {"level": 2, "theme": "critters", "hook": "No peeking… okay, one peek 👀", "caption": "Cute critters, quick rounds. Every pair grows your garden."},
         {"level": 5, "theme": "weather", "hook": "Every pair makes the garden grow 🌷", "caption": "Match them all and watch it bloom. Free in your browser."},
         {"level": 3, "theme": "dinosaurs", "hook": "Dino pairs, go! 🦖", "caption": "Can you remember where the T-rex was? We believe in you."},
         {"level": 4, "theme": "music", "hook": "This is your brain on a coffee break ☕", "caption": "One quick round of Match Garden. Then maybe one more."},
-        {"level": 2, "theme": "camping", "hook": "Perfect round. Your turn!", "caption": "Flip two cards, find the pair, beat the clock. ⛺"}
+        {"level": 2, "theme": "camping", "hook": "Perfect round. Your turn!", "caption": "Flip two cards, find the pair, grow the garden. ⛺"}
       ]
     },
     "paws": {
@@ -55,7 +55,7 @@
     "route": "/flow/",
     "landing": "/play/daily-puzzle-pack/",
     "hooks": [
-      {"hook": "Today's puzzle, solved! Can you match it?", "caption": "Six fresh puzzles every day. Keep your streak going! 🔥"},
+      {"hook": "Today's puzzle, solved! Can you match it?", "caption": "Seven fresh puzzles every day. Keep your streak going! 🔥"},
       {"hook": "Today's Daily Puzzle: done in seconds 💧", "caption": "New puzzles every morning, free. How's your streak?"},
       {"hook": "Daily puzzle, daily smile 🐾", "caption": "Pipes, pairs, mazes and more, fresh every day."}
     ]

@@ -3276,3 +3276,16 @@ test("Home: after a few days away a welcome shows what was built and one game to
     const other = await open("/", save); try { await other.page.reload(); await other.page.waitForFunction(d => localStorage.getItem("nt-home-last") === d, String(day)); await other.page.waitForTimeout(300); assert.equal(await other.page.locator("#wb").count(), 0, why); assert.deepEqual(other.errors, []); } finally { await other.context.close(); }
   }
 });
+
+// The clip factory films demo mode (?demo=1). Two-pup mazes (a chapter's finale, and maze 4 from the Kitchen on) fence off a few goal items until
+// a pup steps on the pad, and the demo's autopilot used to stand still there about 4 times in 10: that stopped the Dec 27 2026 clip run. Mazes are
+// new each time, so each level plays three at once.
+test("Pawprint Pursuit: the demo finishes two-pup mazes by opening the fence", {timeout: 120000}, async () => {
+  await Promise.all([8, 8, 8, 12, 12, 12].map(async level => {
+    const {context, page, errors} = await open(`/paws/?demo=1&level=${level}`);
+    try {
+      await page.waitForSelector(".nt-win-strip", {state: "attached", timeout: 60000});
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }));
+});

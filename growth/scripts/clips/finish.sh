@@ -51,5 +51,5 @@ finish() {
 }
 
 if [[ -n $ONLY ]]; then finish "$OUT/$ONLY"; else
-  for dir in "$OUT"/*/; do [[ -f $dir/raw.mp4 ]] && finish "${dir%/}"; done
+  for dir in "$OUT"/*/; do if [[ -f $dir/raw.mp4 ]]; then finish "${dir%/}"; fi; done
 fi

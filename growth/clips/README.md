@@ -12,7 +12,9 @@ Vertical (1080×1920) gameplay clips made from the games themselves, with no man
    - The Daily Pack clip is that day's Great Flow puzzle (`/flow/?pack=<date>&demo=1`).
    
    Demo mode swaps the browser's storage for an empty in-memory one before any game code runs (`public/color-mode.js`), so it never reads or writes a real save. Analytics and cloud save are off in demo mode, and no page links to it.
-2. **`growth/scripts/clips/record.mjs`** films each demo in Chromium (432×768 at 2.5× = 1080×1920, from Chrome's own screencast frames), until the win card has shown for 3 s. It also draws the hook banner and the end card in the site's fonts.
+2. **`growth/scripts/clips/record.mjs`** films each demo in Chromium (432×768 at 2.5× = 1080×1920, from Chrome's own screencast frames), until the win card has shown for 3 s. A clip that
+   doesn't reach the win in 40 s gets a second take, and is then left out with a warning, so one clip can't stop the week; fewer
+   than 5 clips fails the run. It also draws the hook banner and the end card in the site's fonts.
 3. **`growth/scripts/clips/finish.sh`** (ffmpeg) trims the play to 15–20 s, keeping the win at the end, and puts the hook line over the first 2.5 s. It then adds a 2 s end card (the cookie mark and "Play free at networktycoongames.com") and exports an H.264 MP4 (`-preset veryfast`, CRF 23, silent AAC track) and a 1080×1920 JPG thumbnail.
 4. **`growth/scripts/clips/upload.py`** puts each MP4 and JPG in Firebase Storage under `clips/<yyyy-ww>/` with a download token, so each has a public link Buffer can fetch. It then writes the manifest.
 
