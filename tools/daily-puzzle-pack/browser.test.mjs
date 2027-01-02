@@ -476,10 +476,10 @@ const fakePush = () => {
 test("the daily reminder switch turns on, changes its hour, skips played days and turns off", {timeout:60000}, async () => {
   const browser = await launch();
   try {
-    const {context, page, sent} = await reminderPage(browser, {dark: false});
-    await context.grantPermissions(["notifications"], {origin: base});
+    const {page, sent} = await reminderPage(browser, {dark: false});
     await page.addInitScript(fakePush);
-    await page.addInitScript(() => { Notification.requestPermission = async () => "granted"; });
+    // Playwright's headless shell always says notifications are denied, so the player's yes is stood in for too.
+    await page.addInitScript(() => { Notification.requestPermission = async () => "granted"; Object.defineProperty(Notification, "permission", {get: () => "granted"}); });
     await dashboard(page);
     const toggle = page.getByRole("switch", {name: "Daily reminder"}), paths = () => sent.map(([path]) => path);
     assert.equal(await toggle.getAttribute("aria-checked"), "false");
@@ -525,17 +525,16 @@ test("an empty push shows the daily reminder", {timeout:40000}, async () => {
   const browser = await launch();
   try {
     const {context, page} = await reminderPage(browser);
-    await context.grantPermissions(["notifications"], {origin: base});
     await dashboard(page);
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => 0));
-    const cdp = await context.newCDPSession(page);
-    const id = new Promise(done => cdp.on("ServiceWorker.workerRegistrationUpdated", ({registrations}) => registrations[0] && done(registrations[0].registrationId)));
-    await cdp.send("ServiceWorker.enable");
-    await cdp.send("ServiceWorker.deliverPushMessage", {origin: base, registrationId: await id, data: ""});
-    const shown = await page.evaluate(async () => {
-      const worker = await navigator.serviceWorker.ready;
-      for (let i = 0; i < 50; i++) { const [note] = await worker.getNotifications(); if (note) return {title: note.title, body: note.body, url: note.data.url}; await new Promise(r => setTimeout(r, 100)); }
-      return null;
+    // The headless shell can't show notifications, so the real worker's push handler runs with showNotification recorded.
+    const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker");
+    const shown = await worker.evaluate(async () => {
+      let note = null;
+      self.registration.showNotification = async (title, options) => { note = {title, body: options.body, url: options.data.url}; };
+      self.dispatchEvent(new self.PushEvent("push"));
+      await new Promise(r => setTimeout(r, 50));
+      return note;
     });
     assert.equal(shown?.title, "Today’s puzzles are ready");
     assert.ok(shown.body);
