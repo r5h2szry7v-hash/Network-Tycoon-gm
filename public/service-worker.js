@@ -145,6 +145,28 @@ async function saveResponse(cache, request, response) {
   return response;
 }
 
+// The optional daily reminder (workers/reminders/ sends an empty push; public/daily/reminder.mjs has the switch). Every push
+// must show a notification, or iPhones stop delivering them.
+const REMINDERS = ["Mack and Pooch saved you a puzzle.", "One puzzle keeps your streak going.", "Got a minute? Pooch picked a good one."];
+self.addEventListener("push", event => {
+  event.waitUntil(self.registration.showNotification("Today’s puzzles are ready", {
+    body: REMINDERS[new Date().getDate() % REMINDERS.length], icon: "/icons/network-tycoon-192-v8.png", tag: "daily-reminder", data: { url: "/daily/?from=reminder" }
+  }));
+});
+// A tap opens the pack: in a window already on the home or pack page if there is one (never over a game in play).
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url || "/daily/", self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window" });
+    const idle = windows.find(client => ["/", "/daily/"].includes(new URL(client.url).pathname));
+    if (idle) {
+      try { await idle.focus(); await idle.navigate(url); return; } catch (_) { /* open a new window instead */ }
+    }
+    await self.clients.openWindow(url);
+  })());
+});
+
 // Pages and code: newest version when the network answers within 3 s; otherwise the
 // cached copy now, while the network keeps going in the background to refresh the cache.
 async function networkFirst(event, request, isPage) {

@@ -456,3 +456,89 @@ test("daily_pack analytics: open once per tab a day, start, solve and the comple
     ]);
   } finally { await browser.close(); }
 });
+
+// The sender and the browser's push service are both stood in for; everything else is the real page and service worker.
+async function reminderPage(browser, options = {}) {
+  const {context, page} = await frame(browser, {viewport: phone, ...options}), sent = [];
+  await context.route("https://reminders.networktycoongames.com/**", route => {
+    const request = route.request(), path = new URL(request.url()).pathname;
+    sent.push([path, request.postData() && JSON.parse(request.postData())]);
+    return route.fulfill({headers: {"Access-Control-Allow-Origin": "*"}, json: path === "/key" ? {key: "BAAA"} : {ok: true}});
+  });
+  return {context, page, sent};
+}
+const fakePush = () => {
+  let push = null;
+  PushManager.prototype.getSubscription = async () => push;
+  PushManager.prototype.subscribe = async () => push = {endpoint: "https://web.push.apple.com/test", unsubscribe: async () => { push = null; return true; }};
+};
+
+test("the daily reminder switch turns on, changes its hour, skips played days and turns off", {timeout:60000}, async () => {
+  const browser = await launch();
+  try {
+    const {context, page, sent} = await reminderPage(browser, {dark: false});
+    await context.grantPermissions(["notifications"], {origin: base});
+    await page.addInitScript(fakePush);
+    await page.addInitScript(() => { Notification.requestPermission = async () => "granted"; });
+    await dashboard(page);
+    const toggle = page.getByRole("switch", {name: "Daily reminder"}), paths = () => sent.map(([path]) => path);
+    assert.equal(await toggle.getAttribute("aria-checked"), "false");
+    assert.deepEqual(sent, [], "nothing is sent before the player asks");
+    await toggle.click();
+    await page.locator('#daily-remind [aria-checked="true"]').waitFor();
+    assert.equal(sent.at(-1)[0], "/on");
+    assert.equal(sent.at(-1)[1].hour, 18);
+    await page.locator("#daily-remind select").selectOption("8");
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("nt-reminder")).hour === 8);
+    assert.equal(sent.at(-1)[1].hour, 8);
+    await auditDashboard(page, "reminder on");
+    await page.evaluate(({key, save}) => localStorage.setItem(key, save), {key: SAVE_KEY, save: (() => { const progress = readProgress(null); recordResult(progress, sunday, "match", {won: true, cost: 0}); return JSON.stringify(progress); })()});
+    await page.reload();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem("nt-reminder"))?.played === "2026-12-06");
+    assert.ok(paths().includes("/played"));
+    await toggle.click();
+    await page.locator('#daily-remind [aria-checked="false"]').waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem("nt-reminder")), null);
+    await page.waitForTimeout(200);
+    assert.equal(paths().at(-1), "/off");
+  } finally { await browser.close(); }
+});
+
+test("an iPhone outside the Home Screen app gets the steps instead of a switch that can't work", {timeout:40000}, async () => {
+  const browser = await launch();
+  try {
+    const {page, sent} = await reminderPage(browser);
+    await page.addInitScript(() => {
+      delete window.PushManager;
+      Object.defineProperty(navigator, "userAgent", {get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Version/18.5 Mobile/15E148 Safari/604.1"});
+    });
+    await dashboard(page);
+    await page.getByRole("switch", {name: "Daily reminder"}).click();
+    await page.getByText("Add to Home Screen").waitFor();
+    assert.equal(await page.getByRole("switch", {name: "Daily reminder"}).getAttribute("aria-checked"), "false");
+    assert.deepEqual(sent, []);
+    await auditDashboard(page, "reminder steps");
+  } finally { await browser.close(); }
+});
+
+test("an empty push shows the daily reminder", {timeout:40000}, async () => {
+  const browser = await launch();
+  try {
+    const {context, page} = await reminderPage(browser);
+    await context.grantPermissions(["notifications"], {origin: base});
+    await dashboard(page);
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => 0));
+    const cdp = await context.newCDPSession(page);
+    const id = new Promise(done => cdp.on("ServiceWorker.workerRegistrationUpdated", ({registrations}) => registrations[0] && done(registrations[0].registrationId)));
+    await cdp.send("ServiceWorker.enable");
+    await cdp.send("ServiceWorker.deliverPushMessage", {origin: base, registrationId: await id, data: ""});
+    const shown = await page.evaluate(async () => {
+      const worker = await navigator.serviceWorker.ready;
+      for (let i = 0; i < 50; i++) { const [note] = await worker.getNotifications(); if (note) return {title: note.title, body: note.body, url: note.data.url}; await new Promise(r => setTimeout(r, 100)); }
+      return null;
+    });
+    assert.equal(shown?.title, "Today’s puzzles are ready");
+    assert.ok(shown.body);
+    assert.equal(shown.url, "/daily/?from=reminder");
+  } finally { await browser.close(); }
+});

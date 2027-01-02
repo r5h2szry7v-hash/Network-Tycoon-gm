@@ -130,6 +130,28 @@ html.dark-mode .dp-toon .dp-scores dl > div { background: #ffffff12; box-shadow:
 .dp-toon .dp-avatar { background: #fff3cf; }
 .dp-toon .dp-result:not(:empty) { color: var(--dp-ink); }
 .dp-toon .dp-pack-complete { color: #8a5a00; }
+/* The optional daily reminder: Pooch, a switch, and the hour once it is on (or the Home Screen steps on iPhone). */
+.dp-toon .dp-remind { display: grid; grid-template-columns: 58px 1fr auto; align-items: center; gap: 4px 12px; margin-top: 14px; padding: 12px 14px 15px; border: 3px solid #fff; border-radius: 24px; background: linear-gradient(180deg, #fffdf6f2, #fff3dcf2); box-shadow: inset 0 -5px 0 #f0c98a, 0 8px 22px #2a1a0a40; color: var(--dp-ink); }
+.dp-toon .dp-remind[hidden], .dp-remind [hidden] { display: none; }
+.dp-remind > img { width: 58px; height: 58px; object-fit: contain; filter: drop-shadow(0 3px 3px #2a1a0a40); }
+.dp-toon .dp-remind h3 { margin: 0; font-size: 1.2rem; color: var(--dp-ink); }
+.dp-remind p { margin: 2px 0 0; font-size: .86rem; font-weight: 650; line-height: 1.3; }
+.dp-switch { position: relative; width: 66px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.dp-switch::before { content: ""; position: absolute; inset: 4px 0; border: 2.5px solid #fff; border-radius: 99px; background: linear-gradient(180deg, #a59a8c, #c9bfb0); box-shadow: inset 0 3px 4px #0003, 0 2px 6px #2a1a0a40; transition: background .2s; }
+.dp-switch span { position: absolute; top: 9px; left: 5px; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 36% 28%, #fff 0 30%, #ffe7bd); box-shadow: inset 0 -2px 0 #e2ad5c, 0 2px 4px #0005; transition: transform .2s cubic-bezier(.3, 1.6, .6, 1); }
+.dp-switch[aria-checked="true"]::before { background: linear-gradient(180deg, #2fa84a, #6fdc55); }
+.dp-switch[aria-checked="true"] span { transform: translateX(30px); }
+.dp-switch:focus-visible { outline: 3px solid #5b8def; outline-offset: 2px; border-radius: 99px; }
+.dp-switch:disabled { opacity: .6; cursor: progress; }
+.dp-remind-time { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; font-size: .92rem; font-weight: 700; }
+.dp-remind-time select { min-height: 44px; padding: 6px 12px; border: 2px solid #fff; border-radius: 12px; background: #fff; box-shadow: inset 0 -2px 0 #f0c98a, 0 1px 4px #2a1a0a33; color: #4a2c0c; font: inherit; font-size: 1rem; }
+.dp-remind-steps { grid-column: 1 / -1; margin: 6px 0 0; padding-left: 1.5em; font-size: .92rem; font-weight: 600; line-height: 1.45; }
+.dp-remind-steps .dp-remind-tip { margin: 5px 0 0 -1.5em; list-style: none; font-size: .84rem; }
+html.dark-mode .dp-toon .dp-remind { border-color: #ffffff40; background: linear-gradient(180deg, #2f2945f2, #241f36f2); box-shadow: inset 0 -5px 0 #15111f, 0 8px 22px #0009; }
+html.dark-mode .dp-switch::before { border-color: #ffffff59; }
+html.dark-mode .dp-switch:not([aria-checked="true"])::before { background: linear-gradient(180deg, #3b3552, #544d70); }
+html.dark-mode .dp-remind-time select { border-color: #ffffff40; background: #3d3656; color: #fff1da; box-shadow: inset 0 -2px 0 #15111f; }
+.dp-toon [data-motion=reduce] .dp-switch *, .dp-toon [data-motion=reduce] .dp-switch::before { transition: none; }
 .dp-toon .dp-settings { margin-top: 18px; justify-content: center; }
 .dp-toon .dp-settings select { border-radius: 12px; border: 2px solid #fff; box-shadow: inset 0 -2px 0 #f0c98a; font-weight: 700; }
 .dp-toon .dp-avatar-option { border: 2.5px solid #fff; border-radius: 16px; background: linear-gradient(180deg, var(--cream1), var(--cream2)); box-shadow: inset 0 -3px 0 var(--edge); color: var(--ink); font-weight: 700; }

@@ -39,6 +39,11 @@ export default [
     files: ["public/**/*.mjs", "public/cloud-save.js", "public/portfolio-shell.js", "public/treats.js", "public/treats-ui.js", "public/town.js", "public/welcome-back.js", "public/road.js", "public/closet.js", "public/closet-ui.js", "public/game-entry.js", "public/coach.js", "public/stop-cleared.js", "public/story.js", "public/story-lines.js", "public/favors.js", "public/story-save.js", "public/harbor.js", "public/mountain.js", "public/golden-line.js", "public/story-three.js", "public/train.js", "public/music.js", "public/game-music.js", "tycoon-src/modules/**/*.js"],
     languageOptions: {sourceType: "module", globals: {...globals.browser, ...portfolioGlobals}},
   },
+  // The reminder sender (a Cloudflare Worker).
+  {
+    files: ["workers/**/*.mjs"],
+    languageOptions: {sourceType: "module", globals: {...globals.serviceworker}},
+  },
   // The service worker.
   {
     files: ["public/service-worker.js"],

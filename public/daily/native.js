@@ -68,6 +68,8 @@
           const result = recordResult(progress, date, game, {won, cost});
           try { localStorage.setItem(SAVE_KEY, JSON.stringify(progress)); } catch {}
           for (const [name, params] of resultEvents(progress, date, game, result)) window.ntTrack?.(name, params);
+          // With the daily reminder on, a puzzle solved today means no reminder today.
+          if (won && local("nt-reminder") && date === new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York"}).format()) import("/daily/remind-note.mjs").then(({notePlayed}) => notePlayed(date)).catch(() => {});
           try {
             sessionStorage.setItem("nt-daily-result", JSON.stringify({date, game, result}));
           } catch {}
