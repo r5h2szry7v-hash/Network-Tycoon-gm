@@ -210,8 +210,8 @@ function trackOpen() {
   const progress = readProgress(local(SAVE_KEY));
   const streak = liveStreak(progress, calendarDate).days;
   // how says which home button opened the pack: "home" (the Daily Pack card that leads home on return visits) or "hud"
-  // (the Daily button in the top corner). Left out for any other way in.
-  const from = new URLSearchParams(location.search).get("from"), how = ["home", "hud"].includes(from) ? from : undefined;
+  // (the Daily button in the top corner), or "reminder" (the daily reminder's notification). Left out for any other way in.
+  const from = new URLSearchParams(location.search).get("from"), how = ["home", "hud", "reminder"].includes(from) ? from : undefined;
   window.ntTrack?.("daily_pack", {kind: "open", how, level: dayTier(calendarDate) + 1, streak});
 }
 
@@ -223,6 +223,16 @@ function renderMonth() {
   })).catch(() => {});
 }
 
+// The optional daily reminder (reminder.mjs): its switch, and word that today needs no reminder once a puzzle is solved.
+function noteSolved(progress = readProgress(local(SAVE_KEY))) {
+  if (local("nt-reminder") && dayTotals(progress.days[calendarDate]).won) import("./remind-note.mjs").then(({notePlayed}) => notePlayed(calendarDate)).catch(() => {});
+}
+function renderReminder() {
+  const card = pack.querySelector("#daily-remind");
+  card.addEventListener("reminder:on", () => noteSolved());
+  import("./reminder.mjs").then(({showReminder}) => showReminder(card, how => window.ntTrack?.("daily_pack", {kind: "reminder", how}))).catch(() => {});
+}
+
 function render({consumeResult = false} = {}) {
   const progress = readProgress(local(SAVE_KEY));
   calendarDate = dayKey();
@@ -232,6 +242,7 @@ function render({consumeResult = false} = {}) {
   if (avatarDialog.open) renderAvatarChoices();
   renderScores(progress);
   renderMonth();
+  noteSolved(progress);
   let latest;
   if (consumeResult) {
     try {
@@ -306,6 +317,7 @@ applyMotion();
 render({consumeResult: true});
 tick();
 trackOpen();
+renderReminder();
 import("/cloud-save.js?v=portfolio-cloud-v1").then(({startCloudSync}) => startCloudSync(CLOUD_ID)).catch(() => {});
 
 if ("serviceWorker" in navigator) {
