@@ -256,6 +256,14 @@ def check_pwa(out, version):
     print(f"Validated {len(pages)} portfolio pages for release {version}.")
 
 
+def add_art_tests(out):
+    """Art experiments (art-tests/) go on preview links only, never on the live site. Runs after the site checks."""
+    source = ROOT / "art-tests"
+    if source.is_dir():
+        shutil.copytree(source, out / "art-tests", ignore=shutil.ignore_patterns("*.py", "*.md", "frames", "*-sheet.png"))
+        log("Added art-tests/ to this preview")
+
+
 def default_release():
     try:
         sha = subprocess.run(["git", "rev-parse", "--short=10", "HEAD"], cwd=ROOT, capture_output=True,
@@ -301,6 +309,8 @@ def main():
     check_size.check(out, enforce=minified)
     if not minified:
         print("Not enforced: this build is not minified (run npm ci).")
+    if args.channel == "preview":
+        add_art_tests(out)
     log(f"Built {args.channel} release {version} in {args.out}/")
 
 
