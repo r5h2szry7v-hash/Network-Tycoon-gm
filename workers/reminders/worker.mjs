@@ -7,7 +7,8 @@ const SITE = "https://networktycoongames.com";
 const ORIGINS = [/^https:\/\/(www\.)?networktycoongames\.com$/, /^https:\/\/network-tycoon-gm(--[a-z0-9-]+)?\.web\.app$/];
 // Only real push services, so the Worker can't be made to call any other address.
 const SERVICES = [/^web\.push\.apple\.com$/, /\.push\.apple\.com$/, /^fcm\.googleapis\.com$/, /\.push\.services\.mozilla\.com$/, /\.notify\.windows\.com$/];
-export const FIRST_HOUR = 7, LAST_HOUR = 21, BATCH = 40, MOST = 5000;
+// Not exported: Cloudflare refuses a Worker whose named exports aren't functions.
+const FIRST_HOUR = 7, LAST_HOUR = 21, BATCH = 40, MOST = 5000;
 
 const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const text = value => new TextEncoder().encode(value);

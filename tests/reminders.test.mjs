@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {readFileSync} from "node:fs";
 import {DatabaseSync} from "node:sqlite";
-import {BATCH, handle, pushAddress, sendDue} from "../workers/reminders/worker.mjs";
+import * as worker from "../workers/reminders/worker.mjs";
+
+const {handle, pushAddress, sendDue} = worker, BATCH = 40; // BATCH as in worker.mjs
 
 const APPLE = "https://web.push.apple.com/abc", GOOGLE = "https://fcm.googleapis.com/fcm/send/abc", NY = "America/New_York";
 const SIX_PM = new Date("2027-01-04T23:05:00Z"); // 6:05 PM Eastern, 3:05 PM Pacific
@@ -79,6 +81,11 @@ test("a run sends at most one batch, and the next run sends the rest", async () 
   for (let i = 0; i < BATCH + 5; i++) await post(db, "/on", {endpoint: APPLE + i, hour: 18, tz: NY});
   assert.equal((await sendDue(db, {now: SIX_PM, send: push.send})).sent, BATCH);
   assert.equal((await sendDue(db, {now: SIX_PM, send: push.send})).sent, 5);
+});
+
+test("the Worker exports only functions and its handlers, or Cloudflare refuses it", () => {
+  for (const [name, value] of Object.entries(worker)) if (name !== "default") assert.equal(typeof value, "function", name);
+  assert.deepEqual(Object.keys(worker.default), ["fetch", "scheduled"]);
 });
 
 test("only our pages, real push services and sensible times are accepted", async () => {
